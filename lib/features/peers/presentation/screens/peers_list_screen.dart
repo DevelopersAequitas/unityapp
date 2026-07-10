@@ -10,6 +10,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -430,6 +431,18 @@ class _PeersListScreenState extends State<PeersListScreen> {
                         final bool? isFollowing = (state is PeersLoaded)
                             ? state.followedUserIds.contains(memberId)
                             : null;
+                        final peersState = context.read<PeersBloc>().state;
+                        final currentUserId = _resolvedCurrentUserId ??
+                            ((peersState is PeersLoaded) ? peersState.currentUserId : null);
+                        if (currentUserId != null && memberId == currentUserId) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const ProfileScreen(isOwnProfile: true),
+                            ),
+                          );
+                          return;
+                        }
                         Navigator.push(
                           context,
                           MaterialPageRoute(

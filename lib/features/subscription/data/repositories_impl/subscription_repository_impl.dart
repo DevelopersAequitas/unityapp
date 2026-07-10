@@ -1,0 +1,45 @@
+import 'package:http/http.dart' as http;
+import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/features/subscription/domain/entities/subscription_plan.dart';
+import 'package:unity/features/subscription/domain/repositories/subscription_repository.dart';
+import 'package:unity/features/subscription/data/datasources/subscription_remote_datasource.dart';
+import 'package:unity/services/api_service.dart';
+
+class SubscriptionRepositoryImpl implements SubscriptionRepository {
+  final SubscriptionRemoteDataSource remoteDataSource;
+  final ApiService _apiService = ApiService();
+
+  SubscriptionRepositoryImpl({required this.remoteDataSource});
+
+  @override
+  Future<List<SubscriptionPlan>> getSubscriptionPlans() async {
+    try {
+      return await remoteDataSource.getSubscriptionPlans();
+    } on http.Response catch (response) {
+      final extracted = _apiService.extractErrorMessage(response);
+      throw Exception(extracted);
+    } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        throw Exception('Load plans error: $e');
+      } else {
+        throw Exception('Unable to load subscription plans. Please check your connection and try again.');
+      }
+    }
+  }
+
+  @override
+  Future<String> startCheckout(String planCode, {String? phone}) async {
+    try {
+      return await remoteDataSource.startCheckout(planCode, phone: phone);
+    } on http.Response catch (response) {
+      final extracted = _apiService.extractErrorMessage(response);
+      throw Exception(extracted);
+    } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        throw Exception('Checkout error: $e');
+      } else {
+        throw Exception('Unable to start checkout. Please try again later.');
+      }
+    }
+  }
+}

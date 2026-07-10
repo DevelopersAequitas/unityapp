@@ -8,32 +8,42 @@ import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
 
+import 'package:unity/services/event_bus_service.dart';
+
 class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
   final ChatService _chatService;
   final ConnectionService _connectionService;
   final ChatCacheService _cacheService;
+  Timer? _heartbeatTimer;
+  StreamSubscription<AppEvent>? _eventSubscription;
 
   ChatListBloc({
     required ChatService chatService,
     required ConnectionService connectionService,
     required ChatCacheService cacheService,
-  })  : _chatService = chatService,
-        _connectionService = connectionService,
-        _cacheService = cacheService,
-        super(ChatListInitial()) {
+  }) : _chatService = chatService,
+       _connectionService = connectionService,
+       _cacheService = cacheService,
+       super(ChatListInitial()) {
     on<FetchChatList>(_onFetchChatList);
     on<SearchChatList>(_onSearchChatList);
     on<RefreshChatListSilently>(_onRefreshChatListSilently);
     on<OpenChatRequested>(_onOpenChatRequested);
     on<LoadMoreChatList>(_onLoadMoreChatList);
 
-
     // Initial fetch
     add(const FetchChatList());
 
     // Start background heartbeat (WhatsApp style)
-    Timer.periodic(const Duration(seconds: 30), (_) {
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       add(RefreshChatListSilently());
+    });
+
+    // Automatically refresh chat list when a new chat event occurs
+    _eventSubscription = EventBusService.instance.eventStream.listen((event) {
+      if (event.type == AppEventType.newChat || event.type == AppEventType.refreshAll) {
+        add(const FetchChatList(showLoading: false));
+      }
     });
   }
 
@@ -42,7 +52,9 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     Emitter<ChatListState> emit,
   ) async {
     // Check if we have anything in the in-memory or disk cache before showing a shimmer
-    final hasCache = _cacheService.isInitialized || (await _cacheService.loadFromDisk()).isNotEmpty;
+    final hasCache =
+        _cacheService.isInitialized ||
+        (await _cacheService.loadFromDisk()).isNotEmpty;
 
     if (event.showLoading && !hasCache) {
       emit(ChatListLoading());
@@ -50,7 +62,6 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
 
     await _fetchAndEmit(emit, page: 1);
   }
-
 
   Future<void> _onRefreshChatListSilently(
     RefreshChatListSilently event,
@@ -71,8 +82,10 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     await _fetchAndEmit(emit, page: currentState.currentPage + 1);
   }
 
-  Future<void> _fetchAndEmit(Emitter<ChatListState> emit, {int page = 1}) async {
-
+  Future<void> _fetchAndEmit(
+    Emitter<ChatListState> emit, {
+    int page = 1,
+  }) async {
     // 1. WhatsApp Effect: Try to load from DISK first for instant display
     if (state is ChatListInitial) {
       final cachedChats = await _cacheService.loadFromDisk();
@@ -85,32 +98,42 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
           if (otherId.isNotEmpty) {
             chatByUserId[otherId] = c;
             // Map Chat metadata to MemberListItem so UI has something to show immediately
-            cachedMembers.add(MemberListItem(
-              id: otherId,
-              displayName: c.otherUser?.displayName ?? 'User',
-              profilePhotoUrl: c.otherUser?.profilePhotoUrl,
-              companyName: c.lastMessage?.content ?? 'Member',
-            ));
+            cachedMembers.add(
+              MemberListItem(
+                id: otherId,
+                displayName: c.otherUser?.displayName ?? 'User',
+                profilePhotoUrl: c.otherUser?.profilePhotoUrl,
+                companyName: c.lastMessage?.content ?? 'Member',
+              ),
+            );
           }
         }
 
         // Sort cached members by their last message activity
-        final sortedCached = _sortUsersByChatActivity(cachedMembers, chatByUserId);
+        final sortedCached = _sortUsersByChatActivity(
+          cachedMembers,
+          chatByUserId,
+        );
 
-        emit(ChatListLoaded(
-          users: sortedCached,
-          filteredUsers: sortedCached,
-          chatByUserId: chatByUserId,
-          searchQuery: '',
-        ));
+        emit(
+          ChatListLoaded(
+            users: sortedCached,
+            filteredUsers: sortedCached,
+            chatByUserId: chatByUserId,
+            searchQuery: '',
+          ),
+        );
       }
     }
 
     try {
-      final connections = await _connectionService.getMyConnections(); // connections usually not paginated in this app?
+      final connections = await _connectionService
+          .getMyConnections(); // connections usually not paginated in this app?
       final allChats = await _chatService.getChats(page: page, perPage: 20);
 
-      final chatByUserId = page == 1 ? <String, Chat>{} : Map<String, Chat>.from((state as ChatListLoaded).chatByUserId);
+      final chatByUserId = page == 1
+          ? <String, Chat>{}
+          : Map<String, Chat>.from((state as ChatListLoaded).chatByUserId);
       for (final c in allChats) {
         final otherId = c.otherUser?.id ?? c.user2Id;
         if (otherId.isNotEmpty) {
@@ -118,32 +141,64 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
         }
       }
 
-      final sortedUsers = _sortUsersByChatActivity(connections, chatByUserId);
-      final String currentQuery = state is ChatListLoaded ? (state as ChatListLoaded).searchQuery : '';
-      
-      final filtered = _applySearchFilter(sortedUsers, chatByUserId, currentQuery);
+      final List<MemberListItem> baseUsers = page == 1
+          ? connections
+          : (state is ChatListLoaded ? (state as ChatListLoaded).users : connections);
+
+      final List<MemberListItem> mergedUsers = List<MemberListItem>.from(baseUsers);
+      final existingUserIds = baseUsers.map((u) => u.id).toSet();
+
+      for (final chat in allChats) {
+        final otherId = chat.otherUser?.id ?? chat.user2Id;
+        if (otherId.isNotEmpty && !existingUserIds.contains(otherId)) {
+          mergedUsers.add(
+            MemberListItem(
+              id: otherId,
+              displayName: chat.otherUser?.displayName ?? 'User',
+              profilePhotoUrl: chat.otherUser?.profilePhotoUrl,
+              companyName: chat.lastMessage?.content ?? '',
+            ),
+          );
+          existingUserIds.add(otherId);
+        }
+      }
+
+      final sortedUsers = _sortUsersByChatActivity(mergedUsers, chatByUserId);
+      final String currentQuery = state is ChatListLoaded
+          ? (state as ChatListLoaded).searchQuery
+          : '';
+
+      final filtered = _applySearchFilter(
+        sortedUsers,
+        chatByUserId,
+        currentQuery,
+      );
 
       if (state is ChatListLoaded) {
         final currentState = state as ChatListLoaded;
-        emit(currentState.copyWith(
-          users: sortedUsers,
-          filteredUsers: filtered,
-          chatByUserId: chatByUserId,
-          searchQuery: currentQuery,
-          currentPage: page,
-          hasReachedMax: allChats.length < 20,
-          isFetchingMore: false,
-        ));
+        emit(
+          currentState.copyWith(
+            users: sortedUsers,
+            filteredUsers: filtered,
+            chatByUserId: chatByUserId,
+            searchQuery: currentQuery,
+            currentPage: page,
+            hasReachedMax: allChats.length < 20,
+            isFetchingMore: false,
+          ),
+        );
       } else {
-        emit(ChatListLoaded(
-          users: sortedUsers,
-          filteredUsers: filtered,
-          chatByUserId: chatByUserId,
-          searchQuery: currentQuery,
-          currentPage: page,
-          hasReachedMax: allChats.length < 20,
-          isFetchingMore: false,
-        ));
+        emit(
+          ChatListLoaded(
+            users: sortedUsers,
+            filteredUsers: filtered,
+            chatByUserId: chatByUserId,
+            searchQuery: currentQuery,
+            currentPage: page,
+            hasReachedMax: allChats.length < 20,
+            isFetchingMore: false,
+          ),
+        );
       }
 
       // 2. Persist to DISK for next app open
@@ -163,8 +218,6 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     }
   }
 
-
-
   Future<void> _onSearchChatList(
     SearchChatList event,
     Emitter<ChatListState> emit,
@@ -173,12 +226,13 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     final currentState = state as ChatListLoaded;
 
     final query = event.query.trim().toLowerCase();
-    final filtered = _applySearchFilter(currentState.users, currentState.chatByUserId, query);
+    final filtered = _applySearchFilter(
+      currentState.users,
+      currentState.chatByUserId,
+      query,
+    );
 
-    emit(currentState.copyWith(
-      filteredUsers: filtered,
-      searchQuery: query,
-    ));
+    emit(currentState.copyWith(filteredUsers: filtered, searchQuery: query));
   }
 
   List<MemberListItem> _applySearchFilter(
@@ -202,7 +256,7 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     Map<String, Chat> chatByUserId,
   ) {
     final sorted = List<MemberListItem>.from(users);
-    
+
     DateTime? chatTimeFor(Chat? chat) => chat?.lastMessageAt ?? chat?.updatedAt;
 
     sorted.sort((a, b) {
@@ -212,7 +266,9 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
       final timeB = chatTimeFor(chatB);
 
       if (timeA == null && timeB == null) {
-        return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+        return a.displayName.toLowerCase().compareTo(
+          b.displayName.toLowerCase(),
+        );
       }
       if (timeA == null) return 1;
       if (timeB == null) return -1;
@@ -233,7 +289,7 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
 
     try {
       Chat? chat = currentState.chatByUserId[event.user.id];
-      
+
       if (chat == null) {
         // Recovery logic from the original screen
         try {
@@ -242,7 +298,10 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
           // Retry recovery logic
           final allChats = await _chatService.getChats();
           chat = allChats.firstWhere(
-            (c) => c.otherUser?.id == event.user.id || c.user1Id == event.user.id || c.user2Id == event.user.id,
+            (c) =>
+                c.otherUser?.id == event.user.id ||
+                c.user1Id == event.user.id ||
+                c.user2Id == event.user.id,
             orElse: () => throw Exception('Unable to open chat'),
           );
         }
@@ -251,7 +310,8 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
       // Ensure otherUser info is populated (or completed) from the selected user.
       final missingOtherUser = chat.otherUser == null;
       final missingName = (chat.otherUser?.displayName.trim().isEmpty ?? true);
-      final missingPhoto = (chat.otherUser?.profilePhotoUrl?.trim().isEmpty ?? true);
+      final missingPhoto =
+          (chat.otherUser?.profilePhotoUrl?.trim().isEmpty ?? true);
 
       if (missingOtherUser || missingName || missingPhoto) {
         chat = Chat(
@@ -280,7 +340,12 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
       // Immediately restore the loaded state so we stay on the list
       emit(currentState);
     } catch (e) {
-      emit(currentState.copyWith(isOpeningChat: false, error: 'Unable to open chat. Please try again.'));
+      emit(
+        currentState.copyWith(
+          isOpeningChat: false,
+          error: 'Unable to open chat. Please try again.',
+        ),
+      );
     }
   }
 
@@ -292,6 +357,16 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
         if (messages.isNotEmpty) messagesByChat[chat.id] = messages;
       } catch (_) {}
     }
-    _cacheService.initCache(chats: chats.values.toList(), messagesByChat: messagesByChat);
+    _cacheService.initCache(
+      chats: chats.values.toList(),
+      messagesByChat: messagesByChat,
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _heartbeatTimer?.cancel();
+    _eventSubscription?.cancel();
+    return super.close();
   }
 }

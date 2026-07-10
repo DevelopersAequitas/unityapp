@@ -70,6 +70,8 @@ class ProfileModel extends ProfileEntity {
     super.socialLinks,
     super.profilePhotoId,
     super.coverPhotoId,
+    super.introVideoId,
+    super.introVideoUrl,
     super.membershipStatus,
     super.membershipStartsAt,
     super.membershipEndsAt,
@@ -133,7 +135,7 @@ class ProfileModel extends ProfileEntity {
         profileData['experience_summary']?.toString() ??
         profileData['experienceDescription']?.toString() ??
         profileData['experience_description']?.toString();
-    
+
     String? categoryName;
     final categories = profileData['categories'] ?? json['categories'];
     if (categories is List && categories.isNotEmpty) {
@@ -142,13 +144,17 @@ class ProfileModel extends ProfileEntity {
         if (cat is Map) {
           final List<String> segments = [];
           final l1 = cat['level1_category'];
-          if (l1 is Map && l1['name'] != null) segments.add(l1['name'].toString());
+          if (l1 is Map && l1['name'] != null)
+            segments.add(l1['name'].toString());
           final l2 = cat['level2_category'];
-          if (l2 is Map && l2['name'] != null) segments.add(l2['name'].toString());
+          if (l2 is Map && l2['name'] != null)
+            segments.add(l2['name'].toString());
           final l3 = cat['level3_category'];
-          if (l3 is Map && l3['name'] != null) segments.add(l3['name'].toString());
+          if (l3 is Map && l3['name'] != null)
+            segments.add(l3['name'].toString());
           final l4 = cat['level4_category'];
-          if (l4 is Map && l4['name'] != null) segments.add(l4['name'].toString());
+          if (l4 is Map && l4['name'] != null)
+            segments.add(l4['name'].toString());
           if (segments.isNotEmpty) paths.add(segments.join(' > '));
         }
       }
@@ -443,7 +449,10 @@ class ProfileModel extends ProfileEntity {
           profileData['medal_rank']?.toString() ??
           profileData['rank']?.toString() ??
           profileData['medalRank']?.toString(),
-      coverPhotoId: extractCoverPhotoUrl(profileData),
+      profilePhotoId: profileData['profile_photo_id']?.toString(),
+      coverPhotoId: profileData['cover_photo_id']?.toString() ?? extractCoverPhotoUrl(profileData),
+      introVideoId: profileData['intro_video_id']?.toString() ?? profileData['profile_video_id']?.toString(),
+      introVideoUrl: profileData['intro_video_url']?.toString() ?? profileData['profile_video_url']?.toString(),
       referralCode:
           profileData['referral_code']?.toString() ??
           profileData['referralCode']?.toString(),
@@ -456,12 +465,16 @@ class ProfileModel extends ProfileEntity {
       connectionsCount: profileData['connection_count'] is int
           ? profileData['connection_count']
           : (profileData['connections_count'] is int
-              ? profileData['connections_count']
-              : (int.tryParse(profileData['connection_count']?.toString() ?? '') ??
-                 int.tryParse(profileData['connections_count']?.toString() ?? '') ??
-                 (profileData['connections'] is int
-                     ? profileData['connections']
-                     : 0))),
+                ? profileData['connections_count']
+                : (int.tryParse(
+                        profileData['connection_count']?.toString() ?? '',
+                      ) ??
+                      int.tryParse(
+                        profileData['connections_count']?.toString() ?? '',
+                      ) ??
+                      (profileData['connections'] is int
+                          ? profileData['connections']
+                          : 0))),
       followersCount: profileData['followers_count'] is int
           ? profileData['followers_count']
           : (int.tryParse(profileData['followers_count']?.toString() ?? '0') ??
@@ -489,10 +502,14 @@ class ProfileModel extends ProfileEntity {
       creativesCount: profileData['creatives_count'] is int
           ? profileData['creatives_count']
           : (profileData['creative_count'] is int
-              ? profileData['creative_count']
-              : (int.tryParse(profileData['creatives_count']?.toString() ?? '') ??
-                 int.tryParse(profileData['creative_count']?.toString() ?? '') ??
-                 0)),
+                ? profileData['creative_count']
+                : (int.tryParse(
+                        profileData['creatives_count']?.toString() ?? '',
+                      ) ??
+                      int.tryParse(
+                        profileData['creative_count']?.toString() ?? '',
+                      ) ??
+                      0)),
       connectionStatus:
           profileData['connection_status']?.toString() ??
           profileData['connectionStatus']?.toString(),

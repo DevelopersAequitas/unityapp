@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/profile_model.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
@@ -61,14 +61,15 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
   }
 
   void _onActionPressed(BuildContext context) {
-    showSubscriptionBottomSheet(
-      context,
-      onPurchased: (planCode) async {
-        if (context.mounted) {
-          context.read<HomeBloc>().add(const FetchHomeStats());
-        }
-        await AccessControlService.refreshFromServerIfPossible();
-      },
+    Navigator.of(context).push(
+      SubscriptionScreen.route(
+        onPurchased: (planCode) async {
+          if (context.mounted) {
+            context.read<HomeBloc>().add(const FetchHomeStats());
+          }
+          await AccessControlService.refreshFromServerIfPossible();
+        },
+      ),
     );
   }
 

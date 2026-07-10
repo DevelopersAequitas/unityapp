@@ -11,8 +11,6 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/push_notification_service.dart';
-import 'package:unity/services/version_check_service.dart';
-import 'package:unity/widgets/force_update_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/services/members_cache_service.dart';
@@ -37,9 +35,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _initializeApp() async {
     try {
-      final needsUpdate = await _checkForceUpdate();
-      // If force update is required, stop here — don't proceed to the app
-      if (needsUpdate) return;
       if (mounted) {
         await _checkAuthAndNavigate();
       }
@@ -127,33 +122,7 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
-  /// Returns true if force update screen was shown (app should stop)
-  Future<bool> _checkForceUpdate() async {
-    try {
-      final updateInfo = await VersionCheckService.getUpdateInfo();
-      final currentVersion = await VersionCheckService.getCurrentVersion();
 
-      debugPrint('Force update check: installed=$currentVersion, latest=${updateInfo?.latestVersion}, required=${updateInfo?.isForceUpdateRequired}');
-
-      if (updateInfo != null && updateInfo.isForceUpdateRequired && mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (context) => ForceUpdateScreen(
-              latestVersion: updateInfo.latestVersion ?? '1.0.0',
-              currentVersion: currentVersion,
-              appStoreUrl: updateInfo.appStoreUrl,
-              playStoreUrl: updateInfo.playStoreUrl,
-            ),
-          ),
-          (Route<dynamic> route) => false,
-        );
-        return true; // Force update screen shown, stop app flow
-      }
-    } catch (e) {
-      debugPrint('Error checking for force update: $e');
-    }
-    return false; // No update needed, continue normally
-  }
 
   Future<void> _preloadChatCache() async {
     try {

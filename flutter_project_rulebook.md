@@ -210,6 +210,48 @@ final response = await apiService.get(ApiEndpoints.notifications);
 
 ---
 
+## 🎨 14. Design System, Typography & Premium UI Rules
+
+To ensure a sharp, modern, premium, and lightweight look and feel across the application, follow these guidelines strictly:
+
+### 🌈 1. Theme & Colors
+- **Use Constants**: Always import and use `AppColor` (from `package:unity/theme/color/app_color.dart`) or use semantic context colors via `Theme.of(context).colorScheme`.
+- **❌ DO NOT Hardcode**: Never use raw hex values (e.g., `Color(0xFF4A90E2)`) or arbitrary material colors (e.g., `Colors.red`, `Colors.blue`) directly in UI widgets.
+- **Alpha/Transparency**: Always use `.withValues(alpha: ...)` instead of the deprecated `.withOpacity()` to create subtle transparent overlays.
+- **Premium Backgrounds**: Use deep slate, charcoal, or dark grey instead of pure black (`#000000`) for dark mode elements, giving a softer, high-end feel.
+
+### ✍️ 2. Typography & Fonts
+- **Use Presets**: Always use `AppTypography` (from `package:unity/theme/typography/app_typography.dart`) or the pre-configured `Theme.of(context).textTheme`.
+- **Inherit & Copy**: Use `.copyWith()` to adjust color, weight, or alignment of a text style:
+  ```dart
+  Text(
+    'Peers',
+    style: AppTypography.title.copyWith(color: AppColor.primary),
+  )
+  ```
+- **❌ DO NOT Override Fonts**: Never hardcode custom `fontFamily`, arbitrary `fontSize`, or `fontWeight` values in individual widgets. This maintains consistent brand font scaling.
+- **❌ NO raw dark/black text colors**: Never use raw dark colors (like `Colors.black`, `Colors.black87`, `Colors.black54`, or `#000000`) for text/fonts. Always use standard app text colors like `AppColor.textPrimary` (for primary content text), `AppColor.textSecondary`, or semantic theme colors so that text remains legible and theme-compatible.
+- **Sharp Weighting**: Avoid overly bold text. Use medium (500) or semi-bold (600) for headers to keep the text crisp and legible.
+
+### 📐 3. Sharp Margins & Border Radii
+- **Grid Spacing**: Layout margins, paddings, and gaps must follow a 4px/8px grid system. Use standard sizes: `4.0`, `8.0`, `12.0`, `16.0`, `24.0`, `32.0`. Avoid odd margins (e.g., `13.0` or `17.5`).
+- **Consistent Radii**: Use standard border radii:
+  - **Small (`8.0` - `10.0`)**: For input fields, chips, small tags, and buttons.
+  - **Medium (`12.0` - `16.0`)**: For standard cards, dialogs, and sheets.
+  - **Large/Pill (`24.0` - `30.0` / `CircleBorder`)**: For avatars, custom action buttons, and circular badges.
+- **Ultra-thin Outlines**: Keep borders/dividers lightweight. Use a width of `1.0` or `0.5` with low-opacity colors (e.g., grey with 10% opacity) so the screen stays clean and un-cluttered.
+
+### 🌟 4. Icons & Vectors
+- **Vector First**: Prefer custom SVG assets (`flutter_svg`) or modern outline icon packs (like `FeatherIcons` or custom line icons) over heavy, filled standard Material icons.
+- **Standardized Size**: Icons should have uniform sizes (usually `20.0` or `24.0`) to keep the interface balanced and aligned.
+
+### ⚡ 5. Lightweight Performance
+- **Const-ify Everything**: Always add `const` to widgets, paddings, and borders to minimize rebuild overhead.
+- **Subtle Animations**: Micro-interactions must be fast and lightweight. Keep durations short (`150ms` - `250ms`) using smooth curves (like `Curves.easeInOut` or `Curves.fastOutSlowIn`).
+- **Optimized Images**: Always use `cached_network_image` for web assets and use compressed WebP format for local assets to ensure instant load times.
+
+---
+
 ## 🔥 Final Golden Rules
 
 *   **UI** = The "Dumb" Body.
@@ -218,6 +260,12 @@ final response = await apiService.get(ApiEndpoints.notifications);
 *   **Repository** = The "Connected" Bridge.
 *   **DataSource** = The "Raw" Source.
 *   **ApiEndpoints** = The "Central" Map.
+*   **Design System** = The "Cohesive" Style.
 
 ### 🧠 One-line Mindset
-> ** "The UI should never know where the data comes from, and the Data Layer should never hardcode where it's going."**
+> **"The UI should never know where the data comes from, the Data Layer should never hardcode where it's going, and the visuals must strictly respect the unified design system."**
+
+
+## Before giving any prompt paste this below line there
+
+"Before generating any code, UI, or architecture, read and strictly comply with every rule in flutter_project_rulebook.md. Never violate or ignore any rule unless explicitly instructed by me."

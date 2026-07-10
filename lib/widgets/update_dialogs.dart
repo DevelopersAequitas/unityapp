@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/constants/app_assets.dart';
 
 /// UpdateDialogs - Displays force update and new features dialogs
 class UpdateDialogs {
@@ -16,104 +17,24 @@ class UpdateDialogs {
   }) async {
     return showDialog<void>(
       context: context,
-      barrierDismissible: false, // User cannot dismiss this dialog
+      barrierDismissible: false, // User cannot dismiss by tapping outside
       builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 20,
-          ),
-          title: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColor.errorLight,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.system_update,
-                  color: AppColor.error,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: AppColor.textHeading,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                message,
-                style: const TextStyle(
-                  color: AppColor.textPrimary,
-                  fontSize: 15,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColor.infoLight,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColor.info, width: 1),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.info_outline, color: AppColor.info, size: 18),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'This update is required to continue using the app.',
-                        style: TextStyle(color: AppColor.info, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColor.error,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                onPressed: () {
-                  _openStoreLink(appStoreUrl, playStoreUrl);
-                },
-                child: const Text(
-                  'Update Now',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
+        return PopScope(
+          canPop: false, // User cannot dismiss using system back button
+          child: Dialog(
+            // backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 24,
             ),
-          ],
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: CustomUpdateDialogWidget(
+              appStoreUrl: appStoreUrl,
+              playStoreUrl: playStoreUrl,
+            ),
+          ),
         );
       },
     );
@@ -272,7 +193,7 @@ class UpdateDialogs {
                 child: const Text(
                   'Update',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColor.white,
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
                   ),
@@ -323,4 +244,255 @@ class UpdateDialogs {
       debugPrint('Error opening store link: $e');
     }
   }
+}
+
+class CustomUpdateDialogWidget extends StatelessWidget {
+  final String? appStoreUrl;
+  final String? playStoreUrl;
+
+  const CustomUpdateDialogWidget({
+    super.key,
+    this.appStoreUrl,
+    this.playStoreUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark
+        ? AppColor.darkCardBackground
+        : AppColor.cardBackground;
+
+    return Container(
+      width: 340,
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.black.withValues(alpha: 0.2),
+            blurRadius: 15,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Upper spaceship/rocket header
+          _buildHeaderIllustration(context, isDark),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Text(
+                    'Update Required',
+                    style: TextStyle(
+                      color: isDark ? AppColor.white : AppColor.textPrimary,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'For a better, faster, and more secure experience, install the latest version of the application.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: isDark
+                        ? AppColor.white.withValues(alpha: 0.7)
+                        : AppColor.textSecondary,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _buildBulletPoint(
+                  'Unified collaborations hub for managing deals and history',
+                  isDark,
+                ),
+                _buildBulletPoint(
+                  'Fast contact synchronization and privacy controls',
+                  isDark,
+                ),
+                _buildBulletPoint(
+                  'Polished user profile visuals and instant referral sharing',
+                  isDark,
+                ),
+                const SizedBox(height: 24),
+                // Update Application button (gradient matching design system)
+                Container(
+                  width: double.infinity,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(
+                      colors: [AppColor.primary, AppColor.primaryLight],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColor.primary.withValues(alpha: 0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: () {
+                      UpdateDialogs._openStoreLink(appStoreUrl, playStoreUrl);
+                    },
+                    child: const Text(
+                      'Update Application',
+                      style: TextStyle(
+                        color: AppColor.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderIllustration(BuildContext context, bool isDark) {
+    return Container(
+      height: 160,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+        gradient: LinearGradient(
+          colors: isDark
+              ? [
+                  AppColor.secondaryColor,
+                  AppColor.secondaryColor,
+                  AppColor.primary,
+                ]
+              : [
+                  AppColor.primaryUltraLight,
+                  AppColor.bgGradientTop,
+                  AppColor.backgroundSecondary,
+                ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Clouds at the bottom
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: ClipPath(
+              clipper: CloudClipper(),
+              child: Container(
+                height: 40,
+                color: isDark
+                    ? AppColor.darkCardBackground
+                    : AppColor.cardBackground,
+              ),
+            ),
+          ),
+
+          // App Logo
+          Center(
+            child: Container(
+              width: 85,
+              height: 85,
+
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.asset(
+                    AppAssets.peersGlobalLogo,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBulletPoint(String text, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '• ',
+            style: TextStyle(
+              color: AppColor.primary,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: isDark
+                    ? AppColor.white.withValues(alpha: 0.7)
+                    : AppColor.textSecondary,
+                fontSize: 14,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CloudClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    path.moveTo(0, size.height);
+    path.lineTo(0, size.height * 0.7);
+    path.quadraticBezierTo(
+      size.width * 0.1,
+      size.height * 0.4,
+      size.width * 0.25,
+      size.height * 0.6,
+    );
+    path.quadraticBezierTo(
+      size.width * 0.5,
+      size.height * 0.1,
+      size.width * 0.75,
+      size.height * 0.6,
+    );
+    path.quadraticBezierTo(
+      size.width * 0.9,
+      size.height * 0.4,
+      size.width,
+      size.height * 0.7,
+    );
+    path.lineTo(size.width, size.height);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

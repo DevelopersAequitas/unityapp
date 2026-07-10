@@ -4,6 +4,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
@@ -122,7 +123,17 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                           isFollowing: isFollowing,
                           isConnected: isConnected,
                           onFollowTap: () {
-                            context.read<PeersBloc>().add(FollowPeerEvent(user.id));
+                            if (isFollowing) {
+                              context.read<PeersBloc>().add(UnfollowPeerEvent(user.id));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Unfollowed')),
+                              );
+                            } else {
+                              context.read<PeersBloc>().add(FollowPeerEvent(user.id));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Following')),
+                              );
+                            }
                           },
                           onConnectTap: () async {
                             await AccessControlService.refreshFromServerIfPossible();
@@ -139,6 +150,32 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                             context.read<ProfileBloc>().add(ConnectUserEvent(user.id));
                           },
                           onTap: () {
+                            String? currentUserId;
+                            try {
+                              final peersState = context.read<PeersBloc>().state;
+                              if (peersState is PeersLoaded) {
+                                currentUserId = peersState.currentUserId;
+                              }
+                            } catch (_) {}
+                            try {
+                              if (currentUserId == null) {
+                                final profileState = context.read<ProfileBloc>().state;
+                                if (profileState is ProfileSuccess) {
+                                  currentUserId = profileState.profile.id;
+                                }
+                              }
+                            } catch (_) {}
+
+                            if (currentUserId != null && user.id == currentUserId) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const ProfileScreen(isOwnProfile: true),
+                                ),
+                              );
+                              return;
+                            }
+
                             Navigator.push(
                               context,
                               MaterialPageRoute(

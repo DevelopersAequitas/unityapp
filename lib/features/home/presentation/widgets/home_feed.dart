@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
@@ -14,6 +15,7 @@ import 'package:unity/models/post_model.dart';
 import 'package:unity/models/profile_model.dart';
 import 'home_stats_cards.dart';
 import 'home_activity_shortcuts.dart';
+import 'home_connections_section.dart';
 import 'home_match_suggestions.dart';
 import 'package:unity/features/brand_partners/presentation/widgets/brand_partners_carousel.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
@@ -136,9 +138,12 @@ class HomeFeedState extends State<HomeFeed> {
                 'stats_cards',
               ); // Placeholder for HomeStatsCards at index 0
               items.add('activity_shortcuts');
+              items.add('connections_section');
               items.add('brand_partners');
 
-              final random = Random(42); // Seeded random to ensure layout stability on rebuilds
+              final random = Random(
+                42,
+              ); // Seeded random to ensure layout stability on rebuilds
               int postCount = 0;
               int adIndex = 0;
               int suggestionsOffset = 0;
@@ -153,11 +158,19 @@ class HomeFeedState extends State<HomeFeed> {
                 if (postCount == nextSuggestionPostCount) {
                   items.add('match_suggestions_$suggestionsOffset');
                   suggestionsOffset += 5;
-                  
+
                   if (postCount == 1) {
-                    nextSuggestionPostCount = 1 + 20 + random.nextInt(11); // 20 to 30 posts after post 1
+                    nextSuggestionPostCount =
+                        1 +
+                        20 +
+                        random.nextInt(11); // 20 to 30 posts after post 1
                   } else {
-                    nextSuggestionPostCount = postCount + 20 + random.nextInt(11); // 20 to 30 posts after the current block
+                    nextSuggestionPostCount =
+                        postCount +
+                        20 +
+                        random.nextInt(
+                          11,
+                        ); // 20 to 30 posts after the current block
                   }
                 }
 
@@ -187,8 +200,9 @@ class HomeFeedState extends State<HomeFeed> {
                 },
                 child: ListView.builder(
                   controller: _scrollController,
+                  cacheExtent: 2000.0,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.only(bottom: 200),
                   itemCount: items.length + (state.isLoadingMore ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (state.isLoadingMore && index == items.length) {
@@ -417,6 +431,10 @@ class HomeFeedState extends State<HomeFeed> {
 
                     if (item == 'activity_shortcuts') {
                       return const HomeActivityShortcuts();
+                    }
+
+                    if (item == 'connections_section') {
+                      return HomeConnectionsSection(profile: widget.profile);
                     }
 
                     if (item == 'brand_partners') {

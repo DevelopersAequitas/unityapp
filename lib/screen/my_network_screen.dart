@@ -100,7 +100,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
         if (data['success'] == true && data['data'] != null) {
           _cachedCode = data['data']['referral_code'];
           _cachedLink = data['data']['referral_link'];
-          
+
           if (_cachedCode != null) {
             final prefs = await SharedPreferences.getInstance();
             await prefs.setString('referral_code', _cachedCode!);
@@ -130,7 +130,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: SharedAppBar(title: Text('My Referrals'), canShowBack: true),
+      appBar: SharedAppBar(title: Text('My Network'), canShowBack: true),
       body: _buildBody(),
     );
   }
@@ -150,11 +150,11 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
       child: ListView(
         padding: EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 40.0),
         children: [
-          _buildReferralCodeCard(),
+          _buildReferralCodeCard(), 
           SizedBox(height: 16.0),
           _buildStatsGrid(),
           SizedBox(height: 24.0),
-          Text('Referred Users', style: AppTypography.titleSmall.semiBold),
+          Text('Refferd Friends', style: AppTypography.titleSmall.semiBold),
           SizedBox(height: 12.0),
           if ((_cachedMembers ?? []).isEmpty)
             _buildEmptyNetworkState()
@@ -221,7 +221,8 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
               onPressed: () {
                 SharePlus.instance.share(
                   ShareParams(
-                    text: '''Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.
+                    text:
+                        '''Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.
 
 It's World's first AI-powered Community of Collaboration.
 Join me inside. Use my personal invite link:
@@ -430,4 +431,3 @@ See you there''',
     );
   }
 }
-

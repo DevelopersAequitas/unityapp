@@ -21,11 +21,57 @@ import '../widgets/collaboration_card.dart';
 import 'collaboration_detail_screen.dart';
 
 class CollaborationHistoryScreen extends StatelessWidget {
-  const CollaborationHistoryScreen({super.key});
+  final bool showAppBar;
+  const CollaborationHistoryScreen({super.key, this.showAppBar = true});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
+    Widget buildBody(BuildContext context) {
+      return BlocConsumer<CollaborationsBloc, CollaborationsState>(
+        listener: (context, state) {
+          if (state is CollaborationSuccess) {
+            AppSnackBar.showSuccess(context, state.message);
+          } else if (state is CollaborationsError) {
+            AppSnackBar.showError(context, state.message);
+          }
+        },
+        builder: (context, state) {
+          if (state is CollaborationsLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (state is CollaborationHistoryLoaded) {
+            return _buildCollaborationList(
+              context,
+              state.collaborations,
+              'No collaborations found.',
+            );
+          }
+
+          if (state is CollaborationsError) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(state.message, style: AppTypography.body),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => context.read<CollaborationsBloc>().add(
+                      const FetchCollaborationHistoryEvent(),
+                    ),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return const SizedBox.shrink();
+        },
+      );
+    }
+
+    final provider = BlocProvider(
       create: (context) {
         final repository = CollaborationsRepositoryImpl(
           CollaborationsRemoteDataSource(ApiService()),
@@ -38,60 +84,27 @@ class CollaborationHistoryScreen extends StatelessWidget {
           acceptCollaboration: AcceptCollaborationUseCase(repository),
         )..add(const FetchCollaborationHistoryEvent());
       },
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColor.screenGradient,
+      child: Builder(
+        builder: (context) => buildBody(context),
+      ),
+    );
+
+    if (!showAppBar) {
+      return provider;
+    }
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppColor.screenGradient,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: const SharedAppBar(
+          titleText: 'Collaborations',
+          isTransparent: true,
+          useRoundedCorners: false,
         ),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: const SharedAppBar(
-            titleText: 'Collaborations',
-            isTransparent: true,
-            useRoundedCorners: false,
-          ),
-          body: BlocConsumer<CollaborationsBloc, CollaborationsState>(
-            listener: (context, state) {
-              if (state is CollaborationSuccess) {
-                AppSnackBar.showSuccess(context, state.message);
-              } else if (state is CollaborationsError) {
-                AppSnackBar.showError(context, state.message);
-              }
-            },
-            builder: (context, state) {
-              if (state is CollaborationsLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (state is CollaborationHistoryLoaded) {
-                return _buildCollaborationList(
-                  context,
-                  state.collaborations,
-                  'No collaborations found.',
-                );
-              }
-
-              if (state is CollaborationsError) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(state.message, style: AppTypography.body),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => context.read<CollaborationsBloc>().add(
-                          const FetchCollaborationHistoryEvent(),
-                        ),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
+        body: provider,
       ),
     );
   }

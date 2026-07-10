@@ -53,6 +53,7 @@ class AppColor {
   // ============================================
   static const cardBackground = Color(0xFFFFFFFF); // White cards
   static const cardBackgroundElevated = Color(0xFFFFFFFF); // Elevated cards
+  static const darkCardBackground = Color(0xFF18181C); // Premium slate/charcoal dark card background
   static const cardBorder = Color(0xFFE5E7EB); // Light border for cards
   static const cardShadow = Color(0x1A000000); // Subtle shadow
 

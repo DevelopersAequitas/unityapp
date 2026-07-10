@@ -86,6 +86,8 @@ class ProfileEntity {
   final ProfileSocialLinks? socialLinks;
   final String? profilePhotoId;
   final String? coverPhotoId;
+  final String? introVideoId;
+  final String? introVideoUrl;
   final String? membershipStatus;
   final DateTime? membershipStartsAt;
   final DateTime? membershipEndsAt;
@@ -175,6 +177,8 @@ class ProfileEntity {
     this.socialLinks,
     this.profilePhotoId,
     this.coverPhotoId,
+    this.introVideoId,
+    this.introVideoUrl,
     this.membershipStatus,
     this.membershipStartsAt,
     this.membershipEndsAt,
@@ -202,19 +206,7 @@ class ProfileEntity {
   });
 
   bool get isComplete {
-    return firstName != null &&
-        lastName != null &&
-        companyName != null &&
-        designation != null &&
-        about != null &&
-        about!.isNotEmpty &&
-        gender != null &&
-        dob != null &&
-        experienceYears != null &&
-        experienceSummary != null &&
-        experienceSummary!.isNotEmpty &&
-        skills.isNotEmpty &&
-        interests.isNotEmpty;
+    return completionPercentage >= 75;
   }
 
   int get completionPercentage {

@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -129,13 +135,38 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                       );
                       return;
                     }
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            MemberProfileScreen(memberId: member.id),
-                      ),
-                    );
+                    String? currentUserId;
+                    try {
+                      final peersState = context.read<PeersBloc>().state;
+                      if (peersState is PeersLoaded) {
+                        currentUserId = peersState.currentUserId;
+                      }
+                    } catch (_) {}
+                    try {
+                      if (currentUserId == null) {
+                        final profileState = context.read<ProfileBloc>().state;
+                        if (profileState is ProfileSuccess) {
+                          currentUserId = profileState.profile.id;
+                        }
+                      }
+                    } catch (_) {}
+
+                    if (currentUserId != null && member.id == currentUserId) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ProfileScreen(isOwnProfile: true),
+                        ),
+                      );
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              MemberProfileScreen(memberId: member.id),
+                        ),
+                      );
+                    }
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),

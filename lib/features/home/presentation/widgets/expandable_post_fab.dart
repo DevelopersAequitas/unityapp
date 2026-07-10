@@ -85,51 +85,54 @@ class _ExpandablePostFABState extends State<ExpandablePostFAB>
           final currentWidth =
               54.0 + (expandedWidth - 56.0) * _controller.value;
 
-          return GestureDetector(
-            onTap: widget.onTap,
-            child: Container(
-              height: 56,
-              width: currentWidth,
-              decoration: BoxDecoration(
-                color: AppColor.buttonbackgroundcolor,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColor.buttonbackgroundcolor.withValues(
-                      alpha: 0.3,
+          return Tooltip(
+            message: 'Create Post',
+            child: GestureDetector(
+              onTap: widget.onTap,
+              child: Container(
+                height: 56,
+                width: currentWidth,
+                decoration: BoxDecoration(
+                  color: AppColor.buttonbackgroundcolor,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColor.buttonbackgroundcolor.withValues(
+                        alpha: 0.3,
+                      ),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6),
                     ),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(width: 16),
-                  const Icon(Iconsax.add, color: Colors.white, size: 24),
-                  if (_controller.value > 0.4) ...[
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Opacity(
-                        opacity: _opacityAnimation.value,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            "What can you share with peers today?",
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(width: 16),
+                    const Icon(Iconsax.add, color: Colors.white, size: 24),
+                    if (_controller.value > 0.4) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Opacity(
+                          opacity: _opacityAnimation.value,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              "What can you share with peers today?",
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
                             ),
-                            maxLines: 1,
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
+                      const SizedBox(width: 16),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           );

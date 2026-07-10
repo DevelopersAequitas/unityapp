@@ -45,6 +45,7 @@ class _WelcomeCreativeTemplateScreenState
   late Animation<Offset> _slideAnim;
 
   final GlobalKey _cardKey = GlobalKey();
+  final TextEditingController _noteController = TextEditingController();
   bool _isSharing = false;
   bool _isSaving = false;
 
@@ -66,6 +67,7 @@ class _WelcomeCreativeTemplateScreenState
   @override
   void dispose() {
     _animController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -101,6 +103,30 @@ class _WelcomeCreativeTemplateScreenState
                         avatarUrl: widget.avatarUrl,
                         companyCategory: widget.companyCategory,
                       ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColor.borderLight),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: TextField(
+                      controller: _noteController,
+                      maxLines: 3,
+                      maxLength: 150,
+                      decoration: const InputDecoration(
+                        hintText: 'Add a personal note before sharing (optional)...',
+                        hintStyle: TextStyle(color: Colors.grey, fontSize: 13),
+                        border: InputBorder.none,
+                        counterText: '',
+                      ),
+                      style: const TextStyle(fontSize: 14),
                     ),
                   ),
                 ),
@@ -239,11 +265,14 @@ class _WelcomeCreativeTemplateScreenState
       if (!mounted) return;
 
       const String websiteLink = 'https://peersunity.com';
+      final String userNote = _noteController.text.trim();
+      final String shareText = userNote.isNotEmpty
+          ? '$userNote\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Networking'
+          : 'Excited to join the Global Peers community! 🚀\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Networking';
 
       await SharePlus.instance.share(
         ShareParams(
-          text:
-              'Excited to join the Global Peers community! 🚀\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Networking',
+          text: shareText,
           files: [XFile(imagePath)],
         ),
       );

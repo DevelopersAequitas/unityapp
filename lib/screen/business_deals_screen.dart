@@ -274,10 +274,17 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
           setState(() {
             _businessDealsGivenCount = stats['business_deals_given'] is int
                 ? stats['business_deals_given'] as int
-                : int.tryParse(stats['business_deals_given']?.toString() ?? '') ?? 0;
-            _businessDealsReceivedCount = stats['business_deals_received'] is int
+                : int.tryParse(
+                        stats['business_deals_given']?.toString() ?? '',
+                      ) ??
+                      0;
+            _businessDealsReceivedCount =
+                stats['business_deals_received'] is int
                 ? stats['business_deals_received'] as int
-                : int.tryParse(stats['business_deals_received']?.toString() ?? '') ?? 0;
+                : int.tryParse(
+                        stats['business_deals_received']?.toString() ?? '',
+                      ) ??
+                      0;
           });
         }
       }
@@ -617,8 +624,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             indicatorColor: AppColor.primary,
             indicatorWeight: 3,
             tabs: [
-              Tab(text: 'Business Deal Received (${_getReceivedCount()})'),
-              Tab(text: 'Business Deal Given (${_getGivenCount()})'),
+              Tab(text: 'Received (${_getReceivedCount()})'),
+              Tab(text: 'Given (${_getGivenCount()})'),
             ],
           ),
         ),

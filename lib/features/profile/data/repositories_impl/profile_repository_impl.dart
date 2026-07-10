@@ -87,6 +87,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
     String? businessType,
     String? state,
     String? country,
@@ -145,6 +146,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
       website: website,
       profilePhotoId: profilePhotoId,
       coverPhotoId: coverPhotoId,
+      introVideoId: introVideoId,
       businessType: businessType,
       state: state,
       country: country,
@@ -216,14 +218,50 @@ class ProfileRepositoryImpl implements ProfileRepository {
     await remoteDataSource.followUser(userId);
     try {
       final prefs = await SharedPreferences.getInstance();
+      
+      // Add to followed list
       final followedList = prefs.getStringList('locally_followed_ids') ?? [];
       if (!followedList.contains(userId)) {
         followedList.add(userId);
         await prefs.setStringList('locally_followed_ids', followedList);
         debugPrint('DEBUG: Saved follow user ID $userId to locally_followed_ids');
       }
+      
+      // Remove from unfollowed list
+      final unfollowedList = prefs.getStringList('locally_unfollowed_ids') ?? [];
+      if (unfollowedList.contains(userId)) {
+        unfollowedList.remove(userId);
+        await prefs.setStringList('locally_unfollowed_ids', unfollowedList);
+        debugPrint('DEBUG: Removed follow user ID $userId from locally_unfollowed_ids');
+      }
     } catch (e) {
       debugPrint('DEBUG: Error saving followed ID locally: $e');
+    }
+  }
+
+  @override
+  Future<void> unfollowUser(String userId) async {
+    await remoteDataSource.unfollowUser(userId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Remove from followed list
+      final followedList = prefs.getStringList('locally_followed_ids') ?? [];
+      if (followedList.contains(userId)) {
+        followedList.remove(userId);
+        await prefs.setStringList('locally_followed_ids', followedList);
+        debugPrint('DEBUG: Removed follow user ID $userId from locally_followed_ids');
+      }
+      
+      // Add to unfollowed list
+      final unfollowedList = prefs.getStringList('locally_unfollowed_ids') ?? [];
+      if (!unfollowedList.contains(userId)) {
+        unfollowedList.add(userId);
+        await prefs.setStringList('locally_unfollowed_ids', unfollowedList);
+        debugPrint('DEBUG: Saved unfollow user ID $userId to locally_unfollowed_ids');
+      }
+    } catch (e) {
+      debugPrint('DEBUG: Error removing followed ID locally: $e');
     }
   }
 

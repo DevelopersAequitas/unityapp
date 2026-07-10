@@ -714,10 +714,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             _isLoading = false;
           });
 
-          Navigator.pop(context);
-
-          // Refresh the posts feed
+          // Refresh the posts feed (run on active context before popping)
           context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+
+          Navigator.pop(context, true);
 
           // Log post creation success event
           FirebaseAnalyticsService.logEvent(

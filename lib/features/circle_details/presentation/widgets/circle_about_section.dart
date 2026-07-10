@@ -35,7 +35,6 @@ class CircleAboutSection extends StatelessWidget {
           label: 'Launch Date',
           value: circle.launchDate.isNotEmpty ? circle.launchDate : 'N/A',
         ),
-        CircleDetailInfoRow(label: 'Location', value: circle.cityState),
         if (circle.categories.isNotEmpty)
           CircleDetailInfoRow(
             label: 'Category',

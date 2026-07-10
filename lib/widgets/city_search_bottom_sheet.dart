@@ -1,19 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:country_state_city/country_state_city.dart' as csc;
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/services/api_service.dart';
 
 class CitySearchBottomSheet extends StatefulWidget {
-  final List<csc.City>? allCities;
-  final List<csc.Country>? countries;
-  final bool? isLoading;
   final void Function(csc.City city, String countryName) onCitySelected;
 
   const CitySearchBottomSheet({
     super.key,
-    this.allCities,
-    this.countries,
-    this.isLoading,
     required this.onCitySelected,
   });
 
@@ -23,81 +20,74 @@ class CitySearchBottomSheet extends StatefulWidget {
 
 class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
   final TextEditingController _searchController = TextEditingController();
-  List<csc.City> _filteredCities = [];
-  List<csc.City> _allCities = [];
-  List<csc.Country> _countries = [];
-  Map<String, String> _countryMap = {};
+  final ApiService _apiService = ApiService();
+  List<dynamic> _cities = [];
   bool _isLoading = false;
+  String? _errorMessage;
+  Timer? _debounceTimer;
 
   @override
   void initState() {
     super.initState();
     _searchController.addListener(_onSearchChanged);
-    _initializeData();
+    _fetchCities(''); // Load default list on open (page 1)
   }
- 
+
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _initializeData() async {
-    if (widget.allCities != null && widget.countries != null) {
-      _allCities = widget.allCities!;
-      _countries = widget.countries!;
-      _countryMap = {for (var c in _countries) c.isoCode: c.name};
-      setState(() {
-        _isLoading = widget.isLoading ?? false;
-      });
-      return;
-    }
+  void _onSearchChanged() {
+    final query = _searchController.text.trim();
+    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 400), () {
+      _fetchCities(query);
+    });
+  }
 
+  Future<void> _fetchCities(String query) async {
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
+      _errorMessage = null;
     });
 
     try {
-      final countries = await csc.getAllCountries();
-      final cities = await csc.getAllCities();
-      if (mounted) {
-        setState(() {
-          _countries = countries;
-          _allCities = cities;
-          _countryMap = {for (var c in _countries) c.isoCode: c.name};
-          _isLoading = false;
-        });
+      final response = await _apiService.get(
+        '/cities?search=${Uri.encodeComponent(query)}',
+        requiresAuth: true,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final Map<String, dynamic> data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          final items = data['data']['items'] as List?;
+          setState(() {
+            _cities = items ?? [];
+            _isLoading = false;
+          });
+          return;
+        }
       }
+
+      setState(() {
+        _errorMessage = 'Failed to load cities';
+        _isLoading = false;
+      });
     } catch (e) {
       if (mounted) {
         setState(() {
+          _errorMessage = 'Error: ${e.toString()}';
           _isLoading = false;
         });
       }
     }
-  }
-
-  void _onSearchChanged() {
-    _filterCities(_searchController.text);
-  }
-
-  void _filterCities(String query) {
-    if (query.trim().length < 2) {
-      setState(() {
-        _filteredCities = [];
-      });
-      return;
-    }
-
-    final lowercaseQuery = query.toLowerCase().trim();
-    final results = _allCities.where((city) {
-      return city.name.toLowerCase().contains(lowercaseQuery);
-    }).take(50).toList();
-
-    setState(() {
-      _filteredCities = results;
-    });
   }
 
   @override
@@ -192,24 +182,20 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
   }
 
   Widget _buildCityList() {
-    final query = _searchController.text.trim();
-    if (query.length < 2) {
+    if (_errorMessage != null) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search_off_outlined, size: 48, color: Colors.grey.shade300),
-            const SizedBox(height: 12),
-            Text(
-              'Type at least 2 characters to search',
-              style: AppTypography.body.withColor(Colors.grey.shade500),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Text(
+            _errorMessage!,
+            style: AppTypography.body.copyWith(color: Colors.redAccent),
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }
 
-    if (_filteredCities.isEmpty) {
+    if (_cities.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -217,7 +203,7 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
             Icon(Icons.location_off_outlined, size: 48, color: Colors.grey.shade300),
             const SizedBox(height: 12),
             Text(
-              'No cities found for "$query"',
+              'No cities found',
               style: AppTypography.body.withColor(Colors.grey.shade500),
             ),
           ],
@@ -226,11 +212,17 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
     }
 
     return ListView.builder(
-      itemCount: _filteredCities.length,
+      itemCount: _cities.length,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemBuilder: (context, index) {
-        final city = _filteredCities[index];
-        final countryName = _countryMap[city.countryCode] ?? city.countryCode;
+        final item = _cities[index];
+        if (item is! Map<String, dynamic>) return const SizedBox.shrink();
+        
+        final name = item['name']?.toString() ?? '';
+        final state = item['state']?.toString() ?? '';
+        final country = item['country']?.toString() ?? '';
+        final formattedLocation = item['formatted_location']?.toString() ?? '$name, $state, $country';
+
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
@@ -245,15 +237,29 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
               color: AppColor.buttonbackgroundcolor,
             ),
             title: Text(
-              city.name,
+              name,
               style: AppTypography.body.bold.copyWith(color: Colors.black),
             ),
             subtitle: Text(
-              countryName,
+              formattedLocation,
               style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
             ),
             onTap: () {
-              widget.onCitySelected(city, countryName);
+              String stateCode = state;
+              String countryCode = country;
+              final parts = formattedLocation.split(',');
+              if (parts.length >= 3) {
+                stateCode = parts[1].trim();
+                countryCode = parts[2].trim();
+              }
+
+              final city = csc.City(
+                name: name,
+                stateCode: stateCode,
+                countryCode: countryCode,
+              );
+
+              widget.onCitySelected(city, country);
               Navigator.pop(context);
             },
           ),

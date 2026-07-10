@@ -5,6 +5,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/database_service.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/models/profile_match_model.dart';
+import 'package:unity/services/members_cache_service.dart';
 
 class ConnectionService {
   final ApiService _apiService = ApiService();
@@ -135,16 +136,50 @@ class ConnectionService {
   /// Search members
   Future<List<MemberListItem>> searchMembers(String query) async {
     try {
+      // 1. Search local pre-warmed cache (contains up to 1000 members)
+      final localQuery = query.toLowerCase();
+      final localResults = MembersCacheService.instance.cachedMembers.where((m) {
+        final name = (m['display_name'] ?? '').toString().toLowerCase();
+        final company = (m['company_name'] ?? '').toString().toLowerCase();
+        final city = (m['city'] is Map 
+            ? m['city']['name']?.toString() ?? '' 
+            : m['city']?.toString() ?? '').toLowerCase();
+        final designation = (m['designation'] ?? '').toString().toLowerCase();
+        return name.contains(localQuery) || 
+               company.contains(localQuery) || 
+               city.contains(localQuery) || 
+               designation.contains(localQuery);
+      }).map((m) {
+        try {
+          return MemberListItem.fromJson(m);
+        } catch (_) {
+          return MemberListItem(
+            id: m['id']?.toString() ?? '',
+            displayName: m['display_name']?.toString() ?? '',
+            companyName: m['company_name']?.toString(),
+            city: m['city'] is Map
+                ? m['city']['name']?.toString()
+                : m['city']?.toString(),
+            profilePhotoUrl: m['profile_photo_url']?.toString(),
+            designation: m['designation']?.toString(),
+            medalRank: m['medal_rank']?.toString() ?? m['rank']?.toString() ?? m['medalRank']?.toString(),
+          );
+        }
+      }).toList();
+
+      // 2. Fetch remote search results from API
+      final encodedQuery = Uri.encodeComponent(query);
       final response = await _apiService.get(
-        '/members/limited',
+        '/members/limited?search=$encodedQuery&per_page=100',
         requiresAuth: true,
       );
 
+      List<MemberListItem> remoteResults = [];
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         List<dynamic> items = _extractItems(data);
 
-        return items.map((item) {
+        remoteResults = items.map((item) {
           if (item is Map<String, dynamic>) {
             try {
               return MemberListItem.fromJson(item);
@@ -160,6 +195,7 @@ class ConnectionService {
                     ? item['city']['name']?.toString()
                     : item['city']?.toString(),
                 profilePhotoUrl: item['profile_photo_url']?.toString(),
+                designation: item['designation']?.toString(),
                 medalRank:
                     item['medal_rank']?.toString() ??
                     item['rank']?.toString() ??
@@ -169,9 +205,17 @@ class ConnectionService {
           }
           throw Exception('Invalid item format: item is not a Map');
         }).toList();
-      } else {
-        return [];
       }
+
+      // Merge local and remote results, avoiding duplicates
+      final Map<String, MemberListItem> merged = {};
+      for (final m in localResults) {
+        merged[m.id] = m;
+      }
+      for (final m in remoteResults) {
+        merged[m.id] = m;
+      }
+      return merged.values.toList();
     } catch (e) {
       debugPrint('Error searching members: $e');
       return [];

@@ -113,87 +113,85 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
             ),
             child: Material(
               color: Colors.transparent,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              child: Stack(
                 children: [
-                  // Emoji
-                  Text(
-                    _isChartered ? '🏆' : '🎉',
-                    style: TextStyle(fontSize: 20.0),
-                  ),
-                  const SizedBox(height: 10),
-                  // Welcome headline
-                  Text(
-                    'Welcome!',
-                    style: AppTypography.headingMedium.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  // Member name
-                  Text(
-                    widget.memberName,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body.copyWith(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 12),
-                  // Membership badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          (_isChartered
-                                  ? const Color(0xFFD4AF37)
-                                  : Colors.white)
-                              .withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color:
-                            (_isChartered
-                                    ? const Color(0xFFD4AF37)
-                                    : Colors.white)
-                                .withValues(alpha: 0.3),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Emoji
+                      Text(
+                        _isChartered ? '🏆' : '🎉',
+                        style: const TextStyle(fontSize: 20.0),
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.verified_rounded,
-                          size: 14,
-                          color: _isChartered
-                              ? const Color(0xFFD4AF37)
-                              : const Color(0xFF60A5FA),
+                      const SizedBox(height: 10),
+                      // Welcome headline
+                      Text(
+                        'Welcome!',
+                        style: AppTypography.headingMedium.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          widget.membershipTier,
-                          style: AppTypography.captionSmall.copyWith(
-                            color: _isChartered
-                                ? const Color(0xFFD4AF37)
-                                : Colors.white,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
+                      ),
+                      const SizedBox(height: 6),
+                      // Member name
+                      Text(
+                        widget.memberName,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.body.copyWith(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 12),
+                      // Membership badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              (_isChartered
+                                      ? const Color(0xFFD4AF37)
+                                      : Colors.white)
+                                  .withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color:
+                                (_isChartered
+                                        ? const Color(0xFFD4AF37)
+                                        : Colors.white)
+                                    .withValues(alpha: 0.3),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Action row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // View button
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.verified_rounded,
+                              size: 14,
+                              color: _isChartered
+                                  ? const Color(0xFFD4AF37)
+                                  : const Color(0xFF60A5FA),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              widget.membershipTier,
+                              style: AppTypography.captionSmall.copyWith(
+                                color: _isChartered
+                                    ? const Color(0xFFD4AF37)
+                                    : Colors.white,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // View button (prominent primary action)
                       GestureDetector(
                         onTap: () {
                           Navigator.pop(context);
@@ -212,48 +210,47 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
                           );
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.15),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
-                          child: Text(
-                            'View Creative',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColor.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      // Close
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Text(
-                            'Dismiss',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontWeight: FontWeight.w600,
+                          child: Center(
+                            child: Text(
+                              'View Creative',
+                              style: AppTypography.buttonSmall.copyWith(
+                                color: AppColor.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ],
+                  ),
+                  Positioned(
+                    top: -8,
+                    right: -8,
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        color: Colors.transparent,
+                        child: Icon(
+                          Icons.close,
+                          color: Colors.white.withValues(alpha: 0.75),
+                          size: 18,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -9,10 +9,11 @@ abstract class CirclesEvent extends Equatable {
 
 class FetchCirclesDataEvent extends CirclesEvent {
   final bool silent;
-  const FetchCirclesDataEvent({this.silent = false});
+  final bool forceRefresh;
+  const FetchCirclesDataEvent({this.silent = false, this.forceRefresh = false});
 
   @override
-  List<Object?> get props => [silent];
+  List<Object?> get props => [silent, forceRefresh];
 }
 
 class SearchCirclesEvent extends CirclesEvent {

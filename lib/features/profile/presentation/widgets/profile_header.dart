@@ -18,6 +18,8 @@ class ProfileHeader extends StatelessWidget {
   final int connections;
   final int followers;
   final int badges;
+  final int coinsBalance;
+  final int lifeImpactedCount;
   final int referrals;
   final int p2pMeetings;
   final int businessDeals;
@@ -57,6 +59,8 @@ class ProfileHeader extends StatelessWidget {
     required this.connections,
     required this.followers,
     required this.badges,
+    this.coinsBalance = 0,
+    this.lifeImpactedCount = 0,
     this.referrals = 0,
     this.p2pMeetings = 0,
     this.businessDeals = 0,
@@ -232,12 +236,6 @@ class ProfileHeader extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _buildStatItem(
-                          'Posts',
-                          NumberFormat.compact().format(posts),
-                          null,
-                        ),
-                        _buildStatDivider(),
-                        _buildStatItem(
                           'Connections',
                           isLoadingConnections
                               ? '...'
@@ -252,8 +250,14 @@ class ProfileHeader extends StatelessWidget {
                         ),
                         _buildStatDivider(),
                         _buildStatItem(
-                          'Badges',
-                          NumberFormat.compact().format(badges),
+                          'Lives Impact',
+                          NumberFormat.compact().format(lifeImpactedCount),
+                          null,
+                        ),
+                        _buildStatDivider(),
+                        _buildStatItem(
+                          'Coins',
+                          NumberFormat.compact().format(coinsBalance),
                           null,
                         ),
                       ],

@@ -303,10 +303,6 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
           SizedBox(height: scaleFor(16)),
           _buildDetailRow('Name', circle.name),
           _buildDetailRow(
-            'City',
-            circle.cityName.isNotEmpty ? circle.cityName : 'N/A',
-          ),
-          _buildDetailRow(
             'Founder',
             circle.founderName.isNotEmpty ? circle.founderName : 'Unity Circle',
           ),
@@ -506,9 +502,6 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                             itemCount: filteredCircles.length,
                             itemBuilder: (context, index) {
                               final circle = filteredCircles[index];
-                              final isUserCityCircle = cleanCity != null &&
-                                  cleanCity.isNotEmpty &&
-                                  circle.cityName.toLowerCase().trim() == cleanCity;
 
                               return ListTile(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -522,20 +515,20 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                                         ),
                                       ),
                                     ),
-                                    if (isUserCityCircle) ...[
+                                    if (circle.ranking.isNotEmpty) ...[
                                       const SizedBox(width: 8),
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: AppColor.primary.withValues(alpha: 0.1),
+                                          color: AppColor.warningLight,
                                           borderRadius: BorderRadius.circular(8),
                                         ),
-                                        child: const Text(
-                                          'In your city',
-                                          style: TextStyle(
+                                        child: Text(
+                                          circle.ranking,
+                                          style: const TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.bold,
-                                            color: AppColor.primary,
+                                            color: AppColor.warning,
                                           ),
                                         ),
                                       ),
@@ -543,7 +536,9 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                                   ],
                                 ),
                                 subtitle: Text(
-                                  circle.cityName,
+                                  circle.founderName.isNotEmpty
+                                      ? 'Founder: ${circle.founderName}'
+                                      : 'Unity Circle',
                                   style: AppTypography.captionSmall.copyWith(
                                     color: AppColor.textSecondary,
                                   ),

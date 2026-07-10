@@ -1,16 +1,7 @@
-import 'dart:io';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:file_saver/file_saver.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
-import 'package:flutter/services.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
@@ -40,11 +31,14 @@ import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
-import 'package:unity/widgets/profile_modern_share_card.dart';
+import 'package:unity/features/profile/presentation/screens/digital_id_card_screen.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -66,8 +60,8 @@ class MemberProfileScreen extends StatefulWidget {
 
 class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final GlobalKey _shareKey = GlobalKey();
-  final int _selectedTemplateIndex = 0;
   bool _isDownloading = false;
+  static bool debugLogRedirection = false;
 
   final Map<String, bool> _likedStates = {};
   final Map<String, int> _likeCounts = {};
@@ -104,11 +98,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     double scaleFor(double val) => val;
 
     final peersState = context.read<PeersBloc>().state;
-    final bool? isFollowing =
-        widget.initialIsFollowing ??
-        ((peersState is PeersLoaded)
-            ? peersState.followedUserIds.contains(widget.memberId)
-            : null);
+    final bool? isFollowing = (peersState is PeersLoaded)
+        ? peersState.followedUserIds.contains(widget.memberId)
+        : widget.initialIsFollowing;
 
     // Retrieve the logged-in user's own profile from the root ProfileBloc
     ProfileEntity? ownProfile;
@@ -118,6 +110,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         ownProfile = rootProfileState.profile;
       }
     } catch (_) {}
+
+    final String? currentUserId = (peersState is PeersLoaded)
+        ? peersState.currentUserId
+        : ownProfile?.id;
+
+    if (currentUserId != null && widget.memberId == currentUserId) {
+      if (debugLogRedirection) {
+        debugPrint('[MemberProfileScreen] Own profile navigation detected! Redirecting widget.memberId (${widget.memberId}) to own ProfileScreen.');
+      }
+      return const ProfileScreen(isOwnProfile: true);
+    }
 
     return BlocProvider<ProfileBloc>(
       create: (context) => ProfileBloc.create()
@@ -193,23 +196,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 ),
                 body: Stack(
                   children: [
-                    if (state is ProfileSuccess)
+                    if (state is ProfileSuccess && _isDownloading)
                       Positioned(
                         left: -9999,
                         child: RepaintBoundary(
                           key: _shareKey,
                           child: Padding(
                             padding: const EdgeInsets.all(40.0),
-                            child: _selectedTemplateIndex == 0
-                                ? ProfileShareCard(
-                                    profile: state.profile,
-                                    connectionsOverride: state.totalConnections,
-                                    isSimplified: true,
-                                  )
-                                : ProfileModernShareCard(
-                                    profile: state.profile,
-                                    connectionsOverride: state.totalConnections,
-                                  ),
+                            child: ProfileShareCard(
+                              profile: state.profile,
+                              connectionsOverride: state.totalConnections,
+                              isSimplified: true,
+                            ),
                           ),
                         ),
                       ),
@@ -622,157 +620,70 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   }
 
   void _showShareCardDialog(ProfileEntity profile) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  child: ProfileShareCard(profile: profile, isSimplified: true),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                      _saveProfilePdfToDevice(profile);
-                    },
-                    icon: const Icon(Iconsax.document_download, size: 20),
-                    label: const Text('Save PDF'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                      _shareProfilePdf(profile);
-                    },
-                    icon: const Icon(Iconsax.share, size: 20),
-                    label: const Text('Share'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.buttonbackgroundcolor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+    int p2pMeetings = 0;
+    int businessDeals = 0;
+    int testimonials = 0;
 
-  Future<Uint8List> _generatePdfBytes() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    final boundary =
-        _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) throw Exception('Could not find share card boundary');
+    final state = context.read<ProfileBloc>().state;
+    if (state is ProfileSuccess && state.activitySummary != null) {
+      p2pMeetings = state.activitySummary!.activities
+          .firstWhere(
+            (a) =>
+                a.key.toLowerCase().contains('p2p') ||
+                a.label.toLowerCase().contains('p2p') ||
+                a.key.toLowerCase().contains('meeting') ||
+                a.label.toLowerCase().contains('meeting'),
+            orElse: () => const ActivityItemEntity(
+              key: 'p2p_meetings',
+              label: 'P2P Meetings',
+              count: 0,
+            ),
+          )
+          .count;
 
-    final image = await boundary.toImage(pixelRatio: 3.0);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) throw Exception('Could not generate image data');
+      businessDeals = state.activitySummary!.activities
+          .firstWhere(
+            (a) =>
+                a.key.toLowerCase().contains('business') ||
+                a.label.toLowerCase().contains('business') ||
+                a.key.toLowerCase().contains('deal') ||
+                a.label.toLowerCase().contains('deal') ||
+                a.key.toLowerCase().contains('thank') ||
+                a.label.toLowerCase().contains('thank'),
+            orElse: () => const ActivityItemEntity(
+              key: 'business_deals',
+              label: 'Business Deals',
+              count: 0,
+            ),
+          )
+          .count;
 
-    final buffer = byteData.buffer.asUint8List();
-    final pdf = pw.Document();
-    final pdfImage = pw.MemoryImage(buffer);
+      testimonials = state.activitySummary!.activities
+          .firstWhere(
+            (a) =>
+                a.key.toLowerCase().contains('testimonial') ||
+                a.label.toLowerCase().contains('testimonial'),
+            orElse: () => const ActivityItemEntity(
+              key: 'testimonials',
+              label: 'Testimonials',
+              count: 0,
+            ),
+          )
+          .count;
+    }
 
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat(
-          image.width.toDouble(),
-          image.height.toDouble(),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DigitalIdCardScreen(
+          profile: profile,
+          connectionsCount: profile.connections,
+          p2pMeetings: p2pMeetings,
+          businessDeals: businessDeals,
+          testimonials: testimonials,
         ),
-        margin: pw.EdgeInsets.zero,
-        build: (pw.Context context) =>
-            pw.Center(child: pw.Image(pdfImage, fit: pw.BoxFit.contain)),
       ),
     );
-
-    return await pdf.save();
-  }
-
-  Future<void> _saveProfilePdfToDevice(ProfileEntity profile) async {
-    if (_isDownloading) return;
-    setState(() => _isDownloading = true);
-    try {
-      final pdfBytes = await _generatePdfBytes();
-      final fileName =
-          'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}';
-      await FileSaver.instance.saveAs(
-        name: fileName,
-        bytes: pdfBytes,
-        fileExtension: 'pdf',
-        mimeType: MimeType.pdf,
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('PDF downloaded successfully!')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _isDownloading = false);
-    }
-  }
-
-  Future<void> _shareProfilePdf(ProfileEntity profile) async {
-    if (_isDownloading) return;
-    setState(() => _isDownloading = true);
-    try {
-      final pdfBytes = await _generatePdfBytes();
-      final tempDir = await getTemporaryDirectory();
-      final fileName =
-          'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-      final file = await File('${tempDir.path}/$fileName').create();
-      await file.writeAsBytes(pdfBytes);
-      await SharePlus.instance.share(
-        ShareParams(
-          text: 'Connect with ${profile.fullName} on Peers Global Unity!',
-          files: [XFile(file.path)],
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _isDownloading = false);
-    }
   }
 
   void _showConfirmDialog(
@@ -873,17 +784,24 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     BuildContext context,
     ProfileEntity member,
   ) async {
-    if (member.isFollowing) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You are already following this user')),
-      );
-      return;
-    }
-    context.read<ProfileBloc>().add(ToggleFollowEvent(widget.memberId));
+    final nextFollowStatus = !member.isFollowing;
+    debugPrint('DEBUG: _handleFollowAction called. member.isFollowing = ${member.isFollowing}, nextFollowStatus = $nextFollowStatus');
+    final bloc = context.read<ProfileBloc>();
+    debugPrint('DEBUG: _handleFollowAction resolving ProfileBloc: ${bloc.hashCode}');
+    bloc.add(ToggleFollowEvent(widget.memberId));
     context.read<PeersBloc>().add(
-      SyncPeerStatusLocally(memberId: widget.memberId, isFollowing: true),
+      SyncPeerStatusLocally(
+        memberId: widget.memberId,
+        isFollowing: nextFollowStatus,
+      ),
     );
-    widget.onConnectionStatusChanged?.call();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          nextFollowStatus ? 'Following user' : 'Unfollowed user',
+        ),
+      ),
+    );
   }
 
   Widget _buildStickyActions(

@@ -7,6 +7,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/services/coin_service.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/features/profile/presentation/bloc/edit_profile_bloc.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_business_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_images_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_basic_info_section.dart';
@@ -14,6 +15,7 @@ import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_pr
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_skills_interests_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_social_links_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_professional_goals_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_intro_video_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_section_scaffold.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/profile_settings_hub.dart';
 import 'package:unity/models/profile_model.dart';
@@ -105,6 +107,8 @@ class _EditProfileFormState extends State<EditProfileForm> {
   String? _selectedDefaultCoverUrl;
   String? _profilePhotoId;
   String? _coverPhotoId;
+  String? _introVideoId;
+  List<ProfileMediaEntity> _media = [];
 
   final ImagePicker _picker = ImagePicker();
 
@@ -215,6 +219,15 @@ class _EditProfileFormState extends State<EditProfileForm> {
 
     _profilePhotoId = p.profilePhotoId;
     _coverPhotoId = p.coverPhotoId;
+
+    final videoMedia = p.media.firstWhere(
+      (m) => m.type == 'video',
+      orElse: () => const ProfileMediaEntity(id: '', url: '', type: 'video'),
+    );
+    _introVideoId = p.introVideoId ?? (videoMedia.id.isNotEmpty
+        ? videoMedia.id
+        : (videoMedia.url.isNotEmpty ? videoMedia.url : null));
+    _media = List.from(p.media);
   }
 
   @override
@@ -298,6 +311,27 @@ class _EditProfileFormState extends State<EditProfileForm> {
     }
   }
 
+  Future<void> _pickIntroVideo() async {
+    final XFile? file = await _picker.pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(seconds: 30),
+    );
+    if (file != null) {
+      final File videoFile = File(file.path);
+      final int sizeInBytes = await videoFile.length();
+      final double sizeInMb = sizeInBytes / (1024 * 1024);
+      if (sizeInMb > 10) {
+        if (mounted) {
+          AppSnackBar.showError(context, 'Video size must be less than 10MB');
+        }
+        return;
+      }
+      if (mounted) {
+        context.read<EditProfileBloc>().add(UploadVideoEvent(file: videoFile));
+      }
+    }
+  }
+
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
@@ -321,6 +355,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
         website: _websiteController.text.trim(),
         profilePhotoId: _profilePhotoId,
         coverPhotoId: _coverPhotoId,
+        introVideoId: _introVideoId,
 
         // New fields
         businessType: _businessTypeController.text.trim(),
@@ -362,6 +397,15 @@ class _EditProfileFormState extends State<EditProfileForm> {
         willingToMentor: _willingToMentor,
         openToCrossCityCollaboration: _openToCrossCityCollaboration,
         openToSpeakingAtEvents: _openToSpeakingAtEvents,
+        media: [
+          ..._media.where((m) => m.type != 'video'),
+          if (_introVideoId != null && _introVideoId!.isNotEmpty)
+            ProfileMediaEntity(
+              id: _introVideoId!,
+              url: _introVideoId!.startsWith('http') ? _introVideoId! : '',
+              type: 'video',
+            ),
+        ],
       ),
     );
   }
@@ -464,6 +508,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
                     state is ImageUploading && state.isProfilePhoto;
                 final isUploadingCover =
                     state is ImageUploading && !state.isProfilePhoto;
+                final isUploadingVideo = state is VideoUploading;
                 return StatefulBuilder(
                   builder: (context, setStateRoute) {
                     return Form(
@@ -513,6 +558,19 @@ class _EditProfileFormState extends State<EditProfileForm> {
                               onSelectDate: () =>
                                   _selectDate(context).then((_) {
                                     setStateRoute(() {});
+                                  }),
+                            ),
+                            const SizedBox(height: 32.0),
+                            EditProfileIntroVideoSection(
+                              introVideoId: _introVideoId,
+                              isUploading: isUploadingVideo,
+                              onPickVideo: () => _pickIntroVideo().then((_) {
+                                    setStateRoute(() {});
+                                  }),
+                              onRemoveVideo: () => setStateRoute(() {
+                                    setState(() {
+                                      _introVideoId = null;
+                                    });
                                   }),
                             ),
                           ],
@@ -856,8 +914,15 @@ class _EditProfileFormState extends State<EditProfileForm> {
           _checkAndClaimProfileCompletionCoins(context).then((_) {
             if (context.mounted) {
               final nav = Navigator.of(context);
-              if (nav.canPop()) nav.pop(true);
-              if (nav.canPop()) nav.pop(true);
+              final is100Percent = _profileCompletionPercentage() == 100;
+              if (is100Percent) {
+                if (nav.canPop()) nav.pop(true);
+                if (nav.canPop()) nav.pop(true);
+                if (nav.canPop()) nav.pop(true);
+              } else {
+                if (nav.canPop()) nav.pop(true);
+                if (nav.canPop()) nav.pop(true);
+              }
             }
           });
         } else if (state is EditProfileError) {
@@ -872,6 +937,13 @@ class _EditProfileFormState extends State<EditProfileForm> {
           });
           AppSnackBar.showSuccess(context, 'Image uploaded successfully');
         } else if (state is ImageUploadError) {
+          AppSnackBar.showError(context, state.message);
+        } else if (state is VideoUploadSuccess) {
+          setState(() {
+            _introVideoId = state.fileId;
+          });
+          AppSnackBar.showSuccess(context, 'Video uploaded successfully');
+        } else if (state is VideoUploadError) {
           AppSnackBar.showError(context, state.message);
         }
       },

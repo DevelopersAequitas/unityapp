@@ -83,6 +83,7 @@ import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecas
 import 'package:unity/features/profile/domain/usecases/get_joined_circles_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_connections_online_status_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/unfollow_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/connect_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/block_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/unblock_user_usecase.dart';
@@ -276,6 +277,7 @@ List<BlocProvider> get appBlocProviders => [
         ),
         getMyFollowersCountUseCase: GetMyFollowersCountUseCase(repository),
         followUserUseCase: FollowUserUseCase(repository),
+        unfollowUserUseCase: UnfollowUserUseCase(repository),
         connectUserUseCase: ConnectUserUseCase(repository),
         blockUserUseCase: BlockUserUseCase(repository),
         unblockUserUseCase: UnblockUserUseCase(repository),
@@ -369,6 +371,9 @@ List<BlocProvider> get appBlocProviders => [
         getCurrentUserIdUseCase: GetCurrentUserIdUseCase(repository),
         getFollowingUserIdsUseCase: GetFollowingUserIdsUseCase(repository),
         followUserUseCase: FollowUserUseCase(
+          ProfileRepositoryImpl(remoteDataSource: ProfileRemoteDataSourceImpl()),
+        ),
+        unfollowUserUseCase: UnfollowUserUseCase(
           ProfileRepositoryImpl(remoteDataSource: ProfileRemoteDataSourceImpl()),
         ),
       )..add(const LoadPeersData());

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
-import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
+import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -250,7 +250,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       'icon': Icons.add_circle_outline,
       'title': 'Collaborations',
       'gradientColors': [Color(0xFF2563EB), Color(0xFF7C3AED)],
-      'screen': const FindBuildCollaborationsScreen(),
+      'screen': const CollaborationsHubScreen(initialTabIndex: 1),
       'refreshCoins': false,
     },
     {

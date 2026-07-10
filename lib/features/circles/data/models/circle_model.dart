@@ -37,15 +37,6 @@ class CircleModel extends CircleEntity {
     final String description = (json['description'] ?? json['details'] ?? '')
         .toString();
 
-    if (tagline.isEmpty) {
-      final List<String> parts = [];
-      if (cityName.isNotEmpty) parts.add(cityName);
-      if (type.isNotEmpty) {
-        final t = type[0].toUpperCase() + type.substring(1);
-        parts.add(t);
-      }
-      tagline = parts.join(' • ');
-    }
     if (tagline.isEmpty) tagline = description;
 
     final String bannerColor =
@@ -65,8 +56,20 @@ class CircleModel extends CircleEntity {
                 '')
             .toString();
 
+<<<<<<< HEAD
     final bool isJoined =
         json['is_member'] == true ||
+=======
+    final bool isJoined = json['is_member'] == true ||
+        json['is_member']?.toString() == 'true' ||
+        json['is_member']?.toString() == '1' ||
+        json['is_joined'] == true ||
+        json['is_joined']?.toString() == 'true' ||
+        json['is_joined']?.toString() == '1' ||
+        json['isJoined'] == true ||
+        json['isJoined']?.toString() == 'true' ||
+        json['isJoined']?.toString() == '1' ||
+>>>>>>> 4c7e500617db1331dbe16d8ca7b7098507288e19
         (json['member_status']?.toString().toLowerCase() == 'approved');
 
     final List<dynamic> industryTags = json['industry_tags'] is List

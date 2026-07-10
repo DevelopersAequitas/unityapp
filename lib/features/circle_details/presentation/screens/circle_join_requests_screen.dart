@@ -323,42 +323,45 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
               ),
             ],
           ),
-          child: ListTile(
-            title: Text(circle.name, style: AppTypography.cardTitle),
-            subtitle: Text(
-              circle.tagline,
-              style: AppTypography.caption.withColor(AppColor.textSecondary),
+          child: Material(
+            color: Colors.transparent,
+            child: ListTile(
+              title: Text(circle.name, style: AppTypography.cardTitle),
+              subtitle: Text(
+                circle.tagline,
+                style: AppTypography.caption.withColor(AppColor.textSecondary),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) {
+                      final repository = CircleDetailsRepositoryImpl(
+                        CircleDetailsRemoteDataSourceImpl(ApiService()),
+                      );
+                      return BlocProvider(
+                        create: (context) => CircleDetailsBloc(
+                          getCircleDetailsUseCase: GetCircleDetailsUseCase(
+                            repository,
+                          ),
+                          getCircleMembersUseCase: GetCircleMembersUseCase(
+                            repository,
+                          ),
+                          checkJoinRequestUseCase: CheckJoinRequestUseCase(
+                            repository,
+                          ),
+                        ),
+                        child: migrated.CircleDetailsScreen(
+                          circleId: circle.id,
+                          initialName: circle.name,
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) {
-                    final repository = CircleDetailsRepositoryImpl(
-                      CircleDetailsRemoteDataSourceImpl(ApiService()),
-                    );
-                    return BlocProvider(
-                      create: (context) => CircleDetailsBloc(
-                        getCircleDetailsUseCase: GetCircleDetailsUseCase(
-                          repository,
-                        ),
-                        getCircleMembersUseCase: GetCircleMembersUseCase(
-                          repository,
-                        ),
-                        checkJoinRequestUseCase: CheckJoinRequestUseCase(
-                          repository,
-                        ),
-                      ),
-                      child: migrated.CircleDetailsScreen(
-                        circleId: circle.id,
-                        initialName: circle.name,
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
           ),
         );
       },
