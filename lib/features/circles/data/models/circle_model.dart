@@ -56,11 +56,8 @@ class CircleModel extends CircleEntity {
                 '')
             .toString();
 
-<<<<<<< HEAD
     final bool isJoined =
         json['is_member'] == true ||
-=======
-    final bool isJoined = json['is_member'] == true ||
         json['is_member']?.toString() == 'true' ||
         json['is_member']?.toString() == '1' ||
         json['is_joined'] == true ||
@@ -69,7 +66,6 @@ class CircleModel extends CircleEntity {
         json['isJoined'] == true ||
         json['isJoined']?.toString() == 'true' ||
         json['isJoined']?.toString() == '1' ||
->>>>>>> 4c7e500617db1331dbe16d8ca7b7098507288e19
         (json['member_status']?.toString().toLowerCase() == 'approved');
 
     final List<dynamic> industryTags = json['industry_tags'] is List
