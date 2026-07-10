@@ -102,7 +102,7 @@ class ProfileCollabPreferences extends StatelessWidget {
             ),
             SizedBox(width: scaleFor(4)),
             Text(
-              'On',
+              'Yes',
               style: TextStyle(
                 color: Colors.green.shade700,
                 fontSize: scaleFor(12),
@@ -117,7 +117,7 @@ class ProfileCollabPreferences extends StatelessWidget {
             ),
             SizedBox(width: scaleFor(4)),
             Text(
-              'Off',
+              'No',
               style: TextStyle(
                 color: AppColor.textTertiary,
                 fontSize: scaleFor(12),

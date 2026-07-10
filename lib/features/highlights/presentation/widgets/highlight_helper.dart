@@ -113,7 +113,7 @@ class HighlightHelper {
           ),
           GridItemDefinition(
             icon: Iconsax.people,
-            title: 'My Referrals',
+            title: 'Reafer A Friend',
             onTap: () => navigate(const MyNetworkScreen()),
           ),
           GridItemDefinition(

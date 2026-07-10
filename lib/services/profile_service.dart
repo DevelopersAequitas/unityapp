@@ -176,6 +176,7 @@ class ProfileService {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
 
     // New fields
     String? businessType,
@@ -299,7 +300,10 @@ class ProfileService {
         // Add cover photo ID if provided
         if (coverPhotoId != null && coverPhotoId.isNotEmpty)
           'cover_photo_id': coverPhotoId,
-        'timezone': ?timezone,
+        // Add intro video ID if provided
+        if (introVideoId != null && introVideoId.isNotEmpty)
+          'intro_video_id': introVideoId,
+        'timezone': timezone,
       };
 
       // Make PUT request to http://peersunity.com/api/v1/profile
@@ -481,30 +485,74 @@ class ProfileService {
 
         // Extract file ID from response - API returns 'id' directly in the response
         String? fileId;
+        String? fileUrl;
         try {
           if (data is Map<String, dynamic>) {
-            // The API returns 'id' directly at the root level
-            fileId = data['id']?.toString();
+            // Check direct keys first
+            fileId = data['id']?.toString() ??
+                data['file_id']?.toString() ??
+                data['fileId']?.toString() ??
+                data['file_url']?.toString() ??
+                data['fileUrl']?.toString() ??
+                data['url']?.toString() ??
+                data['path']?.toString();
 
-            // Fallback to other possible structures if needed
-            fileId ??= data['file_id']?.toString();
-            if (fileId == null) {
-              final fileData = data['file'] as Map<String, dynamic>?;
-              fileId = fileData?['id']?.toString();
+            // Check nested 'file' object
+            if (fileId == null && data['file'] is Map<String, dynamic>) {
+              final nested = data['file'] as Map<String, dynamic>;
+              fileId = nested['id']?.toString() ??
+                  nested['file_id']?.toString() ??
+                  nested['fileId']?.toString() ??
+                  nested['file_url']?.toString() ??
+                  nested['fileUrl']?.toString() ??
+                  nested['url']?.toString() ??
+                  nested['path']?.toString();
             }
+
+            // Check nested 'data' object or list
             if (fileId == null) {
-              if (data['data'] is List) {
+              if (data['data'] is Map<String, dynamic>) {
+                final nested = data['data'] as Map<String, dynamic>;
+                fileId = nested['id']?.toString() ??
+                    nested['file_id']?.toString() ??
+                    nested['fileId']?.toString() ??
+                    nested['file_url']?.toString() ??
+                    nested['fileUrl']?.toString() ??
+                    nested['url']?.toString() ??
+                    nested['path']?.toString();
+              } else if (data['data'] is List) {
                 final list = data['data'] as List;
                 if (list.isNotEmpty && list.first is Map) {
                   final firstItem = list.first as Map<String, dynamic>;
-                  fileId = firstItem['id']?.toString();
-                  fileId ??= firstItem['file_id']?.toString();
+                  fileId = firstItem['id']?.toString() ??
+                      firstItem['file_id']?.toString() ??
+                      firstItem['fileId']?.toString() ??
+                      firstItem['file_url']?.toString() ??
+                      firstItem['fileUrl']?.toString() ??
+                      firstItem['url']?.toString() ??
+                      firstItem['path']?.toString();
                 }
-              } else {
-                final dataField = data['data'] as Map<String, dynamic>?;
-                fileId = dataField?['id']?.toString();
-                fileId ??= dataField?['file_id']?.toString();
               }
+            }
+
+            // Ultimate fallback: scan for any string values in root keys matching id/url/path
+            if (fileId == null) {
+              for (final entry in data.entries) {
+                final k = entry.key.toLowerCase();
+                if (entry.value != null &&
+                    (k.contains('id') || k.contains('url') || k.contains('path') || k.contains('file'))) {
+                  if (entry.value is! Map && entry.value is! List) {
+                    fileId = entry.value.toString();
+                    break;
+                  }
+                }
+              }
+            }
+
+            // Extract file URL if present, fallback to fileId
+            fileUrl = data['url']?.toString() ?? data['file_url']?.toString() ?? data['fileUrl']?.toString();
+            if (fileUrl == null && data['data'] is Map<String, dynamic>) {
+              fileUrl = data['data']['url']?.toString() ?? data['data']['file_url']?.toString() ?? data['data']['fileUrl']?.toString();
             }
           }
         } catch (e) {
@@ -519,7 +567,7 @@ class ProfileService {
           return {
             'success': false,
             'message':
-                'Upload successful but could not extract file ID from response',
+                'Upload successful but could not extract file ID from response. Response: $data',
           };
         }
 
@@ -530,6 +578,7 @@ class ProfileService {
           'success': true,
           'data': data,
           'file_id': fileId,
+          'file_url': fileUrl ?? fileId,
           'message': 'File uploaded successfully',
         };
       } else {
@@ -843,7 +892,6 @@ class ProfileService {
       };
     }
   }
-
   /// Sends a follow request for another user.
   Future<Map<String, dynamic>> followUser(String userId) async {
     debugPrint('DEBUG: ProfileService.followUser called for userId: $userId');
@@ -855,13 +903,21 @@ class ProfileService {
       debugPrint('DEBUG: Follow API Response Status: ${response.statusCode}');
       debugPrint('DEBUG: Follow API Response Body: ${response.body}');
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        dynamic data;
+        try {
+          if (response.body.isNotEmpty) {
+            data = jsonDecode(response.body);
+          }
+        } catch (e) {
+          debugPrint('DEBUG: JSON decode exception (non-fatal): $e');
+        }
+        final mapData = (data is Map) ? data : {};
         return {
           'success': true,
           'status': true,
-          'data': data['data'],
-          'message': data['message'] ?? 'Follow request sent successfully',
+          'data': mapData['data'],
+          'message': mapData['message'] ?? 'Follow request sent successfully',
         };
       }
 
@@ -870,6 +926,48 @@ class ProfileService {
       return {'success': false, 'status': false, 'message': errorMsg};
     } catch (e) {
       debugPrint('DEBUG: ProfileService.followUser EXCEPTION: $e');
+      return {
+        'success': false,
+        'status': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  /// Sends an unfollow request for another user.
+  Future<Map<String, dynamic>> unfollowUser(String userId) async {
+    debugPrint('DEBUG: ProfileService.unfollowUser called for userId: $userId');
+    try {
+      final url = ApiEndpoints.unfollowUser(userId);
+      debugPrint('DEBUG: POST Request to: $url');
+      final response = await _apiService.post(url, requiresAuth: true);
+
+      debugPrint('DEBUG: Unfollow API Response Status: ${response.statusCode}');
+      debugPrint('DEBUG: Unfollow API Response Body: ${response.body}');
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        dynamic data;
+        try {
+          if (response.body.isNotEmpty) {
+            data = jsonDecode(response.body);
+          }
+        } catch (e) {
+          debugPrint('DEBUG: JSON decode exception (non-fatal): $e');
+        }
+        final mapData = (data is Map) ? data : {};
+        return {
+          'success': true,
+          'status': true,
+          'data': mapData['data'],
+          'message': mapData['message'] ?? 'Unfollowed successfully',
+        };
+      }
+
+      final errorMsg = _apiService.extractErrorMessage(response);
+      debugPrint('DEBUG: Unfollow API Error Message: $errorMsg');
+      return {'success': false, 'status': false, 'message': errorMsg};
+    } catch (e) {
+      debugPrint('DEBUG: ProfileService.unfollowUser EXCEPTION: $e');
       return {
         'success': false,
         'status': false,

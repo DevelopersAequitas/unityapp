@@ -112,6 +112,7 @@ class AuthStorage {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove('locally_followed_ids');
+    await prefs.remove('locally_unfollowed_ids');
     await prefs.setBool(_isLoggedInKey, false);
     await prefs.remove(_userEmailKey);
   }

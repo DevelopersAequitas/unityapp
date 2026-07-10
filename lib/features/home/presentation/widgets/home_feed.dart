@@ -15,6 +15,7 @@ import 'package:unity/models/post_model.dart';
 import 'package:unity/models/profile_model.dart';
 import 'home_stats_cards.dart';
 import 'home_activity_shortcuts.dart';
+import 'home_connections_section.dart';
 import 'home_match_suggestions.dart';
 import 'package:unity/features/brand_partners/presentation/widgets/brand_partners_carousel.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
@@ -137,6 +138,7 @@ class HomeFeedState extends State<HomeFeed> {
                 'stats_cards',
               ); // Placeholder for HomeStatsCards at index 0
               items.add('activity_shortcuts');
+              items.add('connections_section');
               items.add('brand_partners');
 
               final random = Random(
@@ -198,7 +200,7 @@ class HomeFeedState extends State<HomeFeed> {
                 },
                 child: ListView.builder(
                   controller: _scrollController,
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(2000.0),
+                  cacheExtent: 2000.0,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(bottom: 200),
                   itemCount: items.length + (state.isLoadingMore ? 1 : 0),
@@ -429,6 +431,10 @@ class HomeFeedState extends State<HomeFeed> {
 
                     if (item == 'activity_shortcuts') {
                       return const HomeActivityShortcuts();
+                    }
+
+                    if (item == 'connections_section') {
+                      return HomeConnectionsSection(profile: widget.profile);
                     }
 
                     if (item == 'brand_partners') {

@@ -45,6 +45,7 @@ abstract class ProfileRemoteDataSource {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
 
     // New fields
     String? businessType,
@@ -92,6 +93,7 @@ abstract class ProfileRemoteDataSource {
   Future<void> updateOnlineStatus(bool isOnline);
   Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
   Future<void> followUser(String userId);
+  Future<void> unfollowUser(String userId);
   Future<void> connectUser(String userId);
   Future<void> blockUser(String userId);
   Future<void> unblockUser(String userId);
@@ -223,11 +225,21 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     }
 
     bool isFollowing = detail.isFollowing;
+    int followersCount = detail.followersCount;
     try {
       final prefs = await SharedPreferences.getInstance();
       final locallyFollowed = prefs.getStringList('locally_followed_ids') ?? [];
+      final locallyUnfollowed = prefs.getStringList('locally_unfollowed_ids') ?? [];
       if (locallyFollowed.contains(id)) {
-        isFollowing = true;
+        if (!detail.isFollowing) {
+          isFollowing = true;
+          followersCount = followersCount + 1;
+        }
+      } else if (locallyUnfollowed.contains(id)) {
+        if (detail.isFollowing) {
+          isFollowing = false;
+          followersCount = (followersCount - 1).clamp(0, 999999);
+        }
       }
     } catch (_) {}
 
@@ -270,7 +282,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       experienceYears: detail.experienceYears,
       experienceSummary: detail.experienceSummary,
       connectionsCount: detail.connectionsCount,
-      followersCount: detail.followersCount,
+      followersCount: followersCount,
       followingCount: detail.followingCount,
       meetingsDoneCount: detail.meetingsDoneCount,
       coinsBalance: detail.coinsBalance,
@@ -438,6 +450,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
     String? businessType,
     String? state,
     String? country,
@@ -496,6 +509,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       website: website,
       profilePhotoId: profilePhotoId,
       coverPhotoId: coverPhotoId,
+      introVideoId: introVideoId,
       businessType: businessType,
       state: state,
       country: country,
@@ -580,6 +594,14 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     final result = await _profileService.followUser(userId);
     if (result['status'] != true && result['success'] != true) {
       throw Exception(result['message'] ?? 'Failed to follow user');
+    }
+  }
+
+  @override
+  Future<void> unfollowUser(String userId) async {
+    final result = await _profileService.unfollowUser(userId);
+    if (result['status'] != true && result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to unfollow user');
     }
   }
 

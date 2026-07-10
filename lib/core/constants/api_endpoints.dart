@@ -30,6 +30,7 @@ class ApiEndpoints {
 
   // Follow
   static String followUser(String userId) => '/users/$userId/follow';
+  static String unfollowUser(String userId) => '/users/$userId/unfollow';
   static String userFollowersCount(String userId) =>
       '/users/$userId/followers/count';
   static const String myFollowing = '/me/following';

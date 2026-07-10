@@ -35,6 +35,7 @@ abstract class ProfileRepository {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
     
     // New fields
     String? businessType,
@@ -82,6 +83,7 @@ abstract class ProfileRepository {
   Future<void> updateOnlineStatus(bool isOnline);
   Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
   Future<void> followUser(String userId);
+  Future<void> unfollowUser(String userId);
   Future<void> connectUser(String userId);
   Future<void> blockUser(String userId);
   Future<void> unblockUser(String userId);

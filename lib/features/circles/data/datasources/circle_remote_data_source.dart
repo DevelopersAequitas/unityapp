@@ -63,6 +63,14 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
             if (json.containsKey('role')) {
               circleJson['role'] = json['role'];
             }
+            if (json.containsKey('member_status')) {
+              circleJson['member_status'] = json['member_status'];
+            }
+            if (json.containsKey('status')) {
+              circleJson['member_status'] ??= json['status'];
+            }
+            // Since this comes from getMyCircles, the user is inherently a member
+            circleJson['is_member'] = true;
             return CircleModel.fromJson(circleJson);
           })
           .toList();

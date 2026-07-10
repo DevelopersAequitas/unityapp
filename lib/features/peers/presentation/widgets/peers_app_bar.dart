@@ -24,6 +24,7 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onSearchOpen;
   final VoidCallback onSearchClose;
   final ValueChanged<String> onSearchChanged;
+  final bool autofocus;
 
   const PeersAppBar({
     super.key,
@@ -32,6 +33,7 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onSearchOpen,
     required this.onSearchClose,
     required this.onSearchChanged,
+    this.autofocus = true,
   });
 
   @override
@@ -82,7 +84,7 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
           Expanded(
             child: TextField(
               controller: searchController,
-              autofocus: true,
+              autofocus: autofocus,
               style: const TextStyle(fontSize: 14, color: Color(0xFF1E293B)),
               decoration: const InputDecoration(
                 hintText: 'Search peers by name, city or industry',

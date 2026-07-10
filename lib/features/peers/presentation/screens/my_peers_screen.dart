@@ -12,6 +12,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
+import 'package:unity/services/app_navigation_service.dart';
 
 enum PeersViewType { discover, connections, requests }
 
@@ -32,6 +33,7 @@ class MyPeersScreen extends StatefulWidget {
   /// Injected by [MainLayoutScreen]. When it fires `true`, the Connections
   /// list opens automatically.
   final ValueNotifier<bool>? openConnectionsNotifier;
+  final ValueNotifier<String?>? searchQueryNotifier;
 
   const MyPeersScreen({
     super.key,
@@ -39,6 +41,7 @@ class MyPeersScreen extends StatefulWidget {
     this.openRequests = false,
     this.openConnections = false,
     this.openConnectionsNotifier,
+    this.searchQueryNotifier,
   });
 
   @override
@@ -55,12 +58,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   bool _isSearchingUI = false;
   String _lastSearchQuery = '';
   Timer? _searchDebounce;
+  bool _shouldAutofocus = true;
 
   // ── navigation guards (prevent double-push)
   bool _isShowingConnections = false;
   bool _isShowingRequests = false;
   bool _hasOpenedInitialConnections = false;
   bool _hasOpenedInitialRequests = false;
+  String? _pendingSearchQuery;
+  bool _hasInitialSearchApplied = false;
 
   // ─────────────────────────────────────────
   // Lifecycle
@@ -71,6 +77,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     super.initState();
     _scrollController.addListener(_onScroll);
     widget.openConnectionsNotifier?.addListener(_onOpenConnectionsNotifier);
+    AppNavigationService.instance.searchQueryNotifier.addListener(_onSearchQueryNotifier);
 
     // Auto-load peers data if state is initial or error state (e.g. from app launch)
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -87,6 +94,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   void dispose() {
     _searchDebounce?.cancel();
     widget.openConnectionsNotifier?.removeListener(_onOpenConnectionsNotifier);
+    AppNavigationService.instance.searchQueryNotifier.removeListener(_onSearchQueryNotifier);
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -106,6 +114,42 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     }
   }
 
+  void _onSearchQueryNotifier() {
+    final query = AppNavigationService.instance.searchQueryNotifier.value;
+    if (query == '') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        AppNavigationService.instance.searchQueryNotifier.value = null;
+        _onSearchClose();
+      });
+      return;
+    }
+    if (query != null && query.isNotEmpty) {
+      _hasInitialSearchApplied = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        AppNavigationService.instance.searchQueryNotifier.value = null; // Clear inside post-frame callback to avoid synchronous reentrancy
+        final peersBloc = context.read<PeersBloc>();
+        if (peersBloc.state is PeersLoaded) {
+          setState(() {
+            _shouldAutofocus = false;
+            _isSearching = true;
+            _isSearchingUI = false;
+            _searchController.text = query;
+          });
+          peersBloc.add(SearchPeers(query, isLocationSearch: true));
+        } else {
+          _pendingSearchQuery = query;
+          setState(() {
+            _shouldAutofocus = false;
+            _isSearching = true;
+            _searchController.text = query;
+          });
+        }
+      });
+    }
+  }
+
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     final max = _scrollController.position.maxScrollExtent;
@@ -119,11 +163,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   // ─────────────────────────────────────────
 
   void _onSearchOpen() {
-    setState(() => _isSearching = true);
+    setState(() {
+      _shouldAutofocus = true;
+      _isSearching = true;
+    });
   }
 
   void _onSearchClose() {
     setState(() {
+      _shouldAutofocus = true;
       _isSearching = false;
       _isSearchingUI = false;
       _lastSearchQuery = '';
@@ -237,6 +285,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             onSearchOpen: _onSearchOpen,
             onSearchClose: _onSearchClose,
             onSearchChanged: _onSearchChanged,
+            autofocus: _shouldAutofocus,
           ),
           body: SafeArea(
             top: false,
@@ -258,6 +307,12 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       } else if (widget.openConnections && !_hasOpenedInitialConnections) {
         _hasOpenedInitialConnections = true;
         _navigateToConnections(context, state);
+      }
+
+      if (_pendingSearchQuery != null && _pendingSearchQuery!.isNotEmpty) {
+        final query = _pendingSearchQuery!;
+        _pendingSearchQuery = null;
+        context.read<PeersBloc>().add(SearchPeers(query, isLocationSearch: true));
       }
     }
   }

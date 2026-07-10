@@ -190,11 +190,13 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       tabIndex, {
       bool openConnections = false,
       int? circlesSubTab,
+      String? searchQuery,
     }) {
       switchToPeersTab(
         index: tabIndex,
         openConnections: openConnections,
         circlesSubTab: circlesSubTab,
+        searchQuery: searchQuery,
       );
     });
 
@@ -505,6 +507,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     _eventSubscription?.cancel();
     _openConnectionsNotifier.dispose();
     _circlesSubTabNotifier.dispose();
+
     _homeBloc.add(const StopAutoRefresh());
     AppNavigationService.instance.unregister();
     // Set offline status on dispose (best effort)
@@ -552,6 +555,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     if (index == 0 && _currentIndex == 0) {
       _homeFeedKey.currentState?.scrollToTop();
     }
+    if (index == 1) {
+      AppNavigationService.instance.searchQueryNotifier.value = '';
+    }
     setState(() {
       _currentIndex = index;
     });
@@ -590,6 +596,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     int index = 1,
     bool openConnections = false,
     int? circlesSubTab,
+    String? searchQuery,
   }) {
     setState(() {
       _currentIndex = index;
@@ -608,6 +615,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _circlesSubTabNotifier.value = null;
       });
+    }
+    if (searchQuery != null) {
+      AppNavigationService.instance.searchQueryNotifier.value = searchQuery;
     }
     final tabNames = {
       0: 'HomeFeedScreen',
