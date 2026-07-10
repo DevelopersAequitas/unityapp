@@ -5,6 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_bloc.dart';
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_event.dart';
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_state.dart';
@@ -283,6 +288,32 @@ class _GeoMapViewState extends State<GeoMapView> {
                   title: '${peer.displayName.toUpperCase()} (${peer.lifeImpactedCount ?? 0})',
                   snippet: '${peer.companyName != null && peer.companyName!.isNotEmpty ? peer.companyName! : ''}${peer.city != null && peer.city!.isNotEmpty ? (peer.companyName != null && peer.companyName!.isNotEmpty ? ' • ' : '') + peer.city! : ''}',
                   onTap: () {
+                    String? currentUserId;
+                    try {
+                      final peersState = context.read<PeersBloc>().state;
+                      if (peersState is PeersLoaded) {
+                        currentUserId = peersState.currentUserId;
+                      }
+                    } catch (_) {}
+                    try {
+                      if (currentUserId == null) {
+                        final profileState = context.read<ProfileBloc>().state;
+                        if (profileState is ProfileSuccess) {
+                          currentUserId = profileState.profile.id;
+                        }
+                      }
+                    } catch (_) {}
+
+                    if (currentUserId != null && peer.id == currentUserId) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ProfileScreen(isOwnProfile: true),
+                        ),
+                      );
+                      return;
+                    }
+
                     Navigator.push(
                       context,
                       MaterialPageRoute(

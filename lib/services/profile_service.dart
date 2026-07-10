@@ -463,6 +463,22 @@ class ProfileService {
         final responseBody = response.body;
         final data = jsonDecode(responseBody);
 
+        // Check if there is a nested original failure response from Laravel/Nestjs
+        if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+          final nestedData = data['data'] as Map<String, dynamic>;
+          if (nestedData['original'] is Map<String, dynamic>) {
+            final original = nestedData['original'] as Map<String, dynamic>;
+            if (original['success'] == false) {
+              final errMsg = original['message']?.toString() ?? 'Upload rejected by server';
+              _debugUploaddebugPrint(uploadId, '❌ SERVER_REJECTED_UPLOAD: $errMsg');
+              return {
+                'success': false,
+                'message': errMsg,
+              };
+            }
+          }
+        }
+
         // Extract file ID from response - API returns 'id' directly in the response
         String? fileId;
         try {

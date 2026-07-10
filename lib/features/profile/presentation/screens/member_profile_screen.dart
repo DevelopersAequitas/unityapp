@@ -37,6 +37,8 @@ import 'package:unity/features/profile/presentation/screens/digital_id_card_scre
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -59,6 +61,7 @@ class MemberProfileScreen extends StatefulWidget {
 class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final GlobalKey _shareKey = GlobalKey();
   bool _isDownloading = false;
+  static bool debugLogRedirection = false;
 
   final Map<String, bool> _likedStates = {};
   final Map<String, int> _likeCounts = {};
@@ -109,6 +112,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         ownProfile = rootProfileState.profile;
       }
     } catch (_) {}
+
+    final String? currentUserId = (peersState is PeersLoaded)
+        ? peersState.currentUserId
+        : ownProfile?.id;
+
+    if (currentUserId != null && widget.memberId == currentUserId) {
+      if (debugLogRedirection) {
+        debugPrint('[MemberProfileScreen] Own profile navigation detected! Redirecting widget.memberId (${widget.memberId}) to own ProfileScreen.');
+      }
+      return const ProfileScreen(isOwnProfile: true);
+    }
 
     return BlocProvider<ProfileBloc>(
       create: (context) => ProfileBloc.create()

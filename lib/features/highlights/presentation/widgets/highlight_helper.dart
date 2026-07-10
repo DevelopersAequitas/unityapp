@@ -12,13 +12,13 @@ import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/features/impact/presentation/screens/gratitude_script_screen.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
-import 'package:unity/features/collaborations/presentation/screens/incompleted_collaborations_screen.dart';
+import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
-import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
+// consolidated to CollaborationsHubScreen
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/screen/add_impect_screen.dart';
@@ -26,7 +26,7 @@ import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coin_milestones_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
-import 'package:unity/features/collaborations/presentation/screens/collaboration_history_screen.dart';
+// consolidated to CollaborationsHubScreen
 import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/event_videos_screen.dart';
@@ -150,7 +150,7 @@ class HighlightHelper {
                 return;
               }
               if (context.mounted) {
-                navigate(const IncompletedCollaborationsScreen());
+                navigate(const CollaborationsHubScreen(initialTabIndex: 0));
               }
             },
           ),
@@ -268,7 +268,7 @@ class HighlightHelper {
             icon: Iconsax.refresh,
             title: 'Apply Collaboration',
             onTap: () => lockableNavigate(
-              const FindBuildCollaborationsScreen(),
+              const CollaborationsHubScreen(initialTabIndex: 1),
               'Apply Collaboration',
             ),
           ),
@@ -332,7 +332,7 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.clock,
             title: 'Collaboration History',
-            onTap: () => navigate(const CollaborationHistoryScreen()),
+            onTap: () => navigate(const CollaborationsHubScreen(initialTabIndex: 2)),
           ),
           GridItemDefinition(
             icon: Iconsax.share,

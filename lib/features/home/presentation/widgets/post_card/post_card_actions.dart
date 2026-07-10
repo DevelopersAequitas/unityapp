@@ -64,14 +64,14 @@ class PostCardActions extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: Row(
         children: [
-          Icon(Iconsax.message, color: Colors.black, size: 24),
-          const SizedBox(width: 3),
+          const Icon(Iconsax.message, color: Colors.black, size: 24),
+          const SizedBox(width: 4),
           Text(
-            '${post.comments}',
+            post.comments > 0 ? '${post.comments}' : 'Add Comment',
             style: AppTypography.labelMedium.copyWith(
               color: Colors.black,
               fontWeight: FontWeight.w600,
-              fontSize: 16,
+              fontSize: post.comments > 0 ? 16 : 13,
             ),
           ),
         ],

@@ -59,8 +59,8 @@ class MemberProfileHeader extends StatelessWidget {
             Container(
               width: double.infinity,
               height: coverHeight,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
                   colors: [
                     Color(0xFF1E3A8A),
                     Color(0xFF1D4ED8),
@@ -69,15 +69,23 @@ class MemberProfileHeader extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                image: hasCoverImage
-                    ? DecorationImage(
-                        image: NetworkImage(coverImageUrl),
-                        fit: BoxFit.cover,
-                      )
-                    : null,
               ),
               child: hasCoverImage
-                  ? null
+                  ? Image.network(
+                      coverImageUrl,
+                      width: double.infinity,
+                      height: coverHeight,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Center(
+                          child: Icon(
+                            Icons.image_outlined,
+                            color: Colors.white.withValues(alpha: 0.3),
+                            size: scaleFor(32),
+                          ),
+                        );
+                      },
+                    )
                   : Center(
                       child: Icon(
                         Icons.image_outlined,
@@ -394,25 +402,38 @@ class MemberProfileHeader extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 2),
-        color: hasAvatar ? null : AppColor.primaryUltraLight,
-        image: hasAvatar
-            ? DecorationImage(
-                image: NetworkImage(avatarUrl),
-                fit: BoxFit.cover,
-              )
-            : null,
+        color: AppColor.primaryUltraLight,
       ),
       alignment: Alignment.center,
-      child: hasAvatar
-          ? null
-          : Text(
-              initials,
-              style: TextStyle(
-                fontSize: size * 0.35,
-                fontWeight: FontWeight.w700,
-                color: AppColor.primary,
+      child: ClipOval(
+        child: hasAvatar
+            ? Image.network(
+                avatarUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      fontSize: size * 0.35,
+                      fontWeight: FontWeight.w700,
+                      color: AppColor.primary,
+                    ),
+                  ),
+                ),
+              )
+            : Center(
+                child: Text(
+                  initials,
+                  style: TextStyle(
+                    fontSize: size * 0.35,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.primary,
+                  ),
+                ),
               ),
-            ),
+      ),
     );
   }
 

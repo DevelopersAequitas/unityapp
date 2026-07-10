@@ -31,8 +31,6 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
   late final TextEditingController _phoneController;
   late final TextEditingController _cityController;
   List<csc.Country> _countries = [];
-  List<csc.City> _allCities = [];
-  bool _isLoadingCities = false;
   bool _requestedContactPermissionOnTap = false;
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
@@ -119,7 +117,6 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
     _cityController = TextEditingController(text: params.cityOfResidence);
     _selectedImage = registerState.profileImageFile;
     _loadCountries();
-    _loadCities();
   }
 
   Future<void> _loadCountries() async {
@@ -131,28 +128,6 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
     }
   }
 
-  Future<void> _loadCities() async {
-    if (mounted) {
-      setState(() {
-        _isLoadingCities = true;
-      });
-    }
-    try {
-      final cities = await csc.getAllCities();
-      if (mounted) {
-        setState(() {
-          _allCities = cities;
-          _isLoadingCities = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingCities = false;
-        });
-      }
-    }
-  }
 
   Future<void> _handleCityTap() async {
     var status = await Permission.location.status;
@@ -166,9 +141,6 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder: (context) => CitySearchBottomSheet(
-          allCities: _allCities,
-          countries: _countries,
-          isLoading: _isLoadingCities,
           onCitySelected: (city, countryName) {
             setState(() {
               _cityController.text = '${city.name}, $countryName';

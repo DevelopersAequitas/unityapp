@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
+import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -21,7 +21,7 @@ import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coin_milestones_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
-import 'package:unity/features/collaborations/presentation/screens/collaboration_history_screen.dart';
+// consolidated to CollaborationsHubScreen
 
 /// Shows a bottom sheet with all key activities.
 ///
@@ -309,7 +309,7 @@ const List<_ActivityDefinition> _activities = [
     icon: Iconsax.refresh,
     title: 'Apply Collaboration',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: FindBuildCollaborationsScreen(),
+    screen: CollaborationsHubScreen(initialTabIndex: 1),
     refreshCoins: false,
   ),
   _ActivityDefinition(
@@ -372,7 +372,7 @@ const List<_ActivityDefinition> _impactActivities = [
     icon: Iconsax.clock,
     title: 'Collaboration History',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: CollaborationHistoryScreen(),
+    screen: CollaborationsHubScreen(initialTabIndex: 2),
     refreshCoins: false,
     isLockable: false,
   ),

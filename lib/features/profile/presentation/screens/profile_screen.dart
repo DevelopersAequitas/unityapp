@@ -14,7 +14,6 @@ import 'package:unity/features/profile/presentation/widgets/profile_completion_b
 import 'package:unity/services/post_service.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart';
-import 'package:unity/features/profile/presentation/widgets/profile_referral_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_membership_row.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_circles_section.dart';
@@ -650,16 +649,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                       onCompletePressed: () => _onEditProfile(profile),
                     ),
                   ],
-                  if (widget.isOwnProfile) ...[
-                    SizedBox(height: _scaleFor(16)),
-                    ProfileReferralSection(
-                      referralCode: state.referralCode ?? profile.referralCode,
-                      scaleFor: _scaleFor,
-                    ),
-                  ],
-                  SizedBox(height: _scaleFor(16)),
                   ProfileMembershipRow(
                     profile: profile,
+                    referralCode: widget.isOwnProfile
+                        ? (state.referralCode ?? profile.referralCode)
+                        : null,
                     scaleFor: _scaleFor,
                     onRenewPressed: widget.isOwnProfile
                         ? () => _showSubscriptionPlans(context)
@@ -708,6 +702,52 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                   ),
                   SizedBox(height: _scaleFor(12)),
+                  if (widget.isOwnProfile) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColor.primaryUltraLight.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColor.primary.withValues(alpha: 0.15),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.lightbulb_outline_rounded,
+                            color: AppColor.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Stand out from the crowd!',
+                                  style: AppTypography.bodySmall.bold.copyWith(
+                                    color: AppColor.textHeading,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Encourage trust by sharing varied posts: upload videos, announce milestones, ask collaboration queries, or write personal thoughts.',
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColor.textSecondary,
+                                    fontSize: 11,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: _scaleFor(12)),
+                  ],
                 ],
               ),
             ),

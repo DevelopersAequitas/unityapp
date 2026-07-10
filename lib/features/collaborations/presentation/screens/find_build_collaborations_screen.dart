@@ -17,11 +17,29 @@ import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/theme/color/app_color.dart';
 
 class FindBuildCollaborationsScreen extends StatelessWidget {
-  const FindBuildCollaborationsScreen({super.key});
+  final bool showAppBar;
+  const FindBuildCollaborationsScreen({super.key, this.showAppBar = true});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
+    Widget buildBody(BuildContext context) {
+      return BlocListener<CollaborationsBloc, CollaborationsState>(
+        listener: (context, state) {
+          if (state is CollaborationSubmitted) {
+            AppSnackBar.showSuccess(
+              context,
+              'Collaboration opportunity submitted successfully.',
+            );
+            Navigator.of(context).pop();
+          } else if (state is CollaborationsError) {
+            AppSnackBar.showError(context, state.message);
+          }
+        },
+        child: const SafeArea(child: CollaborationForm()),
+      );
+    }
+
+    final provider = BlocProvider(
       create: (context) {
         final repository = CollaborationsRepositoryImpl(
           CollaborationsRemoteDataSource(ApiService()),
@@ -34,32 +52,27 @@ class FindBuildCollaborationsScreen extends StatelessWidget {
           acceptCollaboration: AcceptCollaborationUseCase(repository),
         )..add(LoadCollaborationsInitialData());
       },
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColor.screenGradient,
+      child: Builder(
+        builder: (context) => buildBody(context),
+      ),
+    );
+
+    if (!showAppBar) {
+      return provider;
+    }
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppColor.screenGradient,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: const SharedAppBar(
+          titleText: 'Find & Build Collaborations',
+          isTransparent: true,
+          useRoundedCorners: false,
         ),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: const SharedAppBar(
-            titleText: 'Find & Build Collaborations',
-            isTransparent: true,
-            useRoundedCorners: false,
-          ),
-          body: BlocListener<CollaborationsBloc, CollaborationsState>(
-            listener: (context, state) {
-              if (state is CollaborationSubmitted) {
-                AppSnackBar.showSuccess(
-                  context,
-                  'Collaboration opportunity submitted successfully.',
-                );
-                Navigator.of(context).pop();
-              } else if (state is CollaborationsError) {
-                AppSnackBar.showError(context, state.message);
-              }
-            },
-            child: const SafeArea(child: CollaborationForm()),
-          ),
-        ),
+        body: provider,
       ),
     );
   }

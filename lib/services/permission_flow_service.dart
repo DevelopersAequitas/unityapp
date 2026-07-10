@@ -74,7 +74,7 @@ class PermissionFlowService {
         builder: (context) => PermissionDashboardScreen(
           contactsAlreadySynced: contactsAlreadySynced,
         ),
-        fullscreenDialog: true,
+        fullscreenDialog: false,
       ),
     );
   }
@@ -296,7 +296,7 @@ class _PermissionDashboardScreenState
                     ),
                     _buildPermissionCard(
                       title: "Contact Access",
-                      description: "Sync your contacts to easily connect and network with your peers.",
+                      description: "Sync your contacts to easily connect and network with your peers. Your contacts are securely encrypted to match connections, and are never stored or shared publicly.",
                       icon: Icons.people_outline,
                       isGranted: _contactsGranted,
                       onTap: () => _handlePermissionRequest('contacts'),

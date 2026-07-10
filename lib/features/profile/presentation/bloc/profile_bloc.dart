@@ -339,7 +339,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
               isLoadingPosts: true,
               isLoadingConnections: true,
               isLoadingFollowers: true,
-              referralCode: cached.referralCode ?? existingCode,
+              referralCode: existingCode ?? persistentCode ?? cached.referralCode,
               activitySummary: existingSummary,
             ),
           );
@@ -396,7 +396,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           isLoadingPosts: true,
           isLoadingConnections: event.isOwnProfile,
           isLoadingFollowers: event.isOwnProfile,
-          referralCode: profile.referralCode ?? existingCode,
+          referralCode: existingCode ?? persistentCode ?? profile.referralCode,
           activitySummary: existingSummary,
         ),
       );
@@ -464,11 +464,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           );
         }
 
-        // Fetch referral code if not already present
-        if (state is ProfileSuccess &&
-            (state as ProfileSuccess).referralCode == null) {
-          add(const LoadReferralEvent());
-        }
+        // Fetch referral code
+        add(const LoadReferralEvent());
 
         // Fetch activity summary if not already present
         if (state is ProfileSuccess &&
@@ -519,9 +516,10 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     if (state is! ProfileSuccess) return;
     final currentState = state as ProfileSuccess;
 
-    // Skip if already loaded and not null
-    if (currentState.referralCode != null &&
-        currentState.referralCode!.isNotEmpty) {
+    // Only skip if the current referralCode matches the one in persistent storage
+    final prefs = await SharedPreferences.getInstance();
+    final cachedCode = prefs.getString('referral_code');
+    if (cachedCode != null && currentState.referralCode == cachedCode) {
       return;
     }
 

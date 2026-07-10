@@ -5,6 +5,7 @@ import 'package:unity/features/auth/presentation/screens/register_screen.dart';
 import 'package:unity/main.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
 
 class DeepLinkService {
@@ -192,6 +193,16 @@ class DeepLinkService {
 
       if (token == null || token.isEmpty) {
         debugPrint('[DeepLink] User is not logged in, cannot view profile');
+        return;
+      }
+
+      final currentUserId = await authStorage.getUserId();
+      if (currentUserId != null && profileId == currentUserId) {
+        navigator.push(
+          MaterialPageRoute(
+            builder: (context) => const ProfileScreen(isOwnProfile: true),
+          ),
+        );
         return;
       }
 

@@ -6,6 +6,12 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/utils/link_metadata_retriever.dart';
 import 'package:unity/models/post_model.dart';
@@ -88,12 +94,37 @@ class PostCardContent extends StatelessWidget {
     if (matchedMember != null) {
       final memberId = matchedMember['id']?.toString() ?? '';
       if (memberId.isNotEmpty && context.mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => MemberProfileScreen(memberId: memberId),
-          ),
-        );
+        String? currentUserId;
+        try {
+          final peersState = context.read<PeersBloc>().state;
+          if (peersState is PeersLoaded) {
+            currentUserId = peersState.currentUserId;
+          }
+        } catch (_) {}
+        try {
+          if (currentUserId == null) {
+            final profileState = context.read<ProfileBloc>().state;
+            if (profileState is ProfileSuccess) {
+              currentUserId = profileState.profile.id;
+            }
+          }
+        } catch (_) {}
+
+        if (currentUserId != null && memberId == currentUserId) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const ProfileScreen(isOwnProfile: true),
+            ),
+          );
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => MemberProfileScreen(memberId: memberId),
+            ),
+          );
+        }
       }
     }
   }
