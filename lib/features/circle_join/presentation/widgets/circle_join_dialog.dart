@@ -65,6 +65,19 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (state.circleBaseCategory != null) ...[
+                          Text(
+                            'Circle Category',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColor.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          _buildFixedCategoryBanner(state),
+                          const SizedBox(height: 24),
+                        ],
+                        CircleJoinCategoryHierarchy(state: state),
+                        const SizedBox(height: 24),
                         Text(
                           'Why do you want to join?',
                           style: AppTypography.label.copyWith(
@@ -82,19 +95,6 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
                                 'Tell us why you\'d like to be part of this community',
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        if (state.circleBaseCategory != null) ...[
-                          Text(
-                            'Circle Category',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColor.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          _buildFixedCategoryBanner(state),
-                          const SizedBox(height: 24),
-                        ],
-                        CircleJoinCategoryHierarchy(state: state),
                         const SizedBox(height: 24),
                       ],
                     ),

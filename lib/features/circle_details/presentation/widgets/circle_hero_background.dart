@@ -110,11 +110,10 @@ class CircleHeroBackground extends StatelessWidget {
               children: [
                 _buildPill(
                   Icons.lock_rounded,
-                  circle.type.isNotEmpty ? circle.type : 'Private',
-                ),
-                _buildPill(
-                  Icons.people_alt_rounded,
-                  '${circle.memberCount} Members',
+                  circle.type.isNotEmpty
+                      ? (circle.type[0].toUpperCase() +
+                          circle.type.substring(1).toLowerCase())
+                      : 'Private',
                 ),
               ],
             ),

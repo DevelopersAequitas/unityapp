@@ -13,7 +13,7 @@ class CircleLogisticsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CircleInfoSection(
-      title: 'Meeting Logistics',
+      title: 'Meetings & Schedule',
       icon: Icons.event_repeat_rounded,
       children: [
         CircleDetailInfoRow(

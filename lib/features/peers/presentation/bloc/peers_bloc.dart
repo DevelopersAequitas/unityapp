@@ -542,7 +542,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       emit(
         currentState.copyWith(
           followedUserIds: rollbackFollowed,
-          errorMessage: 'Failed to follow user: $e',
+          errorMessage: 'Could not follow user. Please try again.',
         ),
       );
     }
@@ -584,7 +584,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       emit(
         currentState.copyWith(
           followedUserIds: rollbackFollowed,
-          errorMessage: 'Failed to unfollow user: $e',
+          errorMessage: 'Could not unfollow user. Please try again.',
         ),
       );
     }

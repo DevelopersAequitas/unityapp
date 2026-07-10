@@ -10,6 +10,7 @@ class CircleJoinCard extends StatelessWidget {
   final double Function(double) scaleFor;
   final double horizontalPadding;
   final VoidCallback onJoin;
+  final VoidCallback? onPendingTap;
 
   const CircleJoinCard({
     super.key,
@@ -18,11 +19,18 @@ class CircleJoinCard extends StatelessWidget {
     required this.scaleFor,
     required this.horizontalPadding,
     required this.onJoin,
+    this.onPendingTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final s = scaleFor;
+    final categoryName = circle.categories.isNotEmpty
+        ? (circle.categories.first['category_name'] ??
+           circle.categories.first['name'] ??
+           '').toString()
+        : '';
+
     return Container(
       margin: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
@@ -75,7 +83,10 @@ class CircleJoinCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
-                if (circle.industryTag.isNotEmpty) ...[
+                if (categoryName.isNotEmpty) ...[
+                  SizedBox(height: s(5)),
+                  _IndustryChip(label: categoryName, scaleFor: s),
+                ] else if (circle.industryTag.isNotEmpty) ...[
                   SizedBox(height: s(5)),
                   _IndustryChip(label: circle.industryTag, scaleFor: s),
                 ],
@@ -85,17 +96,34 @@ class CircleJoinCard extends StatelessWidget {
           SizedBox(width: s(10)),
           // ── Action ───────────────────────────────────────────────────
           if (isPending)
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: s(12), vertical: s(6)),
-              decoration: BoxDecoration(
-                color: AppColor.warning.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'Pending',
-                style: AppTypography.labelSmall.copyWith(
-                  color: AppColor.warning,
-                  fontWeight: FontWeight.bold,
+            InkWell(
+              onTap: onPendingTap,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: s(12), vertical: s(6)),
+                decoration: BoxDecoration(
+                  color: AppColor.warning.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Pending',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColor.warning,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (onPendingTap != null) ...[
+                      SizedBox(width: s(4)),
+                      Icon(
+                        Icons.keyboard_arrow_right_rounded,
+                        size: s(12),
+                        color: AppColor.warning,
+                      ),
+                    ],
+                  ],
                 ),
               ),
             )

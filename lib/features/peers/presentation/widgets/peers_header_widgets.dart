@@ -15,13 +15,13 @@ import 'package:unity/widgets/subscription_bottom_sheet.dart';
 /// Model for each stat card (Near Me, Connections, Matches, Requests).
 class _StatItem {
   final String label;
-  final int? count;
+  final IconData icon;
   final bool hasBadge;
   final VoidCallback? onTap;
 
   const _StatItem({
     required this.label,
-    this.count,
+    required this.icon,
     this.hasBadge = false,
     this.onTap,
   });
@@ -68,18 +68,14 @@ class PeersStatsRow extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Text(
-                            s.count != null ? '${s.count}' : '—',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: s.hasBadge
-                                  ? const Color(0xFF3B82F6)
-                                  : const Color(0xFF0F172A),
-                            ),
-                            textAlign: TextAlign.center,
+                          Icon(
+                            s.icon,
+                            size: 22,
+                            color: s.hasBadge
+                                ? const Color(0xFF3B82F6)
+                                : const Color(0xFF475569),
                           ),
-                          const SizedBox(height: 1),
+                          const SizedBox(height: 5),
                           Text(
                             s.label,
                             style: const TextStyle(
@@ -118,7 +114,7 @@ class PeersStatsRow extends StatelessWidget {
   List<_StatItem> _buildStats(BuildContext context) => [
     _StatItem(
       label: 'Near Me',
-      count: state.nearbyPeersCount,
+      icon: Icons.location_on_outlined,
       onTap: () async {
         await AccessControlService.refreshFromServerIfPossible();
         if (AccessControlService.isFreePeer) {
@@ -134,7 +130,7 @@ class PeersStatsRow extends StatelessWidget {
     ),
     _StatItem(
       label: 'Connections',
-      count: state.connections.length,
+      icon: Icons.people_outline_rounded,
       onTap: () {
         Navigator.push(
           context,
@@ -152,7 +148,7 @@ class PeersStatsRow extends StatelessWidget {
     ),
     _StatItem(
       label: 'Matches',
-      count: state.matches.length,
+      icon: Icons.handshake_outlined,
       onTap: () {
         Navigator.push(
           context,
@@ -167,7 +163,7 @@ class PeersStatsRow extends StatelessWidget {
     ),
     _StatItem(
       label: 'Requests',
-      count: state.incomingRequests.length,
+      icon: Icons.person_add_outlined,
       hasBadge: state.incomingRequests.isNotEmpty,
       onTap: () {
         Navigator.push(

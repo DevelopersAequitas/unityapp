@@ -798,7 +798,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          nextFollowStatus ? 'Following user' : 'Unfollowed user',
+          nextFollowStatus
+              ? 'You are now following ${member.fullName}'
+              : 'You have unfollowed ${member.fullName}',
         ),
       ),
     );

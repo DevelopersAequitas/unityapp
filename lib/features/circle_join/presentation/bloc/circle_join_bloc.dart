@@ -209,7 +209,8 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
       final error = await _repository.submitJoinRequest(
         circleId: event.circleId,
         reasonForJoining: event.reason,
-        level4CategoryId: state.selectedRole?.id,
+        categoryId: state.selectedSector?.id,
+        level4CategoryId: state.selectedRole?.id ?? state.selectedIndustry?.id,
       );
       if (error == null) {
         emit(state.copyWith(isSubmitting: false, isSuccess: true));

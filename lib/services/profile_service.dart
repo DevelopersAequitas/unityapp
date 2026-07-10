@@ -939,8 +939,8 @@ class ProfileService {
     debugPrint('DEBUG: ProfileService.unfollowUser called for userId: $userId');
     try {
       final url = ApiEndpoints.unfollowUser(userId);
-      debugPrint('DEBUG: POST Request to: $url');
-      final response = await _apiService.post(url, requiresAuth: true);
+      debugPrint('DEBUG: DELETE Request to: $url');
+      final response = await _apiService.delete(url, requiresAuth: true);
 
       debugPrint('DEBUG: Unfollow API Response Status: ${response.statusCode}');
       debugPrint('DEBUG: Unfollow API Response Body: ${response.body}');
