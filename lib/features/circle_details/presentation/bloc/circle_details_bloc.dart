@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../data/repositories_impl/circle_details_repository_impl.dart';
 import '../../domain/entities/circle_details_entity.dart';
 import '../../domain/usecases/circle_details_usecases.dart';
 
@@ -68,6 +69,19 @@ class CircleDetailsBloc extends Bloc<CircleDetailsEvent, CircleDetailsState> {
     FetchCircleDetailsEvent event,
     Emitter<CircleDetailsState> emit,
   ) async {
+    final cachedCircle = CircleDetailsRepositoryImpl.getCachedDetails(event.circleId);
+    final cachedMembers = CircleDetailsRepositoryImpl.getCachedMembers(event.circleId);
+    final cachedPending = CircleDetailsRepositoryImpl.getCachedPendingRequest(event.circleId);
+
+    if (cachedCircle != null && cachedMembers != null && cachedPending != null) {
+      emit(CircleDetailsLoaded(
+        circle: cachedCircle,
+        members: cachedMembers,
+        hasPendingRequest: cachedPending,
+      ));
+      return;
+    }
+
     emit(CircleDetailsLoading());
     try {
       final circle = await getCircleDetailsUseCase(event.circleId);

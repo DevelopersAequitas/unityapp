@@ -259,7 +259,7 @@ class _CirclesScreenState extends State<CirclesScreen>
           return RefreshIndicator(
             onRefresh: () async {
               context.read<CirclesBloc>().add(
-                const FetchCirclesDataEvent(silent: true),
+                const FetchCirclesDataEvent(silent: true, forceRefresh: true),
               );
             },
             child: _buildCirclesList(
@@ -326,7 +326,7 @@ class _CirclesScreenState extends State<CirclesScreen>
           isPending: isPending,
           scaleFor: scaleFor,
           onRefresh: () => context.read<CirclesBloc>().add(
-            const FetchCirclesDataEvent(silent: true),
+            const FetchCirclesDataEvent(silent: true, forceRefresh: true),
           ),
         );
       },
@@ -442,7 +442,7 @@ class _CirclesScreenState extends State<CirclesScreen>
                 child: RefreshIndicator(
                   onRefresh: () async {
                     context.read<CirclesBloc>().add(
-                      const FetchCirclesDataEvent(silent: true),
+                      const FetchCirclesDataEvent(silent: true, forceRefresh: true),
                     );
                   },
                   child: circlesToJoin.isEmpty
@@ -701,7 +701,7 @@ class _CirclesScreenState extends State<CirclesScreen>
 
     if (result == true) {
       if (context.mounted) {
-        context.read<CirclesBloc>().add(const FetchCirclesDataEvent(silent: true));
+        context.read<CirclesBloc>().add(const FetchCirclesDataEvent(silent: true, forceRefresh: true));
         AppSnackBar.showSuccess(context, 'Circle join request submitted successfully.');
       }
     }

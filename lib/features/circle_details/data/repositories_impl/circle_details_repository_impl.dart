@@ -4,31 +4,56 @@ import '../datasources/circle_details_remote_data_source.dart';
 
 class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
   final CircleDetailsRemoteDataSource remoteDataSource;
+
+  static final Map<String, CircleDetailsEntity> _detailsCache = {};
+  static final Map<String, List<CircleMemberEntity>> _membersCache = {};
+  static final Map<String, bool> _pendingRequestsCache = {};
+
+  static CircleDetailsEntity? getCachedDetails(String circleId) => _detailsCache[circleId];
+  static List<CircleMemberEntity>? getCachedMembers(String circleId) => _membersCache[circleId];
+  static bool? getCachedPendingRequest(String circleId) => _pendingRequestsCache[circleId];
+
   CircleDetailsRepositoryImpl(this.remoteDataSource);
 
   @override
   Future<CircleDetailsEntity> getCircleDetails(String circleId) async {
-    return await remoteDataSource.fetchCircleDetails(circleId);
+    if (_detailsCache.containsKey(circleId)) {
+      return _detailsCache[circleId]!;
+    }
+    final result = await remoteDataSource.fetchCircleDetails(circleId);
+    _detailsCache[circleId] = result;
+    return result;
   }
 
   @override
   Future<List<CircleMemberEntity>> getCircleMembers(String circleId) async {
-    return await remoteDataSource.fetchCircleMembers(circleId);
+    if (_membersCache.containsKey(circleId)) {
+      return _membersCache[circleId]!;
+    }
+    final result = await remoteDataSource.fetchCircleMembers(circleId);
+    _membersCache[circleId] = result;
+    return result;
   }
 
   @override
   Future<bool> hasActiveJoinRequest(String circleId) async {
+    if (_pendingRequestsCache.containsKey(circleId)) {
+      return _pendingRequestsCache[circleId]!;
+    }
     final requests = await remoteDataSource.fetchMyJoinRequests();
+    bool pending = false;
     for (final item in requests) {
       final String itemCircleId = (item['circle_id'] ?? '').toString();
       if (itemCircleId != circleId) continue;
 
       final String status = (item['status'] ?? '').toString();
       if (status.toLowerCase().startsWith('pending')) {
-        return true;
+        pending = true;
+        break;
       }
     }
-    return false;
+    _pendingRequestsCache[circleId] = pending;
+    return pending;
   }
 }
 

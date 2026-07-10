@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/services/event_service.dart';
+import '../../data/repositories_impl/circle_repository_impl.dart';
 import '../../domain/entities/circle_entity.dart';
 import '../../domain/usecases/get_my_circles_usecase.dart';
 import '../../domain/usecases/get_my_join_requests_usecase.dart';
@@ -28,11 +29,17 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
     FetchCirclesDataEvent event,
     Emitter<CirclesState> emit,
   ) async {
+    if (state is CirclesSuccess && !event.forceRefresh) {
+      return;
+    }
+
     if (!event.silent) {
       emit(CirclesLoading());
     }
 
     try {
+      CircleRepositoryImpl.forceRefresh = event.forceRefresh;
+
       final results = await Future.wait([
         getMyCirclesUseCase(),
         getMyJoinRequestsUseCase(),
@@ -72,6 +79,8 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
       ));
     } catch (e) {
       emit(CirclesError(e.toString()));
+    } finally {
+      CircleRepositoryImpl.forceRefresh = false;
     }
   }
 
