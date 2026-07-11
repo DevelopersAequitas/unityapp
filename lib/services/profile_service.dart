@@ -184,6 +184,8 @@ class ProfileService {
     String? country,
     String? preferredLanguage,
     String? businessSubCategory,
+    String? mainBusinessCategoryId,
+    String? businessCategoryId,
     String? companyType,
     int? yearOfEstablishment,
     String? annualRevenueRange,
@@ -248,6 +250,10 @@ class ProfileService {
 
         'business_type': businessType,
         'business_sub_category': businessSubCategory,
+        if (mainBusinessCategoryId != null && mainBusinessCategoryId.isNotEmpty)
+          'main_business_category_id': mainBusinessCategoryId,
+        if (businessCategoryId != null && businessCategoryId.isNotEmpty)
+          'business_category_id': businessCategoryId,
         'company_type': companyType,
         'year_of_establishment': yearOfEstablishment,
         'annual_revenue_range': annualRevenueRange,
