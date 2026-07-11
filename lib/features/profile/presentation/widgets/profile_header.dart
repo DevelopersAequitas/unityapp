@@ -236,6 +236,12 @@ class ProfileHeader extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _buildStatItem(
+                          'Lives Impact',
+                          NumberFormat.compact().format(lifeImpactedCount),
+                          null,
+                        ),
+                        _buildStatDivider(),
+                        _buildStatItem(
                           'Connections',
                           isLoadingConnections
                               ? '...'
@@ -247,12 +253,6 @@ class ProfileHeader extends StatelessWidget {
                           'Followers',
                           NumberFormat.compact().format(followers),
                           onFollowersTap,
-                        ),
-                        _buildStatDivider(),
-                        _buildStatItem(
-                          'Lives Impact',
-                          NumberFormat.compact().format(lifeImpactedCount),
-                          null,
                         ),
                         _buildStatDivider(),
                         _buildStatItem(

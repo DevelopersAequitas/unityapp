@@ -61,7 +61,7 @@ class ProfileSettingsHub extends StatelessWidget {
             ),
             ProfileSettingsTile(
               icon: Iconsax.briefcase,
-              label: ' My Business',
+              label: ' Business Info',
               showImportantBadge: false,
               completionPercentage: businessPct,
               onTap: onOpenWorkDetails,

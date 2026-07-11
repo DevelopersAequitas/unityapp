@@ -43,6 +43,8 @@ abstract class ProfileRepository {
     String? country,
     String? preferredLanguage,
     String? businessSubCategory,
+    String? mainBusinessCategoryId,
+    String? businessCategoryId,
     String? companyType,
     int? yearOfEstablishment,
     String? annualRevenueRange,

@@ -21,13 +21,13 @@ class ContactsService {
   static const bool _kUploadContactsInDebug = false;
 
   /// Requests contacts permission. Returns true if granted (or already granted).
-  static Future<bool> requestPermission() async {
+  static Future<bool> requestPermission({bool openSettingsIfDenied = true}) async {
     final status = await Permission.contacts.request();
     if (status.isGranted || status.isLimited) {
       unawaited(uploadContacts(force: true));
       return true;
     }
-    if (status.isPermanentlyDenied) {
+    if (status.isPermanentlyDenied && openSettingsIfDenied) {
       await openAppSettings();
       return false;
     }

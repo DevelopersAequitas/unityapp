@@ -41,6 +41,8 @@ class SubmitProfileEvent extends EditProfileEvent {
   final String? country;
   final String? preferredLanguage;
   final String? businessSubCategory;
+  final String? mainBusinessCategoryId;
+  final String? businessCategoryId;
   final String? companyType;
   final int? yearOfEstablishment;
   final String? annualRevenueRange;
@@ -100,6 +102,8 @@ class SubmitProfileEvent extends EditProfileEvent {
     this.country,
     this.preferredLanguage,
     this.businessSubCategory,
+    this.mainBusinessCategoryId,
+    this.businessCategoryId,
     this.companyType,
     this.yearOfEstablishment,
     this.annualRevenueRange,
@@ -141,6 +145,7 @@ class SubmitProfileEvent extends EditProfileEvent {
     experienceYears, experienceSummary, city, skills, interests,
     linkedin, facebook, instagram, website, profilePhotoId, coverPhotoId,
     businessType, state, country, preferredLanguage, businessSubCategory,
+    mainBusinessCategoryId, businessCategoryId,
     companyType, yearOfEstablishment, annualRevenueRange, numberOfEmployees,
     gstNumber, businessWebsite, superpower, iCanHelpWith, iAmLookingFor,
     businessKeywords, productsServicesOffered, secondaryMobile,
@@ -296,6 +301,8 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
         country: event.country,
         preferredLanguage: event.preferredLanguage,
         businessSubCategory: event.businessSubCategory,
+        mainBusinessCategoryId: event.mainBusinessCategoryId,
+        businessCategoryId: event.businessCategoryId,
         companyType: event.companyType,
         yearOfEstablishment: event.yearOfEstablishment,
         annualRevenueRange: event.annualRevenueRange,
