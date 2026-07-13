@@ -850,6 +850,30 @@ class _ProfileScreenState extends State<ProfileScreen>
                     },
                     onReport: () {},
                     onBlock: () {},
+                    onDelete: widget.isOwnProfile
+                        ? () async {
+                            final result = await _postService.deletePost(post.id);
+                            if (result['success'] == true) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Post deleted successfully')),
+                                );
+                                context.read<ProfileBloc>().add(
+                                  LoadProfileEvent(isOwnProfile: widget.userId == null),
+                                );
+                                if (widget.isOwnProfile) {
+                                  _fetchCreatives();
+                                }
+                              }
+                            } else {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(result['message'] ?? 'Failed to delete post')),
+                                );
+                              }
+                            }
+                          }
+                        : null,
                     currentUserId: state.profile.id,
                     currentUserDisplayName: state.profile.fullName,
                   );
