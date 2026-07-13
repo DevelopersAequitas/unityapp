@@ -46,7 +46,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<List<CategoryModel>> getMainCategories() async {
     final token = await authStorage.getToken();
     final response = await apiService.get(
-      ApiEndpoints.circleCategories,
+      ApiEndpoints.businessCategoriesMain,
       requiresAuth: token != null && token.isNotEmpty,
     );
 
@@ -79,7 +79,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<List<CategoryModel>> getSubCategories(int mainCategoryId) async {
     final token = await authStorage.getToken();
     final response = await apiService.get(
-      ApiEndpoints.subCategories(mainCategoryId),
+      ApiEndpoints.businessCategoriesChildren(mainCategoryId),
       requiresAuth: token != null && token.isNotEmpty,
     );
 
