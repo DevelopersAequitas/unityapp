@@ -120,6 +120,7 @@ class AnimatedRankAvatar extends StatelessWidget {
                           errorBuilder: (context, error, stackTrace) => Center(
                             child: Text(
                               initials,
+                              textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: initialsTextColor ?? Colors.white,
                                 fontSize:
@@ -138,6 +139,7 @@ class AnimatedRankAvatar extends StatelessWidget {
                           errorBuilder: (context, error, stackTrace) => Center(
                             child: Text(
                               initials,
+                              textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: initialsTextColor ?? Colors.white,
                                 fontSize:
@@ -151,6 +153,7 @@ class AnimatedRankAvatar extends StatelessWidget {
                         return Center(
                           child: Text(
                             initials,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: initialsTextColor ?? Colors.white,
                               fontSize:
@@ -164,6 +167,7 @@ class AnimatedRankAvatar extends StatelessWidget {
                   : Center(
                       child: Text(
                         initials,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: initialsTextColor ?? Colors.white,
                           fontSize:

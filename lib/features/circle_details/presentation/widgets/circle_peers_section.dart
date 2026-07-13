@@ -25,7 +25,7 @@ class CirclePeersSection extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Circle Peers (${circle.memberCount})',
+              'Circle Peers',
               style: AppTypography.title.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColor.textHeading,

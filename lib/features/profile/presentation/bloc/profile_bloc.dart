@@ -158,7 +158,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       debugPrint('DEBUG: State is not ProfileSuccess, ignoring toggle follow event');
       return;
     }
-    final isTargetingCurrentProfile = currentState.profile.id == event.userId;
+    final isTargetingCurrentProfile = currentState.profile.id.trim().toLowerCase() ==
+        event.userId.trim().toLowerCase();
 
     if (!isTargetingCurrentProfile) {
       debugPrint('DEBUG: Target ID does not match current profile, ignoring toggle follow');
@@ -194,14 +195,14 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         debugPrint('DEBUG: Follow API success in ProfileBloc');
       }
       final s = state;
-      if (s is ProfileSuccess && s.profile.id == event.userId) {
+      if (s is ProfileSuccess && s.profile.id.trim().toLowerCase() == event.userId.trim().toLowerCase()) {
         emit(s.copyWith(isActionLoading: false));
       }
     } catch (e) {
       debugPrint('DEBUG: Follow/Unfollow API FAILED in ProfileBloc: $e');
       // Rollback on error
       final rollbackState = state;
-      if (rollbackState is ProfileSuccess && rollbackState.profile.id == event.userId) {
+      if (rollbackState is ProfileSuccess && rollbackState.profile.id.trim().toLowerCase() == event.userId.trim().toLowerCase()) {
         final rolledBackProfile = rollbackState.profile.copyWith(
           isFollowing: wasFollowing,
           followersCount: wasFollowing

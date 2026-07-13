@@ -6,12 +6,14 @@ class JoinCircleInnerTabBar extends StatelessWidget {
   final TabController tabController;
   final double Function(double) scaleFor;
   final double horizontalPadding;
+  final String userMainCategory;
 
   const JoinCircleInnerTabBar({
     super.key,
     required this.tabController,
     required this.scaleFor,
     required this.horizontalPadding,
+    required this.userMainCategory,
   });
 
   @override
@@ -49,7 +51,7 @@ class JoinCircleInnerTabBar extends StatelessWidget {
               children: [
                 Icon(Icons.business_center_outlined, size: scaleFor(15)),
                 SizedBox(width: scaleFor(6)),
-                const Text('Industry Specific'),
+                Text(userMainCategory.isNotEmpty ? userMainCategory : 'Industry Specific'),
               ],
             ),
           ),

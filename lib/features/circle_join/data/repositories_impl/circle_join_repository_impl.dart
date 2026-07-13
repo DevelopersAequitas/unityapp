@@ -5,6 +5,11 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/circle_join/domain/entities/circle_category.dart';
 import 'package:unity/features/circle_join/domain/repositories/circle_join_repository.dart';
 import 'package:unity/features/circle_join/data/models/circle_category_model.dart';
+import 'package:unity/core/utils/result.dart';
+import 'package:unity/core/error/failures.dart';
+import 'package:unity/features/circle_join/domain/entities/join_request_status.dart';
+import 'package:unity/features/circle_join/data/models/join_request_status_model.dart';
+import 'package:unity/features/circle_join/data/datasources/circle_join_local_data_source.dart';
 
 class CircleJoinRepositoryImpl implements CircleJoinRepository {
   final ApiService _apiService;
@@ -77,6 +82,8 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
         requiresAuth: true,
       );
 
+      debugPrint('GET SUBCATEGORIES FOR ID $categoryId: Status ${response.statusCode}, Body: ${response.body}');
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         return _parseCategories(response.body);
       }
@@ -142,16 +149,22 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
     required String circleId,
     required String reasonForJoining,
     int? level4CategoryId,
+    int? categoryId,
   }) async {
     try {
       final body = <String, dynamic>{
-        'circle_id': circleId,
-        'reason_for_joining': reasonForJoining,
+        'reason': reasonForJoining,
       };
+
+      if (categoryId != null) {
+        body['category_id'] = categoryId;
+      }
 
       if (level4CategoryId != null) {
         body['level4_category_id'] = level4CategoryId;
       }
+
+      debugPrint('SUBMIT JOIN REQUEST POST BODY: $body');
 
       final response = await _apiService.post(
         '/circle-join-requests',
@@ -159,12 +172,33 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
         body: body,
       );
 
+      debugPrint('SUBMIT JOIN REQUEST RESPONSE: Status ${response.statusCode}, Body: ${response.body}');
+
       final dynamic decoded = jsonDecode(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
         if (decoded is Map<String, dynamic>) {
           final isSuccess =
               decoded['success'] == true || decoded['status'] == 'success';
-          return isSuccess ? null : (decoded['message'] ?? 'Submission failed');
+          if (isSuccess) {
+            final data = decoded['data'] ?? decoded;
+            final requestId = data['id']?.toString() ?? '';
+            if (requestId.isNotEmpty) {
+              await CircleJoinLocalDataSource().saveJoinRequest(
+                circleId: circleId,
+                requestId: requestId,
+                status: 'pending',
+              );
+              if (categoryId != null) {
+                await CircleJoinLocalDataSource().saveJoinRequest(
+                  circleId: categoryId.toString(),
+                  requestId: requestId,
+                  status: 'pending',
+                );
+              }
+            }
+            return null;
+          }
+          return decoded['message'] ?? 'Submission failed';
         }
         return 'Invalid response from server';
       } else {
@@ -187,6 +221,77 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
       }
     } catch (e) {
       return 'An unexpected error occurred: $e';
+    }
+  }
+
+  @override
+  Future<Result<String>> createJoinRequest({
+    required String circleId,
+    required int categoryId,
+  }) async {
+    try {
+      final body = <String, dynamic>{
+        'circle_id': circleId,
+        'category_id': categoryId,
+      };
+
+      final response = await _apiService.post(
+        '/circle-join-requests',
+        requiresAuth: true,
+        body: body,
+      );
+
+      final dynamic decoded = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (decoded is Map<String, dynamic>) {
+          final data = decoded['data'] ?? decoded;
+          final requestId = data['id']?.toString() ?? '';
+          if (requestId.isNotEmpty) {
+            return Success(requestId);
+          }
+        }
+        return const Error(ServerFailure('Invalid response from server'));
+      } else {
+        String msg = 'Failed to create join request';
+        if (decoded is Map<String, dynamic>) {
+          msg = decoded['message'] ?? msg;
+        }
+        return Error(ServerFailure(msg));
+      }
+    } catch (e) {
+      return Error(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<JoinRequestStatusEntity>> getJoinRequestStatus(
+    String requestId,
+  ) async {
+    try {
+      final response = await _apiService.get(
+        '/circle-join-requests/$requestId/status',
+        requiresAuth: true,
+      );
+
+      final dynamic decoded = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (decoded is Map<String, dynamic>) {
+          final data = decoded['data'] ?? decoded;
+          if (data is Map<String, dynamic>) {
+            final model = JoinRequestStatusModel.fromJson(data);
+            return Success(model);
+          }
+        }
+        return const Error(ServerFailure('Invalid response from server'));
+      } else {
+        String msg = 'Failed to get request status';
+        if (decoded is Map<String, dynamic>) {
+          msg = decoded['message'] ?? msg;
+        }
+        return Error(ServerFailure(msg));
+      }
+    } catch (e) {
+      return Error(ServerFailure(e.toString()));
     }
   }
 }

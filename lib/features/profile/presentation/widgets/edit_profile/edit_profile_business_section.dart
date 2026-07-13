@@ -3,7 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
-
+import 'package:unity/features/auth/data/models/category_model.dart';
 
 class EditProfileBusinessSection extends StatelessWidget {
   final TextEditingController businessTypeController;
@@ -18,6 +18,13 @@ class EditProfileBusinessSection extends StatelessWidget {
   final TextEditingController businessPincodeController;
   final TextEditingController secondaryMobileController;
 
+  // Selection configurations
+  final CategoryModel? selectedMainCategory;
+  final CategoryModel? selectedSubCategory;
+  final bool isLoadingSubCategories;
+  final VoidCallback onTapMainCategory;
+  final VoidCallback onTapSubCategory;
+
   const EditProfileBusinessSection({
     super.key,
     required this.businessTypeController,
@@ -31,6 +38,11 @@ class EditProfileBusinessSection extends StatelessWidget {
     required this.businessAddressController,
     required this.businessPincodeController,
     required this.secondaryMobileController,
+    required this.selectedMainCategory,
+    required this.selectedSubCategory,
+    required this.isLoadingSubCategories,
+    required this.onTapMainCategory,
+    required this.onTapSubCategory,
   });
 
   @override
@@ -42,16 +54,25 @@ class EditProfileBusinessSection extends StatelessWidget {
         SizedBox(height: 16.0),
         CustomTextField(
           controller: businessTypeController,
-          label: 'Business Type',
-          hint: 'e.g. IT Services, Manufacturing',
+          label: 'Main Business Category',
+          hint: 'Select Main Category',
+          readOnly: true,
+          onTap: onTapMainCategory,
           prefixIcon: const Icon(Iconsax.category, size: 20),
+          suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
         ),
         SizedBox(height: 16.0),
         CustomTextField(
           controller: businessSubCategoryController,
-          label: 'Business Sub-Category',
-          hint: 'e.g. Software Development',
+          label: 'Sub Business Category',
+          hint: selectedMainCategory == null
+              ? 'Select Main Category first'
+              : (isLoadingSubCategories ? 'Loading...' : 'Select Sub Business Category'),
+          readOnly: true,
+          enabled: selectedMainCategory != null && !isLoadingSubCategories,
+          onTap: onTapSubCategory,
           prefixIcon: const Icon(Iconsax.status_up, size: 20),
+          suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
         ),
         SizedBox(height: 16.0),
         CustomTextField(

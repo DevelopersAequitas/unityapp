@@ -47,12 +47,12 @@ class CircleCategoryModel {
 
   factory CircleCategoryModel.fromJson(Map<String, dynamic> json) {
     return CircleCategoryModel(
-      categoryId: json['category_id']?.toString() ?? '',
+      categoryId: json['id']?.toString() ?? json['category_id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       circlesCount: json['circles_count'] is int
           ? json['circles_count']
           : int.tryParse(json['circles_count']?.toString() ?? '') ?? 0,
-      iconSlug: json['icon_slug']?.toString() ?? '',
+      iconSlug: json['icon_slug']?.toString() ?? json['slug']?.toString() ?? json['circle_key']?.toString() ?? '',
     );
   }
 }

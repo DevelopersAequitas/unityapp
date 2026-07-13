@@ -24,13 +24,16 @@ class HomeConnectionsSection extends StatelessWidget {
         if (location.isEmpty) {
           final profileState = context.read<ProfileBloc>().state;
           if (profileState is ProfileSuccess) {
-            location = profileState.profile.location ?? profileState.profile.city ?? '';
+            location =
+                profileState.profile.location ??
+                profileState.profile.city ??
+                '';
           }
         }
 
         return Column(
           children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: 0),
             // Centered Header with divider lines
             Row(
               children: [
@@ -46,7 +49,7 @@ class HomeConnectionsSection extends StatelessWidget {
                   'My Connections',
                   style: AppTypography.bodyMedium.copyWith(
                     color: AppColor.textSecondary,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -73,26 +76,33 @@ class HomeConnectionsSection extends StatelessWidget {
                       title: circles.length == 1
                           ? circles.first.name
                           : circles.length > 1
-                              ? 'My Circles'
-                              : 'Explore Circles',
+                          ? 'My Circles'
+                          : 'Explore Circles',
                       subtitle: circles.length == 1
                           ? '${circles.first.memberCount} Members'
                           : circles.length > 1
-                              ? 'View your ${circles.length} circles'
-                              : 'Tap to join a circle',
+                          ? 'View your ${circles.length} circles'
+                          : 'Tap to join a circle',
                       backgroundColor: const Color(0xFF1E70EB),
                       onTap: () {
                         if (circles.length == 1) {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => CircleDetailsScreen(circle: circles.first),
+                              builder: (context) =>
+                                  CircleDetailsScreen(circle: circles.first),
                             ),
                           );
                         } else if (circles.length > 1) {
-                          AppNavigationService.instance.switchTab(3, circlesSubTab: 0);
+                          AppNavigationService.instance.switchTab(
+                            3,
+                            circlesSubTab: 0,
+                          );
                         } else {
-                          AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
+                          AppNavigationService.instance.switchTab(
+                            3,
+                            circlesSubTab: 1,
+                          );
                         }
                       },
                     ),
@@ -107,11 +117,16 @@ class HomeConnectionsSection extends StatelessWidget {
                       backgroundColor: const Color(0xFF0FAD91),
                       onTap: () {
                         if (location.isNotEmpty) {
-                          AppNavigationService.instance.switchTab(1, searchQuery: location);
+                          AppNavigationService.instance.switchTab(
+                            1,
+                            searchQuery: location,
+                          );
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Please update your city/location in your profile first.'),
+                              content: Text(
+                                'Please update your city/location in your profile first.',
+                              ),
                             ),
                           );
                         }
@@ -137,13 +152,13 @@ class HomeConnectionsSection extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Container(
-      height: 120,
+      height: 100,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: backgroundColor.withOpacity(0.3),
+            color: backgroundColor.withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -156,7 +171,10 @@ class HomeConnectionsSection extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14.0,
+              vertical: 12.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -165,9 +183,12 @@ class HomeConnectionsSection extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -179,11 +200,7 @@ class HomeConnectionsSection extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Icon(
-                      Icons.north_east,
-                      color: Colors.white,
-                      size: 16,
-                    ),
+                    const Icon(Icons.north_east, color: Colors.white, size: 16),
                   ],
                 ),
                 Column(
@@ -203,7 +220,7 @@ class HomeConnectionsSection extends StatelessWidget {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 11,
                       ),
                       maxLines: 1,

@@ -16,6 +16,7 @@ class ApiEndpoints {
   static const String pushTokenRegistration = '/user/push-token';
   static const String circleCategories = '/circle-categories';
   static String subCategories(int id) => '/circle-categories/$id';
+  static String joinRequestStatus(String id) => '/circle-join-requests/$id/status';
   static const String businessCategoriesMain = '/business-categories/main';
   static String businessCategoriesChildren(dynamic parentId) =>
       '/business-categories/$parentId/children';

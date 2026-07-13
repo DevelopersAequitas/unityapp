@@ -101,7 +101,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return _SearchBottomSheet(
+        return SearchBottomSheet(
           title: title,
           isSubCategory: isSubCategory,
           items: items,
@@ -295,13 +295,13 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
   }
 }
 
-class _SearchBottomSheet extends StatefulWidget {
+class SearchBottomSheet extends StatefulWidget {
   final String title;
   final bool isSubCategory;
   final List<CategoryModel> items;
   final void Function(CategoryModel) onSelected;
 
-  const _SearchBottomSheet({
+  const SearchBottomSheet({
     required this.title,
     required this.isSubCategory,
     required this.items,
@@ -309,10 +309,10 @@ class _SearchBottomSheet extends StatefulWidget {
   });
 
   @override
-  State<_SearchBottomSheet> createState() => _SearchBottomSheetState();
+  State<SearchBottomSheet> createState() => _SearchBottomSheetState();
 }
 
-class _SearchBottomSheetState extends State<_SearchBottomSheet> {
+class _SearchBottomSheetState extends State<SearchBottomSheet> {
   late List<CategoryModel> _filteredItems;
   final TextEditingController _searchController = TextEditingController();
 

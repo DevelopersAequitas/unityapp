@@ -19,7 +19,6 @@ class CircleCategoryEntity {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CircleCategoryEntity &&
-          runtimeType == other.runtimeType &&
           id == other.id;
 
   @override

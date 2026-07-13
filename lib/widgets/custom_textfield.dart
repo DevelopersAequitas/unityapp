@@ -25,6 +25,7 @@ class CustomTextField extends StatefulWidget {
   final Widget? suffixIcon;
   final EdgeInsets scrollPadding;
   final List<TextInputFormatter>? inputFormatters;
+  final Iterable<String>? autofillHints;
 
   const CustomTextField({
     super.key,
@@ -45,6 +46,7 @@ class CustomTextField extends StatefulWidget {
     this.suffixIcon,
     this.scrollPadding = const EdgeInsets.all(20.0),
     this.inputFormatters,
+    this.autofillHints,
   });
 
   @override
@@ -82,6 +84,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           keyboardType: widget.keyboardType,
           textCapitalization: widget.textCapitalization,
           inputFormatters: widget.inputFormatters,
+          autofillHints: widget.autofillHints,
           validator: widget.validator,
           onFieldSubmitted: widget.onSubmitted,
           maxLines: widget.maxLines,

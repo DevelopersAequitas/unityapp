@@ -18,6 +18,10 @@ import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_pr
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_intro_video_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_section_scaffold.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/profile_settings_hub.dart';
+import 'package:unity/features/auth/presentation/bloc/register_bloc.dart';
+import 'package:unity/features/auth/presentation/bloc/register_event.dart';
+import 'package:unity/features/auth/data/models/category_model.dart';
+import 'package:unity/features/auth/presentation/widgets/business_info_step.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
@@ -91,6 +95,12 @@ class _EditProfileFormState extends State<EditProfileForm> {
   late List<String> _industriesOfInterest;
   late List<String> _collaborationGoals;
 
+  CategoryModel? _selectedMainCategory;
+  CategoryModel? _selectedLevel4Category;
+  List<CategoryModel> _mainCategories = [];
+  List<CategoryModel> _level4Categories = [];
+  bool _isLoadingLevel4 = false;
+
   String? _selectedGender;
   String? _preferredLanguage;
   String? _contactVisibility;
@@ -117,9 +127,203 @@ class _EditProfileFormState extends State<EditProfileForm> {
     super.initState();
     _initControllers();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || widget.initialSection == null) return;
-      _openInitialSection(widget.initialSection!);
+      if (!mounted) return;
+      _loadInitialCategories();
+      if (widget.initialSection != null) {
+        _openInitialSection(widget.initialSection!);
+      }
     });
+  }
+
+  Future<void> _loadInitialCategories() async {
+    if (!mounted) return;
+    final registerBloc = context.read<RegisterBloc>();
+
+    // Fetch main categories
+    registerBloc.add(const FetchMainCategories());
+    final mainResult = await registerBloc.getMainCategoriesUseCase();
+    if (!mounted) return;
+
+    debugPrint(
+      "DEBUG: _loadInitialCategories mainResult.isSuccess = ${mainResult.isSuccess}",
+    );
+    if (!mainResult.isSuccess) {
+      debugPrint(
+        "DEBUG: _loadInitialCategories error = ${mainResult.errorFailure}",
+      );
+    } else {
+      debugPrint(
+        "DEBUG: _loadInitialCategories length = ${mainResult.successData?.length}",
+      );
+    }
+
+    if (mainResult.isSuccess && mainResult.successData != null) {
+      final mainCategories = mainResult.successData!;
+      setState(() {
+        _mainCategories = mainCategories;
+      });
+
+      // Try matching initial main category by name
+      final initialMainName = widget.profile.businessType?.trim().toLowerCase();
+      if (initialMainName != null && initialMainName.isNotEmpty) {
+        final matchedMain = mainCategories.firstWhere(
+          (c) => c.name.trim().toLowerCase() == initialMainName,
+          orElse: () => CategoryModel(id: -1, name: ''),
+        );
+        if (matchedMain.id != -1) {
+          setState(() {
+            _selectedMainCategory = matchedMain;
+            _businessTypeController.text = matchedMain.name;
+          });
+
+          // Now load level 4 (subcategories) for this matched main category
+          setState(() {
+            _isLoadingLevel4 = true;
+          });
+          final subResult = await registerBloc.getSubCategoriesUseCase(
+            matchedMain.id,
+          );
+          if (!mounted) return;
+
+          debugPrint(
+            "DEBUG: _loadInitialCategories subResult.isSuccess = ${subResult.isSuccess}",
+          );
+          if (!subResult.isSuccess) {
+            debugPrint(
+              "DEBUG: _loadInitialCategories subResult error = ${subResult.errorFailure}",
+            );
+          } else {
+            debugPrint(
+              "DEBUG: _loadInitialCategories subResult length = ${subResult.successData?.length}",
+            );
+          }
+
+          if (subResult.isSuccess && subResult.successData != null) {
+            setState(() {
+              _level4Categories = subResult.successData!;
+              _isLoadingLevel4 = false;
+            });
+
+            // Try matching initial subcategory
+            final initialSubIdStr = widget.profile.businessCategoryId;
+            final initialSubName = widget.profile.businessSubCategory
+                ?.trim()
+                .toLowerCase();
+
+            CategoryModel? matchedSub;
+            if (initialSubIdStr != null && initialSubIdStr.isNotEmpty) {
+              final initialSubId = int.tryParse(initialSubIdStr);
+              if (initialSubId != null) {
+                matchedSub = _level4Categories.firstWhere(
+                  (c) => c.id == initialSubId,
+                  orElse: () => CategoryModel(id: -1, name: ''),
+                );
+              }
+            }
+
+            if (matchedSub == null || matchedSub.id == -1) {
+              if (initialSubName != null && initialSubName.isNotEmpty) {
+                matchedSub = _level4Categories.firstWhere(
+                  (c) => c.name.trim().toLowerCase() == initialSubName,
+                  orElse: () => CategoryModel(id: -1, name: ''),
+                );
+              }
+            }
+
+            if (matchedSub != null && matchedSub.id != -1) {
+              final sub = matchedSub;
+              setState(() {
+                _selectedLevel4Category = sub;
+                _businessSubCategoryController.text = sub.name;
+              });
+            }
+          } else {
+            setState(() {
+              _isLoadingLevel4 = false;
+            });
+          }
+        }
+      }
+    }
+  }
+
+  Future<void> _fetchLevel4CategoriesForMain(
+    int mainCategoryId, [
+    void Function(VoidCallback)? setStateRoute,
+  ]) async {
+    final registerBloc = context.read<RegisterBloc>();
+    final updateState = (VoidCallback fn) {
+      if (setStateRoute != null) {
+        setStateRoute(fn);
+      }
+      setState(fn);
+    };
+
+    updateState(() {
+      _isLoadingLevel4 = true;
+      _selectedLevel4Category = null;
+      _businessSubCategoryController.clear();
+      _level4Categories = [];
+    });
+
+    try {
+      final result = await registerBloc.getSubCategoriesUseCase(mainCategoryId);
+      if (!mounted) return;
+
+      debugPrint(
+        "DEBUG: _fetchLevel4CategoriesForMain isSuccess = ${result.isSuccess}",
+      );
+      if (!result.isSuccess) {
+        debugPrint(
+          "DEBUG: _fetchLevel4CategoriesForMain error = ${result.errorFailure}",
+        );
+      } else {
+        debugPrint(
+          "DEBUG: _fetchLevel4CategoriesForMain length = ${result.successData?.length}",
+        );
+        for (var c in result.successData ?? []) {
+          debugPrint("DEBUG: sub-category: ID = ${c.id}, Name = ${c.name}");
+        }
+      }
+
+      if (result.isSuccess && result.successData != null) {
+        updateState(() {
+          _level4Categories = result.successData!;
+          _isLoadingLevel4 = false;
+        });
+      } else {
+        updateState(() {
+          _isLoadingLevel4 = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        updateState(() {
+          _isLoadingLevel4 = false;
+        });
+      }
+    }
+  }
+
+  void _showSearchableSelectionBottomSheet({
+    required String title,
+    required bool isSubCategory,
+    required List<CategoryModel> items,
+    required void Function(CategoryModel) onSelected,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return SearchBottomSheet(
+          title: title,
+          isSubCategory: isSubCategory,
+          items: items,
+          onSelected: onSelected,
+        );
+      },
+    );
   }
 
   void _openInitialSection(int section) {
@@ -224,9 +428,11 @@ class _EditProfileFormState extends State<EditProfileForm> {
       (m) => m.type == 'video',
       orElse: () => const ProfileMediaEntity(id: '', url: '', type: 'video'),
     );
-    _introVideoId = p.introVideoId ?? (videoMedia.id.isNotEmpty
-        ? videoMedia.id
-        : (videoMedia.url.isNotEmpty ? videoMedia.url : null));
+    _introVideoId =
+        p.introVideoId ??
+        (videoMedia.id.isNotEmpty
+            ? videoMedia.id
+            : (videoMedia.url.isNotEmpty ? videoMedia.url : null));
     _media = List.from(p.media);
   }
 
@@ -363,6 +569,8 @@ class _EditProfileFormState extends State<EditProfileForm> {
         country: _countryController.text.trim(),
         preferredLanguage: _preferredLanguage,
         businessSubCategory: _businessSubCategoryController.text.trim(),
+        mainBusinessCategoryId: _selectedMainCategory?.id.toString(),
+        businessCategoryId: _selectedLevel4Category?.id.toString(),
         companyType: _companyTypeController.text.trim(),
         yearOfEstablishment: int.tryParse(_yearOfEstablishmentController.text),
         annualRevenueRange: _annualRevenueRangeController.text.trim(),
@@ -565,13 +773,13 @@ class _EditProfileFormState extends State<EditProfileForm> {
                               introVideoId: _introVideoId,
                               isUploading: isUploadingVideo,
                               onPickVideo: () => _pickIntroVideo().then((_) {
-                                    setStateRoute(() {});
-                                  }),
+                                setStateRoute(() {});
+                              }),
                               onRemoveVideo: () => setStateRoute(() {
-                                    setState(() {
-                                      _introVideoId = null;
-                                    });
-                                  }),
+                                setState(() {
+                                  _introVideoId = null;
+                                });
+                              }),
                             ),
                           ],
                         ),
@@ -595,7 +803,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
         builder: (ctx) => BlocProvider.value(
           value: bloc,
           child: EditProfileSectionScaffold(
-            title: 'Work Details',
+            title: 'Business Info',
             bottomBar: _buildBottomBar(),
             child: StatefulBuilder(
               builder: (context, setStateRoute) {
@@ -621,6 +829,49 @@ class _EditProfileFormState extends State<EditProfileForm> {
                           businessAddressController: _businessAddressController,
                           businessPincodeController: _businessPincodeController,
                           secondaryMobileController: _secondaryMobileController,
+                          selectedMainCategory: _selectedMainCategory,
+                          selectedSubCategory: _selectedLevel4Category,
+                          isLoadingSubCategories: _isLoadingLevel4,
+                          onTapMainCategory: () {
+                            final registerBloc = context.read<RegisterBloc>();
+                            final itemsToUse = _mainCategories.isNotEmpty
+                                ? _mainCategories
+                                : registerBloc.state.mainCategories;
+                            _showSearchableSelectionBottomSheet(
+                              title: 'Select Main Business Category',
+                              isSubCategory: false,
+                              items: itemsToUse,
+                              onSelected: (category) {
+                                setStateRoute(() {
+                                  setState(() {
+                                    _selectedMainCategory = category;
+                                    _businessTypeController.text =
+                                        category.name;
+                                  });
+                                });
+                                _fetchLevel4CategoriesForMain(
+                                  category.id,
+                                  setStateRoute,
+                                );
+                              },
+                            );
+                          },
+                          onTapSubCategory: () {
+                            _showSearchableSelectionBottomSheet(
+                              title: 'Select Sub Business Category',
+                              isSubCategory: true,
+                              items: _level4Categories,
+                              onSelected: (category) {
+                                setStateRoute(() {
+                                  setState(() {
+                                    _selectedLevel4Category = category;
+                                    _businessSubCategoryController.text =
+                                        category.name;
+                                  });
+                                });
+                              },
+                            );
+                          },
                         ),
                         const SizedBox(height: 32.0),
                         EditProfileProfessionalGoalsSection(

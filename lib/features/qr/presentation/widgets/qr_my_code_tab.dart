@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 class QrMyCodeTab extends StatefulWidget {
   final String userId;
@@ -74,6 +75,16 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
   @override
   Widget build(BuildContext context) {
     final String qrData = 'https://peersunity.com/?profile=${widget.userId}';
+    final resolvedAvatarUrl = MediaUrlUtils.resolveMediaUrl(widget.userAvatar);
+    String initials = '?';
+    if (widget.userName.trim().isNotEmpty) {
+      final parts = widget.userName.trim().split(RegExp(r'\s+'));
+      if (parts.length > 1) {
+        initials = (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      } else {
+        initials = parts[0][0].toUpperCase();
+      }
+    }
 
     return Container(
       color: const Color(0xFFF5F7FA),
@@ -130,6 +141,8 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
 
                     // User avatar
                     Container(
+                      width: 86,
+                      height: 86,
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -138,26 +151,77 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                           width: 2,
                         ),
                       ),
-                      child: widget.userAvatar != null
-                          ? CircleAvatar(
-                              radius: 40,
-                              backgroundImage:
-                                  widget.userAvatar!.startsWith('http')
-                                  ? NetworkImage(widget.userAvatar!)
-                                  : AssetImage(widget.userAvatar!)
-                                        as ImageProvider,
-                            )
-                          : CircleAvatar(
-                              radius: 40,
-                              backgroundColor: AppColor.primary.withValues(
-                                alpha: 0.08,
-                              ),
-                              child: const Icon(
-                                Iconsax.user,
-                                size: 36,
+                      child: ClipOval(
+                        child: resolvedAvatarUrl.isNotEmpty
+                            ? (() {
+                                final bool isNetwork = resolvedAvatarUrl.startsWith('http');
+                                final bool isAsset = resolvedAvatarUrl.startsWith('assets/');
+                                if (isNetwork) {
+                                  return Image.network(
+                                    resolvedAvatarUrl,
+                                    width: 80,
+                                    height: 80,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => Container(
+                                      color: AppColor.primary,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        initials,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 32,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                } else if (isAsset) {
+                                  return Image.asset(
+                                    resolvedAvatarUrl,
+                                    width: 80,
+                                    height: 80,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => Container(
+                                      color: AppColor.primary,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        initials,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 32,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  return Container(
+                                    color: AppColor.primary,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      initials,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              })()
+                            : Container(
                                 color: AppColor.primary,
+                                alignment: Alignment.center,
+                                child: Text(
+                                  initials,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
-                            ),
+                      ),
                     ),
 
                     const SizedBox(height: 14),
@@ -231,7 +295,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                               ),
                             ),
 
-                            // 2. Center logo: assets/qr-logo.png (flat white border, radius 12, no shadow)
+                            // 2. Center logo: profile pic or initials overlay (flat white border, radius 12, no shadow)
                             Container(
                               width: 50,
                               height: 50,
@@ -242,21 +306,71 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                               padding: const EdgeInsets.all(2.5),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
-                                child: Image.asset(
-                                  'assets/qr-logo.png',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, e, _) => Container(
-                                    decoration: BoxDecoration(
-                                      color: AppColor.primary,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(
-                                      Iconsax.people,
-                                      color: Colors.white,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ),
+                                child: resolvedAvatarUrl.isNotEmpty
+                                    ? (() {
+                                        final bool isNetwork = resolvedAvatarUrl.startsWith('http');
+                                        final bool isAsset = resolvedAvatarUrl.startsWith('assets/');
+                                        if (isNetwork) {
+                                          return Image.network(
+                                            resolvedAvatarUrl,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (context, error, stackTrace) => Container(
+                                              color: AppColor.primary,
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                initials,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        } else if (isAsset) {
+                                          return Image.asset(
+                                            resolvedAvatarUrl,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (context, error, stackTrace) => Container(
+                                              color: AppColor.primary,
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                initials,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        } else {
+                                          return Container(
+                                            color: AppColor.primary,
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              initials,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      })()
+                                    : Container(
+                                        color: AppColor.primary,
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          initials,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
                               ),
                             ),
                           ],

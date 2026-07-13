@@ -14,7 +14,7 @@ import 'package:unity/services/contacts_service.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/city_search_bottom_sheet.dart';
-
+import 'package:phone_number_hint/phone_number_hint.dart';
 
 class PersonalInfoStep extends StatefulWidget {
   const PersonalInfoStep({super.key});
@@ -40,24 +40,27 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
   String _selectedCountryFlag = '🇮🇳';
   final List<String> _countryCodes = [
     '+91', // India
-    '+1',  // USA/Canada
+    '+1', // USA/Canada
     '+44', // UK
-    '+971',// UAE
+    '+971', // UAE
     '+61', // Australia
     '+65', // Singapore
-    '+966',// Saudi Arabia
-    '+974',// Qatar
-    '+965',// Kuwait
-    '+973',// Bahrain
-    '+968',// Oman
+    '+966', // Saudi Arabia
+    '+974', // Qatar
+    '+965', // Kuwait
+    '+973', // Bahrain
+    '+968', // Oman
   ];
 
   String _countryCodeToEmoji(String countryCode) {
     if (countryCode.length != 2) return '';
     try {
-      int firstLetter = countryCode.toUpperCase().codeUnitAt(0) - 0x41 + 0x1F1E6;
-      int secondLetter = countryCode.toUpperCase().codeUnitAt(1) - 0x41 + 0x1F1E6;
-      return String.fromCharCode(firstLetter) + String.fromCharCode(secondLetter);
+      int firstLetter =
+          countryCode.toUpperCase().codeUnitAt(0) - 0x41 + 0x1F1E6;
+      int secondLetter =
+          countryCode.toUpperCase().codeUnitAt(1) - 0x41 + 0x1F1E6;
+      return String.fromCharCode(firstLetter) +
+          String.fromCharCode(secondLetter);
     } catch (_) {
       return '';
     }
@@ -128,7 +131,6 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
     }
   }
 
-
   Future<void> _handleCityTap() async {
     var status = await Permission.location.status;
     if (!status.isGranted) {
@@ -152,11 +154,62 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
   }
 
   Future<void> _handlePhoneTap() async {
+    if (Platform.isAndroid) {
+      try {
+        final hintPlugin = PhoneNumberHint();
+        final String? result = await hintPlugin.requestHint();
+        if (result != null && result.isNotEmpty && mounted) {
+          String cleaned = result;
+          if (cleaned.startsWith('+')) {
+            final sortedCodes = List<String>.from(_countryCodes)
+              ..sort((a, b) => b.length.compareTo(a.length));
+            for (final code in sortedCodes) {
+              if (cleaned.startsWith(code)) {
+                final digits = cleaned.substring(code.length).replaceAll(RegExp(r'[^0-9]'), '');
+                setState(() {
+                  _selectedCountryCode = code;
+                  if (code == '+1') {
+                    _selectedCountryFlag = '🇺🇸';
+                  } else if (code == '+44') {
+                    _selectedCountryFlag = '🇬🇧';
+                  } else if (code == '+971') {
+                    _selectedCountryFlag = '🇦🇪';
+                  } else if (code == '+91') {
+                    _selectedCountryFlag = '🇮🇳';
+                  } else {
+                    final phoneCodeNoPlus = code.replaceAll('+', '');
+                    try {
+                      final match = _countries.firstWhere(
+                        (c) => c.phoneCode == phoneCodeNoPlus,
+                      );
+                      _selectedCountryFlag = _countryCodeToEmoji(match.isoCode);
+                    } catch (_) {}
+                  }
+                  _phoneController.text = digits;
+                });
+                return;
+              }
+            }
+          }
+          final digits = cleaned.replaceAll(RegExp(r'[^0-9]'), '');
+          setState(() {
+            _phoneController.text = digits;
+          });
+        }
+      } catch (e) {
+        debugPrint('[PersonalInfoStep] Error requesting phone number hint: $e');
+      }
+      return;
+    }
+
+    // iOS flow: directly request native permission, no custom explanatory dialog
     if (_requestedContactPermissionOnTap) return;
     final hasPerm = await ContactsService.hasPermission();
     if (!hasPerm) {
       _requestedContactPermissionOnTap = true;
-      final granted = await ContactsService.requestPermission();
+      final granted = await ContactsService.requestPermission(
+        openSettingsIfDenied: false,
+      );
       if (granted && mounted) {
         _autofillPhoneNumberFromProfile();
       }
@@ -166,6 +219,9 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
   }
 
   Future<void> _autofillPhoneNumberFromProfile() async {
+    if (Platform.isAndroid) {
+      return;
+    }
     try {
       final profile = await fc.FlutterContacts.profile.get();
       if (profile != null && profile.phones.isNotEmpty) {
@@ -238,7 +294,10 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
+                leading: const Icon(
+                  Icons.photo_library,
+                  color: AppColor.buttonbackgroundcolor,
+                ),
                 title: const Text('Choose from Gallery'),
                 onTap: () {
                   Navigator.pop(context);
@@ -246,7 +305,10 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
+                leading: const Icon(
+                  Icons.camera_alt,
+                  color: AppColor.buttonbackgroundcolor,
+                ),
                 title: const Text('Take a Photo'),
                 onTap: () {
                   Navigator.pop(context);
@@ -275,7 +337,8 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
     }
 
     if (isFormValid) {
-      final combinedPhone = '$_selectedCountryCode${_phoneController.text.trim()}';
+      final combinedPhone =
+          '$_selectedCountryCode${_phoneController.text.trim()}';
       context.read<RegisterBloc>().add(
         UpdatePersonalInfo(
           firstName: _firstNameController.text.trim(),
@@ -292,8 +355,9 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
 
   @override
   Widget build(BuildContext context) {
-    return Form(
-      key: _formKey,
+    return AutofillGroup(
+      child: Form(
+        key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -311,16 +375,15 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                         shape: BoxShape.circle,
                         color: Colors.grey.shade100,
                         border: Border.all(
-                          color: _showImageError ? Colors.red.shade700 : AppColor.buttonbackgroundcolor,
+                          color: _showImageError
+                              ? Colors.red.shade700
+                              : AppColor.buttonbackgroundcolor,
                           width: 2,
                         ),
                       ),
                       child: ClipOval(
                         child: _selectedImage != null
-                            ? Image.file(
-                                _selectedImage!,
-                                fit: BoxFit.cover,
-                              )
+                            ? Image.file(_selectedImage!, fit: BoxFit.cover)
                             : Icon(
                                 Icons.person,
                                 size: 40,
@@ -358,14 +421,22 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                   children: [
                     Text(
                       'Profile Picture *',
-                      style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+                      style: AppTypography.inputLabel.withColor(
+                        Colors.grey.shade700,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     ElevatedButton.icon(
                       onPressed: _showImageSourceDialog,
-                      icon: const Icon(Icons.add_a_photo, size: 16, color: Colors.white),
+                      icon: const Icon(
+                        Icons.add_a_photo,
+                        size: 16,
+                        color: Colors.white,
+                      ),
                       label: Text(
-                        _selectedImage != null ? 'Change Picture' : 'Select Picture',
+                        _selectedImage != null
+                            ? 'Change Picture'
+                            : 'Select Picture',
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -407,6 +478,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                   label: 'First Name',
                   hint: 'First name',
                   textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.givenName],
                   validator: (value) =>
                       value?.isEmpty ?? true ? 'First name is required' : null,
                 ),
@@ -418,6 +490,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                   label: 'Last Name',
                   hint: 'Last name',
                   textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.familyName],
                   validator: (value) =>
                       value?.isEmpty ?? true ? 'Last name is required' : null,
                 ),
@@ -430,6 +503,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
             label: 'Email',
             hint: 'Enter your email address',
             keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
             validator: (value) {
               if (value?.isEmpty ?? true) return 'Email is required';
               if (!RegExp(
@@ -447,6 +521,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
             hint: 'Enter your phone number',
             keyboardType: TextInputType.phone,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            autofillHints: const [AutofillHints.telephoneNumber],
             onTap: _handlePhoneTap,
             prefixIcon: GestureDetector(
               onTap: _showCountryCodePicker,
@@ -501,7 +576,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
           PrimaryPillButton(label: 'Next', onPressed: _onNext),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -533,10 +608,12 @@ class _CountryCodePickerBottomSheetState
   void _filterCountries(String query) {
     setState(() {
       _filteredCountries = widget.countries
-          .where((c) =>
-              c.name.toLowerCase().contains(query.toLowerCase()) ||
-              c.phoneCode.contains(query) ||
-              c.isoCode.toLowerCase().contains(query.toLowerCase()))
+          .where(
+            (c) =>
+                c.name.toLowerCase().contains(query.toLowerCase()) ||
+                c.phoneCode.contains(query) ||
+                c.isoCode.toLowerCase().contains(query.toLowerCase()),
+          )
           .toList();
     });
   }
@@ -544,9 +621,12 @@ class _CountryCodePickerBottomSheetState
   String _countryCodeToEmoji(String countryCode) {
     if (countryCode.length != 2) return '';
     try {
-      int firstLetter = countryCode.toUpperCase().codeUnitAt(0) - 0x41 + 0x1F1E6;
-      int secondLetter = countryCode.toUpperCase().codeUnitAt(1) - 0x41 + 0x1F1E6;
-      return String.fromCharCode(firstLetter) + String.fromCharCode(secondLetter);
+      int firstLetter =
+          countryCode.toUpperCase().codeUnitAt(0) - 0x41 + 0x1F1E6;
+      int secondLetter =
+          countryCode.toUpperCase().codeUnitAt(1) - 0x41 + 0x1F1E6;
+      return String.fromCharCode(firstLetter) +
+          String.fromCharCode(secondLetter);
     } catch (_) {
       return '';
     }
@@ -591,7 +671,9 @@ class _CountryCodePickerBottomSheetState
               decoration: InputDecoration(
                 hintText: 'Search country or dial code...',
                 prefixIcon: const Icon(Icons.search),
-                hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
+                hintStyle: AppTypography.inputHint.withColor(
+                  Colors.grey.shade400,
+                ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -599,7 +681,10 @@ class _CountryCodePickerBottomSheetState
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                  borderSide: BorderSide(
+                    color: Colors.grey.shade300,
+                    width: 1.5,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -619,10 +704,7 @@ class _CountryCodePickerBottomSheetState
                     ? country.phoneCode
                     : '+${country.phoneCode}';
                 return ListTile(
-                  leading: Text(
-                    flag,
-                    style: const TextStyle(fontSize: 24),
-                  ),
+                  leading: Text(flag, style: const TextStyle(fontSize: 24)),
                   title: Text(
                     country.name,
                     style: const TextStyle(
@@ -651,5 +733,3 @@ class _CountryCodePickerBottomSheetState
     );
   }
 }
-
-

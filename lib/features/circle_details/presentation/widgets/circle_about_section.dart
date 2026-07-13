@@ -10,12 +10,15 @@ class CircleAboutSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CircleInfoSection(
-      title: 'General Information',
+      title: 'Circle Overview',
       icon: Icons.info_outline_rounded,
       children: [
         CircleDetailInfoRow(
           label: 'Circle Type',
-          value: circle.type.isNotEmpty ? circle.type : 'Community',
+          value: circle.type.isNotEmpty
+              ? (circle.type[0].toUpperCase() +
+                  circle.type.substring(1).toLowerCase())
+              : 'Community',
         ),
         CircleDetailInfoRow(
           label: 'Industry',

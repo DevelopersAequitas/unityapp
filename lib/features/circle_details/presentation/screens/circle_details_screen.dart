@@ -152,7 +152,10 @@ class CircleDetailsScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         CircleLogisticsSection(circle: circle),
                         const SizedBox(height: 12),
-                        CircleLeadershipSection(circle: circle),
+                        CircleLeadershipSection(
+                          circle: circle,
+                          members: state.members,
+                        ),
                         const SizedBox(height: 12),
                         CirclePeersSection(
                           circle: circle,

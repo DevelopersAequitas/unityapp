@@ -251,6 +251,11 @@ class MemberProfileHeader extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             _buildStatItem(
+                              'Lives Impact',
+                              member.lifeImpactedCount,
+                              scaleFor,
+                            ),
+                            _buildStatItem(
                               'Connections',
                               member.connectionsCount,
                               scaleFor,
@@ -258,11 +263,6 @@ class MemberProfileHeader extends StatelessWidget {
                             _buildStatItem(
                               'Followers',
                               member.followersCount,
-                              scaleFor,
-                            ),
-                            _buildStatItem(
-                              'Lives Impact',
-                              member.lifeImpactedCount,
                               scaleFor,
                             ),
                             _buildStatItem(

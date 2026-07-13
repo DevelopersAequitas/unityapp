@@ -109,6 +109,7 @@ class CircleLeadershipDetail extends StatelessWidget {
   final String name;
   final String city;
   final String company;
+  final VoidCallback? onTap;
 
   const CircleLeadershipDetail({
     super.key,
@@ -116,11 +117,12 @@ class CircleLeadershipDetail extends StatelessWidget {
     required this.name,
     required this.city,
     required this.company,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -135,7 +137,9 @@ class CircleLeadershipDetail extends StatelessWidget {
         Text(
           name.isNotEmpty ? name.toUpperCase() : '',
           style: TextStyle(
-            color: AppColor.textPrimary,
+            color: onTap != null ? AppColor.primary : AppColor.textPrimary,
+            decoration: onTap != null ? TextDecoration.underline : null,
+            decorationColor: onTap != null ? AppColor.primary : null,
             fontWeight: FontWeight.w500,
             fontSize: 16,
           ),
@@ -153,5 +157,18 @@ class CircleLeadershipDetail extends StatelessWidget {
         ],
       ],
     );
+
+    if (onTap != null) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: content,
+        ),
+      );
+    }
+
+    return content;
   }
 }

@@ -235,10 +235,10 @@ class UnifiedChatBubble extends StatelessWidget {
   }
 
   Widget _buildAvatar() {
-    if (senderId != null && senderAvatar != null) {
+    if (senderId != null) {
       return UserStatusAvatar(
         userId: senderId!,
-        avatarUrl: senderAvatar!,
+        avatarUrl: senderAvatar ?? '',
         userName: senderName,
         size: 34,
         showRank: false,
