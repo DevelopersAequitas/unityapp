@@ -33,6 +33,12 @@ class ProfileHeader extends StatelessWidget {
   final VoidCallback? onAvatarTap;
   final VoidCallback? onFollowersTap;
   final VoidCallback? onConnectionsTap;
+  final VoidCallback? onLivesImpactTap;
+  final VoidCallback? onCoinsTap;
+  final VoidCallback? onP2pMeetingsTap;
+  final VoidCallback? onReferralsTap;
+  final VoidCallback? onBusinessDealsTap;
+  final VoidCallback? onTestimonialsTap;
   final String? location;
   final String? city;
   final String? state;
@@ -74,6 +80,12 @@ class ProfileHeader extends StatelessWidget {
     this.onAvatarTap,
     this.onFollowersTap,
     this.onConnectionsTap,
+    this.onLivesImpactTap,
+    this.onCoinsTap,
+    this.onP2pMeetingsTap,
+    this.onReferralsTap,
+    this.onBusinessDealsTap,
+    this.onTestimonialsTap,
     this.membershipStatus,
   });
 
@@ -238,7 +250,7 @@ class ProfileHeader extends StatelessWidget {
                         _buildStatItem(
                           'Lives Impact',
                           NumberFormat.compact().format(lifeImpactedCount),
-                          null,
+                          onLivesImpactTap,
                         ),
                         _buildStatDivider(),
                         _buildStatItem(
@@ -258,7 +270,7 @@ class ProfileHeader extends StatelessWidget {
                         _buildStatItem(
                           'Coins',
                           NumberFormat.compact().format(coinsBalance),
-                          null,
+                          onCoinsTap,
                         ),
                       ],
                     ),
@@ -271,25 +283,25 @@ class ProfileHeader extends StatelessWidget {
                         _buildStatItem(
                           'P2P Meetings',
                           NumberFormat.compact().format(p2pMeetings),
-                          null,
+                          onP2pMeetingsTap,
                         ),
                         _buildStatDivider(),
                         _buildStatItem(
                           'Referrals',
                           NumberFormat.compact().format(referrals),
-                          null,
+                          onReferralsTap,
                         ),
                         _buildStatDivider(),
                         _buildStatItem(
                           'Business Deals',
                           NumberFormat.compact().format(businessDeals),
-                          null,
+                          onBusinessDealsTap,
                         ),
                         _buildStatDivider(),
                         _buildStatItem(
                           'Testimonials',
                           NumberFormat.compact().format(testimonials),
-                          null,
+                          onTestimonialsTap,
                         ),
                       ],
                     ),

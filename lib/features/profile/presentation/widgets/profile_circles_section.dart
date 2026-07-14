@@ -18,6 +18,7 @@ class ProfileCirclesSection extends StatelessWidget {
   final double Function(double) scaleFor;
   final VoidCallback? onSeeAll;
   final Function(CircleJoinEntity)? onCircleTap;
+  final bool isOwnProfile;
 
   const ProfileCirclesSection({
     super.key,
@@ -25,6 +26,7 @@ class ProfileCirclesSection extends StatelessWidget {
     required this.scaleFor,
     this.onSeeAll,
     this.onCircleTap,
+    this.isOwnProfile = false,
   });
 
   @override
@@ -87,23 +89,8 @@ class ProfileCirclesSection extends StatelessWidget {
                     indent: scaleFor(16),
                     endIndent: scaleFor(16),
                   ),
-                // Each circle row is tappable → opens circle details
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: i == 0
-                        ? BorderRadius.vertical(
-                            top: Radius.circular(scaleFor(14)))
-                        : i == circles.length - 1
-                            ? BorderRadius.vertical(
-                                bottom: Radius.circular(scaleFor(14)))
-                            : BorderRadius.zero,
-                    onTap: onCircleTap != null
-                        ? () => onCircleTap!(circles[i])
-                        : () => _navigateToCircleDetails(context, circles[i]),
-                    child: _buildCircleRow(circles[i]),
-                  ),
-                ),
+                // Each circle row
+                _buildCircleRow(context, circles[i], i == 0, i == circles.length - 1),
               ],
             ],
           ),
@@ -112,80 +99,125 @@ class ProfileCirclesSection extends StatelessWidget {
     );
   }
 
-  Widget _buildCircleRow(CircleJoinEntity circle) {
+  Widget _buildCircleRow(BuildContext context, CircleJoinEntity circle, bool isFirst, bool isLast) {
     final dateFormat = DateFormat('MMM dd, yyyy');
 
-    return Padding(
-      padding: EdgeInsets.all(scaleFor(14)),
-      child: Row(
-        children: [
-          // Circle logo/icon
-          Container(
-            width: scaleFor(40),
-            height: scaleFor(40),
-            decoration: BoxDecoration(
-              color: AppColor.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-              image: _isValidLogoUrl(circle.logoUrl)
-                  ? DecorationImage(
-                      image: NetworkImage(_formatLogoUrl(circle.logoUrl!)),
-                      fit: BoxFit.cover,
-                    )
-                  : null,
-            ),
-            child: !_isValidLogoUrl(circle.logoUrl)
-                ? Padding(
-                    padding: EdgeInsets.all(scaleFor(6)),
-                    child: Image.asset(
-                      'assets/circlelogo.png',
-                      fit: BoxFit.contain,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: isFirst && !isOwnProfile
+                ? BorderRadius.vertical(top: Radius.circular(scaleFor(14)))
+                : isLast && !isOwnProfile
+                ? BorderRadius.vertical(bottom: Radius.circular(scaleFor(14)))
+                : BorderRadius.zero,
+            onTap: onCircleTap != null
+                ? () => onCircleTap!(circle)
+                : () => _navigateToCircleDetails(context, circle),
+            child: Padding(
+              padding: EdgeInsets.all(scaleFor(14)),
+              child: Row(
+                children: [
+                  // Circle logo/icon
+                  Container(
+                    width: scaleFor(40),
+                    height: scaleFor(40),
+                    decoration: BoxDecoration(
+                      color: AppColor.primary.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                      image: _isValidLogoUrl(circle.logoUrl)
+                          ? DecorationImage(
+                              image: NetworkImage(_formatLogoUrl(circle.logoUrl!)),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
                     ),
-                  )
-                : null,
-          ),
-          SizedBox(width: scaleFor(12)),
-          // Name + chips
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  circle.name,
-                  style: TextStyle(
-                    color: AppColor.textHeading,
-                    fontWeight: FontWeight.w700,
-                    fontSize: scaleFor(14),
+                    child: !_isValidLogoUrl(circle.logoUrl)
+                        ? Padding(
+                            padding: EdgeInsets.all(scaleFor(6)),
+                            child: Image.asset(
+                              'assets/circlelogo.png',
+                              fit: BoxFit.contain,
+                            ),
+                          )
+                        : null,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: scaleFor(5)),
-                Wrap(
-                  spacing: scaleFor(6),
-                  runSpacing: scaleFor(4),
-                  children: [
-                    _buildChip(
-                      'Joined ${dateFormat.format(circle.joinedAt)}',
-                      Colors.green,
+                  SizedBox(width: scaleFor(12)),
+                  // Name + chips
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          circle.name,
+                          style: TextStyle(
+                            color: AppColor.textHeading,
+                            fontWeight: FontWeight.w700,
+                            fontSize: scaleFor(14),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: scaleFor(5)),
+                        Wrap(
+                          spacing: scaleFor(6),
+                          runSpacing: scaleFor(4),
+                          children: [
+                            _buildChip(
+                              'Join Since: ${dateFormat.format(circle.joinedAt)}',
+                              Colors.green,
+                            ),
+                            if (circle.endsAt != null)
+                              _buildChip(
+                                'Valid Till: ${dateFormat.format(circle.endsAt!)}',
+                                Colors.orange,
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
-                    if (circle.endsAt != null)
-                      _buildChip(
-                        'Ends ${dateFormat.format(circle.endsAt!)}',
-                        Colors.orange,
-                      ),
-                  ],
-                ),
-              ],
+                  ),
+                  SizedBox(width: scaleFor(8)),
+                  // if (isOwnProfile)
+                  //   ElevatedButton(
+                  //     onPressed: () {
+                  //       // Handle renew action here
+                  //     },
+                  //     style: ElevatedButton.styleFrom(
+                  //       elevation: 0,
+                  //       backgroundColor: AppColor.primary,
+                  //       shape: RoundedRectangleBorder(
+                  //         borderRadius: BorderRadius.circular(24),
+                  //       ),
+                  //       padding: EdgeInsets.symmetric(horizontal: scaleFor(16), vertical: scaleFor(8)),
+                  //       minimumSize: Size.zero,
+                  //       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  //     ),
+                  //     child: Text(
+                  //       'RENEW',
+                  //       style: TextStyle(
+                  //         color: Colors.white,
+                  //         fontSize: scaleFor(11),
+                  //         fontWeight: FontWeight.w700,
+                  //         letterSpacing: 0.5,
+                  //       ),
+                  //     ),
+                  //   )
+                  // else
+                    Icon(
+                      Icons.chevron_right,
+                      size: scaleFor(18),
+                      color: AppColor.textTertiary,
+                    ),
+                ],
+              ),
             ),
           ),
-          SizedBox(width: scaleFor(8)),
-          Icon(
-            Icons.chevron_right,
-            size: scaleFor(18),
-            color: AppColor.textTertiary,
-          ),
-        ],
-      ),
+        ),
+
+      ],
     );
   }
 
@@ -237,8 +269,7 @@ class ProfileCirclesSection extends StatelessWidget {
   }
 
   /// Tap on a circle row → open that circle's detail page.
-  void _navigateToCircleDetails(
-      BuildContext context, CircleJoinEntity circle) {
+  void _navigateToCircleDetails(BuildContext context, CircleJoinEntity circle) {
     final repository = CircleDetailsRepositoryImpl(
       CircleDetailsRemoteDataSourceImpl(ApiService()),
     );
@@ -258,4 +289,6 @@ class ProfileCirclesSection extends StatelessWidget {
       ),
     );
   }
+
+
 }

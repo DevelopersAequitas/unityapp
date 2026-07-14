@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/features/subscription/data/models/subscription_plan_model.dart';
+import 'package:unity/features/subscription/domain/entities/subscription_history.dart';
 
 abstract class SubscriptionRemoteDataSource {
   Future<List<SubscriptionPlanModel>> getSubscriptionPlans();
   Future<String> startCheckout(String planCode, {String? phone});
+  Future<List<SubscriptionHistory>> getSubscriptionHistory();
 }
 
 class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
@@ -76,6 +78,29 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
         throw Exception('Checkout URL missing in server response.');
       }
       return checkoutUrl;
+    } else {
+      throw response;
+    }
+  }
+
+  @override
+  Future<List<SubscriptionHistory>> getSubscriptionHistory() async {
+    final response = await apiService.get('/billing/subscriptions-history', requiresAuth: true);
+
+    if (response.statusCode == 200) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final rawData = body['data'];
+      List<dynamic> historyList = [];
+      if (rawData is List) {
+        historyList = rawData;
+      } else if (rawData is Map && rawData['data'] is List) {
+        historyList = rawData['data'] as List;
+      }
+
+      return historyList
+          .whereType<Map<String, dynamic>>()
+          .map((item) => SubscriptionHistory.fromJson(item))
+          .toList();
     } else {
       throw response;
     }
