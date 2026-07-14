@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
+import 'package:unity/features/profile/domain/entities/follower_entity.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_profile_usecase.dart';
@@ -23,6 +24,8 @@ import 'package:unity/features/profile/domain/usecases/cancel_connection_request
 import 'package:unity/features/profile/domain/usecases/get_followers_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_activity_summary_usecase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/models/connection_model.dart';
+import 'package:unity/models/post_model.dart';
 import 'package:unity/services/database_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
@@ -433,44 +436,20 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         ),
       );
 
-      // Load posts in background
-      final posts = await getUserPostsUseCase(
-        profile.id,
-        isOwnProfile: event.isOwnProfile,
-      );
-
-      if (state is ProfileSuccess) {
-        final currentState = state as ProfileSuccess;
-        emit(currentState.copyWith(posts: posts, isLoadingPosts: false));
-      }
-
-      // Load connections count for own profile
+      // Load assets concurrently
       if (event.isOwnProfile) {
-        final connections = await getMyConnectionsUseCase();
-        if (state is ProfileSuccess) {
-          final currentState = state as ProfileSuccess;
-          emit(
-            currentState.copyWith(
-              totalConnections: connections.length,
-              isLoadingConnections: false,
-            ),
-          );
-        }
+        final results = await Future.wait([
+          getUserPostsUseCase(profile.id, isOwnProfile: true),
+          getMyConnectionsUseCase(),
+          getFollowersUseCase(profile.id),
+          getJoinedCirclesUseCase(),
+        ]);
 
-        final followersResponse = await getFollowersUseCase(profile.id);
-        if (state is ProfileSuccess) {
-          final currentState = state as ProfileSuccess;
-          emit(
-            currentState.copyWith(
-              totalFollowers: followersResponse.followersCount,
-              followers: followersResponse.followers,
-              isLoadingFollowers: false,
-            ),
-          );
-        }
+        final posts = results[0] as List<PostModel>;
+        final connections = results[1] as List<ConnectionModel>;
+        final followersResponse = results[2] as FollowerResponseEntity;
+        final circles = results[3] as List<CircleJoinEntity>;
 
-        // Fetch joined circles for own profile to ensure "all circles" are shown
-        final circles = await getJoinedCirclesUseCase();
         if (state is ProfileSuccess) {
           final currentState = state as ProfileSuccess;
 
@@ -489,6 +468,13 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
           emit(
             currentState.copyWith(
+              posts: posts,
+              isLoadingPosts: false,
+              totalConnections: connections.length,
+              isLoadingConnections: false,
+              totalFollowers: followersResponse.followersCount,
+              followers: followersResponse.followers,
+              isLoadingFollowers: false,
               profile: currentState.profile.copyWith(
                 joinedCircles: mergedCircles,
               ),
@@ -505,11 +491,26 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           add(FetchActivitySummaryEvent(profile.id));
         }
       } else {
-        // For others, fetch richer details
-        final detail = await getMemberDetailUseCase(profile.id);
+        // For others, run posts fetching and richer details concurrently.
+        // Bypasses getMemberDetailUseCase call if event.providedProfile is null (since we already fetched it at line 395).
+        final results = await Future.wait([
+          getUserPostsUseCase(profile.id, isOwnProfile: false),
+          if (event.providedProfile != null)
+            getMemberDetailUseCase(profile.id)
+          else
+            Future.value(null),
+        ]);
+
+        final posts = results[0] as List<PostModel>;
+        final detail = results[1] as ProfileEntity?;
+
         if (state is ProfileSuccess) {
-          final currentState = state as ProfileSuccess;
-          emit(currentState.copyWith(profile: detail));
+          var currentState = state as ProfileSuccess;
+          currentState = currentState.copyWith(posts: posts, isLoadingPosts: false);
+          if (detail != null) {
+            currentState = currentState.copyWith(profile: detail);
+          }
+          emit(currentState);
         }
         add(FetchActivitySummaryEvent(profile.id));
       }

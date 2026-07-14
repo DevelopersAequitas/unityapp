@@ -62,14 +62,6 @@ class AnimatedRankAvatar extends StatelessWidget {
         (!t.startsWith('http') && !t.startsWith('assets/'));
   }
 
-  ImageProvider? _resolveImage() {
-    final t = _getResolvedUrl();
-    if (t.isEmpty || t == 'assets/peersuser.png') return null;
-    if (t.startsWith('http')) return NetworkImage(t);
-    if (t.startsWith('assets/')) return AssetImage(t);
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     // final hasRank =

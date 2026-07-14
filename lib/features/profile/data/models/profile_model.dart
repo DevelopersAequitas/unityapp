@@ -345,7 +345,11 @@ class ProfileModel extends ProfileEntity {
       website: profileData['website']?.toString(),
       posts: profileData['posts'] is int
           ? profileData['posts']
-          : (int.tryParse(profileData['posts']?.toString() ?? '0') ?? 0),
+          : (profileData['posts_count'] is int
+              ? profileData['posts_count']
+              : (int.tryParse(profileData['posts']?.toString() ?? '0') ??
+                  int.tryParse(profileData['posts_count']?.toString() ?? '0') ??
+                  0)),
       connections: profileData['connections'] is int
           ? profileData['connections']
           : (int.tryParse(profileData['connections']?.toString() ?? '0') ?? 0),

@@ -233,32 +233,39 @@ class ProfileHeader extends StatelessWidget {
 
                     // ── Stats row ──────────────────────────────────
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildStatItem(
-                          'Lives Impact',
-                          NumberFormat.compact().format(lifeImpactedCount),
-                          null,
+                        Expanded(
+                          child: _buildStatItem(
+                            'Lives Impact',
+                            NumberFormat.compact().format(lifeImpactedCount),
+                            null,
+                          ),
                         ),
                         _buildStatDivider(),
-                        _buildStatItem(
-                          'Connections',
-                          isLoadingConnections
-                              ? '...'
-                              : NumberFormat.compact().format(connections),
-                          onConnectionsTap,
+                        Expanded(
+                          child: _buildStatItem(
+                            'Connections',
+                            isLoadingConnections
+                                ? '...'
+                                : NumberFormat.compact().format(connections),
+                            onConnectionsTap,
+                          ),
                         ),
                         _buildStatDivider(),
-                        _buildStatItem(
-                          'Followers',
-                          NumberFormat.compact().format(followers),
-                          onFollowersTap,
+                        Expanded(
+                          child: _buildStatItem(
+                            'Followers',
+                            NumberFormat.compact().format(followers),
+                            onFollowersTap,
+                          ),
                         ),
                         _buildStatDivider(),
-                        _buildStatItem(
-                          'Coins',
-                          NumberFormat.compact().format(coinsBalance),
-                          null,
+                        Expanded(
+                          child: _buildStatItem(
+                            'Coins',
+                            NumberFormat.compact().format(coinsBalance),
+                            null,
+                          ),
                         ),
                       ],
                     ),
@@ -266,30 +273,37 @@ class ProfileHeader extends StatelessWidget {
                     Divider(height: 1, color: AppColor.dividerLight),
                     SizedBox(height: scaleFor(12)),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildStatItem(
-                          'P2P Meetings',
-                          NumberFormat.compact().format(p2pMeetings),
-                          null,
+                        Expanded(
+                          child: _buildStatItem(
+                            'P2P Meetings',
+                            NumberFormat.compact().format(p2pMeetings),
+                            null,
+                          ),
                         ),
                         _buildStatDivider(),
-                        _buildStatItem(
-                          'Referrals',
-                          NumberFormat.compact().format(referrals),
-                          null,
+                        Expanded(
+                          child: _buildStatItem(
+                            'Referrals',
+                            NumberFormat.compact().format(referrals),
+                            null,
+                          ),
                         ),
                         _buildStatDivider(),
-                        _buildStatItem(
-                          'Business Deals',
-                          NumberFormat.compact().format(businessDeals),
-                          null,
+                        Expanded(
+                          child: _buildStatItem(
+                            'Business Deals',
+                            NumberFormat.compact().format(businessDeals),
+                            null,
+                          ),
                         ),
                         _buildStatDivider(),
-                        _buildStatItem(
-                          'Testimonials',
-                          NumberFormat.compact().format(testimonials),
-                          null,
+                        Expanded(
+                          child: _buildStatItem(
+                            'Testimonials',
+                            NumberFormat.compact().format(testimonials),
+                            null,
+                          ),
                         ),
                       ],
                     ),

@@ -46,16 +46,24 @@ class HomeRepositoryImpl implements HomeRepository {
   Future<int> getChatUnreadCount() async {
     try {
       int totalUnreadMessages = 0;
-      final chats = await _chatService.getChats();
+      final results = await Future.wait([
+        _chatService.getChats(),
+        _circleService.fetchMyCircles(),
+      ]);
+
+      final chats = results[0] as List<dynamic>;
+      final circles = results[1] as List<dynamic>;
+
       for (final chat in chats) {
-        if (chat.unreadCount > 0) {
-          totalUnreadMessages += chat.unreadCount;
+        final int count = (chat.unreadCount as num?)?.toInt() ?? 0;
+        if (count > 0) {
+          totalUnreadMessages += count;
         }
       }
-      final circles = await _circleService.fetchMyCircles();
       for (final circle in circles) {
-        if (circle.unreadCount > 0) {
-          totalUnreadMessages += circle.unreadCount;
+        final int count = (circle.unreadCount as num?)?.toInt() ?? 0;
+        if (count > 0) {
+          totalUnreadMessages += count;
         }
       }
       return totalUnreadMessages < 0 ? 0 : totalUnreadMessages;

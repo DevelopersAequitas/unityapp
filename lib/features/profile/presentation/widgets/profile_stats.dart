@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:intl/intl.dart';
 
 class ProfileStats extends StatelessWidget {
   final int posts;
@@ -37,14 +38,16 @@ class ProfileStats extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          _buildStatItem('Posts', posts.toString()),
+          _buildStatItem('Posts', NumberFormat.compact().format(posts)),
           _buildDivider(),
           _buildStatItem(
             'Connections',
-            isLoadingConnections ? '...' : connections.toString(),
+            isLoadingConnections
+                ? '...'
+                : NumberFormat.compact().format(connections),
           ),
           _buildDivider(),
-          _buildStatItem('Badges', badges.toString()),
+          _buildStatItem('Badges', NumberFormat.compact().format(badges)),
         ],
       ),
     );
