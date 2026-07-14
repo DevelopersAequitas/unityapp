@@ -222,65 +222,86 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     );
   }
 
-  Future<void> _showImageSourceDialog() async {
+  Future<void> _showMediaSourceDialog() async {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (context) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 8),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      'Select Photo',
-                      style: AppTypography.headingMedium.withColor(
-                        Colors.black87,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Select Media',
+                        style: AppTypography.headingMedium.withColor(
+                          Colors.black87,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              _buildBottomSheetOption(
-                icon: Icons.photo_library_rounded,
-                title: 'Choose from Gallery',
-                subtitle: 'Select From Your Photos',
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.gallery);
-                },
-              ),
-              _buildBottomSheetOption(
-                icon: Icons.camera_alt_rounded,
-                title: 'Take a Photo',
-                subtitle: 'Capture A New Photo',
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.camera);
-                },
-              ),
-              const SizedBox(height: 16),
-            ],
+                const SizedBox(height: 8),
+                _buildBottomSheetOption(
+                  icon: Icons.photo_library_rounded,
+                  title: 'Choose Photo from Gallery',
+                  subtitle: 'Select from your photos',
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickImage(ImageSource.gallery);
+                  },
+                ),
+                _buildBottomSheetOption(
+                  icon: Icons.video_library_rounded,
+                  title: 'Choose Video from Gallery',
+                  subtitle: 'Select from your videos',
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickVideo(ImageSource.gallery);
+                  },
+                ),
+                _buildBottomSheetOption(
+                  icon: Icons.camera_alt_rounded,
+                  title: 'Take a Photo',
+                  subtitle: 'Capture a new photo',
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickImage(ImageSource.camera);
+                  },
+                ),
+                _buildBottomSheetOption(
+                  icon: Icons.videocam_rounded,
+                  title: 'Record Video',
+                  subtitle: 'Capture a new video',
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickVideo(ImageSource.camera);
+                  },
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
         ),
       ),
@@ -326,70 +347,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
-  Future<void> _showVideoSourceDialog() async {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      'Select Video',
-                      style: AppTypography.headingMedium.withColor(
-                        Colors.black87,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              _buildBottomSheetOption(
-                icon: Icons.video_library_rounded,
-                title: 'Choose from Gallery',
-                subtitle: 'Select from your videos',
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickVideo(ImageSource.gallery);
-                },
-              ),
-              _buildBottomSheetOption(
-                icon: Icons.videocam_rounded,
-                title: 'Record Video',
-                subtitle: 'Capture a new video',
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickVideo(ImageSource.camera);
-                },
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+
 
   Widget _buildBottomSheetOption({
     required IconData icon,
@@ -1698,19 +1656,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             children: [
                               Expanded(
                                 child: _buildActionButton(
-                                  icon: Icons.image_outlined,
-                                  label: 'Photo',
-                                  onTap: _showImageSourceDialog,
-                                  isSmallPhone: isSmallPhone,
-                                  scaleFor: scaleFor,
-                                ),
-                              ),
-                              SizedBox(width: scaleFor(8)),
-                              Expanded(
-                                child: _buildActionButton(
-                                  icon: Icons.videocam_outlined,
-                                  label: 'Video',
-                                  onTap: _showVideoSourceDialog,
+                                  icon: Icons.perm_media_outlined,
+                                  label: 'Media',
+                                  onTap: _showMediaSourceDialog,
                                   isSmallPhone: isSmallPhone,
                                   scaleFor: scaleFor,
                                 ),
