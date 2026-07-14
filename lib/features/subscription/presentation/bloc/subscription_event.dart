@@ -20,3 +20,7 @@ class StartCheckoutEvent extends SubscriptionEvent {
   @override
   List<Object?> get props => [planCode, phone];
 }
+
+class FetchSubscriptionHistoryEvent extends SubscriptionEvent {
+  const FetchSubscriptionHistoryEvent();
+}

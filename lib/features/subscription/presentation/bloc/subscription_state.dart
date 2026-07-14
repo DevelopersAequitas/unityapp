@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:unity/features/subscription/domain/entities/subscription_plan.dart';
+import 'package:unity/features/subscription/domain/entities/subscription_history.dart';
 
 abstract class SubscriptionState extends Equatable {
   const SubscriptionState();
@@ -18,11 +19,12 @@ class SubscriptionLoading extends SubscriptionState {
 
 class SubscriptionPlansLoaded extends SubscriptionState {
   final List<SubscriptionPlan> plans;
+  final List<SubscriptionHistory>? history;
 
-  const SubscriptionPlansLoaded(this.plans);
+  const SubscriptionPlansLoaded(this.plans, {this.history});
 
   @override
-  List<Object?> get props => [plans];
+  List<Object?> get props => [plans, history];
 }
 
 class SubscriptionError extends SubscriptionState {

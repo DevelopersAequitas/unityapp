@@ -17,6 +17,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart
 import 'package:unity/features/profile/presentation/widgets/profile_membership_row.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_circles_section.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_referral_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_social_links_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_collab_preferences.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
@@ -32,6 +33,13 @@ import 'package:unity/features/home/presentation/widgets/post_card/post_card.dar
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/screen/life_impact_history_screen.dart';
+import 'package:unity/screen/coins_screen.dart';
+import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
+import 'package:unity/screen/referrals_screen.dart';
+import 'package:unity/screen/business_deals_screen.dart';
+import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
+import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:share_plus/share_plus.dart';
@@ -611,6 +619,66 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ),
                 );
               },
+              onLivesImpactTap: () {
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'lives_impact_button',
+                  screenName: 'ProfileScreen',
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LifeImpactHistoryScreen()),
+                );
+              },
+              onCoinsTap: () {
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'coins_button',
+                  screenName: 'ProfileScreen',
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const CoinsScreen()),
+                );
+              },
+              onP2pMeetingsTap: () {
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'p2p_meetings_button',
+                  screenName: 'ProfileScreen',
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const P2PMeetingsScreen()),
+                );
+              },
+              onReferralsTap: () {
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'referrals_button',
+                  screenName: 'ProfileScreen',
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ReferralsScreen()),
+                );
+              },
+              onBusinessDealsTap: () {
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'business_deals_button',
+                  screenName: 'ProfileScreen',
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const BusinessDealsScreen()),
+                );
+              },
+              onTestimonialsTap: () {
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'testimonials_button',
+                  screenName: 'ProfileScreen',
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const TestimonialsScreen()),
+                );
+              },
               onAvatarTap: () {
                 // Log avatar tap button press
                 FirebaseAnalyticsService.logButtonPress(
@@ -651,6 +719,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       onCompletePressed: () => _onEditProfile(profile),
                     ),
                   ],
+                  SizedBox(height: _scaleFor(16)),
                   ProfileMembershipRow(
                     profile: profile,
                     referralCode: widget.isOwnProfile
@@ -661,11 +730,19 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ? () => _showSubscriptionPlans(context)
                         : null,
                   ),
+                  if (widget.isOwnProfile) ...[
+                    SizedBox(height: _scaleFor(16)),
+                    ProfileReferralSection(
+                      referralCode: state.referralCode ?? profile.referralCode,
+                      scaleFor: _scaleFor,
+                    ),
+                  ],
                   if (profile.joinedCircles.isNotEmpty) ...[
                     SizedBox(height: _scaleFor(16)),
                     ProfileCirclesSection(
                       circles: profile.joinedCircles,
                       scaleFor: _scaleFor,
+                      isOwnProfile: widget.isOwnProfile,
                     ),
                   ],
                   SizedBox(height: _scaleFor(16)),

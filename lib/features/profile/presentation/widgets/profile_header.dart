@@ -33,6 +33,12 @@ class ProfileHeader extends StatelessWidget {
   final VoidCallback? onAvatarTap;
   final VoidCallback? onFollowersTap;
   final VoidCallback? onConnectionsTap;
+  final VoidCallback? onLivesImpactTap;
+  final VoidCallback? onCoinsTap;
+  final VoidCallback? onP2pMeetingsTap;
+  final VoidCallback? onReferralsTap;
+  final VoidCallback? onBusinessDealsTap;
+  final VoidCallback? onTestimonialsTap;
   final String? location;
   final String? city;
   final String? state;
@@ -74,6 +80,12 @@ class ProfileHeader extends StatelessWidget {
     this.onAvatarTap,
     this.onFollowersTap,
     this.onConnectionsTap,
+    this.onLivesImpactTap,
+    this.onCoinsTap,
+    this.onP2pMeetingsTap,
+    this.onReferralsTap,
+    this.onBusinessDealsTap,
+    this.onTestimonialsTap,
     this.membershipStatus,
   });
 

@@ -683,7 +683,17 @@ class _EditProfileFormState extends State<EditProfileForm> {
   }
 
   int _privacyCompletionPercentage() {
-    return (_contactVisibility != null) ? 100 : 0;
+    int completed = 0;
+    const total = 7;
+    if (_linkedinController.text.trim().isNotEmpty) completed++;
+    if (_facebookController.text.trim().isNotEmpty) completed++;
+    if (_instagramController.text.trim().isNotEmpty) completed++;
+    if (_twitterHandleController.text.trim().isNotEmpty) completed++;
+    if (_youtubeChannelController.text.trim().isNotEmpty) completed++;
+    if (_websiteController.text.trim().isNotEmpty) completed++;
+    if (_contactVisibility != null && _contactVisibility!.isNotEmpty) completed++;
+
+    return ((completed / total) * 100).round().clamp(0, 100);
   }
 
   int _profileCompletionPercentage() {

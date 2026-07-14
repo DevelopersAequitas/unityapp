@@ -80,7 +80,7 @@ class ProfileSettingsHub extends StatelessWidget {
             ),
             ProfileSettingsTile(
               icon: Iconsax.eye_slash,
-              label: ' Privacy & Visibility',
+              label: ' Social Links',
               showImportantBadge: false,
               completionPercentage: privacyPct,
               onTap: onOpenManagePrivacy,
@@ -94,7 +94,7 @@ class ProfileSettingsHub extends StatelessWidget {
           children: [
             ProfileSettingsTile(
               icon: Iconsax.document_text,
-              label: 'T&C',
+              label: 'Terms & Conditions',
               showImportantBadge: false,
               onTap: () => onLaunchExternalUrl(
                 'https://peersglobal.com/terms-conditions/',

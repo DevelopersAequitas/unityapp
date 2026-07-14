@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/screen/my_network_screen.dart';
 
 class ProfileReferralSection extends StatelessWidget {
   final String? referralCode;
@@ -20,7 +21,7 @@ class ProfileReferralSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Section header
-        _buildSectionHeader('Invite & Earn'),
+        _buildSectionHeader('Invite & Earn', context),
         SizedBox(height: scaleFor(10)),
         // Card
         Container(
@@ -54,7 +55,7 @@ class ProfileReferralSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Referral Code',
+                          'Refer Code',
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColor.textHeading,
                             fontWeight: FontWeight.w700,
@@ -133,34 +134,26 @@ class ProfileReferralSection extends StatelessWidget {
                   ),
                   SizedBox(width: scaleFor(8)),
                   // Copy button
-                  _buildIconBtn(
-                    Icons.copy_outlined,
-                    context,
-                    () {
-                      if (referralCode != null) {
-                        Clipboard.setData(ClipboardData(text: referralCode!));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Referral code copied!')),
-                        );
-                      }
-                    },
-                  ),
+                  _buildIconBtn(Icons.copy_outlined, context, () {
+                    if (referralCode != null) {
+                      Clipboard.setData(ClipboardData(text: referralCode!));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Referral code copied!')),
+                      );
+                    }
+                  }),
                   SizedBox(width: scaleFor(8)),
                   // Share button
-                  _buildIconBtn(
-                    Icons.share_outlined,
-                    context,
-                    () {
-                      if (referralCode != null) {
-                        SharePlus.instance.share(
-                          ShareParams(
-                            text:
-                                "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=$referralCode\nSee you there",
-                          ),
-                        );
-                      }
-                    },
-                  ),
+                  _buildIconBtn(Icons.share_outlined, context, () {
+                    if (referralCode != null) {
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text:
+                              "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=$referralCode\nSee you there",
+                        ),
+                      );
+                    }
+                  }),
                 ],
               ),
             ],
@@ -193,8 +186,9 @@ class ProfileReferralSection extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title) {
+  Widget _buildSectionHeader(String title, BuildContext context) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           title.toUpperCase(),
@@ -202,6 +196,33 @@ class ProfileReferralSection extends StatelessWidget {
             color: AppColor.textTertiary,
             letterSpacing: 1.2,
             fontWeight: FontWeight.w700,
+          ),
+        ),
+        GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const MyNetworkScreen(),
+              ),
+            );
+          },
+          child: Row(
+            children: [
+              Text(
+                'Manage',
+                style: TextStyle(
+                  color: AppColor.primary,
+                  fontSize: scaleFor(12),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: scaleFor(16),
+                color: AppColor.primary,
+              ),
+            ],
           ),
         ),
       ],

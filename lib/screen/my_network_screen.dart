@@ -150,11 +150,11 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
       child: ListView(
         padding: EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 40.0),
         children: [
-          _buildReferralCodeCard(), 
+          _buildReferralCodeCard(),
           SizedBox(height: 16.0),
           _buildStatsGrid(),
           SizedBox(height: 24.0),
-          Text('Refferd Friends', style: AppTypography.titleSmall.semiBold),
+          Text('Referred Friends', style: AppTypography.titleSmall.semiBold),
           SizedBox(height: 12.0),
           if ((_cachedMembers ?? []).isEmpty)
             _buildEmptyNetworkState()
@@ -189,7 +189,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
       child: Column(
         children: [
           Text(
-            'Your Referral Code',
+            'Your Refer Code',
             style: AppTypography.labelSmall.withColor(
               Colors.white.withValues(alpha: 0.9),
             ),
