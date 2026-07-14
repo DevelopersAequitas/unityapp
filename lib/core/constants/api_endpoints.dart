@@ -19,7 +19,7 @@ class ApiEndpoints {
   static String joinRequestStatus(String id) => '/circle-join-requests/$id/status';
   static const String businessCategoriesMain = '/business-categories/main';
   static String businessCategoriesChildren(dynamic parentId) =>
-      '/business-categories/$parentId/children';
+      '/business-categories/$parentId';
 
   // Notifications
   static const String notifications = '/notifications';
@@ -60,6 +60,7 @@ class ApiEndpoints {
   // Circles
   static const String circles = '/circles';
   static const String myCircles = '/my-circles';
+  static const String joinedCircles = '/joined-circles';
   static const String myLeadershipCircles = '/circles/my-leadership-circles';
 
   // Impact

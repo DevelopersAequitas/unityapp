@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/subscription/domain/entities/subscription_plan.dart';
+import 'package:unity/features/subscription/domain/entities/subscription_history.dart';
 import 'package:unity/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:unity/features/subscription/data/datasources/subscription_remote_datasource.dart';
 import 'package:unity/services/api_service.dart';
@@ -39,6 +40,22 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
         throw Exception('Checkout error: $e');
       } else {
         throw Exception('Unable to start checkout. Please try again later.');
+      }
+    }
+  }
+
+  @override
+  Future<List<SubscriptionHistory>> getSubscriptionHistory() async {
+    try {
+      return await remoteDataSource.getSubscriptionHistory();
+    } on http.Response catch (response) {
+      final extracted = _apiService.extractErrorMessage(response);
+      throw Exception(extracted);
+    } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        throw Exception('History load error: $e');
+      } else {
+        throw Exception('Unable to load subscription history. Please try again.');
       }
     }
   }

@@ -69,18 +69,14 @@ class ProfileMembershipRow extends StatelessWidget {
     final dateFormat = DateFormat('MMM dd, yyyy');
     final hasDates =
         profile.membershipStartsAt != null || profile.membershipEndsAt != null;
-    final showRenewButton =
-        profile.isOwnProfile &&
-        (isExpired || isFree || isNearExpiry) &&
-        onRenewPressed != null;
+    final showRenewButton = profile.isOwnProfile && onRenewPressed != null;
 
     bool isUpgrade = true;
     if (profile.membershipStartsAt != null &&
         profile.membershipEndsAt != null) {
-      final difference =
-          profile.membershipEndsAt!
-              .difference(profile.membershipStartsAt!)
-              .inDays;
+      final difference = profile.membershipEndsAt!
+          .difference(profile.membershipStartsAt!)
+          .inDays;
       if (difference > 3) {
         isUpgrade = false;
       }
@@ -97,7 +93,7 @@ class ProfileMembershipRow extends StatelessWidget {
         Row(
           children: [
             Text(
-              'Membership'.toUpperCase(),
+              'Subscription'.toUpperCase(),
               style: AppTypography.caption.copyWith(
                 color: AppColor.textTertiary,
                 letterSpacing: 1.2,
@@ -171,70 +167,101 @@ class ProfileMembershipRow extends StatelessWidget {
                           ),
                         ),
                         SizedBox(height: scaleFor(1)),
-                        Text(
-                          _formatMembershipStatus(profile.membershipStatus),
-                          style: TextStyle(
-                            color: isExpired
-                                ? Colors.red.shade600
-                                : AppColor.textHeading,
-                            fontWeight: FontWeight.w600,
-                            fontSize: scaleFor(14),
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                _formatMembershipStatus(
+                                  profile.membershipStatus,
+                                ),
+                                style: TextStyle(
+                                  color: isExpired
+                                      ? Colors.red.shade600
+                                      : AppColor.textHeading,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: scaleFor(14),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            SizedBox(width: scaleFor(8)),
+                            // Status badge
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: scaleFor(8),
+                                vertical: scaleFor(2),
+                              ),
+                              decoration: BoxDecoration(
+                                color: isExpired
+                                    ? Colors.red.shade50
+                                    : isFree
+                                    ? Colors.grey.shade100
+                                    : Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(
+                                  scaleFor(12),
+                                ),
+                              ),
+                              child: Text(
+                                isExpired
+                                    ? 'Expired'
+                                    : isFree
+                                    ? 'Free'
+                                    : 'Active',
+                                style: TextStyle(
+                                  color: isExpired
+                                      ? Colors.red.shade600
+                                      : isFree
+                                      ? Colors.grey.shade600
+                                      : Colors.green.shade700,
+                                  fontSize: scaleFor(10),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  // Status badge
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: scaleFor(10),
-                      vertical: scaleFor(4),
-                    ),
-                    decoration: BoxDecoration(
-                      color: isExpired
-                          ? Colors.red.shade50
-                          : isFree
-                          ? Colors.grey.shade100
-                          : Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(scaleFor(20)),
-                    ),
-                    child: Text(
-                      isExpired
-                          ? 'Expired'
-                          : isFree
-                          ? 'Free'
-                          : 'Active',
-                      style: TextStyle(
-                        color: isExpired
-                            ? Colors.red.shade600
-                            : isFree
-                            ? Colors.grey.shade600
-                            : Colors.green.shade700,
-                        fontSize: scaleFor(11),
-                        fontWeight: FontWeight.w700,
+                  if (showRenewButton)
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColor.primary.withValues(alpha: 0.4),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: ElevatedButton(
+                        onPressed: onRenewPressed,
+                        style: ElevatedButton.styleFrom(
+                          elevation: 0,
+                          backgroundColor: AppColor.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: scaleFor(16),
+                            vertical: scaleFor(8),
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text(
+                          buttonLabel.toUpperCase(),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: scaleFor(11),
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  if (showRenewButton) ...[
-                    SizedBox(width: scaleFor(8)),
-                    PrimaryPillButton(
-                      label: buttonLabel.toUpperCase(),
-                      elevation: 0,
-                      onPressed: onRenewPressed,
-                      borderRadius: 20.0,
-                      height: 28.0,
-                      minWidth: 72.0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      textStyle: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
                 ],
               ),
 
@@ -248,7 +275,7 @@ class ProfileMembershipRow extends StatelessWidget {
                     if (profile.membershipStartsAt != null)
                       Expanded(
                         child: _buildDateCell(
-                          'Joined on',
+                          'Joined Since',
                           dateFormat.format(profile.membershipStartsAt!),
                           Icons.calendar_today_outlined,
                           isExpiry: false,
@@ -260,14 +287,12 @@ class ProfileMembershipRow extends StatelessWidget {
                         height: scaleFor(32),
                         width: 1,
                         color: AppColor.borderLight,
-                        margin: EdgeInsets.symmetric(
-                          horizontal: scaleFor(16),
-                        ),
+                        margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
                       ),
                     if (profile.membershipEndsAt != null)
                       Expanded(
                         child: _buildDateCell(
-                          'Expires on',
+                          'Valid Till',
                           dateFormat.format(profile.membershipEndsAt!),
                           Icons.event_busy_outlined,
                           isExpiry: true,
@@ -275,133 +300,12 @@ class ProfileMembershipRow extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (profile.isOwnProfile) ...[
-                  SizedBox(height: scaleFor(14)),
-                  Divider(height: 1, color: AppColor.borderLight),
-                  SizedBox(height: scaleFor(14)),
-                  Row(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.all(scaleFor(6)),
-                        decoration: BoxDecoration(
-                          color: AppColor.primary.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.share_outlined,
-                          size: scaleFor(12),
-                          color: AppColor.primary,
-                        ),
-                      ),
-                      SizedBox(width: scaleFor(8)),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Referral Code',
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColor.textHeading,
-                                fontWeight: FontWeight.w700,
-                                fontSize: scaleFor(13),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: scaleFor(10)),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: scaleFor(12),
-                            vertical: scaleFor(10),
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColor.backgroundSecondary,
-                            borderRadius: BorderRadius.circular(scaleFor(8)),
-                            border: Border.all(color: AppColor.borderLight),
-                          ),
-                          child: referralCode == null
-                              ? Row(
-                                  children: [
-                                    SizedBox(
-                                      width: scaleFor(12),
-                                      height: scaleFor(12),
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColor.primary,
-                                      ),
-                                    ),
-                                    SizedBox(width: scaleFor(8)),
-                                    Text(
-                                      'Fetching...',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: AppColor.textSecondary,
-                                        fontSize: scaleFor(11),
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Row(
-                                  children: [
-                                    Icon(
-                                      Icons.confirmation_number_outlined,
-                                      size: scaleFor(13),
-                                      color: AppColor.primary,
-                                    ),
-                                    SizedBox(width: scaleFor(6)),
-                                    Text(
-                                      referralCode!,
-                                      style: AppTypography.titleSmall.copyWith(
-                                        color: AppColor.textHeading,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.5,
-                                        fontSize: scaleFor(12),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ),
-                      SizedBox(width: scaleFor(8)),
-                      _buildIconBtn(
-                        Icons.copy_outlined,
-                        context,
-                        () {
-                          if (referralCode != null) {
-                            Clipboard.setData(ClipboardData(text: referralCode!));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Referral code copied!')),
-                            );
-                          }
-                        },
-                      ),
-                      SizedBox(width: scaleFor(8)),
-                      _buildIconBtn(
-                        Icons.share_outlined,
-                        context,
-                        () {
-                          if (referralCode != null) {
-                            SharePlus.instance.share(
-                              ShareParams(
-                                text:
-                                    "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=$referralCode\nSee you there",
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ],
+
+
               ],
-      ]),
+            ],
           ),
-        
+        ),
       ],
     );
   }
@@ -423,11 +327,7 @@ class ProfileMembershipRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(scaleFor(8)),
             border: Border.all(color: AppColor.borderLight),
           ),
-          child: Icon(
-            icon,
-            size: scaleFor(16),
-            color: AppColor.primary,
-          ),
+          child: Icon(icon, size: scaleFor(16), color: AppColor.primary),
         ),
       ),
     );
@@ -439,10 +339,9 @@ class ProfileMembershipRow extends StatelessWidget {
     IconData icon, {
     required bool isExpiry,
   }) {
-    final dateColor =
-        (isExpiry && isExpired)
-            ? Colors.red.shade700
-            : (isExpiry ? Colors.orange.shade800 : AppColor.textHeading);
+    final dateColor = (isExpiry && isExpired)
+        ? Colors.red.shade700
+        : (isExpiry ? Colors.orange.shade800 : AppColor.textHeading);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

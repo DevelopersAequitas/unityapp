@@ -56,7 +56,8 @@ class CircleModel extends CircleEntity {
                 '')
             .toString();
 
-    final bool isJoined = json['is_member'] == true ||
+    final bool isJoined =
+        json['is_member'] == true ||
         json['is_member']?.toString() == 'true' ||
         json['is_member']?.toString() == '1' ||
         json['is_joined'] == true ||

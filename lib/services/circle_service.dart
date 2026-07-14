@@ -111,14 +111,63 @@ class CircleService {
   Future<List<CircleModel>> fetchMyCircles() async {
     try {
       final response = await _apiService.get(
-        ApiEndpoints.myCircles,
+        ApiEndpoints.joinedCircles,
         requiresAuth: true,
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        // Cache in SQLite database
-        await DatabaseService.instance.set('my_joined_circles', response.body);
-        return _parseCircles(response.body);
+        final dynamic decoded = jsonDecode(response.body);
+        final dynamic dataList = decoded is Map<String, dynamic> ? decoded['data'] : null;
+        if (dataList is List) {
+          final List<Future<Map<String, dynamic>?>> futures = [];
+          for (final item in dataList) {
+            if (item is! Map<String, dynamic>) continue;
+            final circleId = item['circle_id']?.toString();
+            if (circleId != null && circleId.isNotEmpty) {
+              futures.add(() async {
+                try {
+                  final detailResponse = await _apiService.get(
+                    '/circles/$circleId',
+                    requiresAuth: true,
+                  );
+                  if (detailResponse.statusCode == 200 || detailResponse.statusCode == 201) {
+                    final dynamic detailDecoded = jsonDecode(detailResponse.body);
+                    final dynamic detailData = detailDecoded is Map<String, dynamic>
+                        ? (detailDecoded['data'] ?? detailDecoded)
+                        : detailDecoded;
+                    if (detailData is Map<String, dynamic>) {
+                      return detailData;
+                    }
+                  }
+                } catch (e) {
+                  debugPrint('Error fetching circle detail for $circleId: $e');
+                }
+                return null;
+              }());
+            }
+          }
+          
+          final results = await Future.wait(futures);
+          final List<Map<String, dynamic>> detailedCirclesJson = [];
+          final List<CircleModel> circles = [];
+          for (final detailData in results) {
+            if (detailData != null) {
+              detailedCirclesJson.add(detailData);
+              final mapped = _mapCircleFromJsonSafe(detailData);
+              if (mapped != null) {
+                circles.add(mapped);
+              }
+            }
+          }
+          
+          // Cache in SQLite database
+          final cacheMap = {
+            'success': true,
+            'data': detailedCirclesJson,
+          };
+          await DatabaseService.instance.set('my_joined_circles', jsonEncode(cacheMap));
+          return circles;
+        }
       }
     } catch (e) {
       debugPrint('Error fetching my circles: $e');

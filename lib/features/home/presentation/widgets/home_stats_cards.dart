@@ -5,9 +5,6 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
-import 'package:unity/services/permission_flow_service.dart';
-import 'package:unity/services/app_navigation_service.dart';
 
 class HomeStatsCards extends StatelessWidget {
   final int livesImpacted;

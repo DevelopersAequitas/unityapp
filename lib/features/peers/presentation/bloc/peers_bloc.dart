@@ -393,15 +393,22 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         }
         final q = query.toLowerCase();
         
+        final name = m.displayName.toLowerCase();
+        final company = (m.companyName ?? '').toLowerCase();
+        final city = (m.city ?? '').toLowerCase();
+        final designation = (m.designation ?? '').toLowerCase();
+        final category = (m.category ?? '').toLowerCase();
+
         if (event.isLocationSearch) {
-          final city = (m.city ?? '').toLowerCase();
-          return city.contains(q) || q.contains(city);
+          // If explicitly location search, we can prioritize matches in city,
+          // but allow falling back to other fields to avoid empty lists.
+          return city.contains(q) ||
+              q.contains(city) ||
+              name.contains(q) ||
+              company.contains(q) ||
+              designation.contains(q) ||
+              category.contains(q);
         } else {
-          final name = m.displayName.toLowerCase();
-          final company = (m.companyName ?? '').toLowerCase();
-          final city = (m.city ?? '').toLowerCase();
-          final designation = (m.designation ?? '').toLowerCase();
-          final category = (m.category ?? '').toLowerCase();
           return name.contains(q) ||
               company.contains(q) ||
               city.contains(q) ||

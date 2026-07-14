@@ -215,17 +215,87 @@ class PeersListBody extends StatelessWidget {
     );
   }
 
+  bool _matchesQuery(dynamic item, String query) {
+    final q = query.toLowerCase().trim();
+    if (q.isEmpty) return false;
+
+    String? name;
+    String? company;
+    String? city;
+    String? designation;
+    String? category;
+
+    try { name = item.displayName; } catch (_) {}
+    if (name == null) { try { name = item.name; } catch (_) {} }
+    if (name == null) { try { name = item.fullName; } catch (_) {} }
+
+    try { company = item.companyName; } catch (_) {}
+    if (company == null) { try { company = item.company; } catch (_) {} }
+
+    try { city = item.cityName; } catch (_) {}
+    if (city == null) {
+      try {
+        final c = item.city;
+        if (c is Map) {
+          city = c['name']?.toString() ?? c['city_name']?.toString();
+        } else if (c != null) {
+          city = c.toString();
+        }
+      } catch (_) {}
+    }
+    if (city == null) { try { city = item.description; } catch (_) {} }
+
+    try { designation = item.designation; } catch (_) {}
+    if (designation == null) { try { designation = item.position; } catch (_) {} }
+    if (designation == null) { try { designation = item.businessName; } catch (_) {} }
+
+    try { category = item.category; } catch (_) {}
+
+    final n = (name ?? '').toLowerCase();
+    final comp = (company ?? '').toLowerCase();
+    final cit = (city ?? '').toLowerCase();
+    final des = (designation ?? '').toLowerCase();
+    final cat = (category ?? '').toLowerCase();
+
+    return n.contains(q) ||
+        comp.contains(q) ||
+        cit.contains(q) ||
+        des.contains(q) ||
+        cat.contains(q);
+  }
+
   List<dynamic> _resolveItems() {
     if (searchQuery.isNotEmpty) {
-      return state.searchResults
-          .where((m) {
-            try {
-              return m.id != currentUserId;
-            } catch (_) {
-              return true;
-            }
-          })
-          .toList();
+      final Map<String, dynamic> mergedMap = {};
+
+      void tryAdd(dynamic item) {
+        if (item == null) return;
+        final id = _memberId(item);
+        if (id.isEmpty || id == currentUserId) return;
+        if (mergedMap.containsKey(id)) return;
+
+        if (_matchesQuery(item, searchQuery)) {
+          mergedMap[id] = item;
+        }
+      }
+
+      for (final item in state.searchResults) {
+        tryAdd(item);
+      }
+      for (final item in state.connections) {
+        tryAdd(item);
+      }
+      for (final item in state.incomingRequests) {
+        tryAdd(item);
+      }
+      for (final item in state.sentRequests) {
+        tryAdd(item);
+      }
+      for (final item in state.discoverMembers) {
+        tryAdd(item);
+      }
+
+      return mergedMap.values.toList();
     }
 
     final excluded = <String?>{

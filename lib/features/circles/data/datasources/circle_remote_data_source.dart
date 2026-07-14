@@ -41,7 +41,8 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
       if (root is List) {
         items = root;
       } else if (root is Map<String, dynamic>) {
-        final possibleList = root['items'] ?? root['data'] ?? root['circles'] ?? root['list'];
+        final possibleList =
+            root['items'] ?? root['data'] ?? root['circles'] ?? root['list'];
         if (possibleList is List) {
           items = possibleList;
         } else {
@@ -54,28 +55,27 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
         }
       }
 
-      return items
-          .whereType<Map<String, dynamic>>()
-          .map((json) {
-            final Map<String, dynamic> circleJson = (json.containsKey('circle') && json['circle'] is Map<String, dynamic>)
-                ? Map<String, dynamic>.from(json['circle'] as Map<String, dynamic>)
-                : Map<String, dynamic>.from(json);
-            circleJson['is_member'] = true;
-            circleJson['member_status'] = 'approved';
-            if (json.containsKey('role')) {
-              circleJson['role'] = json['role'];
-            }
-            if (json.containsKey('member_status')) {
-              circleJson['member_status'] = json['member_status'];
-            }
-            if (json.containsKey('status')) {
-              circleJson['member_status'] ??= json['status'];
-            }
-            // Since this comes from getMyCircles, the user is inherently a member
-            circleJson['is_member'] = true;
-            return CircleModel.fromJson(circleJson);
-          })
-          .toList();
+      return items.whereType<Map<String, dynamic>>().map((json) {
+        final Map<String, dynamic> circleJson =
+            (json.containsKey('circle') &&
+                json['circle'] is Map<String, dynamic>)
+            ? Map<String, dynamic>.from(json['circle'] as Map<String, dynamic>)
+            : Map<String, dynamic>.from(json);
+        circleJson['is_member'] = true;
+        circleJson['member_status'] = 'approved';
+        if (json.containsKey('role')) {
+          circleJson['role'] = json['role'];
+        }
+        if (json.containsKey('member_status')) {
+          circleJson['member_status'] = json['member_status'];
+        }
+        if (json.containsKey('status')) {
+          circleJson['member_status'] ??= json['status'];
+        }
+        // Since this comes from getMyCircles, the user is inherently a member
+        circleJson['is_member'] = true;
+        return CircleModel.fromJson(circleJson);
+      }).toList();
     } else {
       throw Exception('Failed to load my circles');
     }
@@ -90,9 +90,14 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final dynamic decoded = jsonDecode(response.body);
-      final dynamic data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-      final dynamic itemsDynamic = data is Map<String, dynamic> ? data['items'] : data;
-      final List<dynamic> items = (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+      final dynamic data = decoded is Map<String, dynamic>
+          ? (decoded['data'] ?? decoded)
+          : decoded;
+      final dynamic itemsDynamic = data is Map<String, dynamic>
+          ? data['items']
+          : data;
+      final List<dynamic> items =
+          (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
 
       return items
           .whereType<Map<String, dynamic>>()
@@ -112,9 +117,14 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final dynamic decoded = jsonDecode(response.body);
-      final dynamic root = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-      final dynamic itemsDynamic = root is Map<String, dynamic> ? root['items'] : root;
-      final List<dynamic> items = (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+      final dynamic root = decoded is Map<String, dynamic>
+          ? (decoded['data'] ?? decoded)
+          : decoded;
+      final dynamic itemsDynamic = root is Map<String, dynamic>
+          ? root['items']
+          : root;
+      final List<dynamic> items =
+          (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
 
       return items
           .whereType<Map<String, dynamic>>()
@@ -150,13 +160,15 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
     final dynamic decoded = jsonDecode(response.body);
     if (response.statusCode == 200 || response.statusCode == 201) {
       if (decoded is Map<String, dynamic>) {
-        final isSuccess = decoded['success'] == true || decoded['status'] == 'success';
+        final isSuccess =
+            decoded['success'] == true || decoded['status'] == 'success';
         return isSuccess ? null : (decoded['message'] ?? 'Submission failed');
       }
       return 'Invalid response from server';
     } else {
       if (decoded is Map<String, dynamic>) {
-        if (decoded['errors'] != null && decoded['errors'] is Map<String, dynamic>) {
+        if (decoded['errors'] != null &&
+            decoded['errors'] is Map<String, dynamic>) {
           final errors = decoded['errors'] as Map<String, dynamic>;
           for (var key in errors.keys) {
             final errorList = errors[key];
@@ -172,7 +184,9 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getAvailableCategories(String circleId) async {
+  Future<List<Map<String, dynamic>>> getAvailableCategories(
+    String circleId,
+  ) async {
     final response = await apiService.get(
       '/circle-categories?circle_id=$circleId',
       requiresAuth: true,
@@ -180,11 +194,14 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final dynamic decoded = jsonDecode(response.body);
-      final dynamic data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+      final dynamic data = decoded is Map<String, dynamic>
+          ? (decoded['data'] ?? decoded)
+          : decoded;
 
       dynamic categoriesDynamic;
       if (data is Map<String, dynamic>) {
-        categoriesDynamic = data['available_categories'] ??
+        categoriesDynamic =
+            data['available_categories'] ??
             data['categories'] ??
             data['circle_categories'] ??
             data['level4_categories'];
@@ -208,12 +225,15 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final dynamic decoded = jsonDecode(response.body);
-      final dynamic data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+      final dynamic data = decoded is Map<String, dynamic>
+          ? (decoded['data'] ?? decoded)
+          : decoded;
 
       if (data is List) {
         return data.whereType<Map<String, dynamic>>().toList();
       } else if (data is Map<String, dynamic>) {
-        final possibleList = data['children'] ?? data['items'] ?? data['level4_categories'];
+        final possibleList =
+            data['children'] ?? data['items'] ?? data['level4_categories'];
         if (possibleList is List) {
           return possibleList.whereType<Map<String, dynamic>>().toList();
         }
@@ -231,8 +251,9 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final dynamic decoded = jsonDecode(response.body);
-      final dynamic data =
-          decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+      final dynamic data = decoded is Map<String, dynamic>
+          ? (decoded['data'] ?? decoded)
+          : decoded;
 
       if (data is List) {
         return data.whereType<Map<String, dynamic>>().toList();
@@ -255,9 +276,14 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final dynamic decoded = jsonDecode(response.body);
-      final dynamic root = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-      final dynamic itemsDynamic = root is Map<String, dynamic> ? (root['items'] ?? root['categories']) : root;
-      final List<dynamic> items = (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+      final dynamic root = decoded is Map<String, dynamic>
+          ? (decoded['data'] ?? decoded)
+          : decoded;
+      final dynamic itemsDynamic = root is Map<String, dynamic>
+          ? (root['items'] ?? root['categories'])
+          : root;
+      final List<dynamic> items =
+          (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
 
       return items
           .whereType<Map<String, dynamic>>()
