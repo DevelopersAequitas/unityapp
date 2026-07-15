@@ -102,7 +102,7 @@ class PostpaidPlanCard extends StatelessWidget {
                   onPressed: isActive ? null : onPayTap,
                   borderRadius: 20,
                   height: 40,
-                  backgroundColor: isActive ? AppColor.buttonDisabled : AppColor.textPrimary,
+                  backgroundColor: isActive ? AppColor.buttonDisabled : AppColor.primary,
                   textStyle: AppTypography.button.copyWith(
                     color: isActive ? AppColor.textDisabled : AppColor.textOnPrimary,
                     fontWeight: FontWeight.bold,

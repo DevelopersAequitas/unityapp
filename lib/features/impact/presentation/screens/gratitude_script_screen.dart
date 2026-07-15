@@ -18,6 +18,7 @@ import 'package:unity/features/impact/presentation/widgets/gratitude_script_form
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/constants/app_assets.dart';
 
 class GratitudeScriptScreen extends StatefulWidget {
   const GratitudeScriptScreen({super.key});
@@ -191,7 +192,7 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
       );
 
       final logoData = await rootBundle.load(
-        'assets/Peers Global Unity Logo.png',
+        AppAssets.peersGlobalLogo,
       );
       final logoImage = pw.MemoryImage(logoData.buffer.asUint8List());
 

@@ -4,8 +4,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:unity/services/app_config_service.dart';
 
 import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/services/deep_link_service.dart';
 import 'package:unity/services/crashlytics_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
@@ -51,12 +53,16 @@ void main() async {
     final packageName = packageInfo.packageName.toLowerCase();
     if (packageName.contains('greenpreneur')) {
       AppEnvironment.product = Product.greenpreneur;
-    } else {
+    } else if (packageName.contains('peers')) {
       AppEnvironment.product = Product.peers;
     }
   } catch (e) {
     debugPrint('Failed to load package info: $e');
   }
+
+  // Load dynamic app configuration cache/defaults early
+  await AppConfigService.instance.loadFromStorage();
+  AppConfigService.instance.startBackgroundPolling();
 
   // Initialize flavor based on logged-in email
   try {
@@ -122,31 +128,41 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: appBlocProviders,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Unity App',
-        theme: ThemeData(
-          useMaterial3: true,
-          fontFamily: 'Libre_Franklin',
-          appBarTheme: const AppBarTheme(
-            systemOverlayStyle: SystemUiOverlayStyle(
-              statusBarColor: Colors.white,
-              statusBarIconBrightness: Brightness.dark,
-              statusBarBrightness: Brightness.light,
+      child: AnimatedBuilder(
+        animation: AppConfigService.instance,
+        builder: (context, _) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'Unity App',
+            theme: ThemeData(
+              useMaterial3: true,
+              fontFamily: 'Libre_Franklin',
+              primaryColor: AppColor.primary,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: AppColor.primary,
+                primary: AppColor.primary,
+              ),
+              appBarTheme: const AppBarTheme(
+                systemOverlayStyle: SystemUiOverlayStyle(
+                  statusBarColor: Colors.white,
+                  statusBarIconBrightness: Brightness.dark,
+                  statusBarBrightness: Brightness.light,
+                ),
+              ),
             ),
-          ),
-        ),
-        navigatorKey: rootNavigatorKey,
-        navigatorObservers: [FirebaseAnalyticsService.observer],
-        builder: (context, child) {
-          return MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.noScaling),
-            child: child!,
+            navigatorKey: rootNavigatorKey,
+            navigatorObservers: [FirebaseAnalyticsService.observer],
+            builder: (context, child) {
+              return MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.noScaling),
+                child: child!,
+              );
+            },
+            home: const SplashScreen(),
           );
         },
-        home: const SplashScreen(),
       ),
     );
   }

@@ -63,9 +63,9 @@ class MemberProfileHeader extends StatelessWidget {
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Color(0xFF1E3A8A),
-                    Color(0xFF1D4ED8),
-                    Color(0xFF3B6EF0),
+                    AppColor.primaryDark,
+                    AppColor.primary,
+                    AppColor.primaryLight,
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,

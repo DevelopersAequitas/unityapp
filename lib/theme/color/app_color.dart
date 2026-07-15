@@ -1,17 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:unity/services/app_config_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
+
+class DynamicColor extends Color {
+  final String configKey;
+  final int fallbackValue;
+
+  const DynamicColor(this.configKey, this.fallbackValue) : super(fallbackValue);
+
+  @override
+  int get value {
+    try {
+      final hexString = AppConfigService.instance.getAppInfo(configKey);
+      if (hexString != null && hexString is String) {
+        final cleanHex = hexString.replaceAll('#', '').trim();
+        if (cleanHex.length == 6) {
+          return int.parse('FF$cleanHex', radix: 16);
+        } else if (cleanHex.length == 8) {
+          return int.parse(cleanHex, radix: 16);
+        }
+      }
+    } catch (_) {
+      // Fallback on formatting/parsing issues
+    }
+
+    // Dynamic fallback when server config is not ready or fails
+    if (AppEnvironment.product == Product.greenpreneur) {
+      switch (configKey) {
+        case 'primary_color':
+          return 0xFF44A268; // Greenpreneur Green
+        case 'primary_dark_color':
+          return 0xFF1B5E20;
+        case 'primary_light_color':
+          return 0xFF81C784;
+        case 'primary_ultra_light_color':
+          return 0xFFE8F5E9;
+        case 'secondary_color':
+          return 0xFF0F172A;
+        case 'secondary_light_color':
+          return 0xFF475569;
+        case 'background_color':
+          return 0xFFF5F7FA;
+        case 'background_light_color':
+          return 0xFFF8F9FA;
+        case 'background_secondary_color':
+          return 0xFFF5F7FA;
+        case 'background_dark_color':
+          return 0xFFF0F2F5;
+        case 'card_background_color':
+          return 0xFFFFFFFF;
+        case 'card_border_color':
+          return 0xFFE5E7EB;
+        case 'text_primary_color':
+          return 0xFF466186;
+        case 'text_secondary_color':
+          return 0xFF6B7280;
+      }
+    }
+
+    return fallbackValue;
+  }
+}
 
 class AppColor {
   // ============================================
   // PRIMARY BRAND COLORS
   // ============================================
-  static const primary = Color(0xFF0047AB); // Primary brand blue
-  static const primaryDark = Color(
-    0xFF003380,
-  ); // Darker shade for hover/pressed states
-  static const primaryLight = Color(0xFF1E6BC7); // Lighter shade for highlights
-  static const primaryUltraLight = Color(
-    0xFFE6F0FA,
-  ); // Very light for backgrounds
+  static const primary = DynamicColor('primary_color', 0xFF0047AB); // Primary brand blue
+  static const primaryDark = DynamicColor('primary_dark_color', 0xFF003380); // Darker shade for hover/pressed states
+  static const primaryLight = DynamicColor('primary_light_color', 0xFF1E6BC7); // Lighter shade for highlights
+  static const primaryUltraLight = DynamicColor('primary_ultra_light_color', 0xFFE6F0FA); // Very light for backgrounds
 
   // Legacy support (keeping for backward compatibility)
   static const buttonbackgroundcolor = primary;
@@ -20,8 +78,8 @@ class AppColor {
   // ============================================
   // SECONDARY COLORS
   // ============================================
-  static const secondary = Color(0xFF0D3157); // Dark blue-gray
-  static const secondaryLight = Color(0xFF1A4A7A); // Lighter secondary
+  static const secondary = DynamicColor('secondary_color', 0xFF0D3157); // Dark blue-gray
+  static const secondaryLight = DynamicColor('secondary_light_color', 0xFF1A4A7A); // Lighter secondary
 
   static const secondaryColor = secondary;
   static const headingtext = secondary;
@@ -29,10 +87,10 @@ class AppColor {
   // ============================================
   // BACKGROUND COLORS
   // ============================================
-  static const background = Color(0xFFFFFFFF); // Pure white
-  static const backgroundLight = Color(0xFFF8F9FA); // Light gray background
-  static const backgroundSecondary = Color(0xFFF5F7FA); // Secondary background
-  static const backgroundDark = Color(0xFFF0F2F5); // Slightly darker background
+  static const background = DynamicColor('background_color', 0xFFFFFFFF); // Pure white
+  static const backgroundLight = DynamicColor('background_light_color', 0xFFF8F9FA); // Light gray background
+  static const backgroundSecondary = DynamicColor('background_secondary_color', 0xFFF5F7FA); // Secondary background
+  static const backgroundDark = DynamicColor('background_dark_color', 0xFFF0F2F5); // Slightly darker background
 
   // ============================================
   // SCREEN BACKGROUND GRADIENT
@@ -51,19 +109,17 @@ class AppColor {
   // ============================================
   // CARD COLORS
   // ============================================
-  static const cardBackground = Color(0xFFFFFFFF); // White cards
+  static const cardBackground = DynamicColor('card_background_color', 0xFFFFFFFF); // White cards
   static const cardBackgroundElevated = Color(0xFFFFFFFF); // Elevated cards
   static const darkCardBackground = Color(0xFF18181C); // Premium slate/charcoal dark card background
-  static const cardBorder = Color(0xFFE5E7EB); // Light border for cards
+  static const cardBorder = DynamicColor('card_border_color', 0xFFE5E7EB); // Light border for cards
   static const cardShadow = Color(0x1A000000); // Subtle shadow
 
   // ============================================
   // TEXT COLORS
   // ============================================
-  static const textPrimary = Color(0xFF1F2937); // Main text - dark gray
-  static const textSecondary = Color(
-    0xFF6B7280,
-  ); // Secondary text - medium gray
+  static const textPrimary = DynamicColor('text_primary_color', 0xFF1F2937); // Main text - dark gray
+  static const textSecondary = DynamicColor('text_secondary_color', 0xFF6B7280); // Secondary text - medium gray
   static const textTertiary = Color(0xFF9CA3AF); // Tertiary text - light gray
   static const textDisabled = Color(0xFFD1D5DB); // Disabled text
   static const textOnPrimary = Color(0xFFFFFFFF); // White text on primary color

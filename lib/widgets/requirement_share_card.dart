@@ -3,6 +3,7 @@ import 'package:unity/features/requirements/domain/entities/requirement.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/constants/app_assets.dart';
 
 class RequirementShareCard extends StatelessWidget {
   final Requirement requirement;
@@ -338,7 +339,7 @@ class RequirementShareCard extends StatelessWidget {
         Opacity(
           opacity: 0.8,
           child: Image.asset(
-            'assets/Peers Global Unity Logo.png',
+            AppAssets.peersGlobalLogo,
             height: 35,
           ),
         ),

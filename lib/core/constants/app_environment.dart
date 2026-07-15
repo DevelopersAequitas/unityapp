@@ -2,7 +2,7 @@ enum Flavor { dev, prod }
 enum Product { peers, greenpreneur }
 
 class AppEnvironment {
-  static Product product = Product.peers;
+  static Product product = Product.greenpreneur;
   static Flavor flavor = Flavor.prod;
 
   static const List<String> devEmails = [
@@ -25,9 +25,9 @@ class AppEnvironment {
     if (product == Product.greenpreneur) {
       switch (flavor) {
         case Flavor.prod:
-          return 'https://greenpreneur.in/api/v1';
+          return 'https://peersunity.com/api/v1';
         case Flavor.dev:
-          return 'https://dev.greenpreneur.in/api/v1';
+          return 'https://peersunity.com/api/v1';
       }
     } else {
       switch (flavor) {

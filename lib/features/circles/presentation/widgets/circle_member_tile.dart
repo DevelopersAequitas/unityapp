@@ -174,8 +174,8 @@ class CircleMemberTile extends StatelessWidget {
                               : (isPending
                                     ? Iconsax.timer
                                     : Icons.handshake_outlined),
-                          color: const Color(0xFF3B82F6),
-                          bgColor: const Color(0xFFEFF6FF),
+                          color: AppColor.primary,
+                          bgColor: AppColor.primary.withValues(alpha: 0.1),
                           onTap: isPending
                               ? null
                               : () async {
