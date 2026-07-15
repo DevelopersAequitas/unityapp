@@ -145,4 +145,5 @@ class ApiEndpoints {
   static const String rewardsStore = '/rewards/store/items';
   static const String newsletter = '/newsletter/latest';
   static const String activeImpactCycle = '/life-impact/cycles/active';
+  static const String introVideos = '/intro-videos';
 }
