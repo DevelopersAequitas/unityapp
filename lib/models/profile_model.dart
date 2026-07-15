@@ -231,6 +231,8 @@ class UserProfile {
         .clamp(0, 100);
   }
 
+  String? get phone => null;
+
   UserProfile copyWith({
     String? id,
     String? fullName,

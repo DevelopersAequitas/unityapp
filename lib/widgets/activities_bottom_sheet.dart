@@ -409,7 +409,9 @@ class _ActivityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final containerColor = isLocked
         ? const Color(0xFFF1F3F5)
-        : const Color(0xFFF4F7FB);
+        : (assetIconPath != null
+              ? Colors.transparent
+              : const Color(0xFFF4F7FB));
 
     final iconColor = isLocked ? AppColor.textTertiary : AppColor.primary;
     final effectiveIcon = isLocked ? Icons.lock_outline_rounded : icon;
@@ -444,8 +446,9 @@ class _ActivityCard extends StatelessWidget {
                       size: scaleFor(24),
                     )
                   : assetIconPath != null
-                  ? Padding(
-                      padding: EdgeInsets.all(scaleFor(8)),
+                  ? OverflowBox(
+                      maxWidth: scaleFor(52) * 1.3,
+                      maxHeight: scaleFor(52) * 1.3,
                       child: Image.asset(assetIconPath!, fit: BoxFit.contain),
                     )
                   : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),

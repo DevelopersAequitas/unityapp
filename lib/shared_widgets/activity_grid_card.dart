@@ -24,7 +24,9 @@ class ActivityGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final containerColor = locked
         ? const Color.fromARGB(255, 255, 255, 255)
-        : const Color.fromARGB(255, 255, 255, 255);
+        : (assetIconPath != null
+              ? Colors.transparent
+              : const Color.fromARGB(255, 255, 255, 255));
 
     final iconColor = locked ? AppColor.textTertiary : AppColor.primary;
     final effectiveIcon = locked ? Icons.lock_outline_rounded : icon;
@@ -61,8 +63,9 @@ class ActivityGridCard extends StatelessWidget {
                       size: scaleFor(24),
                     )
                   : assetIconPath != null
-                  ? Padding(
-                      padding: EdgeInsets.all(scaleFor(8)),
+                  ? OverflowBox(
+                      maxWidth: iconBoxSize * 1.3,
+                      maxHeight: iconBoxSize * 1.3,
                       child: Image.asset(assetIconPath!, fit: BoxFit.contain),
                     )
                   : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),

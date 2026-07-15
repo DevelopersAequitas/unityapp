@@ -26,6 +26,7 @@ class CustomTextField extends StatefulWidget {
   final EdgeInsets scrollPadding;
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
+  final int? maxLength;
 
   const CustomTextField({
     super.key,
@@ -47,6 +48,7 @@ class CustomTextField extends StatefulWidget {
     this.scrollPadding = const EdgeInsets.all(20.0),
     this.inputFormatters,
     this.autofillHints,
+    this.maxLength,
   });
 
   @override
@@ -88,11 +90,13 @@ class _CustomTextFieldState extends State<CustomTextField> {
           validator: widget.validator,
           onFieldSubmitted: widget.onSubmitted,
           maxLines: widget.maxLines,
+          maxLength: widget.maxLength,
           enabled: widget.enabled,
           readOnly: widget.readOnly,
           onTap: widget.onTap,
           scrollPadding: widget.scrollPadding,
           decoration: InputDecoration(
+            counterText: '',
             hintText: widget.hint,
             prefixIcon: widget.prefixIcon,
             hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),

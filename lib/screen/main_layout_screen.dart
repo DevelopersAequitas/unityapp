@@ -121,12 +121,31 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     );
   }
 
+  bool _isPopupExpired(EventPopupModel popup) {
+    final dateStr = (popup.endDatetime != null && popup.endDatetime!.isNotEmpty)
+        ? popup.endDatetime
+        : popup.startDatetime;
+
+    if (dateStr != null && dateStr.isNotEmpty) {
+      try {
+        final eventDate = DateTime.parse(dateStr);
+        if (eventDate.isBefore(DateTime.now())) {
+          return true;
+        }
+      } catch (_) {}
+    }
+    return false;
+  }
+
   /// Handles incoming real‑time event popup payloads.
   void _handleEventPopup(Map<String, dynamic> payload) async {
     try {
       final popup = EventPopupModel.fromJson(payload);
       // Check if popup should be shown.
       if (!popup.showPopup) return;
+
+      // Check if popup is expired
+      if (_isPopupExpired(popup)) return;
 
       // Ignore alreadySeen check to allow looping
       // final prefs = await SharedPreferences.getInstance();
@@ -163,7 +182,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       );
       if (!mounted) return;
       if (popups.isNotEmpty) {
-        final activePopups = popups.where((p) => p.showPopup).toList();
+        final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
         if (activePopups.isNotEmpty) {
           final prefs = await SharedPreferences.getInstance();
           final lastCycleIndex = prefs.getInt('event_popup_cycle_index') ?? -1;

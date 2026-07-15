@@ -60,6 +60,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
   late TextEditingController _cityController;
   late TextEditingController _stateController;
   late TextEditingController _countryController;
+  late TextEditingController _phoneController;
   late TextEditingController _linkedinController;
   late TextEditingController _facebookController;
   late TextEditingController _instagramController;
@@ -110,6 +111,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
   bool _willingToMentor = false;
   bool _openToCrossCityCollaboration = false;
   bool _openToSpeakingAtEvents = false;
+  bool _isSavingFromHub = false;
 
   // Image State
   File? _selectedProfileImage;
@@ -359,6 +361,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
     _cityController = TextEditingController(text: p.city ?? p.location);
     _stateController = TextEditingController(text: p.state);
     _countryController = TextEditingController(text: p.country);
+    _phoneController = TextEditingController(text: p.phone);
     _linkedinController = TextEditingController(
       text: p.socialLinks?.linkedin ?? p.linkedinProfile,
     );
@@ -448,6 +451,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
     _cityController.dispose();
     _stateController.dispose();
     _countryController.dispose();
+    _phoneController.dispose();
     _linkedinController.dispose();
     _facebookController.dispose();
     _instagramController.dispose();
@@ -539,7 +543,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
   }
 
   void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+    if (_formKey.currentState != null && !_formKey.currentState!.validate()) return;
 
     context.read<EditProfileBloc>().add(
       SubmitProfileEvent(
@@ -553,6 +557,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
         experienceYears: int.tryParse(_experienceYearsController.text) ?? 0,
         experienceSummary: _experienceSummaryController.text.trim(),
         city: _cityController.text.trim(),
+        phone: _phoneController.text.trim(),
         skills: _skills,
         interests: _interests,
         linkedin: _linkedinController.text.trim(),
@@ -653,47 +658,72 @@ class _EditProfileFormState extends State<EditProfileForm> {
 
   int _personalCompletionPercentage() {
     int completed = 0;
-    const total = 9;
+    const total = 14;
     if (_firstNameController.text.trim().isNotEmpty) completed++;
     if (_lastNameController.text.trim().isNotEmpty) completed++;
     if (_companyNameController.text.trim().isNotEmpty) completed++;
     if (_designationController.text.trim().isNotEmpty) completed++;
     if (_aboutController.text.trim().isNotEmpty) completed++;
+    if (_cityController.text.trim().isNotEmpty) completed++;
+    if (_stateController.text.trim().isNotEmpty) completed++;
+    if (_countryController.text.trim().isNotEmpty) completed++;
+    if (_phoneController.text.trim().isNotEmpty) completed++;
     if (_selectedGender != null) completed++;
-    if (_selectedDate != null) completed++;
     final years = int.tryParse(_experienceYearsController.text.trim());
     if (years != null) completed++;
     if (_experienceSummaryController.text.trim().isNotEmpty) completed++;
+    if (_selectedDate != null) completed++;
+    if (_introVideoId != null || (_media.isNotEmpty && _media.any((m) => m.type == 'video'))) completed++;
     return ((completed / total) * 100).round().clamp(0, 100);
   }
 
   int _businessCompletionPercentage() {
     int completed = 0;
-    const total = 5;
+    const total = 19;
     if (_businessTypeController.text.trim().isNotEmpty) completed++;
+    if (_businessSubCategoryController.text.trim().isNotEmpty) completed++;
+    if (_companyTypeController.text.trim().isNotEmpty) completed++;
     if (_yearOfEstablishmentController.text.trim().isNotEmpty) completed++;
     if (_annualRevenueRangeController.text.trim().isNotEmpty) completed++;
+    if (_numberOfEmployeesController.text.trim().isNotEmpty) completed++;
+    if (_gstNumberController.text.trim().isNotEmpty) completed++;
+    if (_businessWebsiteController.text.trim().isNotEmpty) completed++;
+    if (_businessAddressController.text.trim().isNotEmpty) completed++;
+    if (_businessPincodeController.text.trim().isNotEmpty) completed++;
+    if (_secondaryMobileController.text.trim().isNotEmpty) completed++;
     if (_superpowerController.text.trim().isNotEmpty) completed++;
     if (_productsServicesOfferedController.text.trim().isNotEmpty) completed++;
+    if (_preferredMeetingFormatController.text.trim().isNotEmpty) completed++;
+    if (_iCanHelpWith.isNotEmpty) completed++;
+    if (_iAmLookingFor.isNotEmpty) completed++;
+    if (_businessKeywords.isNotEmpty) completed++;
+    if (_industriesOfInterest.isNotEmpty) completed++;
+    if (_collaborationGoals.isNotEmpty) completed++;
     return ((completed / total) * 100).round().clamp(0, 100);
   }
 
   int _interestsCompletionPercentage() {
-    return (_skills.isNotEmpty || _interests.isNotEmpty) ? 100 : 0;
+    int completed = 0;
+    const total = 2;
+    if (_skills.isNotEmpty) completed++;
+    if (_interests.isNotEmpty) completed++;
+    return ((completed / total) * 100).round().clamp(0, 100);
   }
 
   int _privacyCompletionPercentage() {
     int completed = 0;
-    const total = 7;
+    const total = 6;
     if (_linkedinController.text.trim().isNotEmpty) completed++;
     if (_facebookController.text.trim().isNotEmpty) completed++;
     if (_instagramController.text.trim().isNotEmpty) completed++;
     if (_twitterHandleController.text.trim().isNotEmpty) completed++;
     if (_youtubeChannelController.text.trim().isNotEmpty) completed++;
     if (_websiteController.text.trim().isNotEmpty) completed++;
-    if (_contactVisibility != null && _contactVisibility!.isNotEmpty) completed++;
-
     return ((completed / total) * 100).round().clamp(0, 100);
+  }
+
+  int _contactVisibilityPercentage() {
+    return (_contactVisibility != null && _contactVisibility!.isNotEmpty) ? 100 : 0;
   }
 
   int _profileCompletionPercentage() {
@@ -701,7 +731,8 @@ class _EditProfileFormState extends State<EditProfileForm> {
     final p2 = _businessCompletionPercentage();
     final p3 = _interestsCompletionPercentage();
     final p4 = _privacyCompletionPercentage();
-    return ((p1 + p2 + p3 + p4) / 4).round().clamp(0, 100);
+    final p5 = _contactVisibilityPercentage();
+    return ((p1 + p2 + p3 + p4 + p5) / 5).round().clamp(0, 100);
   }
 
   Future<void> _launchExternalUrl(String url) async {
@@ -763,6 +794,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
                               cityController: _cityController,
                               stateController: _stateController,
                               countryController: _countryController,
+                              phoneController: _phoneController,
                               selectedGender: _selectedGender,
                               onGenderChanged: (v) => setStateRoute(() {
                                 setState(() => _selectedGender = v);
@@ -1016,10 +1048,6 @@ class _EditProfileFormState extends State<EditProfileForm> {
                       twitterController: _twitterHandleController,
                       youtubeController: _youtubeChannelController,
                       websiteController: _websiteController,
-                      contactVisibility: _contactVisibility,
-                      onVisibilityChanged: (v) => setStateRoute(() {
-                        setState(() => _contactVisibility = v);
-                      }),
                     ),
                   ),
                 );
@@ -1030,6 +1058,78 @@ class _EditProfileFormState extends State<EditProfileForm> {
       ),
     );
     if (mounted) setState(() {});
+  }
+
+  void _openContactVisibility(BuildContext context) {
+    final options = [
+      {'value': 'everyone', 'label': 'Everyone'},
+      {'value': 'connected_only', 'label': 'Connected Only'},
+      {'value': 'circle_only', 'label': 'Circle Only'},
+      {'value': 'hidden', 'label': 'Hidden'},
+    ];
+
+    final String currentVisibility = (_contactVisibility == 'connections')
+        ? 'connected_only'
+        : (_contactVisibility ?? 'everyone');
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        String _localVisibility = (_contactVisibility == 'connections')
+            ? 'connected_only'
+            : (_contactVisibility ?? 'everyone');
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16.0),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Contact Visibility',
+                      style: AppTypography.headingMedium.copyWith(
+                        color: AppColor.headingtext,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8.0),
+                    Text(
+                      'Controls who can see your contact information.',
+                      style: AppTypography.body.withColor(Colors.grey),
+                    ),
+                    const SizedBox(height: 24.0),
+                    ...options.map((option) {
+                      return RadioListTile<String>(
+                        value: option['value']!,
+                        groupValue: _localVisibility,
+                        title: Text(option['label']!, style: AppTypography.body),
+                        contentPadding: EdgeInsets.zero,
+                        activeColor: AppColor.buttonbackgroundcolor,
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() {
+                              _contactVisibility = v;
+                            });
+                            _isSavingFromHub = true;
+                            Navigator.pop(context);
+                            _submit();
+                          }
+                        },
+                      );
+                    }).toList(),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _buildBottomBar() {
@@ -1174,6 +1274,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
           AppSnackBar.showSuccess(context, state.message);
           _checkAndClaimProfileCompletionCoins(context).then((_) {
             if (context.mounted) {
+              if (_isSavingFromHub) {
+                _isSavingFromHub = false;
+                return;
+              }
               final nav = Navigator.of(context);
               final is100Percent = _profileCompletionPercentage() == 100;
               if (is100Percent) {
@@ -1214,10 +1318,12 @@ class _EditProfileFormState extends State<EditProfileForm> {
         businessPct: _businessCompletionPercentage(),
         interestsPct: _interestsCompletionPercentage(),
         privacyPct: _privacyCompletionPercentage(),
+        contactVisibilityPct: _contactVisibilityPercentage(),
         onOpenPersonalDetails: () => _openPersonalDetails(context),
         onOpenWorkDetails: () => _openWorkDetails(context),
         onOpenManageInterests: () => _openManageInterests(context),
         onOpenManagePrivacy: () => _openManagePrivacy(context),
+        onOpenContactVisibility: () => _openContactVisibility(context),
         onLaunchExternalUrl: _launchExternalUrl,
         onLogout: () => DialogUtils.showLogoutDialog(context),
       ),

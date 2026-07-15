@@ -87,7 +87,7 @@ abstract class ProfileRemoteDataSource {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
-    List<ProfileMediaEntity>? media,
+    List<ProfileMediaEntity>? media, String? phone,
   });
   Future<String> uploadFile(File file);
   Future<File?> downloadImageFromUrl(String url);
@@ -444,6 +444,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     required int experienceYears,
     required String experienceSummary,
     String? city,
+    String? phone,
     required List<String> skills,
     required List<String> interests,
     String? linkedin,
@@ -505,6 +506,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       experienceYears: experienceYears,
       experienceSummary: experienceSummary,
       city: city,
+      phone: phone,
       skills: skills,
       interests: interests,
       linkedin: linkedin,

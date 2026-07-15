@@ -183,6 +183,42 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                   children: [
                     const Spacer(),
 
+                    // Close Button positioned just above the main content for easier reach
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16.0),
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: Opacity(
+                          opacity: _opacityAnimation.value,
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              widget.onClose();
+                            },
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.1),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  width: 1,
+                                ),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
                     // Center Image Mockup Card with Confetti
                     Center(
                       child: SizedBox(
@@ -383,37 +419,6 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                   ],
                 );
               },
-            ),
-          ),
-
-          // Floating circular close button ("X") on the top-right of overlay
-          Positioned(
-            top: 24 + mediaQuery.padding.top,
-            right: 24,
-            child: Opacity(
-              opacity: _opacityAnimation.value,
-              child: GestureDetector(
-                onTap: () {
-                  Navigator.of(context).pop();
-                  widget.onClose();
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      width: 1,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: Colors.white70,
-                    size: 20,
-                  ),
-                ),
-              ),
             ),
           ),
         ],

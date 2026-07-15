@@ -17,6 +17,7 @@ class UpdateProfileUseCase {
     required int experienceYears,
     required String experienceSummary,
     String? city,
+    String? phone,
     required List<String> skills,
     required List<String> interests,
     String? linkedin,
@@ -29,7 +30,7 @@ class UpdateProfileUseCase {
     
     // New fields
     String? businessType,
-    String? state,
+    String? state, 
     String? country,
     String? preferredLanguage,
     String? businessSubCategory,
@@ -80,6 +81,7 @@ class UpdateProfileUseCase {
       experienceYears: experienceYears,
       experienceSummary: experienceSummary,
       city: city,
+      phone: phone,
       skills: skills,
       interests: interests,
       linkedin: linkedin,
