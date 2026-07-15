@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/features/auth/presentation/screens/register_screen.dart';
 import 'package:unity/main.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
@@ -37,12 +38,15 @@ class DeepLinkService {
       '[DeepLink] Scheme: ${uri.scheme}, Host: ${uri.host}, Path: ${uri.path}, Query: ${uri.queryParameters}',
     );
 
-    // 1. Custom Scheme: peersunity://
-    if (uri.scheme == 'peersunity') {
+    final currentScheme = AppEnvironment.appScheme;
+    final currentDomain = AppEnvironment.appDomain;
+
+    // 1. Custom Scheme: peersunity:// or greenpreneur://
+    if (uri.scheme == currentScheme) {
       String? profileId;
       String? refCode;
 
-      // Handle profile: peersunity://profile/USER_ID or peersunity:///profile/USER_ID
+      // Handle profile: scheme://profile/USER_ID or scheme:///profile/USER_ID
       if (uri.host == 'profile') {
         profileId = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
       } else if (uri.pathSegments.isNotEmpty &&
@@ -60,18 +64,18 @@ class DeepLinkService {
         return;
       }
 
-      // Handle registration: peersunity://register?ref=CODE
+      // Handle registration: scheme://register?ref=CODE
       refCode =
           uri.queryParameters['ref'] ??
           (uri.host == 'register'
-              ? (uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null)
-              : null);
+               ? (uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null)
+               : null);
       if (refCode != null && refCode.isNotEmpty) {
         _navigateToRegistration(refCode);
         return;
       }
 
-      // Handle requirement: peersunity://requirement/ID
+      // Handle requirement: scheme://requirement/ID
       String? requirementId;
       if (uri.host == 'requirement') {
         requirementId = uri.pathSegments.isNotEmpty
@@ -93,9 +97,9 @@ class DeepLinkService {
         return;
       }
     }
-    // 2. Universal Link: https://peersunity.com/
-    else if (uri.host.contains('peersunity.com')) {
-      // Registration: https://peersunity.com/register?ref=CODE
+    // 2. Universal Link: https://peersunity.com/ or https://greenpreneur.in/
+    else if (uri.host.contains(currentDomain)) {
+      // Registration: https://domain/register?ref=CODE
       if (uri.path.contains('register') ||
           uri.queryParameters.containsKey('ref')) {
         final refCode = uri.queryParameters['ref'];

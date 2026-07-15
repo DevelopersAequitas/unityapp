@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/constants/app_assets.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 /// UpdateDialogs - Displays force update and new features dialogs
 class UpdateDialogs {
@@ -224,7 +225,7 @@ class UpdateDialogs {
         // Android: Use Play Store URL
         url =
             playStoreUrl ??
-            'https://play.google.com/store/apps/details?id=com.peers.peersunity';
+            AppEnvironment.playStoreUrl;
       } else {
         // Fallback for other platforms
         url =

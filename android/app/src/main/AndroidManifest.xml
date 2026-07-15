@@ -78,7 +78,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="peersunity" />
+                <data android:scheme="${appScheme}" />
             </intent-filter>
 
             <!-- App Links for Universal HTTPS Linking -->
@@ -88,7 +88,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:host="peersunity.com" />
+                <data android:host="${appDomain}" />
             </intent-filter>
             <!-- Intent filter for FCM click action -->
             <intent-filter>
