@@ -59,82 +59,118 @@ class ProfileService {
         };
       }
 
-      // 1. Fetch basic profile to get the user ID
-      final profileResponse = await _apiService.get(
-        '/profile',
-        requiresAuth: true,
-      );
+      // Try to get saved user ID to run requests in parallel
+      final savedUserId = await _authStorage.getUserId();
 
-      if (profileResponse.statusCode == 200 ||
-          profileResponse.statusCode == 201) {
-        final profilePayload = jsonDecode(profileResponse.body);
-        // debugPrint('\x1B[33m--- PROFILE RESPONSE ---\x1B[0m');
-        // debugPrint('\x1B[33m$profilePayload\x1B[0m');
+      if (savedUserId != null && savedUserId.isNotEmpty && savedUserId != '1') {
+        // Fetch basic profile and member details in parallel
+        final results = await Future.wait([
+          _apiService.get('/profile', requiresAuth: true),
+          _apiService.get('/members/$savedUserId', requiresAuth: true),
+        ]);
 
-        // Extract user ID from profile payload
-        // The API structure varies, but ID is usually under 'data' or root
-        Map<String, dynamic> profileData = {};
-        if (profilePayload is Map<String, dynamic>) {
-          if (profilePayload.containsKey('data')) {
-            profileData = profilePayload['data'] is Map<String, dynamic>
-                ? profilePayload['data'] as Map<String, dynamic>
-                : profilePayload;
-          } else {
-            profileData = profilePayload;
-          }
-        }
+        final profileResponse = results[0];
+        final memberResponse = results[1];
 
-        final userId = profileData['id']?.toString();
-        // debugPrint('\x1B[33mUSER ID: $userId\x1B[0m');
-
-        // 2. Fetch enriched details from /members/{id} for rank and other info
-        if (userId != null && userId.isNotEmpty && userId != '1') {
-          try {
-            final memberResponse = await _apiService.get(
-              '/members/$userId',
-              requiresAuth: true,
-            );
-
-            // debugPrint('\x1B[33m--- MEMBER RESPONSE ($userId) ---\x1B[0m');
-            // debugPrint('\x1B[33mSTATUS: ${memberResponse.statusCode}\x1B[0m');
-            // debugPrint('\x1B[33mBODY: ${memberResponse.body}\x1B[0m');
-
-            if (memberResponse.statusCode == 200 ||
-                memberResponse.statusCode == 201) {
-              final memberPayload = jsonDecode(memberResponse.body);
-              if (memberPayload is Map<String, dynamic> &&
-                  memberPayload.containsKey('data')) {
-                final memberData =
-                    memberPayload['data'] as Map<String, dynamic>;
-
-                // Merge member data into profile data, prioritizing member data for rank
-                // but keeping profile data for fields like bio if missing in memberData
-                memberData.forEach((key, value) {
-                  if (value != null) {
-                    profileData[key] = value;
-                  }
-                });
-              }
+        if (profileResponse.statusCode == 200 ||
+            profileResponse.statusCode == 201) {
+          final profilePayload = jsonDecode(profileResponse.body);
+          Map<String, dynamic> profileData = {};
+          if (profilePayload is Map<String, dynamic>) {
+            if (profilePayload.containsKey('data')) {
+              profileData = profilePayload['data'] is Map<String, dynamic>
+                  ? profilePayload['data'] as Map<String, dynamic>
+                  : profilePayload;
+            } else {
+              profileData = profilePayload;
             }
-          } catch (e) {
-            // Silently fail enriched fetch and return basic profile
-            debugPrint('\x1B[31mEnriched profile fetch failed: $e\x1B[0m');
           }
+
+          if (memberResponse.statusCode == 200 ||
+              memberResponse.statusCode == 201) {
+            final memberPayload = jsonDecode(memberResponse.body);
+            if (memberPayload is Map<String, dynamic> &&
+                memberPayload.containsKey('data')) {
+              final memberData = memberPayload['data'] as Map<String, dynamic>;
+              memberData.forEach((key, value) {
+                if (value != null) {
+                  profileData[key] = value;
+                }
+              });
+            }
+          }
+
+          return {
+            'success': true,
+            'data': profileData,
+            'message': 'Profile fetched successfully',
+          };
+        } else {
+          return {
+            'success': false,
+            'message': _apiService.extractErrorMessage(profileResponse),
+          };
         }
-
-        // debugPrint('\x1B[33m--- FINAL MERGED PROFILE DATA ---\x1B[0m');
-        // debugPrint('\x1B[33m$profileData\x1B[0m');
-
-        return {
-          'success': true,
-          'data': profileData,
-          'message': 'Profile fetched successfully',
-        };
       } else {
-        return {
-          'success': false,
-          'message': _apiService.extractErrorMessage(profileResponse),
-        };
+        // Fallback: Fetch sequentially if userId is not in AuthStorage yet
+        final profileResponse = await _apiService.get(
+          '/profile',
+          requiresAuth: true,
+        );
+
+        if (profileResponse.statusCode == 200 ||
+            profileResponse.statusCode == 201) {
+          final profilePayload = jsonDecode(profileResponse.body);
+          Map<String, dynamic> profileData = {};
+          if (profilePayload is Map<String, dynamic>) {
+            if (profilePayload.containsKey('data')) {
+              profileData = profilePayload['data'] is Map<String, dynamic>
+                  ? profilePayload['data'] as Map<String, dynamic>
+                  : profilePayload;
+            } else {
+              profileData = profilePayload;
+            }
+          }
+
+          final userId = profileData['id']?.toString();
+          if (userId != null && userId.isNotEmpty && userId != '1') {
+            await _authStorage.saveUserId(userId);
+            try {
+              final memberResponse = await _apiService.get(
+                '/members/$userId',
+                requiresAuth: true,
+              );
+
+              if (memberResponse.statusCode == 200 ||
+                  memberResponse.statusCode == 201) {
+                final memberPayload = jsonDecode(memberResponse.body);
+                if (memberPayload is Map<String, dynamic> &&
+                    memberPayload.containsKey('data')) {
+                  final memberData =
+                      memberPayload['data'] as Map<String, dynamic>;
+                  memberData.forEach((key, value) {
+                    if (value != null) {
+                      profileData[key] = value;
+                    }
+                  });
+                }
+              }
+            } catch (e) {
+              debugPrint('Enriched profile fetch failed: $e');
+            }
+          }
+
+          return {
+            'success': true,
+            'data': profileData,
+            'message': 'Profile fetched successfully',
+          };
+        } else {
+          return {
+            'success': false,
+            'message': _apiService.extractErrorMessage(profileResponse),
+          };
+        }
       }
     } catch (e) {
       return {

@@ -11,6 +11,7 @@ import 'package:unity/features/profile/domain/entities/activity_summary_entity.d
 import 'package:unity/features/profile/presentation/screens/activity_summary_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart';
@@ -50,7 +51,8 @@ import 'package:unity/features/profile/presentation/screens/digital_id_card_scre
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/access_control_service.dart';
-import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/utils/media_url_utils.dart';
+
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -492,9 +494,9 @@ class _ProfileScreenState extends State<ProfileScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ProfileHeader(
-              coverUrl: profile.coverPhotoId,
+              coverUrl: MediaUrlUtils.resolveMediaUrl(profile.coverPhotoId),
               userId: profile.id,
-              avatarUrl: profile.avatar,
+              avatarUrl: MediaUrlUtils.resolveMediaUrl(profile.avatar),
               fullName: profile.fullName,
               designation: profile.designation,
               companyName: profile.companyName,

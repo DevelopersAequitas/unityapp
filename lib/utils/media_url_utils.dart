@@ -38,8 +38,8 @@ class MediaUrlUtils {
       return raw;
     }
 
-    // Keep local asset URLs untouched.
-    if (raw.startsWith('assets/') || raw.startsWith('asset://')) {
+    // Keep local asset and file URLs untouched.
+    if (raw.startsWith('assets/') || raw.startsWith('asset://') || raw.startsWith('file://')) {
       return raw;
     }
 
@@ -47,8 +47,11 @@ class MediaUrlUtils {
       return '$baseUrl$raw';
     }
 
-    // If it doesn't look like a path (no dots or slashes), it's likely a keyword
+    // If it doesn't look like a path (no dots or slashes), it's likely a keyword or a UUID file ID
     if (!raw.contains('.') && !raw.contains('/')) {
+      if (raw.contains('-') && raw.length >= 32) {
+        return '${ApiEndpoints.baseUrl}/files/$raw';
+      }
       return '';
     }
 

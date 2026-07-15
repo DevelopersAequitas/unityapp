@@ -96,11 +96,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         repository.getPendingMeetingCount(),
         repository.getChatUnreadCount(),
         repository.getUnreadNotificationsCount(),
-        repository.getTotalImpactCount(),
         repository.getProfile(),
       ]);
 
-      final profileDataRaw = results[5] as Map<String, dynamic>;
+      final profileDataRaw = results[4] as Map<String, dynamic>;
       UserProfile? profile;
 
       if (profileDataRaw['success'] == true) {
@@ -144,7 +143,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         unreadNotificationsCount: (shouldProtect && event.silent)
             ? (notificationCount > state.unreadNotificationsCount ? notificationCount : state.unreadNotificationsCount)
             : notificationCount,
-        totalImpactCount: results[4] as int,
+        totalImpactCount: profile?.lifeImpactedCount ?? 0,
         profile: profile,
         isLoading: false,
       ));
@@ -199,6 +198,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     final skills = parseStringList(profileData['skills']);
     final interests = parseStringList(profileData['interests']);
 
+    final int lifeImpactedCount = (() {
+      final dynamic raw = profileData['life_impacted_count'] ?? profileData['total_life_impacted'] ?? 0;
+      if (raw is int) return raw;
+      return int.tryParse(raw.toString()) ?? 0;
+    })();
+
     return UserProfile(
       id: profileData['id']?.toString() ?? '1',
       fullName: profileData['display_name']?.toString() ??
@@ -215,7 +220,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       website: profileData['website']?.toString(),
       posts: profileData['posts'] is int
           ? profileData['posts']
-          : (int.tryParse(profileData['posts']?.toString() ?? '0') ?? 0),
+          : (profileData['posts_count'] is int
+              ? profileData['posts_count']
+              : (int.tryParse(profileData['posts']?.toString() ?? '0') ??
+                  int.tryParse(profileData['posts_count']?.toString() ?? '0') ??
+                  0)),
       connections: profileData['connections'] is int
           ? profileData['connections']
           : (int.tryParse(profileData['connections']?.toString() ?? '0') ?? 0),
@@ -244,6 +253,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       coverPhotoId: profileData['cover_photo_id']?.toString(),
       introVideoId: profileData['intro_video_id']?.toString(),
       introVideoUrl: profileData['intro_video_url']?.toString(),
+      lifeImpactedCount: lifeImpactedCount,
     );
   }
 

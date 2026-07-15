@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
+import 'package:unity/features/profile/domain/entities/follower_entity.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_profile_usecase.dart';
@@ -23,6 +24,8 @@ import 'package:unity/features/profile/domain/usecases/cancel_connection_request
 import 'package:unity/features/profile/domain/usecases/get_followers_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_activity_summary_usecase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/models/connection_model.dart';
+import 'package:unity/models/post_model.dart';
 import 'package:unity/services/database_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
@@ -155,30 +158,35 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     );
     final currentState = state;
     if (currentState is! ProfileSuccess) {
-      debugPrint('DEBUG: State is not ProfileSuccess, ignoring toggle follow event');
+      debugPrint(
+        'DEBUG: State is not ProfileSuccess, ignoring toggle follow event',
+      );
       return;
     }
-    final isTargetingCurrentProfile = currentState.profile.id.trim().toLowerCase() ==
+    final isTargetingCurrentProfile =
+        currentState.profile.id.trim().toLowerCase() ==
         event.userId.trim().toLowerCase();
 
     if (!isTargetingCurrentProfile) {
-      debugPrint('DEBUG: Target ID does not match current profile, ignoring toggle follow');
+      debugPrint(
+        'DEBUG: Target ID does not match current profile, ignoring toggle follow',
+      );
       return;
     }
 
     final wasFollowing = currentState.profile.isFollowing;
 
     // Optimistic update
-    debugPrint('DEBUG: Performing optimistic follow toggle update in ProfileBloc');
+    debugPrint(
+      'DEBUG: Performing optimistic follow toggle update in ProfileBloc',
+    );
     final updatedProfile = currentState.profile.copyWith(
       isFollowing: !wasFollowing,
       followersCount: wasFollowing
           ? (currentState.profile.followersCount - 1).clamp(0, 999999)
           : currentState.profile.followersCount + 1,
     );
-    emit(
-      currentState.copyWith(profile: updatedProfile, isActionLoading: true),
-    );
+    emit(currentState.copyWith(profile: updatedProfile, isActionLoading: true));
 
     try {
       if (wasFollowing) {
@@ -195,14 +203,18 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         debugPrint('DEBUG: Follow API success in ProfileBloc');
       }
       final s = state;
-      if (s is ProfileSuccess && s.profile.id.trim().toLowerCase() == event.userId.trim().toLowerCase()) {
+      if (s is ProfileSuccess &&
+          s.profile.id.trim().toLowerCase() ==
+              event.userId.trim().toLowerCase()) {
         emit(s.copyWith(isActionLoading: false));
       }
     } catch (e) {
       debugPrint('DEBUG: Follow/Unfollow API FAILED in ProfileBloc: $e');
       // Rollback on error
       final rollbackState = state;
-      if (rollbackState is ProfileSuccess && rollbackState.profile.id.trim().toLowerCase() == event.userId.trim().toLowerCase()) {
+      if (rollbackState is ProfileSuccess &&
+          rollbackState.profile.id.trim().toLowerCase() ==
+              event.userId.trim().toLowerCase()) {
         final rolledBackProfile = rollbackState.profile.copyWith(
           isFollowing: wasFollowing,
           followersCount: wasFollowing
@@ -210,7 +222,10 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
               : (rollbackState.profile.followersCount - 1).clamp(0, 999999),
         );
         emit(
-          rollbackState.copyWith(profile: rolledBackProfile, isActionLoading: false),
+          rollbackState.copyWith(
+            profile: rolledBackProfile,
+            isActionLoading: false,
+          ),
         );
       }
     }
@@ -330,6 +345,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       'DEBUG: ProfileBloc(${hashCode}) _onLoadProfile. isOwnProfile: ${event.isOwnProfile}, userId: ${event.userId}, initialIsFollowing: ${event.initialIsFollowing}',
     );
     try {
+      final currentState = state;
       // 0. Try to get referral code from persistent storage early
       final prefs = await SharedPreferences.getInstance();
       String? persistentCode = prefs.getString('referral_code');
@@ -348,7 +364,6 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           } catch (_) {}
         }
         if (cached != null) {
-          final currentState = state;
           String? existingCode;
           ActivitySummaryEntity? existingSummary;
           if (currentState is ProfileSuccess &&
@@ -360,13 +375,24 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           // Use persistent code if no state code
           existingCode ??= persistentCode;
 
+          final bool initialLoadingPosts = currentState is ProfileSuccess
+              ? currentState.isLoadingPosts
+              : true;
+          final bool initialLoadingConns = currentState is ProfileSuccess
+              ? currentState.isLoadingConnections
+              : true;
+          final bool initialLoadingFollowers = currentState is ProfileSuccess
+              ? currentState.isLoadingFollowers
+              : true;
+
           emit(
             ProfileSuccess(
               profile: cached,
-              isLoadingPosts: true,
-              isLoadingConnections: true,
-              isLoadingFollowers: true,
-              referralCode: existingCode ?? persistentCode ?? cached.referralCode,
+              isLoadingPosts: initialLoadingPosts,
+              isLoadingConnections: initialLoadingConns,
+              isLoadingFollowers: initialLoadingFollowers,
+              referralCode:
+                  existingCode ?? persistentCode ?? cached.referralCode,
               activitySummary: existingSummary,
             ),
           );
@@ -374,12 +400,22 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           emit(ProfileLoading());
         }
       } else if (event.providedProfile != null) {
+        final bool initialLoadingPosts = currentState is ProfileSuccess
+            ? currentState.isLoadingPosts
+            : true;
+        final bool initialLoadingConns = currentState is ProfileSuccess
+            ? currentState.isLoadingConnections
+            : event.isOwnProfile;
+        final bool initialLoadingFollowers = currentState is ProfileSuccess
+            ? currentState.isLoadingFollowers
+            : event.isOwnProfile;
+
         emit(
           ProfileSuccess(
             profile: event.providedProfile!,
-            isLoadingPosts: true,
-            isLoadingConnections: event.isOwnProfile,
-            isLoadingFollowers: event.isOwnProfile,
+            isLoadingPosts: initialLoadingPosts,
+            isLoadingConnections: initialLoadingConns,
+            isLoadingFollowers: initialLoadingFollowers,
           ),
         );
       } else if (!event.isOwnProfile) {
@@ -405,7 +441,6 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         } catch (_) {}
       }
 
-      final currentState = state;
       String? existingCode;
       ActivitySummaryEntity? existingSummary;
       if (currentState is ProfileSuccess &&
@@ -422,55 +457,41 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       // Use persistent code if no state code
       existingCode ??= persistentCode;
 
+      final bool nextLoadingPosts = currentState is ProfileSuccess
+          ? currentState.isLoadingPosts
+          : true;
+      final bool nextLoadingConnections = currentState is ProfileSuccess
+          ? currentState.isLoadingConnections
+          : event.isOwnProfile;
+      final bool nextLoadingFollowers = currentState is ProfileSuccess
+          ? currentState.isLoadingFollowers
+          : event.isOwnProfile;
+
       emit(
         ProfileSuccess(
           profile: profile,
-          isLoadingPosts: true,
-          isLoadingConnections: event.isOwnProfile,
-          isLoadingFollowers: event.isOwnProfile,
+          isLoadingPosts: nextLoadingPosts,
+          isLoadingConnections: nextLoadingConnections,
+          isLoadingFollowers: nextLoadingFollowers,
           referralCode: existingCode ?? persistentCode ?? profile.referralCode,
           activitySummary: existingSummary,
         ),
       );
 
-      // Load posts in background
-      final posts = await getUserPostsUseCase(
-        profile.id,
-        isOwnProfile: event.isOwnProfile,
-      );
-
-      if (state is ProfileSuccess) {
-        final currentState = state as ProfileSuccess;
-        emit(currentState.copyWith(posts: posts, isLoadingPosts: false));
-      }
-
-      // Load connections count for own profile
+      // Load assets concurrently
       if (event.isOwnProfile) {
-        final connections = await getMyConnectionsUseCase();
-        if (state is ProfileSuccess) {
-          final currentState = state as ProfileSuccess;
-          emit(
-            currentState.copyWith(
-              totalConnections: connections.length,
-              isLoadingConnections: false,
-            ),
-          );
-        }
+        final results = await Future.wait([
+          getUserPostsUseCase(profile.id, isOwnProfile: true),
+          getMyConnectionsUseCase(),
+          getFollowersUseCase(profile.id),
+          getJoinedCirclesUseCase(),
+        ]);
 
-        final followersResponse = await getFollowersUseCase(profile.id);
-        if (state is ProfileSuccess) {
-          final currentState = state as ProfileSuccess;
-          emit(
-            currentState.copyWith(
-              totalFollowers: followersResponse.followersCount,
-              followers: followersResponse.followers,
-              isLoadingFollowers: false,
-            ),
-          );
-        }
+        final posts = results[0] as List<PostModel>;
+        final connections = results[1] as List<ConnectionModel>;
+        final followersResponse = results[2] as FollowerResponseEntity;
+        final circles = results[3] as List<CircleJoinEntity>;
 
-        // Fetch joined circles for own profile to ensure "all circles" are shown
-        final circles = await getJoinedCirclesUseCase();
         if (state is ProfileSuccess) {
           final currentState = state as ProfileSuccess;
 
@@ -489,6 +510,13 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
           emit(
             currentState.copyWith(
+              posts: posts,
+              isLoadingPosts: false,
+              totalConnections: connections.length,
+              isLoadingConnections: false,
+              totalFollowers: followersResponse.followersCount,
+              followers: followersResponse.followers,
+              isLoadingFollowers: false,
               profile: currentState.profile.copyWith(
                 joinedCircles: mergedCircles,
               ),
@@ -505,11 +533,29 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           add(FetchActivitySummaryEvent(profile.id));
         }
       } else {
-        // For others, fetch richer details
-        final detail = await getMemberDetailUseCase(profile.id);
+        // For others, run posts fetching and richer details concurrently.
+        // Bypasses getMemberDetailUseCase call if event.providedProfile is null (since we already fetched it at line 395).
+        final results = await Future.wait([
+          getUserPostsUseCase(profile.id, isOwnProfile: false),
+          if (event.providedProfile != null)
+            getMemberDetailUseCase(profile.id)
+          else
+            Future.value(null),
+        ]);
+
+        final posts = results[0] as List<PostModel>;
+        final detail = results[1] as ProfileEntity?;
+
         if (state is ProfileSuccess) {
-          final currentState = state as ProfileSuccess;
-          emit(currentState.copyWith(profile: detail));
+          var currentState = state as ProfileSuccess;
+          currentState = currentState.copyWith(
+            posts: posts,
+            isLoadingPosts: false,
+          );
+          if (detail != null) {
+            currentState = currentState.copyWith(profile: detail);
+          }
+          emit(currentState);
         }
         add(FetchActivitySummaryEvent(profile.id));
       }

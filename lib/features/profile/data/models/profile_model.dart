@@ -345,7 +345,11 @@ class ProfileModel extends ProfileEntity {
       website: profileData['website']?.toString(),
       posts: profileData['posts'] is int
           ? profileData['posts']
-          : (int.tryParse(profileData['posts']?.toString() ?? '0') ?? 0),
+          : (profileData['posts_count'] is int
+              ? profileData['posts_count']
+              : (int.tryParse(profileData['posts']?.toString() ?? '0') ??
+                  int.tryParse(profileData['posts_count']?.toString() ?? '0') ??
+                  0)),
       connections: profileData['connections'] is int
           ? profileData['connections']
           : (int.tryParse(profileData['connections']?.toString() ?? '0') ?? 0),
@@ -449,10 +453,19 @@ class ProfileModel extends ProfileEntity {
           profileData['medal_rank']?.toString() ??
           profileData['rank']?.toString() ??
           profileData['medalRank']?.toString(),
-      profilePhotoId: profileData['profile_photo_id']?.toString(),
-      coverPhotoId: profileData['cover_photo_id']?.toString() ?? extractCoverPhotoUrl(profileData),
-      introVideoId: profileData['intro_video_id']?.toString() ?? profileData['profile_video_id']?.toString(),
-      introVideoUrl: profileData['intro_video_url']?.toString() ?? profileData['profile_video_url']?.toString(),
+      profilePhotoId: _parsePhotoId(
+          profileData['profile_photo_id']?.toString(),
+          _extractProfilePhotoUrl(profileData)),
+      coverPhotoId: _parsePhotoId(
+          profileData['cover_photo_id']?.toString(),
+          extractCoverPhotoUrl(profileData)),
+      introVideoId: _parsePhotoId(
+          profileData['intro_video_id']?.toString() ??
+              profileData['profile_video_id']?.toString(),
+          profileData['intro_video_url']?.toString() ??
+              profileData['profile_video_url']?.toString()),
+      introVideoUrl: profileData['intro_video_url']?.toString() ??
+          profileData['profile_video_url']?.toString(),
       referralCode:
           profileData['referral_code']?.toString() ??
           profileData['referralCode']?.toString(),
@@ -589,5 +602,37 @@ class ProfileModel extends ProfileEntity {
         profileData['cover_url']?.toString();
 
     return url;
+  }
+
+  static String? _parsePhotoId(String? id, String? urlOrPath) {
+    if (id != null && id.isNotEmpty) {
+      if (id.startsWith('file://')) {
+        final possibleId = id.replaceFirst('file:///', '').replaceFirst('file://', '');
+        if (possibleId.contains('-') && possibleId.length >= 32) {
+          return possibleId;
+        }
+      }
+      return id;
+    }
+    if (urlOrPath == null || urlOrPath.isEmpty) return null;
+    if (urlOrPath.contains('/files/')) {
+      final parts = urlOrPath.split('/files/');
+      if (parts.length > 1) {
+        final possibleId = parts[1].split('?').first;
+        if (possibleId.isNotEmpty) {
+          return possibleId;
+        }
+      }
+    }
+    if (urlOrPath.startsWith('file://')) {
+      final possibleId = urlOrPath.replaceFirst('file:///', '').replaceFirst('file://', '');
+      if (possibleId.contains('-') && possibleId.length >= 32) {
+        return possibleId;
+      }
+    }
+    if (!urlOrPath.startsWith('http')) {
+      return urlOrPath;
+    }
+    return null;
   }
 }

@@ -4,6 +4,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
+import 'package:intl/intl.dart';
 
 class MemberProfileHeader extends StatelessWidget {
   final ProfileEntity member;
@@ -248,27 +249,34 @@ class MemberProfileHeader extends StatelessWidget {
                           borderRadius: BorderRadius.circular(scaleFor(12)),
                         ),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            _buildStatItem(
-                              'Lives Impact',
-                              member.lifeImpactedCount,
-                              scaleFor,
+                            Expanded(
+                              child: _buildStatItem(
+                                'Lives Impact',
+                                NumberFormat.compact().format(member.lifeImpactedCount),
+                                scaleFor,
+                              ),
                             ),
-                            _buildStatItem(
-                              'Connections',
-                              member.connectionsCount,
-                              scaleFor,
+                            Expanded(
+                              child: _buildStatItem(
+                                'Connections',
+                                NumberFormat.compact().format(member.connectionsCount),
+                                scaleFor,
+                              ),
                             ),
-                            _buildStatItem(
-                              'Followers',
-                              member.followersCount,
-                              scaleFor,
+                            Expanded(
+                              child: _buildStatItem(
+                                'Followers',
+                                NumberFormat.compact().format(member.followersCount),
+                                scaleFor,
+                              ),
                             ),
-                            _buildStatItem(
-                              'Coins',
-                              member.coinsBalance,
-                              scaleFor,
+                            Expanded(
+                              child: _buildStatItem(
+                                'Coins',
+                                NumberFormat.compact().format(member.coinsBalance),
+                                scaleFor,
+                              ),
                             ),
                           ],
                         ),
@@ -449,13 +457,13 @@ class MemberProfileHeader extends StatelessWidget {
 
   Widget _buildStatItem(
     String label,
-    int value,
+    String value,
     double Function(double) scaleFor,
   ) {
     return Column(
       children: [
         Text(
-          value.toString(),
+          value,
           style: AppTypography.headingMedium.copyWith(
             fontSize: scaleFor(18),
             fontWeight: FontWeight.w800,

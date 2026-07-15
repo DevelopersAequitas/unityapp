@@ -1,15 +1,15 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/features/impact/presentation/screens/impact_leaderboard_screen.dart';
 import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
+import 'package:unity/features/intro_videos/presentation/screens/intro_videos_screen.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
-import 'package:unity/services/permission_flow_service.dart';
-import 'package:unity/services/app_navigation_service.dart';
-
-class HomeStatsCards extends StatelessWidget {
+class HomeStatsCards extends StatefulWidget {
   final int livesImpacted;
   final int coins;
 
@@ -20,7 +20,50 @@ class HomeStatsCards extends StatelessWidget {
   });
 
   @override
+  State<HomeStatsCards> createState() => _HomeStatsCardsState();
+}
+
+class _HomeStatsCardsState extends State<HomeStatsCards> {
+  int _videoCount = 0;
+  bool _isLoadingCount = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchVideoCount();
+  }
+
+  Future<void> _fetchVideoCount() async {
+    try {
+      final response = await ApiService().get(ApiEndpoints.introVideos, requiresAuth: true);
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+        final List<dynamic> dataList = jsonResponse['data'] ?? [];
+        final filteredCount = dataList.where((item) =>
+            item['intro_video_url'] != null &&
+            item['intro_video_url'].toString().trim().isNotEmpty).length;
+        if (mounted) {
+          setState(() {
+            _videoCount = filteredCount;
+            _isLoadingCount = false;
+          });
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoadingCount = false;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final displayValue = _isLoadingCount
+        ? '...'
+        : NumberFormat.decimalPattern('en_us').format(_videoCount);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       child: Row(
@@ -29,7 +72,7 @@ class HomeStatsCards extends StatelessWidget {
             child: _buildStatCard(
               context,
               title: 'Lives Impacted',
-              value: NumberFormat.decimalPattern('en_us').format(livesImpacted),
+              value: NumberFormat.decimalPattern('en_us').format(widget.livesImpacted),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -43,14 +86,28 @@ class HomeStatsCards extends StatelessWidget {
             child: _buildStatCard(
               context,
               title: 'Coins Earned',
-              value: NumberFormat.decimalPattern('en_us').format(coins),
+              value: NumberFormat.decimalPattern('en_us').format(widget.coins),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => const LeaderboardScreen(),
                 ),
               ),
-            ), 
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildStatCard(
+              context,
+              title: 'Intro Videos',
+              value: displayValue,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const IntroVideosScreen(),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -97,71 +154,25 @@ class HomeStatsCards extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: AppTypography.headingLarge.copyWith(
-                    fontSize: 16,
-                    color: AppColor.textHeading,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        value,
+                        style: AppTypography.headingLarge.copyWith(
+                          fontSize: 16,
+                          color: AppColor.textHeading,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-
-class LiveIndicator extends StatefulWidget {
-  const LiveIndicator({super.key});
-
-  @override
-  State<LiveIndicator> createState() => _LiveIndicatorState();
-}
-
-class _LiveIndicatorState extends State<LiveIndicator>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
- 
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 1),
-    )..repeat(reverse: true);
-    _animation = Tween<double>(begin: 0.3, end: 1.0).animate(_controller);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _animation,
-      child: Container(
-        width: 8,
-        height: 8,
-        decoration: const BoxDecoration(
-          color: Colors.green,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.green,
-              blurRadius: 4,
-              spreadRadius: 1,
-            ),
-          ],
         ),
       ),
     );

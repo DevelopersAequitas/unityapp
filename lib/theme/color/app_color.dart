@@ -150,7 +150,18 @@ class AppColor {
   static const chatSentBubble = Color(0xFFE7FFDB); // WhatsApp light green
   static const chatReceivedBubble = Color(0xFFFFFFFF); // White for received
   static const chatBackground = Color(0xFFF2F2F2); // Dim white background
-  static const chatLeadersSentBubble = Color(
-    0xFFE7FFDB,
-  ); // Light blue for leaders
+  // ============================================
+  // POSTPAID / PAYWALL REDESIGN COLORS
+  // ============================================
+  static const postpaidRed = Color(0xFFE2121B);
+  static const postpaidBannerGradStart = Color(0xFFE52920);
+  static const postpaidBannerGradEnd = Color(0xFF9E0B0E);
+  static const postpaidBg = Color(0xFFF8F9FB);
+  static const postpaidGreyPillBg = Color(0xFFF1F3F6);
+  static const postpaidBorder = Color(0xFFEEEEEE);
+  static const postpaidPaidBg = Color(0xFFE8F7F0);
+  static const postpaidPaidText = Color(0xFF138F5B);
+  static const postpaidUnpaidBg = Color(0xFFFDF0ED);
+  static const postpaidUnpaidText = Color(0xFFE2121B);
+  static const postpaidIconBg = Color(0xFFECEFF3);
 }

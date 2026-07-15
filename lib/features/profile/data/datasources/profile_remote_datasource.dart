@@ -12,8 +12,10 @@ import 'package:unity/services/peer_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
 import 'package:unity/features/profile/data/models/follower_model.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:http/http.dart' as http;
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/connection_model.dart';
+import 'package:unity/models/member_model.dart';
 import 'package:unity/features/profile/data/models/activity_summary_model.dart';
 
 abstract class ProfileRemoteDataSource {
@@ -165,25 +167,27 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     // If status is not provided by the main detail API, perform thorough checks like the legacy screen did
     if (status == null || status.isEmpty || status == 'none') {
       try {
-        // 1. Check if connected
-        final connections = await _connectionService.getMyConnections();
+        // Run all three connection checks in parallel
+        final results = await Future.wait([
+          _connectionService.getMyConnections(),
+          _connectionService.getConnectionRequests(),
+          _apiService.get('/connections/sent', requiresAuth: true),
+        ]);
+
+        final connections = results[0] as List<MemberListItem>;
+        final requests = results[1] as List<ConnectionRequest>;
+        final sentResponse = results[2] as http.Response;
+
         final isConnected = connections.any((conn) => conn.id == id);
 
         if (isConnected) {
           status = 'connected';
         } else {
-          // 2. Check if received request
-          final requests = await _connectionService.getConnectionRequests();
           final hasReceived = requests.any((req) => req.requester.id == id);
 
           if (hasReceived) {
             status = 'pending';
           } else {
-            // 3. Check if sent request
-            final sentResponse = await _apiService.get(
-              '/connections/sent',
-              requiresAuth: true,
-            );
             if (sentResponse.statusCode == 200 ||
                 sentResponse.statusCode == 201) {
               final sentData = jsonDecode(sentResponse.body);

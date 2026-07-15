@@ -65,13 +65,7 @@ class NearbyPeersList extends StatelessWidget {
                             fontSize: 16,
                           ),
                         ),
-                        if (state is GeoNearbySuccess)
-                          Text(
-                            '${state.peers.length} found',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColor.textSecondary,
-                            ),
-                          ),
+
                       ],
                     ),
                   ),

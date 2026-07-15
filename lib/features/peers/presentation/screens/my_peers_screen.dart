@@ -66,7 +66,6 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   bool _hasOpenedInitialConnections = false;
   bool _hasOpenedInitialRequests = false;
   String? _pendingSearchQuery;
-  bool _hasInitialSearchApplied = false;
 
   // ─────────────────────────────────────────
   // Lifecycle
@@ -125,7 +124,6 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       return;
     }
     if (query != null && query.isNotEmpty) {
-      _hasInitialSearchApplied = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         AppNavigationService.instance.searchQueryNotifier.value = null; // Clear inside post-frame callback to avoid synchronous reentrancy

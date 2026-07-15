@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_state.dart';
@@ -17,6 +18,8 @@ import 'home_stats_cards.dart';
 import 'home_activity_shortcuts.dart';
 import 'home_connections_section.dart';
 import 'home_match_suggestions.dart';
+import 'get_started_checklist.dart';
+import 'package:unity/bloc/my_circles/my_circles_state.dart';
 import 'package:unity/features/brand_partners/presentation/widgets/brand_partners_carousel.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/services/notification_navigation_service.dart';
@@ -137,6 +140,7 @@ class HomeFeedState extends State<HomeFeed> {
               items.add(
                 'stats_cards',
               ); // Placeholder for HomeStatsCards at index 0
+              items.add('get_started_checklist');
               items.add('activity_shortcuts');
               items.add('connections_section');
               items.add('brand_partners');
@@ -218,6 +222,19 @@ class HomeFeedState extends State<HomeFeed> {
                       return HomeStatsCards(
                         livesImpacted: widget.livesImpacted ?? 0,
                         coins: widget.coins ?? 0,
+                      );
+                    }
+
+                    if (item == 'get_started_checklist') {
+                      final circlesState = context.watch<MyCirclesBloc>().state;
+                      final joinedCirclesCount =
+                          circlesState is MyCirclesLoaded ? circlesState.circles.length : 0;
+                      return GetStartedChecklist(
+                        profile: widget.profile,
+                        joinedCirclesCount: joinedCirclesCount,
+                        onRefresh: () {
+                          context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+                        },
                       );
                     }
 
