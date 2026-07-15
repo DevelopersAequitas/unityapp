@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/features/intro_videos/presentation/screens/intro_videos_screen.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
@@ -13,6 +14,12 @@ class HomeActivityShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shortcuts = [
+      _ShortcutItem(
+        icon: Icons.play_circle_outline_rounded,
+        title: 'Intro Videos',
+        color: AppColor.primary,
+        screen: const IntroVideosScreen(),
+      ),
       _ShortcutItem(
         icon: Icons.people_rounded,
         title: 'P2P Meeting',
