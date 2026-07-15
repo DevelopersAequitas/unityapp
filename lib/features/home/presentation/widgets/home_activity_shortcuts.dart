@@ -15,12 +15,6 @@ class HomeActivityShortcuts extends StatelessWidget {
   Widget build(BuildContext context) {
     final shortcuts = [
       _ShortcutItem(
-        icon: Icons.play_circle_outline_rounded,
-        title: 'Intro Videos',
-        color: AppColor.primary,
-        screen: const IntroVideosScreen(),
-      ),
-      _ShortcutItem(
         icon: Icons.people_rounded,
         title: 'P2P Meeting',
         color: AppColor.primary,
@@ -49,6 +43,12 @@ class HomeActivityShortcuts extends StatelessWidget {
         title: 'Post an Ask',
         color: AppColor.primary,
         screen: const MyRequirementsScreen(),
+      ),
+      _ShortcutItem(
+        icon: Icons.play_circle_outline_rounded,
+        title: 'Intro Videos',
+        color: AppColor.primary,
+        screen: const IntroVideosScreen(),
       ),
     ];
 

@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -16,10 +18,6 @@ class TutorialsScreen extends StatefulWidget {
 }
 
 class _TutorialsScreenState extends State<TutorialsScreen> {
-  final List<String> _videoIds = [
-    'ZazxlEXKXKw', // Add more video IDs here
-  ];
-  
   static final List<Map<String, String>> _cachedVideos = [];
   final List<Map<String, String>> _videos = [];
   bool _isLoading = true;
@@ -36,10 +34,42 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
   }
 
   Future<void> _fetchVideoDetails() async {
+    final List<String> fetchedVideoIds = [];
+    
+    try {
+      final response = await http.get(Uri.parse('https://dev.peersunity.com/api/v1/tutorials'));
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = json.decode(response.body);
+        if (responseData['success'] == true && responseData['data'] != null) {
+          final data = responseData['data'];
+          if (data is Map && data.containsKey('tutorials')) {
+            final tutorialsList = data['tutorials'] as List;
+            for (var item in tutorialsList) {
+              if (item['video_id'] != null) {
+                fetchedVideoIds.add(item['video_id'].toString());
+              }
+            }
+          } else if (data is Map && data.containsKey('tutorial')) {
+             // Just in case it returns a single tutorial
+             if (data['tutorial']['video_id'] != null) {
+                fetchedVideoIds.add(data['tutorial']['video_id'].toString());
+             }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching tutorial IDs from API: $e');
+    }
+
+    // Fallback if API fails or returns empty
+    if (fetchedVideoIds.isEmpty) {
+      fetchedVideoIds.add('ZazxlEXKXKw');
+    }
+
     final yt = YoutubeExplode();
     final List<Map<String, String>> loadedVideos = [];
 
-    for (String id in _videoIds) {
+    for (String id in fetchedVideoIds) {
       try {
         final video = await yt.videos.get(id);
         final channel = await yt.channels.get(video.channelId);
