@@ -108,8 +108,8 @@ class _TutorialPlayerScreenState extends State<TutorialPlayerScreen> {
                           CircleAvatar(
                             radius: scaleFor(16),
                             backgroundColor: AppColor.primaryUltraLight,
-                            backgroundImage: const NetworkImage(
-                              'https://ui-avatars.com/api/?name=Mosh&background=0D8ABC&color=fff&size=128',
+                            backgroundImage: NetworkImage(
+                              widget.video['channelAvatar'] ?? 'https://ui-avatars.com/api/?name=Peers+Global&background=0D8ABC&color=fff&size=128',
                             ),
                           ),
                           SizedBox(width: scaleFor(12)),
@@ -118,7 +118,7 @@ class _TutorialPlayerScreenState extends State<TutorialPlayerScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Programming with Mosh',
+                                  widget.video['channelName'] ?? 'Peers Global',
                                   style: AppTypography.titleSmall.bold.withColor(AppColor.textHeading),
                                 ),
                                 SizedBox(height: scaleFor(2)),
@@ -140,7 +140,7 @@ class _TutorialPlayerScreenState extends State<TutorialPlayerScreen> {
                           border: Border.all(color: AppColor.borderLight),
                         ),
                         child: Text(
-                          'Enjoy this comprehensive tutorial! Make sure to follow along with the coding exercises to maximize your learning. Happy coding!',
+                          'Enjoy this comprehensive tutorial! Make sure to follow along with maximize your learning.',
                           style: AppTypography.body.withColor(AppColor.textSecondary),
                         ),
                       ),

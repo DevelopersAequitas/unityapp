@@ -5,6 +5,8 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/screen/tutorial_player_screen.dart';
+import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 class TutorialsScreen extends StatefulWidget {
   const TutorialsScreen({super.key});
@@ -14,53 +16,73 @@ class TutorialsScreen extends StatefulWidget {
 }
 
 class _TutorialsScreenState extends State<TutorialsScreen> {
-  final List<Map<String, String>> _videos = [
-    {
-      'id': '_uQrJ0TkZlc',
-      'title': 'Python Tutorial for Beginners [Full Course]',
-      'duration': '6:14:07',
-      'views': '35M views',
-    },
-    {
-      'id': 'W6NZfCO5SIk',
-      'title': 'JavaScript Tutorial for Beginners: Learn JavaScript in 1 Hour',
-      'duration': '48:16',
-      'views': '12M views',
-    },
-    {
-      'id': 'Ke90Tje7VS0',
-      'title': 'React Tutorial for Beginners',
-      'duration': '2:25:26',
-      'views': '7M views',
-    },
-    {
-      'id': 'gfkTfcpWqAY',
-      'title': 'C# Tutorial For Beginners - Learn C# Basics in 1 Hour',
-      'duration': '1:12:35',
-      'views': '6M views',
-    },
-    {
-      'id': 'SqcY0GlETPk',
-      'title': 'React Native Tutorial for Beginners - Build a React Native App',
-      'duration': '2:07:05',
-      'views': '3M views',
-    },
-    {
-      'id': 'pTB0EiLXUC8',
-      'title': 'Object-oriented Programming in 7 minutes | Mosh',
-      'duration': '7:32',
-      'views': '4M views',
-    },
+  final List<String> _videoIds = [
+    'ZazxlEXKXKw', // Add more video IDs here
   ];
-
-  static bool _hasLoadedOnce = false;
+  
+  static final List<Map<String, String>> _cachedVideos = [];
+  final List<Map<String, String>> _videos = [];
+  bool _isLoading = true;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_hasLoadedOnce) {
+  void initState() {
+    super.initState();
+    if (_cachedVideos.isNotEmpty) {
+      _videos.addAll(_cachedVideos);
+      _isLoading = false;
+    } else {
+      _fetchVideoDetails();
+    }
+  }
+
+  Future<void> _fetchVideoDetails() async {
+    final yt = YoutubeExplode();
+    final List<Map<String, String>> loadedVideos = [];
+
+    for (String id in _videoIds) {
+      try {
+        final video = await yt.videos.get(id);
+        final channel = await yt.channels.get(video.channelId);
+
+        String durationStr = 'Live/Shorts';
+        if (video.duration != null) {
+          durationStr = '${video.duration!.inMinutes}:${(video.duration!.inSeconds % 60).toString().padLeft(2, '0')}';
+        }
+
+        String viewsStr = '';
+        if (video.engagement.viewCount > 1000000) {
+          viewsStr = '${(video.engagement.viewCount / 1000000).toStringAsFixed(1)}M views';
+        } else if (video.engagement.viewCount > 1000) {
+          viewsStr = '${(video.engagement.viewCount / 1000).toStringAsFixed(1)}K views';
+        } else {
+          viewsStr = '${video.engagement.viewCount} views';
+        }
+
+        loadedVideos.add({
+          'id': id,
+          'title': video.title,
+          'duration': durationStr,
+          'views': viewsStr,
+          'channelName': channel.title,
+          'channelAvatar': channel.logoUrl,
+          'channelUrl': channel.url,
+        });
+      } catch (e) {
+        debugPrint('Error fetching youtube video $id: $e');
+      }
+    }
+
+    yt.close();
+
+    if (mounted) {
+      _cachedVideos.clear();
+      _cachedVideos.addAll(loadedVideos);
+      setState(() {
+        _videos.clear();
+        _videos.addAll(loadedVideos);
+        _isLoading = false;
+      });
       _precacheAllData();
-      _hasLoadedOnce = true;
     }
   }
 
@@ -68,13 +90,10 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     for (var video in _videos) {
       final url = 'https://img.youtube.com/vi/${video['id']}/maxresdefault.jpg';
       precacheImage(CachedNetworkImageProvider(url), context);
+      if (video['channelAvatar'] != null && video['channelAvatar']!.isNotEmpty) {
+        precacheImage(NetworkImage(video['channelAvatar']!), context);
+      }
     }
-    precacheImage(
-      const NetworkImage(
-        'https://ui-avatars.com/api/?name=Mosh&background=0D8ABC&color=fff&size=128',
-      ),
-      context,
-    );
   }
 
   void _playVideo(Map<String, String> video) {
@@ -113,15 +132,15 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _hasLoadedOnce
+                  _isLoading
                       ? Text(
-                          'Learn with Mosh',
+                          'Learn with Peers Global',
                           style: AppTypography.title.bold.withColor(
                             AppColor.textHeading,
                           ),
                         )
                       : Text(
-                              'Learn with Mosh',
+                              'Learn with Peers Global',
                               style: AppTypography.title.bold.withColor(
                                 AppColor.textHeading,
                               ),
@@ -129,39 +148,40 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
                             .animate()
                             .fadeIn(duration: 400.ms)
                             .slideY(begin: 0.2, end: 0),
-                  SizedBox(height: scaleFor(8)),
-                  _hasLoadedOnce
-                      ? Text(
-                          'Master programming and become a professional software engineer with these selected tutorials.',
-                          style: AppTypography.body.withColor(
-                            AppColor.textSecondary,
-                          ),
-                        )
-                      : Text(
-                              'Master programming and become a professional software engineer with these selected tutorials.',
-                              style: AppTypography.body.withColor(
-                                AppColor.textSecondary,
-                              ),
-                            )
-                            .animate()
-                            .fadeIn(duration: 400.ms, delay: 100.ms)
-                            .slideY(begin: 0.2, end: 0),
+                  SizedBox(height: scaleFor(2)),
                 ],
               ),
             ),
           ),
-          SliverPadding(
-            padding: EdgeInsets.all(scaleFor(20)),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                final video = _videos[index];
-                return Padding(
-                  padding: EdgeInsets.only(bottom: scaleFor(20)),
-                  child: _buildVideoCard(video, scaleFor, index),
-                );
-              }, childCount: _videos.length),
+          if (_isLoading)
+            SliverPadding(
+              padding: EdgeInsets.all(scaleFor(20)),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: scaleFor(20)),
+                    child: ShimmerContainer(
+                      width: double.infinity,
+                      height: scaleFor(260),
+                      borderRadius: scaleFor(16),
+                    ),
+                  );
+                }, childCount: 3),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.all(scaleFor(20)),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final video = _videos[index];
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: scaleFor(20)),
+                    child: _buildVideoCard(video, scaleFor, index),
+                  );
+                }, childCount: _videos.length),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -274,14 +294,15 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
                         CircleAvatar(
                           radius: scaleFor(12),
                           backgroundColor: AppColor.primaryUltraLight,
-                          backgroundImage: const NetworkImage(
-                            'https://ui-avatars.com/api/?name=Mosh&background=0D8ABC&color=fff&size=128',
+                          backgroundImage: NetworkImage(
+                            video['channelAvatar'] ??
+                                'https://ui-avatars.com/api/?name=Peers+Global&background=0D8ABC&color=fff&size=128',
                           ),
                         ),
                         SizedBox(width: scaleFor(8)),
                         Expanded(
                           child: Text(
-                            'Programming with Mosh • ${video['views']}',
+                            '${video['channelName'] ?? 'Peers Global'} • ${video['views'] ?? ''}',
                             style: AppTypography.bodyMedium.withColor(
                               AppColor.textSecondary,
                             ),

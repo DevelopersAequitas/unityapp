@@ -530,9 +530,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
       final File videoFile = File(file.path);
       final int sizeInBytes = await videoFile.length();
       final double sizeInMb = sizeInBytes / (1024 * 1024);
-      if (sizeInMb > 10) {
+      if (sizeInMb > 50) {
         if (mounted) {
-          AppSnackBar.showError(context, 'Video size must be less than 10MB');
+          AppSnackBar.showError(context, 'Video size must be less than 50MB');
         }
         return;
       }

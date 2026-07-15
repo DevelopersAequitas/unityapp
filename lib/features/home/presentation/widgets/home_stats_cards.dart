@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/features/impact/presentation/screens/impact_leaderboard_screen.dart';
 import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
-import 'package:unity/features/intro_videos/presentation/screens/intro_videos_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -24,45 +23,8 @@ class HomeStatsCards extends StatefulWidget {
 }
 
 class _HomeStatsCardsState extends State<HomeStatsCards> {
-  int _videoCount = 0;
-  bool _isLoadingCount = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchVideoCount();
-  }
-
-  Future<void> _fetchVideoCount() async {
-    try {
-      final response = await ApiService().get(ApiEndpoints.introVideos, requiresAuth: true);
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> jsonResponse = json.decode(response.body);
-        final List<dynamic> dataList = jsonResponse['data'] ?? [];
-        final filteredCount = dataList.where((item) =>
-            item['intro_video_url'] != null &&
-            item['intro_video_url'].toString().trim().isNotEmpty).length;
-        if (mounted) {
-          setState(() {
-            _videoCount = filteredCount;
-            _isLoadingCount = false;
-          });
-        }
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isLoadingCount = false;
-        });
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final displayValue = _isLoadingCount
-        ? '...'
-        : NumberFormat.decimalPattern('en_us').format(_videoCount);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
@@ -91,20 +53,6 @@ class _HomeStatsCardsState extends State<HomeStatsCards> {
                 context,
                 MaterialPageRoute(
                   builder: (context) => const LeaderboardScreen(),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildStatCard(
-              context,
-              title: 'Intro Videos',
-              value: displayValue,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const IntroVideosScreen(),
                 ),
               ),
             ),

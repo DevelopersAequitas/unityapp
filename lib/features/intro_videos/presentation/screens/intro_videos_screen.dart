@@ -1,10 +1,18 @@
+import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:unity/services/profile_service.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/auth_storage.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:video_player/video_player.dart';
 
 class IntroVideosScreen extends StatefulWidget {
   const IntroVideosScreen({super.key});
@@ -15,24 +23,35 @@ class IntroVideosScreen extends StatefulWidget {
 
 class _IntroVideosScreenState extends State<IntroVideosScreen> {
   final ApiService _apiService = ApiService();
-  final TextEditingController _searchController = TextEditingController();
   List<dynamic> _allVideos = [];
   List<dynamic> _filteredVideos = [];
+  List<String> _watchedVideos = [];
   bool _isLoading = true;
-  bool _isSearching = false;
+  bool _isUploadingVideo = false;
   String _errorMessage = '';
+  String _selectedFilter = 'All Intros';
 
   @override
   void initState() {
     super.initState();
+    _loadWatchedVideos();
     _fetchIntroVideos();
-    _searchController.addListener(_onSearchChanged);
   }
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
+  Future<void> _loadWatchedVideos() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _watchedVideos = prefs.getStringList('watched_intro_videos') ?? [];
+    });
+  }
+
+  Future<void> _markVideoAsWatched(String videoId) async {
+    if (!_watchedVideos.contains(videoId)) {
+      final prefs = await SharedPreferences.getInstance();
+      _watchedVideos.add(videoId);
+      await prefs.setStringList('watched_intro_videos', _watchedVideos);
+      setState(() {});
+    }
   }
 
   Future<void> _fetchIntroVideos() async {
@@ -71,21 +90,140 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     }
   }
 
-  void _onSearchChanged() {
-    final query = _searchController.text.toLowerCase().trim();
-    if (query.isEmpty) {
-      setState(() {
+  void _applyFilter(String filter) async {
+    final currentUserId = await AuthStorage().getUserId();
+    setState(() {
+      _selectedFilter = filter;
+      if (filter == 'All Intros') {
         _filteredVideos = _allVideos;
-      });
-    } else {
+      } else if (filter == 'My Intro') {
+        _filteredVideos = _allVideos.where((item) => item['user_id'].toString() == currentUserId).toList();
+      } else if (filter == 'Watched Only') {
+        _filteredVideos = _allVideos.where((item) => _watchedVideos.contains(item['id'].toString())).toList();
+      } else if (filter == 'Unwatched Only') {
+        _filteredVideos = _allVideos.where((item) => !_watchedVideos.contains(item['id'].toString())).toList();
+      } else {
+        _filteredVideos = _allVideos; 
+      }
+    });
+  }
+
+  Future<void> _uploadIntroVideo() async {
+    final picker = ImagePicker();
+    final XFile? file = await picker.pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(seconds: 30),
+    );
+
+    if (file != null) {
+      final File videoFile = File(file.path);
+      final int sizeInBytes = await videoFile.length();
+      final double sizeInMb = sizeInBytes / (1024 * 1024);
+      if (sizeInMb > 50) {
+        if (mounted) {
+          AppSnackBar.showError(context, 'Video size must be less than 50MB');
+        }
+        return;
+      }
+
       setState(() {
-        _filteredVideos = _allVideos.where((item) {
-          final name = (item['display_name'] ?? '').toString().toLowerCase();
-          final email = (item['email'] ?? '').toString().toLowerCase();
-          return name.contains(query) || email.contains(query);
-        }).toList();
+        _isUploadingVideo = true;
       });
+
+      try {
+        final profileService = ProfileService();
+        final uploadResult = await profileService.uploadFile(videoFile);
+
+        if (uploadResult['success'] == true && uploadResult['file_id'] != null) {
+          final fileId = uploadResult['file_id'];
+          final apiService = ApiService();
+          final updateResponse = await apiService.patch(
+            '/profile',
+            body: {'intro_video_id': fileId},
+            requiresAuth: true,
+          );
+
+          if (updateResponse.statusCode == 200 || updateResponse.statusCode == 201) {
+            if (mounted) {
+              AppSnackBar.showSuccess(context, 'Intro video updated successfully');
+            }
+            _fetchIntroVideos(); // Refresh list to show the new video
+          } else {
+            if (mounted) {
+              AppSnackBar.showError(context, 'Failed to save intro video to profile');
+            }
+          }
+        } else {
+          if (mounted) {
+            AppSnackBar.showError(context, uploadResult['message'] ?? 'Failed to upload video');
+          }
+        }
+      } catch (e) {
+        if (mounted) {
+          AppSnackBar.showError(context, 'An error occurred during upload');
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isUploadingVideo = false;
+          });
+        }
+      }
     }
+  }
+
+  void _showFilterBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Select Filter',
+                      style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              _buildFilterOption('All Intros'),
+              _buildFilterOption('My Intro'),
+              _buildFilterOption('Watched Only'),
+              _buildFilterOption('Unwatched Only'),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildFilterOption(String title) {
+    return ListTile(
+      title: Text(
+        title,
+        style: AppTypography.bodyLarge.copyWith(
+          fontWeight: _selectedFilter == title ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      onTap: () {
+        _applyFilter(title);
+        Navigator.pop(context);
+      },
+    );
   }
 
   @override
@@ -95,117 +233,139 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     final s = scaleFor;
 
     return Scaffold(
-      backgroundColor: AppColor.postpaidBg,
+      backgroundColor: const Color(0xFFF3EDF7), // Similar to screenshot background
       appBar: AppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0.5,
-        iconTheme: const IconThemeData(color: AppColor.textPrimary),
-        title: _isSearching
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'Search peers...',
-                  border: InputBorder.none,
-                  hintStyle: TextStyle(color: AppColor.textSecondary),
-                ),
-                style: AppTypography.bodyLarge.copyWith(color: AppColor.textPrimary),
-              )
-            : Text(
-                'Intro Videos',
-                style: AppTypography.h3.copyWith(
-                  color: AppColor.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-        actions: [
-          IconButton(
-            icon: Icon(_isSearching ? Icons.close : Icons.search),
-            onPressed: () {
-              setState(() {
-                if (_isSearching) {
-                  _isSearching = false;
-                  _searchController.clear();
-                } else {
-                  _isSearching = true;
-                }
-              });
-            },
+        backgroundColor: const Color(0xFFF3EDF7),
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black),
+        title: Text(
+          'Video Intros',
+          style: AppTypography.h3.copyWith(
+            color: Colors.black,
+            fontWeight: FontWeight.w600,
           ),
-        ],
+        ),
+        centerTitle: false,
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage.isNotEmpty
-              ? Center(
-                  child: Text(
-                    _errorMessage,
-                    style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-                  ),
-                )
-              : _filteredVideos.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No intro videos found.',
-                        style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-                      ),
-                    )
-                  : _buildGridView(s),
-    );
-  }
-
-  Widget _buildGridView(double Function(double) s) {
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: EdgeInsets.only(top: s(16), left: s(16), right: s(16)),
-          sliver: SliverToBoxAdapter(
+      body: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: s(16), vertical: s(8)),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Icon(Icons.video_library_outlined, color: AppColor.primary, size: 22),
-                SizedBox(width: s(8)),
                 Text(
-                  'Featured Peer Videos',
-                  style: AppTypography.bodyLarge.copyWith(
-                    color: AppColor.textHeading,
+                  _selectedFilter,
+                  style: AppTypography.h3.copyWith(
+                    color: Colors.black87,
                     fontWeight: FontWeight.bold,
+                    fontSize: s(18),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _showFilterBottomSheet,
+                  icon: const Icon(Icons.tune, size: 18),
+                  label: const Text('Filter'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColor.primary,
+                    side: const BorderSide(color: AppColor.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-        SliverPadding(
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _errorMessage.isNotEmpty
+                    ? Center(
+                        child: Text(
+                          _errorMessage,
+                          style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                        ),
+                      )
+                    : _filteredVideos.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No intro videos found.',
+                              style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                            ),
+                          )
+                        : _buildGridView(s),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
           padding: EdgeInsets.all(s(16)),
-          sliver: SliverGrid(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: s(10),
-              crossAxisSpacing: s(10),
-              childAspectRatio: 0.65, // Taller aspect ratio to show designations, cities, and impact counts
+          child: ElevatedButton.icon(
+            onPressed: _isUploadingVideo ? null : _uploadIntroVideo,
+            icon: _isUploadingVideo 
+                ? const SizedBox(
+                    width: 20, 
+                    height: 20, 
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                  )
+                : const Icon(Icons.video_camera_front, color: Colors.white),
+            label: Text(
+              _isUploadingVideo ? 'Uploading Video...' : 'Add Your Video Introduction',
+              style: AppTypography.bodyLarge.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final item = _filteredVideos[index];
-                final displayName = (item['display_name'] ?? '').toString();
-                final photoUrl = (item['profile_photo_url'] ?? '').toString();
-                final videoUrl = (item['intro_video_url'] ?? '').toString();
-                final userId = (item['user_id'] ?? '').toString();
-
-                return _PeerVideoTile(
-                  displayName: displayName,
-                  photoUrl: photoUrl,
-                  videoUrl: videoUrl,
-                  userId: userId,
-                  scaleFor: s,
-                  onPlayTap: () => _showVideoDialog(videoUrl, s),
-                );
-              },
-              childCount: _filteredVideos.length,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2C3278), // Dark blue from screenshot
+              padding: EdgeInsets.symmetric(vertical: s(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildGridView(double Function(double) s) {
+    return GridView.builder(
+      padding: EdgeInsets.symmetric(horizontal: s(16), vertical: s(8)),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: s(12),
+        crossAxisSpacing: s(12),
+        childAspectRatio: 0.75,
+      ),
+      itemCount: _filteredVideos.length,
+      itemBuilder: (context, index) {
+        final item = _filteredVideos[index];
+        final displayName = (item['display_name'] ?? '').toString();
+        final photoUrl = (item['profile_photo_url'] ?? '').toString();
+        final videoUrl = (item['intro_video_url'] ?? '').toString();
+        
+        // Use thumbnail url if available from API
+        String thumbnailUrl = (item['thumbnail_url'] ?? item['intro_video_thumbnail_url'] ?? '').toString();
+
+
+        final userId = (item['user_id'] ?? '').toString();
+
+        return _PeerVideoTile(
+          displayName: displayName,
+          photoUrl: photoUrl,
+          thumbnailUrl: thumbnailUrl,
+          videoUrl: videoUrl,
+          userId: userId,
+          scaleFor: s,
+          onPlayTap: () {
+            _markVideoAsWatched(item['id'].toString());
+            _showVideoDialog(videoUrl, s);
+          },
+        );
+      },
     );
   }
 
@@ -252,9 +412,10 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
   }
 }
 
-class _PeerVideoTile extends StatefulWidget {
+class _PeerVideoTile extends StatelessWidget {
   final String displayName;
   final String photoUrl;
+  final String thumbnailUrl;
   final String videoUrl;
   final String userId;
   final double Function(double) scaleFor;
@@ -263,6 +424,7 @@ class _PeerVideoTile extends StatefulWidget {
   const _PeerVideoTile({
     required this.displayName,
     required this.photoUrl,
+    required this.thumbnailUrl,
     required this.videoUrl,
     required this.userId,
     required this.scaleFor,
@@ -270,166 +432,147 @@ class _PeerVideoTile extends StatefulWidget {
   });
 
   @override
-  State<_PeerVideoTile> createState() => _PeerVideoTileState();
+  Widget build(BuildContext context) {
+    final s = scaleFor;
+
+    return GestureDetector(
+      onTap: onPlayTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            fit: StackFit.expand,
+          children: [
+            if (thumbnailUrl.isNotEmpty)
+              Image.network(
+                thumbnailUrl,
+                fit: BoxFit.cover,
+              )
+            else if (videoUrl.isNotEmpty)
+              _VideoFrameThumbnail(videoUrl: videoUrl)
+            else
+              Container(color: Colors.black),
+            
+            // Dark gradient overlay at the bottom for text readability
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: s(60),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.7),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: s(8),
+              bottom: s(8),
+              right: s(8),
+              child: Row(
+                children: [
+                  Container(
+                    width: s(28),
+                    height: s(28),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                      image: photoUrl.isNotEmpty
+                          ? DecorationImage(
+                              image: NetworkImage(photoUrl),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: photoUrl.isEmpty
+                        ? Icon(Icons.person, color: Colors.grey[600], size: s(16))
+                        : null,
+                  ),
+                  SizedBox(width: s(8)),
+                  Expanded(
+                    child: Text(
+                      displayName.toUpperCase(),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: s(11),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        ),
+      ),
+    );
+  }
 }
 
-class _PeerVideoTileState extends State<_PeerVideoTile> {
-  final ApiService _apiService = ApiService();
-  String _businessName = '';
-  String _city = '';
-  bool _isLoadingDetails = true;
+class _VideoFrameThumbnail extends StatefulWidget {
+  final String videoUrl;
+
+  const _VideoFrameThumbnail({required this.videoUrl});
+
+  @override
+  State<_VideoFrameThumbnail> createState() => _VideoFrameThumbnailState();
+}
+
+class _VideoFrameThumbnailState extends State<_VideoFrameThumbnail> {
+  late VideoPlayerController _controller;
+  bool _isInitialized = false;
 
   @override
   void initState() {
     super.initState();
-    _fetchDetails();
-  }
-
-  Future<void> _fetchDetails() async {
-    if (widget.userId.isEmpty) return;
-    try {
-      final response = await _apiService.get('/members/${widget.userId}', requiresAuth: true);
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> jsonResponse = json.decode(response.body);
-        final data = jsonResponse['data'] as Map<String, dynamic>?;
-        if (data != null && mounted) {
+    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl))
+      ..initialize().then((_) async {
+        // Seek to 1 second to capture a meaningful frame
+        await _controller.seekTo(const Duration(seconds: 1));
+        if (mounted) {
           setState(() {
-            _businessName = (data['company_name'] ?? data['designation'] ?? '').toString();
-            final cityData = data['city'];
-            _city = cityData is Map
-                ? (cityData['name'] ?? '').toString()
-                : (cityData ?? '').toString();
-            _isLoadingDetails = false;
+            _isInitialized = true;
           });
         }
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isLoadingDetails = false;
-        });
-      }
-    }
+      });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.scaleFor;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColor.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-        border: Border.all(
-          color: const Color(0xFFF1F5F9),
-          width: 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: widget.onPlayTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: s(6), vertical: s(8)),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: s(50),
-                      height: s(50),
-                      decoration: BoxDecoration(
-                        color: AppColor.postpaidIconBg,
-                        shape: BoxShape.circle,
-                        image: widget.photoUrl.isNotEmpty
-                            ? DecorationImage(
-                                image: NetworkImage(widget.photoUrl),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
-                      ),
-                      child: widget.photoUrl.isEmpty
-                          ? const Icon(Icons.person, color: AppColor.textSecondary, size: 24)
-                          : null,
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: AppColor.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.play_arrow,
-                          color: Colors.white,
-                          size: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: s(8)),
-                Text(
-                  widget.displayName,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColor.textHeading,
-                    fontWeight: FontWeight.bold,
-                    fontSize: s(10),
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (!_isLoadingDetails) ...[
-                  if (_businessName.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      _businessName,
-                      style: AppTypography.caption.copyWith(
-                        color: AppColor.textSecondary,
-                        fontSize: s(8),
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                  if (_city.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      _city,
-                      style: AppTypography.caption.copyWith(
-                        color: AppColor.textSecondary,
-                        fontSize: s(8),
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ] else ...[
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    width: s(10),
-                    height: s(10),
-                    child: const CircularProgressIndicator(strokeWidth: 1.5),
-                  ),
-                ],
-              ],
-            ),
-          ),
+    if (!_isInitialized) {
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white54),
+      );
+    }
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: _controller.value.size.width,
+          height: _controller.value.size.height,
+          child: VideoPlayer(_controller),
         ),
       ),
     );
