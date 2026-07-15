@@ -254,12 +254,12 @@ class _EditProfileFormState extends State<EditProfileForm> {
     void Function(VoidCallback)? setStateRoute,
   ]) async {
     final registerBloc = context.read<RegisterBloc>();
-    final updateState = (VoidCallback fn) {
+    void updateState(VoidCallback fn) {
       if (setStateRoute != null) {
         setStateRoute(fn);
       }
       setState(fn);
-    };
+    }
 
     updateState(() {
       _isLoadingLevel4 = true;
@@ -1068,14 +1068,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
       {'value': 'hidden', 'label': 'Hidden'},
     ];
 
-    final String currentVisibility = (_contactVisibility == 'connections')
-        ? 'connected_only'
-        : (_contactVisibility ?? 'everyone');
-
     showDialog(
       context: context,
       builder: (ctx) {
-        String _localVisibility = (_contactVisibility == 'connections')
+        String localVisibility = (_contactVisibility == 'connections')
             ? 'connected_only'
             : (_contactVisibility ?? 'everyone');
         return StatefulBuilder(
@@ -1103,25 +1099,31 @@ class _EditProfileFormState extends State<EditProfileForm> {
                       style: AppTypography.body.withColor(Colors.grey),
                     ),
                     const SizedBox(height: 24.0),
-                    ...options.map((option) {
-                      return RadioListTile<String>(
-                        value: option['value']!,
-                        groupValue: _localVisibility,
-                        title: Text(option['label']!, style: AppTypography.body),
-                        contentPadding: EdgeInsets.zero,
-                        activeColor: AppColor.buttonbackgroundcolor,
-                        onChanged: (v) {
-                          if (v != null) {
-                            setState(() {
-                              _contactVisibility = v;
-                            });
-                            _isSavingFromHub = true;
-                            Navigator.pop(context);
-                            _submit();
-                          }
-                        },
-                      );
-                    }).toList(),
+                    RadioGroup<String>(
+                      groupValue: localVisibility,
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() {
+                            _contactVisibility = v;
+                          });
+                          _isSavingFromHub = true;
+                          Navigator.pop(context);
+                          _submit();
+                        }
+                      },
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: options.map((option) {
+                          return RadioListTile<String>(
+                            value: option['value']!,
+                            title: Text(option['label']!, style: AppTypography.body),
+                            contentPadding: EdgeInsets.zero,
+                            activeColor: AppColor.buttonbackgroundcolor,
+                          );
+                        }).toList(),
+                      ),
+                    ),
                   ],
                 ),
               ),

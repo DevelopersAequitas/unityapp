@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/constants/app_assets.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 /// ForceUpdateScreen - Modern OTT-style update experience
 class ForceUpdateScreen extends StatefulWidget {
@@ -223,7 +224,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
       } else if (Platform.isAndroid) {
         url =
             widget.playStoreUrl ??
-            'https://play.google.com/store/apps/details?id=com.peers.peersunity';
+            AppEnvironment.playStoreUrl;
       } else {
         url =
             widget.appStoreUrl ??

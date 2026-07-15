@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/deep_link_service.dart';
@@ -43,6 +44,19 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   http_overrides.initHttpOverrides();
+
+  // Load package name and set product
+  try {
+    final packageInfo = await PackageInfo.fromPlatform();
+    final packageName = packageInfo.packageName.toLowerCase();
+    if (packageName.contains('greenpreneur')) {
+      AppEnvironment.product = Product.greenpreneur;
+    } else {
+      AppEnvironment.product = Product.peers;
+    }
+  } catch (e) {
+    debugPrint('Failed to load package info: $e');
+  }
 
   // Initialize flavor based on logged-in email
   try {

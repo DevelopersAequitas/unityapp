@@ -628,7 +628,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
                     Text('Category *', style: AppTypography.body),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                      value: _selectedCategory,
+                      initialValue: _selectedCategory,
                       decoration: _fieldDecoration('Select Category'),
                       items: _categories.map((cat) {
                         return DropdownMenuItem<String>(

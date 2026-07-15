@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class FullScreenImageViewer extends StatefulWidget {
   final String imageUrl;
@@ -107,12 +108,13 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
 
       if (!mounted) return;
 
-      const String websiteLink = 'https://peersunity.com';
+      final String websiteLink = 'https://${AppEnvironment.appDomain}';
+      final String hashtag = AppEnvironment.product == Product.greenpreneur ? '#Greenpreneur' : '#PeersGlobal';
 
       await SharePlus.instance.share(
         ShareParams(
           text:
-              'Check out my creative on Peers Global Community! 🚀\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Global Community',
+              'Check out my creative on ${AppEnvironment.appName}! 🚀\n\nConnect with us: $websiteLink\n\n$hashtag #UnityPeer #GlobalCommunity',
           files: [XFile(path)],
         ),
       );

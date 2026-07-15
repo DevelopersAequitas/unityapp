@@ -133,6 +133,12 @@ class ApiEndpoints {
 
   // Ads
   static String get ads {
+    if (AppEnvironment.product == Product.greenpreneur) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return 'https://dev.greenpreneur.in/api/ads';
+      }
+      return 'https://greenpreneur.in/api/ads';
+    }
     if (AppEnvironment.flavor == Flavor.dev) {
       return 'https://dev.peersunity.com/api/ads';
     }

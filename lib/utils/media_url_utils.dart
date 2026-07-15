@@ -1,4 +1,5 @@
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class MediaUrlUtils {
   /// Base URL for resolving relative media paths returned by the API.
@@ -31,9 +32,10 @@ class MediaUrlUtils {
     }
 
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
-      if (raw.contains('peersunity.com') &&
+      final currentDomain = AppEnvironment.appDomain;
+      if (raw.contains(currentDomain) &&
           !raw.contains(Uri.parse(ApiEndpoints.baseUrl).authority)) {
-        return raw.replaceFirst(RegExp(r'https?://peersunity\.com'), baseUrl);
+        return raw.replaceFirst(RegExp('https?://$currentDomain'), baseUrl);
       }
       return raw;
     }

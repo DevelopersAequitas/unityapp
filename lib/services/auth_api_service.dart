@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -468,12 +469,12 @@ class AuthApiService {
 
         return {'success': true, 'data': data, 'message': 'Login successful'};
       } else {
-        print('loginWithPassword HTTP Error: ${response.statusCode} - ${response.body}');
+        debugPrint('loginWithPassword HTTP Error: ${response.statusCode} - ${response.body}');
         final errorMessage = _apiService.extractErrorMessage(response);
         return {'success': false, 'message': errorMessage};
       }
     } catch (e, stackTrace) {
-      print('loginWithPassword Exception: $e\n$stackTrace');
+      debugPrint('loginWithPassword Exception: $e\n$stackTrace');
       if (AppEnvironment.flavor == Flavor.dev) {
         return {'success': false, 'message': e.toString()};
       }

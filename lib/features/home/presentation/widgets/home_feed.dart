@@ -204,7 +204,7 @@ class HomeFeedState extends State<HomeFeed> {
                 },
                 child: ListView.builder(
                   controller: _scrollController,
-                  cacheExtent: 2000.0,
+                  scrollCacheExtent: ScrollCacheExtent.pixels(2000.0),
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(bottom: 200),
                   itemCount: items.length + (state.isLoadingMore ? 1 : 0),

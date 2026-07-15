@@ -17,9 +17,7 @@ class AuthStorage {
   static const String _userEmailKey = 'user_email';
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(
-      encryptedSharedPreferences: true,
-    ), // Fixes Android Keystore random wipe/logout issues
+    aOptions: AndroidOptions(), // Fixes Android Keystore random wipe/logout issues
   );
 
   /// Saves the user email to SharedPreferences

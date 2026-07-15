@@ -3,6 +3,7 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:iconsax/iconsax.dart';
 
@@ -397,7 +398,7 @@ class ProfileModernShareCard extends StatelessWidget {
               ],
             ),
             child: QrImageView(
-              data: 'https://peersunity.com/register?ref=${profile.referralCode ?? profile.id}',
+              data: 'https://${AppEnvironment.appDomain}/register?ref=${profile.referralCode ?? profile.id}',
               version: QrVersions.auto,
               size: 80.0,
               gapless: false,
