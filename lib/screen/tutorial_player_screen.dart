@@ -22,10 +22,7 @@ class _TutorialPlayerScreenState extends State<TutorialPlayerScreen> {
     super.initState();
     _controller = YoutubePlayerController(
       initialVideoId: widget.video['id']!,
-      flags: const YoutubePlayerFlags(
-        autoPlay: true,
-        mute: false,
-      ),
+      flags: const YoutubePlayerFlags(autoPlay: true, mute: false),
     )..addListener(_listener);
   }
 
@@ -71,10 +68,7 @@ class _TutorialPlayerScreenState extends State<TutorialPlayerScreen> {
           Expanded(
             child: Text(
               _controller.metadata.title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18.0,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 18.0),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
             ),
@@ -100,50 +94,52 @@ class _TutorialPlayerScreenState extends State<TutorialPlayerScreen> {
                     children: [
                       Text(
                         widget.video['title'] ?? '',
-                        style: AppTypography.title.bold.withColor(AppColor.textHeading),
+                        style: AppTypography.title.bold.withColor(
+                          AppColor.textHeading,
+                        ),
                       ),
                       SizedBox(height: scaleFor(12)),
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: scaleFor(16),
-                            backgroundColor: AppColor.primaryUltraLight,
-                            backgroundImage: NetworkImage(
-                              widget.video['channelAvatar'] ?? 'https://ui-avatars.com/api/?name=Peers+Global&background=0D8ABC&color=fff&size=128',
-                            ),
-                          ),
-                          SizedBox(width: scaleFor(12)),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  widget.video['channelName'] ?? 'Peers Global',
-                                  style: AppTypography.titleSmall.bold.withColor(AppColor.textHeading),
-                                ),
-                                SizedBox(height: scaleFor(2)),
-                                Text(
-                                  '${widget.video['views']} • ${widget.video['duration']}',
-                                  style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: scaleFor(24)),
-                      Container(
-                        padding: EdgeInsets.all(scaleFor(16)),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(scaleFor(12)),
-                          border: Border.all(color: AppColor.borderLight),
-                        ),
-                        child: Text(
-                          'Enjoy this comprehensive tutorial! Make sure to follow along with maximize your learning.',
-                          style: AppTypography.body.withColor(AppColor.textSecondary),
-                        ),
-                      ),
+                      // Row(
+                      //   children: [
+                      //     CircleAvatar(
+                      //       radius: scaleFor(16),
+                      //       backgroundColor: AppColor.primaryUltraLight,
+                      //       backgroundImage: NetworkImage(
+                      //         widget.video['channelAvatar'] ?? 'https://ui-avatars.com/api/?name=Peers+Global&background=0D8ABC&color=fff&size=128',
+                      //       ),
+                      //     ),
+                      //     SizedBox(width: scaleFor(12)),
+                      //     Expanded(
+                      //       child: Column(
+                      //         crossAxisAlignment: CrossAxisAlignment.start,
+                      //         children: [
+                      //           Text(
+                      //             widget.video['channelName'] ?? 'Peers Global',
+                      //             style: AppTypography.titleSmall.bold.withColor(AppColor.textHeading),
+                      //           ),
+                      //           SizedBox(height: scaleFor(2)),
+                      //           Text(
+                      //             '${widget.video['views']} • ${widget.video['duration']}',
+                      //             style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+                      //           ),
+                      //         ],
+                      //       ),
+                      //     ),
+                      //   ],
+                      // ),
+                      // SizedBox(height: scaleFor(24)),
+                      // Container(
+                      //   padding: EdgeInsets.all(scaleFor(16)),
+                      //   decoration: BoxDecoration(
+                      //     color: Colors.white,
+                      //     borderRadius: BorderRadius.circular(scaleFor(12)),
+                      //     border: Border.all(color: AppColor.borderLight),
+                      //   ),
+                      //   child: Text(
+                      //     'Enjoy this comprehensive tutorial! Make sure to follow along with maximize your learning.',
+                      //     style: AppTypography.body.withColor(AppColor.textSecondary),
+                      //   ),
+                      // ),
                     ],
                   ),
                 ),
