@@ -411,10 +411,9 @@ class CustomUpdateDialogWidget extends StatelessWidget {
 
           // App Logo
           Center(
-            child: Container(
+            child: SizedBox(
               width: 85,
               height: 85,
-
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: ClipRRect(

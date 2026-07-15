@@ -144,17 +144,21 @@ class ProfileModel extends ProfileEntity {
         if (cat is Map) {
           final List<String> segments = [];
           final l1 = cat['level1_category'];
-          if (l1 is Map && l1['name'] != null)
+          if (l1 is Map && l1['name'] != null) {
             segments.add(l1['name'].toString());
+          }
           final l2 = cat['level2_category'];
-          if (l2 is Map && l2['name'] != null)
+          if (l2 is Map && l2['name'] != null) {
             segments.add(l2['name'].toString());
+          }
           final l3 = cat['level3_category'];
-          if (l3 is Map && l3['name'] != null)
+          if (l3 is Map && l3['name'] != null) {
             segments.add(l3['name'].toString());
+          }
           final l4 = cat['level4_category'];
-          if (l4 is Map && l4['name'] != null)
+          if (l4 is Map && l4['name'] != null) {
             segments.add(l4['name'].toString());
+          }
           if (segments.isNotEmpty) paths.add(segments.join(' > '));
         }
       }

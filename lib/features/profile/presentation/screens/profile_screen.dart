@@ -40,7 +40,6 @@ import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_sc
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
-import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:share_plus/share_plus.dart';
@@ -77,7 +76,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   static const double _kHorizontalPadding = 16.0;
   final GlobalKey _shareKey = GlobalKey();
 
-  bool _isDownloading = false;
+  final bool _isDownloading = false;
   bool _isExiting = false;
   bool _isNavigatingAway = false;
 

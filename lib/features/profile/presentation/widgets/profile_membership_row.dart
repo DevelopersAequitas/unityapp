@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
@@ -307,29 +304,6 @@ class ProfileMembershipRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildIconBtn(
-    IconData icon,
-    BuildContext context,
-    VoidCallback onTap,
-  ) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(scaleFor(8)),
-        child: Container(
-          padding: EdgeInsets.all(scaleFor(10)),
-          decoration: BoxDecoration(
-            color: AppColor.backgroundSecondary,
-            borderRadius: BorderRadius.circular(scaleFor(8)),
-            border: Border.all(color: AppColor.borderLight),
-          ),
-          child: Icon(icon, size: scaleFor(16), color: AppColor.primary),
-        ),
-      ),
     );
   }
 

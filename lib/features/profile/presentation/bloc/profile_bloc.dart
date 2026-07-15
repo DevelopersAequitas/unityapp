@@ -154,7 +154,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     debugPrint(
-      'DEBUG: ProfileBloc(${hashCode}) ToggleFollowEvent for userId: ${event.userId}',
+      'DEBUG: ProfileBloc($hashCode) ToggleFollowEvent for userId: ${event.userId}',
     );
     final currentState = state;
     if (currentState is! ProfileSuccess) {
@@ -342,7 +342,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     debugPrint(
-      'DEBUG: ProfileBloc(${hashCode}) _onLoadProfile. isOwnProfile: ${event.isOwnProfile}, userId: ${event.userId}, initialIsFollowing: ${event.initialIsFollowing}',
+      'DEBUG: ProfileBloc($hashCode) _onLoadProfile. isOwnProfile: ${event.isOwnProfile}, userId: ${event.userId}, initialIsFollowing: ${event.initialIsFollowing}',
     );
     try {
       final currentState = state;

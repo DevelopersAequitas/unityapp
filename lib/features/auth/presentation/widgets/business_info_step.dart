@@ -301,7 +301,7 @@ class SearchBottomSheet extends StatefulWidget {
   final List<CategoryModel> items;
   final void Function(CategoryModel) onSelected;
 
-  const SearchBottomSheet({
+  const SearchBottomSheet({super.key, 
     required this.title,
     required this.isSubCategory,
     required this.items,

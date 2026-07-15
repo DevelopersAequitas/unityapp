@@ -141,6 +141,7 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
           files: [File(image.path)],
         );
 
+        if (!mounted) return;
         context.read<LeadershipChatBloc>().add(
           LoadLeadershipMessagesEvent(circleId: widget.circle.id),
         );
@@ -159,6 +160,7 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
       final remote = LeadershipChatRemoteDataSourceImpl(_apiService);
       await remote.sendMessage(widget.circle.id, '', files: [File(video.path)]);
 
+      if (!mounted) return;
       context.read<LeadershipChatBloc>().add(
         LoadLeadershipMessagesEvent(circleId: widget.circle.id),
       );
@@ -176,6 +178,7 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
       final remote = LeadershipChatRemoteDataSourceImpl(_apiService);
       await remote.sendMessage(widget.circle.id, '', files: [File(photo.path)]);
 
+      if (!mounted) return;
       context.read<LeadershipChatBloc>().add(
         LoadLeadershipMessagesEvent(circleId: widget.circle.id),
       );
