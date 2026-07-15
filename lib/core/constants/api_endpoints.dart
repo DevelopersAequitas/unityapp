@@ -152,4 +152,7 @@ class ApiEndpoints {
   static const String newsletter = '/newsletter/latest';
   static const String activeImpactCycle = '/life-impact/cycles/active';
   static const String introVideos = '/intro-videos';
+
+  // App Config
+  static const String appConfig = '/app/config';
 }

@@ -53,10 +53,14 @@ android {
         create("peers") {
             dimension = "product"
             applicationId = "com.peers.peersunity"
+            manifestPlaceholders["applicationName"] = "com.unity.unity.MyApplication"
+            manifestPlaceholders["mainActivityName"] = "com.unity.unity.MainActivity"
         }
         create("greenpreneur") {
             dimension = "product"
             applicationId = "com.unity.greenpreneur"
+            manifestPlaceholders["applicationName"] = "com.unity.greenpreneur.MyApplication"
+            manifestPlaceholders["mainActivityName"] = "com.unity.greenpreneur.MainActivity"
         }
     }
 
@@ -151,5 +155,13 @@ dependencies {
     
     // Core Library Desugaring for Java 8+ features (required by flutter_local_notifications)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+androidComponents {
+    onVariants { variant ->
+        if (variant.name == "greenpreneurDebug") {
+            variant.applicationId.set("com.unity.greenpreneur")
+        }
+    }
 }
 

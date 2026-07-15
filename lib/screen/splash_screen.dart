@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'dart:io';
+import 'package:unity/services/app_config_service.dart';
 
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
@@ -35,6 +36,12 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _initializeApp() async {
     try {
+      // Fetch dynamic configuration from server early in boot sequence
+      await AppConfigService.instance.fetchFromServer();
+      if (mounted) {
+        setState(() {}); // Rebuild to load the dynamic splash settings/colors immediately
+      }
+
       if (mounted) {
         await _checkAuthAndNavigate();
       }

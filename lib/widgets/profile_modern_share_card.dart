@@ -5,6 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/constants/app_assets.dart';
 import 'package:iconsax/iconsax.dart';
 
 class ProfileModernShareCard extends StatelessWidget {
@@ -439,7 +440,7 @@ class ProfileModernShareCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: Image.asset(
-              'assets/Peers Global Unity Logo.png',
+              AppAssets.peersGlobalLogo,
               height: 45,
             ),
           ),

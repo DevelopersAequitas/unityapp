@@ -517,7 +517,7 @@ class _PlanCard extends StatelessWidget {
                       child: ShaderMask(
                         shaderCallback: (bounds) => LinearGradient(
                           colors: isPremium
-                              ? [AppColor.primary, const Color(0xFF6B4EE6)]
+                              ? [AppColor.primary, AppColor.primaryLight]
                               : [AppColor.textHeading, AppColor.textHeading],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -599,8 +599,8 @@ class _PlanCard extends StatelessWidget {
                             topRight: Radius.circular(6),
                             bottomLeft: Radius.circular(6),
                           ),
-                          gradient: const LinearGradient(
-                            colors: [AppColor.primary, Color(0xFF5331E6)],
+                          gradient: LinearGradient(
+                            colors: [AppColor.primary, AppColor.primaryLight],
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
                           ),
@@ -666,9 +666,9 @@ class _PlanCard extends StatelessWidget {
               ),
               child: Container(
                 height: 5,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColor.primary, Color(0xFF6B4EE6)],
+                    colors: [AppColor.primary, AppColor.primaryLight],
                   ),
                 ),
               ),

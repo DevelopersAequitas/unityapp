@@ -42,7 +42,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     
     <application
-        android:name="com.unity.unity.MyApplication"
+        android:name="${applicationName}"
         android:label="${appName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
@@ -52,7 +52,7 @@
         android:enableOnBackInvokedCallback="true"
         tools:replace="android:fullBackupContent,android:allowBackup,android:label">
         <activity
-            android:name=".MainActivity"
+            android:name="${mainActivityName}"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

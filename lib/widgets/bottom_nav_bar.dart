@@ -3,6 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/constants/app_assets.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class BottomNavBar extends StatefulWidget {
   final int currentIndex;
@@ -83,7 +85,7 @@ class _BottomNavBarState extends State<BottomNavBar>
                   _buildNavItem(
                     activeIcon: Iconsax.home_25,
                     inactiveIcon: Iconsax.home_2,
-                    label: 'Home',
+                    label: AppConfigService.instance.translate('home_tab', 'Home'),
                     index: 0,
                     isActive: widget.currentIndex == 0,
                     activeColor: activeColor,
@@ -93,7 +95,7 @@ class _BottomNavBarState extends State<BottomNavBar>
                   _buildNavItem(
                     activeIcon: Iconsax.people5,
                     inactiveIcon: Iconsax.people,
-                    label: 'My Peers',
+                    label: AppConfigService.instance.translate('peers_tab', 'My Peers'),
                     index: 1,
                     isActive: widget.currentIndex == 1,
                     activeColor: activeColor,
@@ -112,7 +114,7 @@ class _BottomNavBarState extends State<BottomNavBar>
                         BlendMode.srcIn,
                       ),
                     ),
-                    label: 'My Circle',
+                    label: AppConfigService.instance.translate('circles_tab', 'My Circle'),
                     index: 3,
                     isActive: widget.currentIndex == 3,
                     activeColor: activeColor,
@@ -122,7 +124,7 @@ class _BottomNavBarState extends State<BottomNavBar>
                   _buildNavItem(
                     activeIcon: Iconsax.magic_star5,
                     inactiveIcon: Iconsax.magic_star,
-                    label: 'Highlights',
+                    label: AppConfigService.instance.translate('highlights_tab', 'Highlights'),
                     index: 4,
                     isActive: widget.currentIndex == 4,
                     activeColor: activeColor,
@@ -161,7 +163,7 @@ class _BottomNavBarState extends State<BottomNavBar>
                             ),
                             child: ClipOval(
                               child: Image.asset(
-                                'assets/colaboration.png',
+                                AppAssets.collaborationImage,
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -171,7 +173,7 @@ class _BottomNavBarState extends State<BottomNavBar>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Impact',
+                      AppConfigService.instance.translate('impact_tab', 'Impact'),
                       style: AppTypography.labelSmall.copyWith(
                         color: widget.currentIndex == 2
                             ? activeColor

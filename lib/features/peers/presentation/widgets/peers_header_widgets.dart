@@ -8,6 +8,7 @@ import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -72,7 +73,7 @@ class PeersStatsRow extends StatelessWidget {
                             s.icon,
                             size: 22,
                             color: s.hasBadge
-                                ? const Color(0xFF3B82F6)
+                                ? AppColor.primary
                                 : const Color(0xFF475569),
                           ),
                           const SizedBox(height: 5),

@@ -1,0 +1,481 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
+
+class AppConfigService extends ChangeNotifier {
+  AppConfigService._();
+  static final AppConfigService instance = AppConfigService._();
+
+  final ApiService _apiService = ApiService();
+  
+  // Storage keys
+  static const String _configKey = 'app_config_data';
+
+  // Config cache in memory
+  Map<String, dynamic> _configData = {};
+
+  Timer? _pollingTimer;
+
+  /// Starts the background polling timer to silently fetch config every 5 minutes.
+  void startBackgroundPolling() {
+    _pollingTimer?.cancel();
+    _pollingTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+      fetchFromServer();
+    });
+  }
+
+  /// Stops the background polling timer.
+  void stopBackgroundPolling() {
+    _pollingTimer?.cancel();
+    _pollingTimer = null;
+  }
+
+  /// Forces a global repaint of all RenderObjects. 
+  /// This ensures that const widgets using DynamicColor instantly redraw 
+  /// when the color configuration updates.
+  void _forceGlobalRepaint() {
+    try {
+      if (WidgetsBinding.instance.rootElement != null) {
+        void markNeedsPaintRecursive(RenderObject object) {
+          object.markNeedsPaint();
+          object.visitChildren(markNeedsPaintRecursive);
+        }
+        final root = WidgetsBinding.instance.rootElement!.renderObject;
+        if (root != null) {
+          markNeedsPaintRecursive(root);
+        }
+      }
+    } catch (e) {
+      debugPrint('[AppConfig] Error forcing repaint: $e');
+    }
+  }
+
+  // Default config values as fallbacks (Greenpreneur Spec)
+  static final Map<String, String> _defaultLabelsGreenpreneur = {
+    'app_name': 'Greenpreneur',
+    'peer': 'Green Member',
+    'peers': 'Green Network',
+    'peer_request': 'Connection Request',
+    'community': 'Green Forum',
+    'circle': 'Eco-Circle',
+    'circles': 'Eco-Circles',
+    'event': 'Eco Event',
+    'events': 'Eco Events',
+    'coin': 'Green Coin',
+    'coins': 'Green Coins',
+    'impact': 'Green Impact',
+    'lives_impacted': 'Impact Score',
+    'coins_earned': 'Green Coins',
+    'referral': 'Green Referral',
+    'referrals': 'Green Referrals',
+    'business_deal': 'Green Deal',
+    'p2p_meeting': 'Peer Meeting',
+    'testimonial': 'Testimonial',
+    'requirement': 'Need',
+    'post_an_ask': 'Post a Need',
+    'collaboration': 'Collaboration',
+    'visitor': 'Guest',
+    'register_visitor': 'Guest Pass',
+    'circular': 'Announcement',
+    'circulars': 'Announcements',
+    'highlights': 'Highlights',
+    'chat': 'Messages',
+    'badge': 'Green Badge',
+    'leaderboard': 'Green Leaderboard',
+    'welcome_title': 'Welcome to the Greenpreneur Ecosystem',
+    'welcome_subtitle': "Join India's growing green entrepreneurship network",
+    'share_message': "I am part of Greenpreneur, India's green entrepreneurship network...",
+    'activities_section_title': 'GREEN ACTIONS',
+    'impact_section_title': 'GREEN IMPACT DASHBOARD',
+    'tier_free': 'Free Member',
+    'tier_basic': 'Green Member',
+    'tier_premium': 'Premium Green Member',
+    'tier_investor': 'Green Investor',
+    'follow_us': 'Follow Us On',
+    'my_peers_tab': 'My Network',
+    'my_circle_tab': 'Eco-Circle',
+    'home_tab': 'Feed',
+    'post_prompt': 'Share a green update...',
+  };
+
+  // Default config values as fallbacks (Peers Spec)
+  static final Map<String, String> _defaultLabelsPeers = {
+    'app_name': 'Peers Global Unity',
+    'peer': 'Peer',
+    'peers': 'Peers',
+    'peer_request': 'Peer Request',
+    'community': 'Community',
+    'circle': 'Circle',
+    'circles': 'Circles',
+    'event': 'Event',
+    'events': 'Events',
+    'coin': 'Coin',
+    'coins': 'Coins',
+    'impact': 'Impact',
+    'lives_impacted': 'Lives Impacted',
+    'coins_earned': 'Coins Earned',
+    'referral': 'Referral',
+    'referrals': 'Referrals',
+    'business_deal': 'Business Deal',
+    'p2p_meeting': 'P2P Meeting',
+    'testimonial': 'Testimonial',
+    'requirement': 'Requirement',
+    'post_an_ask': 'Post an Ask',
+    'collaboration': 'Collaboration',
+    'visitor': 'Visitor',
+    'register_visitor': 'Register Visitor',
+    'circular': 'Circular',
+    'circulars': 'Circulars',
+    'highlights': 'Highlights',
+    'chat': 'Chat',
+    'badge': 'Badge',
+    'leaderboard': 'Leaderboard',
+    'welcome_title': 'Welcome to Peers Global Community',
+    'welcome_subtitle': 'Connect, Collaborate, Empower',
+    'share_message': 'Hey,\nHow are you doing?\nI am Entrepreneur at Peers Global...',
+    'activities_section_title': 'ACTIVITIES',
+    'impact_section_title': 'IMPACT SCORE',
+    'tier_free': 'Free Member',
+    'tier_basic': 'Unity Peer',
+    'tier_premium': 'Chartered Peer',
+    'tier_investor': 'Charter Investor',
+    'follow_us': 'Follow Us On',
+    'my_peers_tab': 'My Network',
+    'my_circle_tab': 'Circle',
+    'home_tab': 'Feed',
+    'post_prompt': 'Write post content here...',
+  };
+
+  static final Map<String, bool> _defaultFeatures = {
+    'events': true,
+    'referrals': true,
+    'business_deals': true,
+    'p2p_meetings': true,
+    'testimonials': true,
+    'requirements': true,
+    'collaborations': true,
+    'collaboration_ask': true,
+    'visitor_registration': true,
+    'add_impact': true,
+    'claim_coins': true,
+    'coins_wallet': true,
+    'leaderboard': true,
+    'impact_score': true,
+    'badges': true,
+    'gratitude_score': false,
+    'circles': true,
+    'chat_messaging': true,
+    'geo_nearby': false,
+    'circulars': true,
+    'gallery': true,
+    'videos': true,
+    'meeting_schedule': true,
+    'invoices': true,
+    'blocked_users': true,
+    'welcome_creative': true,
+    'feedback': true,
+    'qr_scan': true,
+    'community_feed': true,
+    'leadership_form': true,
+    'recommend_peer': true,
+  };
+
+  static final Map<String, dynamic> _defaultAppInfoGreenpreneur = {
+    'app_name': 'Greenpreneur',
+    'primary_color': '#44a268',
+    'primary_dark_color': '#1B5E20',
+    'primary_light_color': '#81C784',
+    'primary_ultra_light_color': '#E8F5E9',
+    'secondary_color': '#0F172A',
+    'secondary_light_color': '#475569',
+    'background_color': '#F5F7FA',
+    'background_light_color': '#F8F9FA',
+    'background_secondary_color': '#F5F7FA',
+    'background_dark_color': '#F0F2F5',
+    'card_background_color': '#FFFFFF',
+    'card_border_color': '#E5E7EB',
+    'text_primary_color': '#466186',
+    'text_secondary_color': '#6B7280',
+    'splash_bg_color': '#FFFFFF',
+    'playstore_url': 'https://play.google.com/store/apps/details?id=com.unity.greenpreneur',
+    'appstore_url': 'https://apps.apple.com/app/id1234567890',
+  };
+
+  static final Map<String, dynamic> _defaultAppInfoPeers = {
+    'app_name': 'Peers Global Unity',
+    'primary_color': '#0047AB',
+    'primary_dark_color': '#003380',
+    'primary_light_color': '#1E6BC7',
+    'primary_ultra_light_color': '#E6F0FA',
+    'secondary_color': '#0D3157',
+    'secondary_light_color': '#1A4A7A',
+    'background_color': '#FFFFFF',
+    'background_light_color': '#F8F9FA',
+    'background_secondary_color': '#F5F7FA',
+    'background_dark_color': '#F0F2F5',
+    'card_background_color': '#FFFFFF',
+    'card_border_color': '#E5E7EB',
+    'text_primary_color': '#1F2937',
+    'text_secondary_color': '#6B7280',
+    'splash_bg_color': '#EAF1FB',
+    'playstore_url': 'https://play.google.com/store/apps/details?id=com.peers.peersunity',
+    'appstore_url': 'https://apps.apple.com/us/app/peers-global-unity/id6739198477',
+  };
+
+  /// Loads configuration from local persistent storage (cache)
+  Future<void> loadFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString(_configKey);
+      if (jsonStr != null && jsonStr.isNotEmpty) {
+        _configData = jsonDecode(jsonStr) as Map<String, dynamic>;
+        notifyListeners();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _forceGlobalRepaint();
+        });
+        debugPrint('[AppConfig] Loaded configuration from cache');
+      } else {
+        debugPrint('[AppConfig] No cached configuration found, using local defaults');
+      }
+    } catch (e) {
+      debugPrint('[AppConfig] Error loading from storage: $e');
+    }
+  }
+
+  /// Fetches new configuration from the server and updates cache.
+  /// Does not throw/fail app startup if the server is unreachable.
+  Future<void> fetchFromServer() async {
+    try {
+      debugPrint('[AppConfig] Fetching config from server...');
+      final response = await _apiService.get(
+        ApiEndpoints.appConfig,
+        requiresAuth: false, // Bootstrapper can be fetched before login
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final body = utf8.decode(response.bodyBytes);
+        final decoded = jsonDecode(body);
+        
+        if (decoded is Map<String, dynamic>) {
+          final data = decoded['data'] ?? decoded;
+          if (data is Map<String, dynamic>) {
+            _configData = data;
+            
+            // Save to local cache
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString(_configKey, jsonEncode(_configData));
+            notifyListeners();
+            _forceGlobalRepaint();
+            debugPrint('[AppConfig] Configuration successfully updated from server and cached');
+            return;
+          }
+        }
+      }
+      debugPrint('[AppConfig] Server returned non-200 or invalid format: ${response.statusCode}');
+    } catch (e) {
+      // Gracefully catch network / API errors so app doesn't crash
+      debugPrint('[AppConfig] Gracefully caught server fetch error: $e');
+    }
+  }
+
+  /// Translates a label key. Falls back to default value or standard local default label map.
+  String translate(String key, [String? fallback]) {
+    // 1. Try server config labels
+    final serverLabels = _configData['labels'];
+    if (serverLabels is Map && serverLabels.containsKey(key)) {
+      final val = serverLabels[key];
+      if (val != null && val.toString().isNotEmpty) {
+        return val.toString();
+      }
+    }
+
+    // 2. Try default local translations map
+    final isGreen = AppEnvironment.product == Product.greenpreneur;
+    final localDefault = isGreen ? _defaultLabelsGreenpreneur[key] : _defaultLabelsPeers[key];
+    if (localDefault != null && localDefault.isNotEmpty) {
+      return localDefault;
+    }
+
+    // 3. Fall back to custom fallback or the key itself
+    if (fallback != null && fallback != key) {
+      return fallback;
+    }
+    return fallback ?? key;
+  }
+
+  /// Checks if a feature key is enabled. Falls back to local default features map.
+  bool isFeatureEnabled(String featureKey) {
+    final serverFeatures = _configData['features'];
+    
+    // Case 1: Map format
+    if (serverFeatures is Map) {
+      if (serverFeatures.containsKey(featureKey)) {
+        final val = serverFeatures[featureKey];
+        if (val is bool) return val;
+        if (val is String) return val.toLowerCase() == 'true' || val == '1';
+        if (val is num) return val == 1;
+      }
+    }
+    
+    // Case 2: List of maps format
+    if (serverFeatures is List) {
+      for (final item in serverFeatures) {
+        if (item is Map) {
+          final key = item['feature_key'] ?? item['key'] ?? '';
+          if (key == featureKey) {
+            final val = item['is_enabled'] ?? item['enabled'] ?? true;
+            if (val is bool) return val;
+            if (val is String) return val.toLowerCase() == 'true' || val == '1';
+            if (val is num) return val == 1;
+          }
+        }
+      }
+    }
+    
+    return _defaultFeatures[featureKey] ?? true; // Default to true if not specified in default list
+  }
+
+  /// Returns branding configuration value (colors, urls, etc.)
+  dynamic getAppInfo(String infoKey) {
+    // Check the 'colors' block if the key is a color
+    if (infoKey.endsWith('color') || infoKey.contains('color')) {
+      final colorsData = _configData['colors'];
+      if (colorsData is Map && colorsData.containsKey(infoKey)) {
+        final val = colorsData[infoKey];
+        if (infoKey == 'secondary_color' && val == '#81C784') {
+          return '#0F172A';
+        }
+        return val;
+      }
+    }
+
+    final serverAppInfo = _configData['app_info'] ?? _configData['branding'];
+    if (serverAppInfo is Map && serverAppInfo.containsKey(infoKey)) {
+      final val = serverAppInfo[infoKey];
+      // Safeguard: Migrate legacy light green secondary color to slate gray for premium readability
+      if (infoKey == 'secondary_color' && val == '#81C784') {
+        return '#0F172A';
+      }
+      return val;
+    }
+    
+    final isGreen = AppEnvironment.product == Product.greenpreneur;
+    return isGreen ? _defaultAppInfoGreenpreneur[infoKey] : _defaultAppInfoPeers[infoKey];
+  }
+
+  /// Returns navigation menu items for type: bottom_nav, drawer, plus_menu, impact_menu
+  List<Map<String, dynamic>> getNavigationMenu(String menuType) {
+    debugPrint('[AppConfig] getNavigationMenu requested for: $menuType');
+    
+    String resolvedKey = menuType;
+    if (menuType == 'drawer') {
+      resolvedKey = 'drawer_menu';
+    } else if (menuType == 'bottom_nav') {
+      resolvedKey = 'bottom_navigation';
+    }
+
+    // Special case: Drawer menu toggles are managed under icons.drawer_menu in the admin panel
+    if (menuType == 'drawer') {
+      final icons = _configData['icons'];
+      if (icons is Map) {
+        final list = icons['drawer_menu'];
+        if (list is List && list.isNotEmpty) {
+          debugPrint('[AppConfig] Found drawer menu in icons.drawer_menu, items: ${list.length}');
+          return list.map((item) => Map<String, dynamic>.from(item)).toList();
+        }
+      }
+    }
+
+    // 1. Try navigation_menu first (admin panel / primary configuration format)
+    final menu = _configData['navigation_menu'];
+    if (menu is Map) {
+      final list = menu[resolvedKey] ?? menu[menuType];
+      if (list is List && list.isNotEmpty) {
+        debugPrint('[AppConfig] Found menu in navigation_menu, items: ${list.length}');
+        return list.map((item) => Map<String, dynamic>.from(item)).toList();
+      }
+    }
+
+    // 2. Try icons mapping from backend config second (fallback configuration)
+    final icons = _configData['icons'];
+    if (icons is Map) {
+      final list = icons[resolvedKey] ?? icons[menuType];
+      if (list is List && list.isNotEmpty) {
+        debugPrint('[AppConfig] Found menu in icons, items: ${list.length}');
+        return list.map((item) => Map<String, dynamic>.from(item)).toList();
+      }
+    }
+    
+    debugPrint('[AppConfig] No menu config found in server data for $menuType, using fallback');
+    // Fallbacks
+    if (menuType == 'bottom_nav') {
+      return [
+        {"key": "home", "label": "Feed", "icon": "home", "route_name": "home", "feature_key": "community_feed", "order": 1},
+        {"key": "my_peers", "label": "My Network", "icon": "people", "route_name": "my_peers", "feature_key": "peers", "order": 2},
+        {"key": "circles", "label": "My Circle", "icon": "circle", "route_name": "circles", "feature_key": "circles", "order": 3},
+        {"key": "highlights", "label": "Highlights", "icon": "magic_star", "route_name": "highlights", "feature_key": "highlights", "order": 4},
+      ];
+    }
+    return [];
+  }
+
+  /// Checks if a dashboard widget is enabled
+  bool isWidgetEnabled(String widgetKey) {
+    final widgets = _configData['dashboard_widgets'];
+    if (widgets is Map && widgets.containsKey(widgetKey)) {
+      final val = widgets[widgetKey];
+      if (val is bool) return val;
+      if (val is String) return val.toLowerCase() == 'true' || val == '1';
+      if (val is num) return val == 1;
+    }
+    return true; // Default to true
+  }
+
+  /// Translates a membership label
+  String getMembershipLabel(String key, String fallback) {
+    final memLabels = _configData['membership_labels'];
+    if (memLabels is Map && memLabels.containsKey(key)) {
+      final val = memLabels[key];
+      if (val != null && val.toString().isNotEmpty) {
+        return val.toString();
+      }
+    }
+    return fallback;
+  }
+
+  /// Returns social links
+  String getSocialLink(String platform, String fallback) {
+    final links = _configData['social_links'];
+    if (links is Map && links.containsKey(platform)) {
+      final val = links[platform];
+      if (val != null && val.toString().isNotEmpty) {
+        return val.toString();
+      }
+    }
+    return fallback;
+  }
+
+  /// Returns the icon configuration map for a given group and key
+  Map<String, dynamic>? getIconConfig(String group, String key) {
+    final icons = _configData['icons'];
+    if (icons is Map && icons.containsKey(group)) {
+      final list = icons[group];
+      if (list is List) {
+        for (final item in list) {
+          if (item is Map) {
+            final iconKey = item['icon_key'] ?? '';
+            final menuKey = item['menu_key'] ?? '';
+            if (iconKey == key || menuKey == key) {
+              return Map<String, dynamic>.from(item);
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }
+}

@@ -83,7 +83,7 @@ class HomeConnectionsSection extends StatelessWidget {
                           : circles.length > 1
                           ? 'View your ${circles.length} circles'
                           : 'Tap to join a circle',
-                      backgroundColor: const Color(0xFF1E70EB),
+                      backgroundColor: AppColor.primary,
                       onTap: () {
                         if (circles.length == 1) {
                           Navigator.push(

@@ -219,6 +219,9 @@ class ApiService {
   /// This ensures all protected API calls include the authentication token.
   Future<Map<String, String>> _buildHeaders({required bool requiresAuth}) async {
     final headers = <String, String>{};
+    headers['X-App-ID'] = AppEnvironment.product == Product.greenpreneur
+        ? 'greenpreneur_mobile'
+        : 'peers_mobile';
 
     if (requiresAuth) {
       // Retrieve token from storage
