@@ -88,7 +88,7 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".dev"
+            // applicationIdSuffix = ".dev" // Commented out to match google-services.json
             // Use release keystore for debug too - enables update without uninstall (like Play Store apps)
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")

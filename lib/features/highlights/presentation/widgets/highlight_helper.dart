@@ -9,6 +9,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/screen/my_network_screen.dart';
+import 'package:unity/screen/tutorials_screen.dart';
 import 'package:unity/features/impact/presentation/screens/gratitude_script_screen.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
@@ -359,6 +360,11 @@ class HighlightHelper {
             icon: Iconsax.play_circle,
             title: 'Videos',
             onTap: () => navigate(const EventVideosScreen()),
+          ),
+          GridItemDefinition(
+            icon: Iconsax.video_play,
+            title: 'Tutorials',
+            onTap: () => navigate(const TutorialsScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.calendar_1,

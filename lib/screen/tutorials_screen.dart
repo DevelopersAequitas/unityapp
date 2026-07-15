@@ -33,7 +33,18 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     }
   }
 
-  Future<void> _fetchVideoDetails() async {
+  Future<void> _refresh() async {
+    setState(() {
+      _isLoading = true;
+    });
+    await _fetchVideoDetails(forceRefresh: true);
+  }
+
+  Future<void> _fetchVideoDetails({bool forceRefresh = false}) async {
+    if (forceRefresh) {
+      _cachedVideos.clear();
+    }
+    
     final List<String> fetchedVideoIds = [];
     
     try {
@@ -149,70 +160,74 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: const SharedAppBar(title: Text('Tutorials')),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                scaleFor(20),
-                scaleFor(20),
-                scaleFor(20),
-                scaleFor(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _isLoading
-                      ? Text(
-                          'Learn with Peers Global',
-                          style: AppTypography.title.bold.withColor(
-                            AppColor.textHeading,
-                          ),
-                        )
-                      : Text(
-                              'Learn with Peers Global',
-                              style: AppTypography.title.bold.withColor(
-                                AppColor.textHeading,
-                              ),
-                            )
-                            .animate()
-                            .fadeIn(duration: 400.ms)
-                            .slideY(begin: 0.2, end: 0),
-                  SizedBox(height: scaleFor(2)),
-                ],
-              ),
-            ),
-          ),
-          if (_isLoading)
-            SliverPadding(
-              padding: EdgeInsets.all(scaleFor(20)),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: scaleFor(20)),
-                    child: ShimmerContainer(
-                      width: double.infinity,
-                      height: scaleFor(260),
-                      borderRadius: scaleFor(16),
-                    ),
-                  );
-                }, childCount: 3),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: EdgeInsets.all(scaleFor(20)),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final video = _videos[index];
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: scaleFor(20)),
-                    child: _buildVideoCard(video, scaleFor, index),
-                  );
-                }, childCount: _videos.length),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        color: AppColor.primary,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  scaleFor(20),
+                  scaleFor(20),
+                  scaleFor(20),
+                  scaleFor(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _isLoading
+                        ? Text(
+                            'Learn with Peers Global',
+                            style: AppTypography.title.bold.withColor(
+                              AppColor.textHeading,
+                            ),
+                          )
+                        : Text(
+                                'Learn with Peers Global',
+                                style: AppTypography.title.bold.withColor(
+                                  AppColor.textHeading,
+                                ),
+                              )
+                              .animate()
+                              .fadeIn(duration: 400.ms)
+                              .slideY(begin: 0.2, end: 0),
+                    SizedBox(height: scaleFor(2)),
+                  ],
+                ),
               ),
             ),
-        ],
+            if (_isLoading)
+              SliverPadding(
+                padding: EdgeInsets.all(scaleFor(20)),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: scaleFor(20)),
+                      child: ShimmerContainer(
+                        width: double.infinity,
+                        height: scaleFor(260),
+                        borderRadius: scaleFor(16),
+                      ),
+                    );
+                  }, childCount: 3),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.all(scaleFor(20)),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final video = _videos[index];
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: scaleFor(20)),
+                      child: _buildVideoCard(video, scaleFor, index),
+                    );
+                  }, childCount: _videos.length),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
