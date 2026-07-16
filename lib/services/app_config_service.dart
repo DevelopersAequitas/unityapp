@@ -226,18 +226,41 @@ class AppConfigService extends ChangeNotifier {
     'appstore_url': 'https://apps.apple.com/us/app/peers-global-unity/id6739198477',
   };
 
+  /// Checks if the configuration data matches the current product flavor to avoid cross-contamination.
+  bool _isValidConfigForProduct(Map<String, dynamic> data) {
+    final appName = data['app_info']?['app_name']?.toString().toLowerCase() ?? '';
+    final isGreenConfig = appName.contains('greenpreneur');
+    
+    if (AppEnvironment.product == Product.peers && isGreenConfig) {
+      debugPrint('[AppConfig] Config validation failed: Greenpreneur configuration cannot be applied to Peers Global Unity');
+      return false;
+    }
+    if (AppEnvironment.product == Product.greenpreneur && !isGreenConfig) {
+      debugPrint('[AppConfig] Config validation failed: Non-Greenpreneur configuration cannot be applied to Greenpreneur');
+      return false;
+    }
+    return true;
+  }
+
   /// Loads configuration from local persistent storage (cache)
   Future<void> loadFromStorage() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final jsonStr = prefs.getString(_configKey);
       if (jsonStr != null && jsonStr.isNotEmpty) {
-        _configData = jsonDecode(jsonStr) as Map<String, dynamic>;
-        notifyListeners();
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _forceGlobalRepaint();
-        });
-        debugPrint('[AppConfig] Loaded configuration from cache');
+        final Map<String, dynamic> decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+        if (_isValidConfigForProduct(decoded)) {
+          _configData = decoded;
+          notifyListeners();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _forceGlobalRepaint();
+          });
+          debugPrint('[AppConfig] Loaded configuration from cache');
+        } else {
+          // Clear dirty cache mismatch
+          await prefs.remove(_configKey);
+          debugPrint('[AppConfig] Removed mismatched configuration from cache');
+        }
       } else {
         debugPrint('[AppConfig] No cached configuration found, using local defaults');
       }
@@ -263,6 +286,11 @@ class AppConfigService extends ChangeNotifier {
         if (decoded is Map<String, dynamic>) {
           final data = decoded['data'] ?? decoded;
           if (data is Map<String, dynamic>) {
+            if (!_isValidConfigForProduct(data)) {
+              debugPrint('[AppConfig] Mismatched config fetched from server. Discarding.');
+              return;
+            }
+            
             _configData = data;
             
             // Save to local cache
