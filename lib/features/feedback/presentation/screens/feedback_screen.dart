@@ -134,7 +134,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.photo_library,
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -145,7 +145,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.camera_alt,
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -221,7 +221,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                               ),
                             ],
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Iconsax.verify,
                             color: AppColor.success,
                             size: 56,
@@ -399,7 +399,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   (state is FeedbackLoading && categories.isEmpty))
                 Container(
                   color: Colors.white.withValues(alpha: 0.8),
-                  child: const Center(
+                  child: Center(
                     child: CircularProgressIndicator(
                       color: AppColor.buttonbackgroundcolor,
                     ),
@@ -447,7 +447,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColor.buttonbackgroundcolor,
               ),
             ),
@@ -514,7 +514,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColor.buttonbackgroundcolor,
               ),
             ),
@@ -526,7 +526,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               horizontal: 16,
               vertical: 16,
             ),
-            suffixIcon: const Icon(
+            suffixIcon: Icon(
               Icons.keyboard_arrow_down,
               color: AppColor.iconTertiary,
             ),
@@ -587,7 +587,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColor.buttonbackgroundcolor,
               ),
             ),

@@ -2,95 +2,73 @@ import 'package:flutter/material.dart';
 import 'package:unity/services/app_config_service.dart';
 import 'package:unity/core/constants/app_environment.dart';
 
-class DynamicColor extends Color {
-  final String configKey;
-  final int fallbackValue;
-
-  const DynamicColor(this.configKey, this.fallbackValue) : super(fallbackValue);
-
-  @override
-  int get value {
+class AppColorUtils {
+  static Color getColor(String configKey, int fallbackValue) {
     try {
       final hexString = AppConfigService.instance.getAppInfo(configKey);
       if (hexString != null && hexString is String) {
         final cleanHex = hexString.replaceAll('#', '').trim();
         if (cleanHex.length == 6) {
-          return int.parse('FF$cleanHex', radix: 16);
+          return Color(int.parse('FF$cleanHex', radix: 16));
         } else if (cleanHex.length == 8) {
-          return int.parse(cleanHex, radix: 16);
+          return Color(int.parse(cleanHex, radix: 16));
         }
       }
-    } catch (_) {
-      // Fallback on formatting/parsing issues
-    }
+    } catch (_) {}
 
-    // Dynamic fallback when server config is not ready or fails
     if (AppEnvironment.product == Product.greenpreneur) {
       switch (configKey) {
-        case 'primary_color':
-          return 0xFF44A268; // Greenpreneur Green
-        case 'primary_dark_color':
-          return 0xFF1B5E20;
-        case 'primary_light_color':
-          return 0xFF81C784;
-        case 'primary_ultra_light_color':
-          return 0xFFE8F5E9;
-        case 'secondary_color':
-          return 0xFF0F172A;
-        case 'secondary_light_color':
-          return 0xFF475569;
-        case 'background_color':
-          return 0xFFF5F7FA;
-        case 'background_light_color':
-          return 0xFFF8F9FA;
-        case 'background_secondary_color':
-          return 0xFFF5F7FA;
-        case 'background_dark_color':
-          return 0xFFF0F2F5;
-        case 'card_background_color':
-          return 0xFFFFFFFF;
-        case 'card_border_color':
-          return 0xFFE5E7EB;
-        case 'text_primary_color':
-          return 0xFF466186;
-        case 'text_secondary_color':
-          return 0xFF6B7280;
+        case 'primary_color': return const Color(0xFF0F8307);
+        case 'primary_dark_color': return const Color(0xFF1B5E20);
+        case 'primary_light_color': return const Color(0xFF81C784);
+        case 'primary_ultra_light_color': return const Color(0xFFE8F5E9);
+        case 'secondary_color': return const Color(0xFF0F172A);
+        case 'secondary_light_color': return const Color(0xFF475569);
+        case 'background_color': return const Color(0xFFF5F7FA);
+        case 'background_light_color': return const Color(0xFFF8F9FA);
+        case 'background_secondary_color': return const Color(0xFFF5F7FA);
+        case 'background_dark_color': return const Color(0xFFF0F2F5);
+        case 'card_background_color': return const Color(0xFFFFFFFF);
+        case 'card_border_color': return const Color(0xFFE5E7EB);
+        case 'text_primary_color': return const Color(0xFF466186);
+        case 'text_secondary_color': return const Color(0xFF6B7280);
       }
     }
-
-    return fallbackValue;
+    return Color(fallbackValue);
   }
 }
 
 class AppColor {
+  AppColor._();
+
   // ============================================
   // PRIMARY BRAND COLORS
   // ============================================
-  static const primary = DynamicColor('primary_color', 0xFF0047AB); // Primary brand blue
-  static const primaryDark = DynamicColor('primary_dark_color', 0xFF003380); // Darker shade for hover/pressed states
-  static const primaryLight = DynamicColor('primary_light_color', 0xFF1E6BC7); // Lighter shade for highlights
-  static const primaryUltraLight = DynamicColor('primary_ultra_light_color', 0xFFE6F0FA); // Very light for backgrounds
+  static Color get primary => AppColorUtils.getColor('primary_color', 0xFF0F8307);
+  static Color get primaryDark => AppColorUtils.getColor('primary_dark_color', 0xFF1B5E20);
+  static Color get primaryLight => AppColorUtils.getColor('primary_light_color', 0xFF81C784);
+  static Color get primaryUltraLight => AppColorUtils.getColor('primary_ultra_light_color', 0xFFE8F5E9);
 
   // Legacy support (keeping for backward compatibility)
-  static const buttonbackgroundcolor = primary;
-  static const primaryColor = primary;
+  static Color get buttonbackgroundcolor => primary;
+  static Color get primaryColor => primary;
 
   // ============================================
   // SECONDARY COLORS
   // ============================================
-  static const secondary = DynamicColor('secondary_color', 0xFF0D3157); // Dark blue-gray
-  static const secondaryLight = DynamicColor('secondary_light_color', 0xFF1A4A7A); // Lighter secondary
+  static Color get secondary => AppColorUtils.getColor('secondary_color', 0xFF0D3157);
+  static Color get secondaryLight => AppColorUtils.getColor('secondary_light_color', 0xFF1A4A7A);
 
-  static const secondaryColor = secondary;
-  static const headingtext = secondary;
+  static Color get secondaryColor => secondary;
+  static Color get headingtext => secondary;
 
   // ============================================
   // BACKGROUND COLORS
   // ============================================
-  static const background = DynamicColor('background_color', 0xFFFFFFFF); // Pure white
-  static const backgroundLight = DynamicColor('background_light_color', 0xFFF8F9FA); // Light gray background
-  static const backgroundSecondary = DynamicColor('background_secondary_color', 0xFFF5F7FA); // Secondary background
-  static const backgroundDark = DynamicColor('background_dark_color', 0xFFF0F2F5); // Slightly darker background
+  static Color get background => AppColorUtils.getColor('background_color', 0xFFFFFFFF);
+  static Color get backgroundLight => AppColorUtils.getColor('background_light_color', 0xFFF8F9FA);
+  static Color get backgroundSecondary => AppColorUtils.getColor('background_secondary_color', 0xFFF5F7FA);
+  static Color get backgroundDark => AppColorUtils.getColor('background_dark_color', 0xFFF0F2F5);
 
   // ============================================
   // SCREEN BACKGROUND GRADIENT
@@ -109,17 +87,17 @@ class AppColor {
   // ============================================
   // CARD COLORS
   // ============================================
-  static const cardBackground = DynamicColor('card_background_color', 0xFFFFFFFF); // White cards
+  static Color get cardBackground => AppColorUtils.getColor('card_background_color', 0xFFFFFFFF);
   static const cardBackgroundElevated = Color(0xFFFFFFFF); // Elevated cards
   static const darkCardBackground = Color(0xFF18181C); // Premium slate/charcoal dark card background
-  static const cardBorder = DynamicColor('card_border_color', 0xFFE5E7EB); // Light border for cards
+  static Color get cardBorder => AppColorUtils.getColor('card_border_color', 0xFFE5E7EB);
   static const cardShadow = Color(0x1A000000); // Subtle shadow
 
   // ============================================
   // TEXT COLORS
   // ============================================
-  static const textPrimary = DynamicColor('text_primary_color', 0xFF1F2937); // Main text - dark gray
-  static const textSecondary = DynamicColor('text_secondary_color', 0xFF6B7280); // Secondary text - medium gray
+  static Color get textPrimary => AppColorUtils.getColor('text_primary_color', 0xFF1F2937);
+  static Color get textSecondary => AppColorUtils.getColor('text_secondary_color', 0xFF6B7280);
   static const textTertiary = Color(0xFF9CA3AF); // Tertiary text - light gray
   static const textDisabled = Color(0xFFD1D5DB); // Disabled text
   static const textOnPrimary = Color(0xFFFFFFFF); // White text on primary color
@@ -132,16 +110,16 @@ class AppColor {
   static const borderLight = Color(0xFFE5E7EB); // Light borders
   static const borderMedium = Color(0xFFD1D5DB); // Medium borders
   static const borderDark = Color(0xFF9CA3AF); // Dark borders
-  static const borderFocus = primary; // Focus border (primary color)
+  static Color get borderFocus => primary; // Focus border (primary color)
 
   // ============================================
   // INPUT FIELD COLORS
   // ============================================
   static const inputBackground = Color(0xFFFFFFFF); // Input background
   static const inputBorder = borderLight; // Input border
-  static const inputBorderFocused = primary; // Focused input border
+  static Color get inputBorderFocused => primary; // Focused input border
   static const inputPlaceholder = textTertiary; // Placeholder text
-  static const inputText = textPrimary; // Input text color
+  static Color get inputText => textPrimary; // Input text color
 
   // ============================================
   // STATUS COLORS
@@ -158,12 +136,10 @@ class AppColor {
   // ============================================
   // BUTTON COLORS
   // ============================================
-  static const buttonPrimary = primary; // Primary button
-  static const buttonPrimaryHover = primaryDark; // Primary button hover
-  static const buttonSecondary = Color(
-    0xFFF3F4F6,
-  ); // Secondary button background
-  static const buttonSecondaryText = textPrimary; // Secondary button text
+  static Color get buttonPrimary => primary;
+  static Color get buttonPrimaryHover => primaryDark;
+  static const buttonSecondary = Color(0xFFF3F4F6); // Secondary button background
+  static Color get buttonSecondaryText => textPrimary;
   static const buttonDisabled = Color(0xFFE5E7EB); // Disabled button
   static const buttonDisabledText = textDisabled; // Disabled button text
 
@@ -183,8 +159,8 @@ class AppColor {
   // ============================================
   // ICON COLORS
   // ============================================
-  static const iconPrimary = textPrimary; // Primary icon color
-  static const iconSecondary = textSecondary; // Secondary icon color
+  static Color get iconPrimary => textPrimary; // Primary icon color
+  static Color get iconSecondary => textSecondary; // Secondary icon color
   static const iconTertiary = textTertiary; // Tertiary icon color
   static const iconOnPrimary = textOnPrimary; // Icon on primary background
 

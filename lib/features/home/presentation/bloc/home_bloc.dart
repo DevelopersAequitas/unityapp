@@ -97,9 +97,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         repository.getChatUnreadCount(),
         repository.getUnreadNotificationsCount(),
         repository.getProfile(),
+        repository.getTotalImpactCount(),
       ]);
 
       final profileDataRaw = results[4] as Map<String, dynamic>;
+      final totalImpactCount = results[5] as int;
       UserProfile? profile;
 
       if (profileDataRaw['success'] == true) {
@@ -143,7 +145,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         unreadNotificationsCount: (shouldProtect && event.silent)
             ? (notificationCount > state.unreadNotificationsCount ? notificationCount : state.unreadNotificationsCount)
             : notificationCount,
-        totalImpactCount: profile?.lifeImpactedCount ?? 0,
+        totalImpactCount: (totalImpactCount > 0) ? totalImpactCount : (profile?.lifeImpactedCount ?? 0),
         profile: profile,
         isLoading: false,
       ));
@@ -199,7 +201,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     final interests = parseStringList(profileData['interests']);
 
     final int lifeImpactedCount = (() {
-      final dynamic raw = profileData['life_impacted_count'] ?? profileData['total_life_impacted'] ?? 0;
+      final dynamic raw = profileData['life_impacted_count'] ?? profileData['total_life_impacted'] ?? profileData['impact_score'] ?? 0;
       if (raw is int) return raw;
       return int.tryParse(raw.toString()) ?? 0;
     })();

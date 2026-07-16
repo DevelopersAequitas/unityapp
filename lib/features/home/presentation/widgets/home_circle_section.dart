@@ -77,7 +77,7 @@ class HomeCircleSection extends StatelessWidget {
                     ),
                     child: Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColor.primary,
                         shape: BoxShape.circle,
                       ),

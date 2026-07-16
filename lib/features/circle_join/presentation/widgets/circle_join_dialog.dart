@@ -48,7 +48,7 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
           title: Text('Join this Circle', style: AppTypography.dialogTitle),
           contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
           content: state.isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   height: 200,
                   child: Center(
                     child: CircularProgressIndicator(
@@ -185,7 +185,7 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.verified_rounded, size: 18, color: AppColor.primary),
+          Icon(Icons.verified_rounded, size: 18, color: AppColor.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -225,15 +225,15 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
       fillColor: AppColor.backgroundLight,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.borderLight),
+        borderSide: BorderSide(color: AppColor.borderLight),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.borderLight),
+        borderSide: BorderSide(color: AppColor.borderLight),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColor.primary, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );

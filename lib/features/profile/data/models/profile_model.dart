@@ -98,6 +98,29 @@ class ProfileModel extends ProfileEntity {
     super.category,
   });
 
+  static int _deepFindIntKey(Map data, List<String> substrings) {
+    int? search(Map m) {
+      for (var sub in substrings) {
+        for (var key in m.keys) {
+          if (key.toString().toLowerCase().contains(sub)) {
+            var val = m[key];
+            if (val is int) return val;
+            var parsed = int.tryParse(val?.toString() ?? '');
+            if (parsed != null) return parsed;
+          }
+        }
+      }
+      for (var val in m.values) {
+        if (val is Map) {
+          var res = search(val);
+          if (res != null) return res;
+        }
+      }
+      return null;
+    }
+    return search(data) ?? 0;
+  }
+
   factory ProfileModel.fromJson(
     Map<String, dynamic> json, {
     bool isOwnProfile = true,
@@ -479,54 +502,13 @@ class ProfileModel extends ProfileEntity {
       goals: goals,
       achievements: achievements,
       isFollowing: profileData['is_following'] ?? false,
-      connectionsCount: profileData['connection_count'] is int
-          ? profileData['connection_count']
-          : (profileData['connections_count'] is int
-                ? profileData['connections_count']
-                : (int.tryParse(
-                        profileData['connection_count']?.toString() ?? '',
-                      ) ??
-                      int.tryParse(
-                        profileData['connections_count']?.toString() ?? '',
-                      ) ??
-                      (profileData['connections'] is int
-                          ? profileData['connections']
-                          : 0))),
-      followersCount: profileData['followers_count'] is int
-          ? profileData['followers_count']
-          : (int.tryParse(profileData['followers_count']?.toString() ?? '0') ??
-                0),
-      followingCount: profileData['following_count'] is int
-          ? profileData['following_count']
-          : (int.tryParse(profileData['following_count']?.toString() ?? '0') ??
-                0),
-      meetingsDoneCount: profileData['meetings_done_count'] is int
-          ? profileData['meetings_done_count']
-          : (int.tryParse(
-                  profileData['meetings_done_count']?.toString() ?? '0',
-                ) ??
-                0),
-      coinsBalance: profileData['coins_balance'] is int
-          ? profileData['coins_balance']
-          : (int.tryParse(profileData['coins_balance']?.toString() ?? '0') ??
-                0),
-      lifeImpactedCount: profileData['life_impacted_count'] is int
-          ? profileData['life_impacted_count']
-          : (int.tryParse(
-                  profileData['life_impacted_count']?.toString() ?? '0',
-                ) ??
-                0),
-      creativesCount: profileData['creatives_count'] is int
-          ? profileData['creatives_count']
-          : (profileData['creative_count'] is int
-                ? profileData['creative_count']
-                : (int.tryParse(
-                        profileData['creatives_count']?.toString() ?? '',
-                      ) ??
-                      int.tryParse(
-                        profileData['creative_count']?.toString() ?? '',
-                      ) ??
-                      0)),
+      connectionsCount: _deepFindIntKey(profileData, ['connection']),
+      followersCount: _deepFindIntKey(profileData, ['follower']),
+      followingCount: _deepFindIntKey(profileData, ['following']),
+      meetingsDoneCount: _deepFindIntKey(profileData, ['meeting']),
+      coinsBalance: _deepFindIntKey(profileData, ['coin']),
+      lifeImpactedCount: _deepFindIntKey(profileData, ['impact']),
+      creativesCount: _deepFindIntKey(profileData, ['creative']),
       connectionStatus:
           profileData['connection_status']?.toString() ??
           profileData['connectionStatus']?.toString(),

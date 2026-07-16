@@ -256,7 +256,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.photo_library,
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -267,7 +267,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.camera_alt,
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -523,7 +523,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
                             ),
                           ],
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Iconsax.verify,
                           color: AppColor.success,
                           size: 56,

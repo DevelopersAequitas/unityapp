@@ -517,7 +517,7 @@ class _DynamicLinkPreviewState extends State<DynamicLinkPreview> {
                     width: 100,
                     height: 100,
                     color: AppColor.primary.withValues(alpha: 0.05),
-                    child: const Icon(
+                    child: Icon(
                       Iconsax.link,
                       color: AppColor.primary,
                       size: 28,

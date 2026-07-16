@@ -95,7 +95,7 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                   ),
                 );
               },
-              icon: const Icon(Icons.person, color: AppColor.primary, size: 18),
+              icon: Icon(Icons.person, color: AppColor.primary, size: 18),
               label: const Text(
                 "Impact Rules",
                 style: TextStyle(
@@ -118,7 +118,7 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
       body: BlocBuilder<ImpactLeaderboardBloc, ImpactLeaderboardState>(
         builder: (context, state) {
           if (state is ImpactLeaderboardLoading) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(color: AppColor.primary),
             );
           } else if (state is ImpactLeaderboardError) {
@@ -128,7 +128,7 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                 children: [
                   Text(
                     'Error: ${state.message}',
-                    style: const TextStyle(color: AppColor.error),
+                    style: TextStyle(color: AppColor.error),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(

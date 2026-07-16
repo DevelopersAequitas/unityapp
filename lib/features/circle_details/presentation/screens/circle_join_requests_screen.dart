@@ -169,7 +169,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(
+      builder: (_) => Center(
         child: CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation<Color>(
             AppColor.buttonbackgroundcolor,
@@ -249,7 +249,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
 
   Widget _buildCirclesTab() {
     if (_isCirclesLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation<Color>(
             AppColor.buttonbackgroundcolor,
@@ -264,7 +264,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: AppColor.error),
+              Icon(Icons.error_outline, size: 48, color: AppColor.error),
               const SizedBox(height: 12),
               Text(
                 _circlesError!,
@@ -370,7 +370,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
 
   Widget _buildStatusTab() {
     if (_isRequestsLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation<Color>(
             AppColor.buttonbackgroundcolor,
@@ -385,7 +385,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: AppColor.error),
+              Icon(Icons.error_outline, size: 48, color: AppColor.error),
               const SizedBox(height: 12),
               Text(
                 _requestsError!,

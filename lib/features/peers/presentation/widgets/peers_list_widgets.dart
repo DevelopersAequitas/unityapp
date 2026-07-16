@@ -71,7 +71,7 @@ class PeersListBody extends StatelessWidget {
         (context, index) {
           if (index >= items.length) {
             return state.isLoadingMore
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),
                     child: Center(
                       child: CircularProgressIndicator(

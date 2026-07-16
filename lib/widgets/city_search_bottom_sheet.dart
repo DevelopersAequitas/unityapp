@@ -159,7 +159,7 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+                    borderSide: BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
                   ),
                 ),
               ),
@@ -167,7 +167,7 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
             const SizedBox(height: 12),
             Expanded(
               child: _isLoading
-                  ? const Center(
+                  ? Center(
                       child: CircularProgressIndicator(
                         valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
                       ),
@@ -231,7 +231,7 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
             ),
           ),
           child: ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.location_on_outlined,
               size: 18,
               color: AppColor.buttonbackgroundcolor,

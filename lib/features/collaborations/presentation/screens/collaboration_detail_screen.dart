@@ -105,7 +105,7 @@ class CollaborationDetailScreen extends StatelessWidget {
               if (state is CollaborationsLoading)
                 Container(
                   color: Colors.black.withValues(alpha: 0.3),
-                  child: const Center(
+                  child: Center(
                     child: CircularProgressIndicator(color: AppColor.primary),
                   ),
                 ),
@@ -133,7 +133,7 @@ class CollaborationDetailScreen extends StatelessWidget {
                 : null,
           ),
           child: collaboration.user.profilePhotoUrl == null
-              ? const Icon(Icons.person, size: 30, color: AppColor.primary)
+              ? Icon(Icons.person, size: 30, color: AppColor.primary)
               : null,
         ),
         const SizedBox(width: 12),
@@ -153,7 +153,7 @@ class CollaborationDetailScreen extends StatelessWidget {
           ),
         ),
         if (collaboration.isVerified)
-          const Icon(Icons.verified, color: AppColor.primary, size: 20),
+          Icon(Icons.verified, color: AppColor.primary, size: 20),
       ],
     );
   }

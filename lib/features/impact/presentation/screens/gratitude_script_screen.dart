@@ -148,7 +148,7 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: AppColor.primary,
-                  side: const BorderSide(color: AppColor.primary),
+                  side: BorderSide(color: AppColor.primary),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),

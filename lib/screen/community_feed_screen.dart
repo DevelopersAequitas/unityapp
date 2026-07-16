@@ -407,7 +407,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search, color: AppColor.headingtext),
+            icon: Icon(Icons.search, color: AppColor.headingtext),
             onPressed: () {
               // Search functionality
             },
@@ -590,7 +590,7 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: AppColor.buttonbackgroundcolor,
                   ),
                 ),

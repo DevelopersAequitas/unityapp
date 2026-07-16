@@ -85,7 +85,7 @@
 //                         ),
 //                       ),
 //                       IconButton(
-//                         icon: const Icon(
+//                         icon: Icon(
 //                           Icons.add,
 //                           color: AppColor.buttonbackgroundcolor,
 //                         ),
@@ -100,7 +100,7 @@
 //                         },
 //                       ),
 //                       IconButton(
-//                         icon: const Icon(
+//                         icon: Icon(
 //                           Icons.share,
 //                           color: AppColor.buttonbackgroundcolor,
 //                         ),
@@ -161,7 +161,7 @@
 //                     const SizedBox(height: 8),
 //                     TextButton(
 //                       onPressed: () {},
-//                       child: const Text(
+//                       child: Text(
 //                         'Read More',
 //                         style: TextStyle(color: AppColor.buttonbackgroundcolor),
 //                       ),

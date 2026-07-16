@@ -27,8 +27,24 @@ class CoinBloc extends Bloc<CoinEvent, CoinState> {
 
       if (result['success'] == true && result['data'] != null) {
         final data = result['data'] as Map<String, dynamic>;
+        int? deepSearch(Map m) {
+          for (var key in m.keys) {
+            final k = key.toString().toLowerCase();
+            if (k.contains('coin') || k.contains('balance')) {
+              if (m[key] is int) return m[key];
+              if (int.tryParse(m[key]?.toString() ?? '') != null) return int.parse(m[key].toString());
+            }
+          }
+          for (var val in m.values) {
+            if (val is Map) {
+              var res = deepSearch(val);
+              if (res != null) return res;
+            }
+          }
+          return null;
+        }
         final userId = data['user_id']?.toString() ?? '';
-        final coinsBalance = int.tryParse(data['coins_balance']?.toString() ?? '0') ?? 0;
+        final coinsBalance = deepSearch(data) ?? 0;
 
         // Store previous balance for comparison
         final previous = _previousBalance;
@@ -63,8 +79,24 @@ class CoinBloc extends Bloc<CoinEvent, CoinState> {
 
       if (result['success'] == true && result['data'] != null) {
         final data = result['data'] as Map<String, dynamic>;
+        int? deepSearch(Map m) {
+          for (var key in m.keys) {
+            final k = key.toString().toLowerCase();
+            if (k.contains('coin') || k.contains('balance')) {
+              if (m[key] is int) return m[key];
+              if (int.tryParse(m[key]?.toString() ?? '') != null) return int.parse(m[key].toString());
+            }
+          }
+          for (var val in m.values) {
+            if (val is Map) {
+              var res = deepSearch(val);
+              if (res != null) return res;
+            }
+          }
+          return null;
+        }
         final userId = data['user_id']?.toString() ?? '';
-        final coinsBalance = int.tryParse(data['coins_balance']?.toString() ?? '0') ?? 0;
+        final coinsBalance = deepSearch(data) ?? 0;
 
         // Use stored previous balance
         final previous = _previousBalance;

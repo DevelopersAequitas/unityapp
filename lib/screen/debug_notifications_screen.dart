@@ -324,7 +324,7 @@ class DebugNotificationsScreen extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppColor.borderLight),
+              side: BorderSide(color: AppColor.borderLight),
             ),
             elevation: 0,
             child: ListTile(
@@ -357,7 +357,7 @@ class DebugNotificationsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              trailing: const Icon(Icons.play_arrow_rounded, color: AppColor.success, size: 32),
+              trailing: Icon(Icons.play_arrow_rounded, color: AppColor.success, size: 32),
               onTap: () {
                 // Simulate tapping this notification
                 Navigator.pop(context); // Close debug menu to see effect

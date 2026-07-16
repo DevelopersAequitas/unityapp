@@ -38,7 +38,7 @@ class ImpactHistoryListItem extends StatelessWidget {
               color: AppColor.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.volunteer_activism_rounded,
               color: AppColor.primary,
               size: 20,

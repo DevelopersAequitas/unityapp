@@ -205,7 +205,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Container(
       width: radius * 2,
       height: radius * 2,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColor.buttonbackgroundcolor,
         shape: BoxShape.circle,
       ),
@@ -892,7 +892,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const CircularProgressIndicator(
+                    CircularProgressIndicator(
                       valueColor: AlwaysStoppedAnimation<Color>(
                         AppColor.buttonbackgroundcolor,
                       ),
@@ -967,7 +967,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         child: SizedBox(
                                           width: scaleFor(24),
                                           height: scaleFor(24),
-                                          child: const CircularProgressIndicator(
+                                          child: CircularProgressIndicator(
                                             strokeWidth: 2.5,
                                             valueColor:
                                                 AlwaysStoppedAnimation<Color>(
@@ -1472,7 +1472,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 SizedBox(
                                   width: scaleFor(20),
                                   height: scaleFor(20),
-                                  child: const CircularProgressIndicator(
+                                  child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     valueColor: AlwaysStoppedAnimation<Color>(
                                       AppColor.buttonbackgroundcolor,

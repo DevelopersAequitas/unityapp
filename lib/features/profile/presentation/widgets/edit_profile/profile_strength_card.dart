@@ -82,7 +82,7 @@ class ProfileStrengthCard extends StatelessWidget {
                       height: h,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: [
                             AppColor.primaryDark,
                             AppColor.primary,

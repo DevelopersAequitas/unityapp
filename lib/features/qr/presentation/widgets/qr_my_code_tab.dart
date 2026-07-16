@@ -119,7 +119,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                         //   'assets/circlelogo.png',
                         //   width: 26,
                         //   height: 26,
-                        //   errorBuilder: (context, e, _) => const Icon(
+                        //   errorBuilder: (context, e, _) => Icon(
                         //     Iconsax.people,
                         //     size: 22,
                         //     color: AppColor.primary,
@@ -285,11 +285,11 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                               size: 190.0,
                               backgroundColor: Colors.white,
                               errorCorrectionLevel: QrErrorCorrectLevel.H, // Higher to support center overlay
-                              eyeStyle: const QrEyeStyle(
+                              eyeStyle: QrEyeStyle(
                                 eyeShape: QrEyeShape.square,
                                 color: AppColor.primary,
                               ),
-                              dataModuleStyle: const QrDataModuleStyle(
+                              dataModuleStyle: QrDataModuleStyle(
                                 dataModuleShape: QrDataModuleShape.circle,
                                 color: AppColor.primary,
                               ),
@@ -400,7 +400,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Iconsax.scan,
                   size: 14,
                   color: AppColor.textSecondary,
@@ -446,7 +446,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                             color: AppColor.primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Iconsax.gift,
                             color: AppColor.primary,
                             size: 18,
@@ -494,7 +494,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                         ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColor.primary,
-                          side: const BorderSide(color: AppColor.primary),
+                          side: BorderSide(color: AppColor.primary),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),

@@ -402,7 +402,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: AppColor.buttonbackgroundcolor,
               onPrimary: Colors.white,
               onSurface: Colors.black,
@@ -657,7 +657,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
                   ),
                   const SizedBox(height: 10),
                   if (_loadingImpacts)
-                    const Center(
+                    Center(
                       child: Padding(
                         padding: EdgeInsets.only(top: 16),
                         child: CircularProgressIndicator(
@@ -958,7 +958,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
+          icon: Icon(Icons.arrow_back, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(

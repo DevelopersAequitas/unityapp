@@ -167,7 +167,7 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                       ).withValues(alpha: 0.88), // Shading to solid navy
                       const Color(0xFF000D20), // Solid very deep navy at bottom
                     ],
-                    stops: const [0.0, 0.45, 1.0],
+                    stops: [0.0, 0.45, 1.0],
                   ),
                 ),
               ),
@@ -435,7 +435,7 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
         fit: BoxFit.cover,
         placeholder: (context, url) => Container(
           color: Colors.grey.shade100,
-          child: const Center(
+          child: Center(
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: AppColor.primary,
@@ -461,7 +461,7 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
           end: Alignment.bottomRight,
         ),
       ),
-      child: const Center(
+      child: Center(
         child: Icon(
           Icons.event_available_rounded,
           color: AppColor.primary,

@@ -294,7 +294,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.photo_library,
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -305,7 +305,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.camera_alt,
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -564,7 +564,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
             hint: 'Select city',
             readOnly: true,
             onTap: _handleCityTap,
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.location_on_outlined,
               size: 20,
               color: AppColor.buttonbackgroundcolor,
@@ -654,7 +654,7 @@ class _CountryCodePickerBottomSheetState
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Select Country Code',
             style: TextStyle(
               fontSize: 18,
@@ -714,7 +714,7 @@ class _CountryCodePickerBottomSheetState
                   ),
                   trailing: Text(
                     code,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: AppColor.primary,

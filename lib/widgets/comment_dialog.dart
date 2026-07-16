@@ -226,7 +226,7 @@ class _CommentDialogState extends State<CommentDialog> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
-                    icon: const Icon(Icons.send, color: AppColor.buttonbackgroundcolor),
+                    icon: Icon(Icons.send, color: AppColor.buttonbackgroundcolor),
                     onPressed: _addComment,
                   ),
                 ],

@@ -383,7 +383,7 @@ class ProfileShareCard extends StatelessWidget {
         size: size,
         gapless: false,
         errorCorrectionLevel: QrErrorCorrectLevel.M,
-        eyeStyle: const QrEyeStyle(
+        eyeStyle: QrEyeStyle(
           eyeShape: QrEyeShape.square,
           color: AppColor.primary,
         ),

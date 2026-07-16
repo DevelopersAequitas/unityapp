@@ -116,7 +116,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       body: BlocBuilder<LeaderboardBloc, LeaderboardState>(
         builder: (context, state) {
           if (state is LeaderboardLoading) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(color: AppColor.primary),
             );
           } else if (state is LeaderboardError) {
@@ -126,7 +126,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 children: [
                   Text(
                     'Error: ${state.message}',
-                    style: const TextStyle(color: AppColor.error),
+                    style: TextStyle(color: AppColor.error),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(

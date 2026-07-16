@@ -268,7 +268,7 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
                   label: const Text('Filter'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColor.primary,
-                    side: const BorderSide(color: AppColor.primary),
+                    side: BorderSide(color: AppColor.primary),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),

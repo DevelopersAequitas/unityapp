@@ -95,7 +95,7 @@ class CircleMemberTile extends StatelessWidget {
                             member.name.toUpperCase(),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColor.textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
@@ -103,7 +103,7 @@ class CircleMemberTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(
+                        Icon(
                           Icons.person,
                           color: AppColor.primary,
                           size: 16,
@@ -111,7 +111,7 @@ class CircleMemberTile extends StatelessWidget {
                         const SizedBox(width: 2),
                         Text(
                           '${member.lifeImpactedCount ?? 0}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: AppColor.primary,
@@ -125,7 +125,7 @@ class CircleMemberTile extends StatelessWidget {
                     if (member.city != null && member.city!.isNotEmpty) ...[
                       Text(
                         member.city!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColor.textSecondary,
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
@@ -137,7 +137,7 @@ class CircleMemberTile extends StatelessWidget {
                     ],
                     Text(
                       descText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColor.textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w400,

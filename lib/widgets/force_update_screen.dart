@@ -38,7 +38,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
           children: [
             // Background with home tab gradient
             Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: AppColor.screenGradient,
               ),
             ),
@@ -91,7 +91,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                                 fontSize: 36,
                                 letterSpacing: -0.5,
                               ) ??
-                              const TextStyle(
+                              TextStyle(
                                 fontSize: 36,
                                 fontWeight: FontWeight.w900,
                                 color: AppColor.textHeading,

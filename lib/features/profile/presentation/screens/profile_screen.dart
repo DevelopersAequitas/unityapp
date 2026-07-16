@@ -282,7 +282,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           });
                           Navigator.pop(context, true);
                         },
-                        child: const Text(
+                        child: Text(
                           'Later',
                           style: TextStyle(color: AppColor.textSecondary),
                         ),
@@ -307,7 +307,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             }
           },
           child: Container(
-            decoration: const BoxDecoration(gradient: AppColor.screenGradient),
+            decoration: BoxDecoration(gradient: AppColor.screenGradient),
             child: Scaffold(
               backgroundColor: Colors.transparent,
               appBar: SharedAppBar(
@@ -325,7 +325,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       builder: (context, profileState) {
                         return IconButton(
                           tooltip: "Activities Summary",
-                          icon: const Icon(
+                          icon: Icon(
                             Iconsax.status_up, // Modern stats/activity icon
                             color: AppColor.textPrimary,
                             size: 24,
@@ -362,7 +362,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           children: [
                             IconButton(
                               tooltip: "Menu",
-                              icon: const Icon(
+                              icon: Icon(
                                 Iconsax.menu_1,
                                 color: AppColor.textPrimary,
                                 size: 24,

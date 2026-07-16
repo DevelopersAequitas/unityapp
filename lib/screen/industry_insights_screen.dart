@@ -163,7 +163,7 @@ class _IndustryInsightsScreenState extends State<IndustryInsightsScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
+          icon: Icon(Icons.arrow_back, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -177,7 +177,7 @@ class _IndustryInsightsScreenState extends State<IndustryInsightsScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       );
     }
@@ -191,7 +191,7 @@ class _IndustryInsightsScreenState extends State<IndustryInsightsScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
                   color: AppColor.error,
                   size: 64,
@@ -259,7 +259,7 @@ class _IndustryInsightsScreenState extends State<IndustryInsightsScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.work_outline_rounded,
                   color: AppColor.primary,
                   size: 16,
@@ -383,7 +383,7 @@ class _IndustryInsightsScreenState extends State<IndustryInsightsScreen> {
                         color: AppColor.primaryUltraLight,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.trending_up_rounded,
                         color: AppColor.primary,
                         size: 24,

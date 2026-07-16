@@ -88,7 +88,7 @@ class HomeWhatsOnYourMindCard extends StatelessWidget {
     return Container(
       width: 36,
       height: 36,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColor.buttonbackgroundcolor,
         shape: BoxShape.circle,
       ),

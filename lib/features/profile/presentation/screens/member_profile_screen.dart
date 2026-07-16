@@ -176,7 +176,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             }
 
             return Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: AppColor.screenGradient,
               ),
               child: Scaffold(

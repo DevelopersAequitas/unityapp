@@ -81,7 +81,7 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: AppColor.screenGradient,
       ),
       child: Scaffold(
@@ -197,7 +197,7 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
 
                                   if (!widget.isJoined) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
+                                      SnackBar(
                                         content: Text(
                                           'Join the circle to view member profiles.',
                                         ),

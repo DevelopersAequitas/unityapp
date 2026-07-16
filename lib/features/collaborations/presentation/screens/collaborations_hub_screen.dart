@@ -37,7 +37,7 @@ class _CollaborationsHubScreenState extends State<CollaborationsHubScreen>
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: AppColor.screenGradient,
       ),
       child: Scaffold(

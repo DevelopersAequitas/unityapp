@@ -50,7 +50,7 @@ class GratitudeScriptHistoryScreen extends StatelessWidget {
                     color: AppColor.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Iconsax.document_text,
                     color: AppColor.primary,
                     size: 24,
@@ -78,13 +78,13 @@ class GratitudeScriptHistoryScreen extends StatelessWidget {
                   onPressed: () {
                     // Navigate to script detail or share
                   },
-                  icon: const Icon(Iconsax.eye, color: AppColor.primary),
+                  icon: Icon(Iconsax.eye, color: AppColor.primary),
                 ),
                 IconButton(
                   onPressed: () {
                     // Share again
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Iconsax.share,
                     color: AppColor.textSecondary,
                   ),

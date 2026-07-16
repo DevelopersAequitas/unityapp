@@ -124,7 +124,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
+                leading: Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
                 title: const Text('Choose from Gallery'),
                 onTap: () {
                   Navigator.pop(context);
@@ -132,7 +132,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
+                leading: Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
                 title: const Text('Take a Photo'),
                 onTap: () {
                   Navigator.pop(context);

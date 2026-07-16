@@ -202,7 +202,7 @@
 
 //                         if (isOwnPost && widget.onDelete != null) {
 //                           items.add(
-//                             const PopupMenuItem(
+//                             PopupMenuItem(
 //                               value: 'delete',
 //                               child: Row(
 //                                 children: [
@@ -228,7 +228,7 @@
 //                         // Only show report and block options if it's NOT the user's own post
 //                         if (!isOwnPost) {
 //                           items.add(
-//                             const PopupMenuItem(
+//                             PopupMenuItem(
 //                               value: 'report',
 //                               child: Row(
 //                                 children: [
@@ -255,7 +255,7 @@
 //                           );
                           
 //                           items.add(
-//                             const PopupMenuItem(
+//                             PopupMenuItem(
 //                               value: 'block',
 //                               child: Row(
 //                                 children: [

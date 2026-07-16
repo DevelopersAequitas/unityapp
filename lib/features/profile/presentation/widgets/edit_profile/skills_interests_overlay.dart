@@ -136,7 +136,7 @@ class _SkillsInterestsOverlayState extends State<SkillsInterestsOverlay> {
               ),
               suffixIcon: _isManualInput && _searchController.text.trim().isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.add_circle, color: AppColor.buttonbackgroundcolor),
+                      icon: Icon(Icons.add_circle, color: AppColor.buttonbackgroundcolor),
                       onPressed: () => _addToPending(_searchController.text.trim()),
                     )
                   : null,
@@ -202,7 +202,7 @@ class _SkillsInterestsOverlayState extends State<SkillsInterestsOverlay> {
                   if (_isManualInput && _searchController.text.trim().isNotEmpty) ...[
                     SizedBox(height: 16.0),
                     ListTile(
-                      leading: const Icon(Iconsax.add_square, color: AppColor.buttonbackgroundcolor),
+                      leading: Icon(Iconsax.add_square, color: AppColor.buttonbackgroundcolor),
                       title: Text('Add "${_searchController.text.trim()}"'),
                       onTap: () => _addToPending(_searchController.text.trim()),
                     ),

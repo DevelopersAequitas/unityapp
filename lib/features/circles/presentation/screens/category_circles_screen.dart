@@ -79,7 +79,7 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
 
     return Container(
-      decoration: const BoxDecoration(gradient: AppColor.screenGradient),
+      decoration: BoxDecoration(gradient: AppColor.screenGradient),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: SharedAppBar(titleText: widget.category.name),
@@ -90,7 +90,7 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
 
   Widget _buildBody(double Function(double) scaleFor) {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       );
     }
@@ -104,7 +104,7 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
                   color: AppColor.error,
                   size: 64,
@@ -151,7 +151,7 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
                   color: AppColor.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.group_off_rounded,
                   color: AppColor.primary,
                   size: 48,

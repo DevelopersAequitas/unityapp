@@ -579,7 +579,7 @@ class _AppBarWrapper extends StatelessWidget implements PreferredSizeWidget {
             ),
             actions: [
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.delete_outlined,
                   color: AppColor.textPrimary,
                 ),

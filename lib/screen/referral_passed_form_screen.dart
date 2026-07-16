@@ -478,7 +478,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                     label: const Text('Pick contact'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColor.primary,
-                      side: const BorderSide(color: AppColor.primary),
+                      side: BorderSide(color: AppColor.primary),
                     ),
                   ),
                 ],
@@ -810,7 +810,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColor.buttonbackgroundcolor,
               ),
             ),
@@ -964,7 +964,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+          borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -1038,7 +1038,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+          borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -1100,7 +1100,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+            borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
           ),
           filled: true,
           fillColor: Colors.white,
@@ -1146,7 +1146,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+          borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -1187,7 +1187,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+          borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -1296,7 +1296,7 @@ class _ContactPickerSheetState extends State<_ContactPickerSheet> {
                     ),
                     title: Text(
                       c.displayName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: AppColor.textPrimary,
                       ),

@@ -218,7 +218,7 @@ class _MeetingListState extends State<_MeetingList> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline,
                   size: 48,
                   color: AppColor.error,
@@ -695,7 +695,7 @@ Future<void> _showRescheduleDialog(
                       lastDate: now.add(const Duration(days: 730)),
                       builder: (context, child) => Theme(
                         data: Theme.of(context).copyWith(
-                          colorScheme: const ColorScheme.light(
+                          colorScheme: ColorScheme.light(
                             primary: AppColor.buttonbackgroundcolor,
                           ),
                         ),
@@ -715,7 +715,7 @@ Future<void> _showRescheduleDialog(
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today,
+                        Icon(Icons.calendar_today,
                             size: 18, color: AppColor.buttonbackgroundcolor),
                         const SizedBox(width: 10),
                         Text(
@@ -741,7 +741,7 @@ Future<void> _showRescheduleDialog(
                       initialTime: selectedTime ?? TimeOfDay.now(),
                       builder: (context, child) => Theme(
                         data: Theme.of(context).copyWith(
-                          colorScheme: const ColorScheme.light(
+                          colorScheme: ColorScheme.light(
                             primary: AppColor.buttonbackgroundcolor,
                           ),
                         ),
@@ -761,7 +761,7 @@ Future<void> _showRescheduleDialog(
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.access_time,
+                        Icon(Icons.access_time,
                             size: 18, color: AppColor.buttonbackgroundcolor),
                         const SizedBox(width: 10),
                         Text(

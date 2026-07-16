@@ -22,7 +22,7 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.info_outline,
               size: 18,
               color: AppColor.textTertiary,
@@ -109,7 +109,7 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.category_outlined,
               size: 18,
               color: AppColor.primary,
@@ -181,12 +181,12 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
             color: isLocked ? AppColor.textPrimary : null,
           ),
           icon: isLocked
-              ? const Icon(
+              ? Icon(
                   Icons.lock_outline_rounded,
                   size: 16,
                   color: AppColor.textTertiary,
                 )
-              : const Icon(
+              : Icon(
                   Icons.keyboard_arrow_down_rounded,
                   color: AppColor.textSecondary,
                 ),
@@ -217,15 +217,15 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
       fillColor: AppColor.backgroundLight,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.borderLight),
+        borderSide: BorderSide(color: AppColor.borderLight),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.borderLight),
+        borderSide: BorderSide(color: AppColor.borderLight),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColor.primary, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );

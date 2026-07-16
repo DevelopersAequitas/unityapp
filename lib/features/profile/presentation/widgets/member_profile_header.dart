@@ -60,7 +60,7 @@ class MemberProfileHeader extends StatelessWidget {
             Container(
               width: double.infinity,
               height: coverHeight,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
                     AppColor.primaryDark,

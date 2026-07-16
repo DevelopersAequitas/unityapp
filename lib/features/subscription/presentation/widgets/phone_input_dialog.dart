@@ -37,7 +37,7 @@ class _PhoneInputDialogState extends State<PhoneInputDialog> {
       backgroundColor: AppColor.background,
       title: Row(
         children: [
-          const Icon(Iconsax.mobile, color: AppColor.primary),
+          Icon(Iconsax.mobile, color: AppColor.primary),
           const SizedBox(width: 8),
           Text(
             'Phone Number Required',

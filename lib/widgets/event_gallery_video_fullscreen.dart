@@ -314,7 +314,7 @@ class _EventGalleryVideoFullScreenState
               aspectRatio: 16 / 9,
               child: widget.placeholder!,
             ),
-          const SizedBox(
+          SizedBox(
             width: 32,
             height: 32,
             child: CircularProgressIndicator(

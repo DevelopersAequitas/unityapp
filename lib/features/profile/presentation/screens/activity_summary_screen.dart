@@ -30,7 +30,7 @@ class ActivitySummaryScreen extends StatelessWidget {
         useRoundedCorners: false,
         actions: [
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.info_outline_rounded,
               color: AppColor.textPrimary,
             ),
@@ -96,14 +96,14 @@ class ActivitySummaryScreen extends StatelessWidget {
                       color: AppColor.primary.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.info_outline_rounded,
                       color: AppColor.primary,
                       size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Activity Breakdown',
                       style: TextStyle(
@@ -115,7 +115,7 @@ class ActivitySummaryScreen extends StatelessWidget {
                   ),
                   GestureDetector(
                     onTap: () => Navigator.of(ctx).pop(),
-                    child: const Icon(
+                    child: Icon(
                       Icons.close_rounded,
                       color: AppColor.textSecondary,
                       size: 22,
@@ -126,7 +126,7 @@ class ActivitySummaryScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Total: ${summary.totalActivityCount} activities',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   color: AppColor.textSecondary,
                 ),
@@ -234,7 +234,7 @@ class _TotalCard extends StatelessWidget {
               color: AppColor.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
+            child: Icon(
               Iconsax.activity,
               color: AppColor.primary,
               size: 24,
@@ -246,7 +246,7 @@ class _TotalCard extends StatelessWidget {
             children: [
               Text(
                 '${summary.totalActivityCount}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.w900,
                   color: AppColor.textPrimary,
@@ -254,7 +254,7 @@ class _TotalCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Total Activities',
                 style: TextStyle(
                   fontSize: 14,
@@ -270,7 +270,7 @@ class _TotalCard extends StatelessWidget {
             children: [
               Text(
                 '${summary.activities.where((a) => a.count > 0).length} active',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppColor.primary,
@@ -307,7 +307,7 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
             color: AppColor.textPrimary,
@@ -322,7 +322,7 @@ class _SectionHeader extends StatelessWidget {
           ),
           child: Text(
             '$count',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: AppColor.primary,

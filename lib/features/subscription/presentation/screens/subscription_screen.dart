@@ -60,7 +60,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         appBar: AppBar(
           backgroundColor: AppColor.background,
           elevation: 0.5,
-          iconTheme: const IconThemeData(color: AppColor.textPrimary),
+          iconTheme: IconThemeData(color: AppColor.textPrimary),
           title: Text(
             'Subscription',
             style: AppTypography.h3.copyWith(

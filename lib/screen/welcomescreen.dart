@@ -89,7 +89,7 @@ class WelcomeScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                             vertical: 16,
                           ), // PERFECT HEIGHT
-                          side: const BorderSide(
+                          side: BorderSide(
                             color: AppColor.buttonbackgroundcolor,
                             width: 2,
                           ),

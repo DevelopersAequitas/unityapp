@@ -66,13 +66,13 @@ class GratitudeScriptForm extends StatelessWidget {
             hintStyle: AppTypography.bodyLarge.withColor(AppColor.textTertiary),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            border: const UnderlineInputBorder(
+            border: UnderlineInputBorder(
               borderSide: BorderSide(color: AppColor.borderLight, width: 0.8),
             ),
-            enabledBorder: const UnderlineInputBorder(
+            enabledBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: AppColor.borderLight, width: 0.8),
             ),
-            focusedBorder: const UnderlineInputBorder(
+            focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: AppColor.primary, width: 1.5),
             ),
           ),

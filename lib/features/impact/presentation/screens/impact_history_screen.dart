@@ -34,7 +34,7 @@ class _ImpactHistoryScreenState extends State<ImpactHistoryScreen> {
       body: BlocBuilder<ImpactHistoryBloc, ImpactHistoryState>(
         builder: (context, state) {
           if (state is ImpactHistoryLoading) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(color: AppColor.primary),
             );
           } else if (state is ImpactHistoryError) {

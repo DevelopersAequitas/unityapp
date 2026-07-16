@@ -72,7 +72,7 @@ class UpdateDialogs {
                   color: AppColor.successLight,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.new_releases,
                   color: AppColor.success,
                   size: 20,
@@ -82,7 +82,7 @@ class UpdateDialogs {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColor.textHeading,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -97,7 +97,7 @@ class UpdateDialogs {
             children: [
               Text(
                 message,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColor.textPrimary,
                   fontSize: 15,
                   height: 1.5,
@@ -116,7 +116,7 @@ class UpdateDialogs {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'What\'s New:',
                         style: TextStyle(
                           color: AppColor.primary,
@@ -127,7 +127,7 @@ class UpdateDialogs {
                       const SizedBox(height: 8),
                       Text(
                         newFeaturesMessage,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColor.primary,
                           fontSize: 13,
                           height: 1.5,
@@ -145,7 +145,7 @@ class UpdateDialogs {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColor.warning, width: 1),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(
                       Icons.lightbulb_outline,
@@ -169,7 +169,7 @@ class UpdateDialogs {
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: const Text(
+              child: Text(
                 'Maybe Later',
                 style: TextStyle(
                   color: AppColor.textSecondary,
@@ -191,7 +191,7 @@ class UpdateDialogs {
                   Navigator.of(context).pop();
                   _openStoreLink(appStoreUrl, playStoreUrl);
                 },
-                child: const Text(
+                child: Text(
                   'Update',
                   style: TextStyle(
                     color: AppColor.white,
@@ -329,7 +329,7 @@ class CustomUpdateDialogWidget extends StatelessWidget {
                   height: 52,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [AppColor.primary, AppColor.primaryLight],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
@@ -353,7 +353,7 @@ class CustomUpdateDialogWidget extends StatelessWidget {
                     onPressed: () {
                       UpdateDialogs._openStoreLink(appStoreUrl, playStoreUrl);
                     },
-                    child: const Text(
+                    child: Text(
                       'Update Application',
                       style: TextStyle(
                         color: AppColor.white,
@@ -438,7 +438,7 @@ class CustomUpdateDialogWidget extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '• ',
             style: TextStyle(
               color: AppColor.primary,

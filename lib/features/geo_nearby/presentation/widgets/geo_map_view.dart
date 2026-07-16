@@ -152,7 +152,7 @@ class _GeoMapViewState extends State<GeoMapView> {
       final TextPainter textPainter = TextPainter(
         text: TextSpan(
           text: initial,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColor.primary,
             fontSize: 40,
             fontWeight: FontWeight.bold,

@@ -92,7 +92,7 @@ class _SubscriptionSheet extends StatelessWidget {
           children: [
             Container(
               constraints: BoxConstraints(maxHeight: mq.size.height * 0.90),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColor.background,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
@@ -176,7 +176,7 @@ class _SubscriptionSheet extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close, color: AppColor.textSecondary),
+            icon: Icon(Icons.close, color: AppColor.textSecondary),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
@@ -230,7 +230,7 @@ class _SubscriptionSheet extends StatelessWidget {
                     color: AppColor.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.star_rounded,
                     color: AppColor.primary,
                     size: 20,
@@ -254,7 +254,7 @@ class _SubscriptionSheet extends StatelessWidget {
                   children: [
                     Container(
                       margin: const EdgeInsets.only(top: 2),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColor.primary,
                         shape: BoxShape.circle,
                       ),

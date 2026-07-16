@@ -58,7 +58,7 @@ class PostCollaborationInfo extends StatelessWidget {
                   color: AppColor.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.handshake_outlined,
                   color: AppColor.primary,
                   size: 18,

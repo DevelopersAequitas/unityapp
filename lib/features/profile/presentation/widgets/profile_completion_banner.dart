@@ -51,7 +51,7 @@ class ProfileCompletionBanner extends StatelessWidget {
                     value: pct / 100,
                     strokeWidth: scaleFor(5),
                     backgroundColor: AppColor.backgroundDark,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
+                    valueColor: AlwaysStoppedAnimation<Color>(
                       AppColor.primary,
                     ),
                     strokeCap: StrokeCap.round,

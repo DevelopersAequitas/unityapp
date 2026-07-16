@@ -283,7 +283,7 @@ class RequirementShareCard extends StatelessWidget {
           child: user.avatar == null || !user.avatar!.startsWith('http')
               ? Text(
                   user.fullName[0].toUpperCase(),
-                  style: const TextStyle(color: AppColor.primary, fontWeight: FontWeight.bold, fontSize: 12),
+                  style: TextStyle(color: AppColor.primary, fontWeight: FontWeight.bold, fontSize: 12),
                 )
               : null,
         ),
@@ -303,7 +303,7 @@ class RequirementShareCard extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(Iconsax.verify, color: AppColor.primary, size: 16),
+        Icon(Iconsax.verify, color: AppColor.primary, size: 16),
       ],
     );
   }

@@ -121,7 +121,7 @@ Widget _buildErrorState(BuildContext context, String error) {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(
+        Icon(
           Icons.error_outline_rounded,
           size: 48,
           color: AppColor.error,
@@ -190,7 +190,7 @@ class _CircleChatListViewState extends State<_CircleChatListView> {
                     .hasReachedMax
             ? widget.circles.length + 1
             : widget.circles.length,
-        separatorBuilder: (context, index) => const Divider(
+        separatorBuilder: (context, index) => Divider(
           height: 1,
           indent: 80,
           endIndent: 16,
@@ -292,7 +292,7 @@ class CircleChatListTile extends StatelessWidget {
           if (circle.unreadCount > 0)
             Container(
               padding: const EdgeInsets.all(6),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColor.primary,
                 shape: BoxShape.circle,
               ),
@@ -308,7 +308,7 @@ class CircleChatListTile extends StatelessWidget {
           else if (circle.lastMessage != null)
             const SizedBox(height: 22),
           const SizedBox(height: 4),
-          const Icon(
+          Icon(
             Icons.chevron_right_rounded,
             color: AppColor.textSecondary,
             size: 16,

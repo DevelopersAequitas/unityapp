@@ -143,7 +143,7 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.bolt_rounded,
                       size: 16,
                       color: AppColor.primary,
@@ -171,7 +171,7 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
           Row(
             children: [
               if (activityType.isNotEmpty) ...[
-                const Icon(
+                Icon(
                   Icons.category_outlined,
                   size: 16,
                   color: AppColor.textSecondary,
@@ -189,7 +189,7 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
                 ),
               ] else
                 const Spacer(),
-              const Icon(
+              Icon(
                 Icons.schedule,
                 size: 16,
                 color: AppColor.textSecondary,

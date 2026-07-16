@@ -50,7 +50,7 @@ class HowToEarnImpactScreen extends StatelessWidget {
                       color: Colors.white,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Iconsax.status_up,
                       color: AppColor.primary,
                       size: 32,
@@ -174,7 +174,7 @@ class HowToEarnImpactScreen extends StatelessWidget {
                             ),
                             child: Text(
                               impact.$2,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColor.primary,
                                 fontWeight: FontWeight.w900,
                                 fontFamily: 'Inter',

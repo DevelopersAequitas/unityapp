@@ -261,7 +261,7 @@ class _ActivityDefinition {
   });
 }
 
-const List<_ActivityDefinition> _activities = [
+List<_ActivityDefinition> _activities = [
   _ActivityDefinition(
     icon: Iconsax.calendar_2,
     title: 'Events',
@@ -343,7 +343,7 @@ const List<_ActivityDefinition> _activities = [
   ),
 ];
 
-const List<_ActivityDefinition> _impactActivities = [
+List<_ActivityDefinition> _impactActivities = [
   _ActivityDefinition(
     icon: Iconsax.status,
     title: 'My Impact Score',

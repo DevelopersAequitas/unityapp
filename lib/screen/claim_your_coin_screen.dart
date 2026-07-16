@@ -329,7 +329,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                 AppColor.textPrimary,
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.calendar_today_outlined,
                               size: 18,
                               color: AppColor.textSecondary,
@@ -639,7 +639,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                   AppColor.textPrimary,
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.calendar_today_outlined,
                                 size: 18,
                                 color: AppColor.textSecondary,
@@ -970,7 +970,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                 AppColor.textPrimary,
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.calendar_today_outlined,
                               size: 18,
                               color: AppColor.textSecondary,
@@ -1349,7 +1349,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                   AppColor.textPrimary,
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.calendar_today_outlined,
                                 size: 18,
                                 color: AppColor.textSecondary,
@@ -1634,7 +1634,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                   AppColor.textPrimary,
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.calendar_today_outlined,
                                 size: 18,
                                 color: AppColor.textSecondary,
@@ -1790,7 +1790,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
           title: Text('Claim Coins'),
           actions: [
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.info_outline,
                 color: AppColor.textSecondary,
               ),

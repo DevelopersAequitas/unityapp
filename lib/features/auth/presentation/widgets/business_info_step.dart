@@ -276,7 +276,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: AppColor.buttonbackgroundcolor,
                     width: 2,
                   ),
@@ -438,7 +438,7 @@ class _SearchBottomSheetState extends State<SearchBottomSheet> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(
+                borderSide: BorderSide(
                   color: AppColor.buttonbackgroundcolor,
                   width: 1.5,
                 ),

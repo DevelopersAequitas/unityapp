@@ -138,7 +138,7 @@ class _ScheduleMeetingFormScreenState
       lastDate: now.add(const Duration(days: 730)),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
+          colorScheme: ColorScheme.light(
             primary: AppColor.buttonbackgroundcolor,
             onPrimary: Colors.white,
             onSurface: Colors.black,
@@ -156,7 +156,7 @@ class _ScheduleMeetingFormScreenState
       initialTime: _selectedTime ?? TimeOfDay.now(),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
+          colorScheme: ColorScheme.light(
             primary: AppColor.buttonbackgroundcolor,
           ),
         ),
@@ -276,7 +276,7 @@ class _ScheduleMeetingFormScreenState
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
+                        borderSide: BorderSide(
                           color: AppColor.buttonbackgroundcolor,
                           width: 2,
                         ),
@@ -310,7 +310,7 @@ class _ScheduleMeetingFormScreenState
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
+                        borderSide: BorderSide(
                           color: AppColor.buttonbackgroundcolor,
                           width: 2,
                         ),
@@ -392,7 +392,7 @@ class _ScheduleMeetingFormScreenState
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColor.buttonbackgroundcolor,
                 width: 2,
               ),
@@ -430,7 +430,7 @@ class _ScheduleMeetingFormScreenState
                     children: [
                       Text(
                         _selectedPeerName!.toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColor.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,

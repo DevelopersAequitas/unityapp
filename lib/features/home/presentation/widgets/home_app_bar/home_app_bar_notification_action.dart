@@ -25,7 +25,7 @@ class HomeAppBarNotificationAction extends StatelessWidget {
             minWidth: 36,
             minHeight: 36,
           ),
-          icon: const Icon(
+          icon: Icon(
             Iconsax.notification,
             color: AppColor.headingtext,
           ),

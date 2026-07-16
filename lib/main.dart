@@ -65,21 +65,24 @@ void main() async {
   AppConfigService.instance.startBackgroundPolling();
 
   // Initialize flavor based on logged-in email
+  bool isAlreadyDev = AppEnvironment.flavor == Flavor.dev;
   try {
     final authStorage = AuthStorage();
     if (await authStorage.isLoggedIn()) {
       final email = await authStorage.getUserEmail();
       if (email != null && AppEnvironment.devEmails.contains(email.trim().toLowerCase())) {
         AppEnvironment.flavor = Flavor.dev;
-      } else {
+      } else if (!isAlreadyDev) {
         AppEnvironment.flavor = Flavor.prod;
       }
-    } else {
+    } else if (!isAlreadyDev) {
       AppEnvironment.flavor = Flavor.prod;
     }
   } catch (e) {
     debugPrint('Failed to load flavor configuration: $e');
-    AppEnvironment.flavor = Flavor.prod;
+    if (!isAlreadyDev) {
+      AppEnvironment.flavor = Flavor.prod;
+    }
   }
 
   // Initialize Firebase FIRST - required before registering background handler

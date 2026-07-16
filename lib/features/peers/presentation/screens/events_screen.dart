@@ -738,7 +738,7 @@ class _EventsScreenState extends State<EventsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
+              child: Text(
                 'OK',
                 style: TextStyle(color: AppColor.primary),
               ),
@@ -829,7 +829,7 @@ class _EventsScreenState extends State<EventsScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Iconsax.activity, color: AppColor.primary, size: 20),
+          Icon(Iconsax.activity, color: AppColor.primary, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -859,7 +859,7 @@ class _EventsScreenState extends State<EventsScreen> {
                 _activeFilterCircleName = null;
               });
             },
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               color: AppColor.textSecondary,
               size: 20,

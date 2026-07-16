@@ -11,7 +11,7 @@ class SubscriptionHeader extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Iconsax.close_circle,
             color: AppColor.textPrimary,
             size: 28,

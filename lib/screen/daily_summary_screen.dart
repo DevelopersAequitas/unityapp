@@ -78,7 +78,7 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
+          icon: Icon(Icons.arrow_back, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -92,7 +92,7 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       );
     }
@@ -106,7 +106,7 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
                   color: AppColor.error,
                   size: 64,
@@ -182,7 +182,7 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_today_rounded,
                 color: AppColor.primary,
                 size: 20,
@@ -304,7 +304,7 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.trending_up_rounded,
                       color: AppColor.primary,
                       size: 20,

@@ -13,7 +13,7 @@ class AppConfigService extends ChangeNotifier {
   final ApiService _apiService = ApiService();
   
   // Storage keys
-  static const String _configKey = 'app_config_data';
+  static const String _configKey = 'app_config_data_v2';
 
   // Config cache in memory
   Map<String, dynamic> _configData = {};
@@ -186,20 +186,20 @@ class AppConfigService extends ChangeNotifier {
 
   static final Map<String, dynamic> _defaultAppInfoGreenpreneur = {
     'app_name': 'Greenpreneur',
-    'primary_color': '#44a268',
-    'primary_dark_color': '#1B5E20',
+    'primary_color': '#0f8307',
+    'primary_dark_color': '#1b5e20',
     'primary_light_color': '#81C784',
-    'primary_ultra_light_color': '#E8F5E9',
-    'secondary_color': '#0F172A',
+    'primary_ultra_light_color': '#e8f5e9',
+    'secondary_color': '#454545', 
     'secondary_light_color': '#475569',
-    'background_color': '#F5F7FA',
+    'background_color': '#f5f7fa',
     'background_light_color': '#F8F9FA',
     'background_secondary_color': '#F5F7FA',
     'background_dark_color': '#F0F2F5',
     'card_background_color': '#FFFFFF',
     'card_border_color': '#E5E7EB',
-    'text_primary_color': '#466186',
-    'text_secondary_color': '#6B7280',
+    'text_primary_color': '#338b0e',
+    'text_secondary_color': '#6b7280',
     'splash_bg_color': '#FFFFFF',
     'playstore_url': 'https://play.google.com/store/apps/details?id=com.unity.greenpreneur',
     'appstore_url': 'https://apps.apple.com/app/id1234567890',

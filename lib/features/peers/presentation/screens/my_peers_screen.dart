@@ -272,7 +272,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         if (!didPop && _isSearching) _onSearchClose();
       },
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: AppColor.screenGradient,
         ),
         child: Scaffold(

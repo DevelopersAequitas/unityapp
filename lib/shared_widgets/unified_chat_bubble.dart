@@ -267,7 +267,7 @@ class UnifiedChatBubble extends StatelessWidget {
             : null,
       ),
       child: senderAvatar == null || senderAvatar!.isEmpty
-          ? const Icon(Icons.person, size: 20, color: AppColor.textSecondary)
+          ? Icon(Icons.person, size: 20, color: AppColor.textSecondary)
           : null,
     );
   }
@@ -331,7 +331,7 @@ class UnifiedChatBubble extends StatelessWidget {
           color: Colors.black.withValues(alpha: 0.05),
           child: Row(
             children: [
-              const Icon(Icons.insert_drive_file, color: AppColor.primary),
+              Icon(Icons.insert_drive_file, color: AppColor.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

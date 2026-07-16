@@ -67,7 +67,7 @@ class PostpaidPlanCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1, color: AppColor.divider),
+          Divider(height: 1, color: AppColor.divider),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -77,7 +77,7 @@ class PostpaidPlanCard extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: onViewDetailsTap,
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColor.textPrimary),
+                      side: BorderSide(color: AppColor.textPrimary),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),

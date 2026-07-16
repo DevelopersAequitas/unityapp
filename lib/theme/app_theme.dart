@@ -28,8 +28,8 @@ class AppTheme {
         scrolledUnderElevation: 0.5,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: AppColor.textHeading),
-        actionsIconTheme: const IconThemeData(color: AppColor.textHeading),
+        iconTheme: IconThemeData(color: AppColor.textHeading),
+        actionsIconTheme: IconThemeData(color: AppColor.textHeading),
       ),
 
       // Text Theme - Maps to Material 3 text styles
@@ -79,7 +79,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           textStyle: AppTypography.button,
           foregroundColor: AppColor.primary,
-          side: const BorderSide(color: AppColor.primary),
+          side: BorderSide(color: AppColor.primary),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
@@ -109,22 +109,22 @@ class AppTheme {
         errorStyle: AppTypography.caption.withColor(AppColor.error),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColor.inputBorder),
+          borderSide: BorderSide(color: AppColor.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColor.inputBorder),
+          borderSide: BorderSide(color: AppColor.inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(
+          borderSide: BorderSide(
             color: AppColor.inputBorderFocused,
             width: 2,
           ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColor.error),
+          borderSide: BorderSide(color: AppColor.error),
         ),
       ),
 
@@ -134,12 +134,12 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColor.cardBorder, width: 1),
+          side: BorderSide(color: AppColor.cardBorder, width: 1),
         ),
       ),
 
       // Divider Theme
-      dividerTheme: const DividerThemeData(
+      dividerTheme: DividerThemeData(
         color: AppColor.divider,
         thickness: 1,
         space: 1,

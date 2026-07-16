@@ -101,7 +101,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
           //           ),
           //           child: Row(
           //             children: [
-          //               const Icon(
+          //               Icon(
           //                 Iconsax.heart5,
           //                 size: 14,
           //                 color: AppColor.primary,
@@ -137,7 +137,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.cloud_off_rounded, size: 64, color: AppColor.textSecondary),
+                          Icon(Icons.cloud_off_rounded, size: 64, color: AppColor.textSecondary),
                           const SizedBox(height: 16),
                           Text(
                             'Failed to load matches: ${state.message}',
@@ -249,7 +249,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Iconsax.people, size: 80, color: AppColor.textSecondary),
+          Icon(Iconsax.people, size: 80, color: AppColor.textSecondary),
           const SizedBox(height: 16),
           Text(
             'No matches found yet',
@@ -373,7 +373,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.bolt,
                           color: AppColor.textPrimary,
                           size: 18,
@@ -416,7 +416,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Icon(Icons.person, color: AppColor.primary, size: 18),
+                    Icon(Icons.person, color: AppColor.primary, size: 18),
                     const SizedBox(width: 4),
                     Text(
                       (member.lifeImpactedCount ?? 0).toString(),
@@ -686,7 +686,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Colors.white24, width: 1.5),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Icon(
                         Iconsax.user_add,
                         color: AppColor.primary,

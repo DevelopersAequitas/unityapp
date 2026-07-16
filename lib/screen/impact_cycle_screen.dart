@@ -68,7 +68,7 @@ class _ImpactCycleScreenState extends State<ImpactCycleScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
+          icon: Icon(Icons.arrow_back, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -82,7 +82,7 @@ class _ImpactCycleScreenState extends State<ImpactCycleScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       );
     }
@@ -96,7 +96,7 @@ class _ImpactCycleScreenState extends State<ImpactCycleScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline_rounded, color: AppColor.error, size: 64),
+                Icon(Icons.error_outline_rounded, color: AppColor.error, size: 64),
                 const SizedBox(height: 16),
                 Text(
                   _errorMessage!,
@@ -169,7 +169,7 @@ class _ImpactCycleScreenState extends State<ImpactCycleScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.access_time_rounded, color: AppColor.textSecondary, size: 16),
+                  Icon(Icons.access_time_rounded, color: AppColor.textSecondary, size: 16),
                   const SizedBox(width: 8),
                   Text(
                     '$startDate to $endDate',
@@ -213,7 +213,7 @@ class _ImpactCycleScreenState extends State<ImpactCycleScreen> {
                     children: [
                       Text(
                         '$progress%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           color: AppColor.textHeading,

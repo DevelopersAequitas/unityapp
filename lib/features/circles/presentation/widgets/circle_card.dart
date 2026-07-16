@@ -117,7 +117,7 @@ class CircleCard extends StatelessWidget {
                           if (circle.activityFrequency.isNotEmpty)
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.event_repeat_rounded,
                                   size: 14,
                                   color: AppColor.textSecondary,

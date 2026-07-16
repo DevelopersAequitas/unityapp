@@ -105,7 +105,7 @@ class _NewsletterScreenState extends State<NewsletterScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
+          icon: Icon(Icons.arrow_back, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -119,7 +119,7 @@ class _NewsletterScreenState extends State<NewsletterScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       );
     }
@@ -133,7 +133,7 @@ class _NewsletterScreenState extends State<NewsletterScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline_rounded, color: AppColor.error, size: 64),
+                Icon(Icons.error_outline_rounded, color: AppColor.error, size: 64),
                 const SizedBox(height: 16),
                 Text(
                   _errorMessage!,
@@ -217,7 +217,7 @@ class _NewsletterScreenState extends State<NewsletterScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.person_add_alt_1_rounded, color: AppColor.primary, size: 24),
+                      Icon(Icons.person_add_alt_1_rounded, color: AppColor.primary, size: 24),
                       const SizedBox(height: 8),
                       Text('$newMembers', style: AppTypography.title.bold),
                       const SizedBox(height: 2),

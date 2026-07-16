@@ -38,7 +38,7 @@ class BlockedUserCard extends StatelessWidget {
       trailing: OutlinedButton(
         onPressed: onUnblock,
         style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: AppColor.error),
+          side: BorderSide(color: AppColor.error),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),

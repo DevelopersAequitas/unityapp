@@ -88,7 +88,7 @@ class _LeadershipInterestFormScreenState
       if (token == null || token.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Please sign in to submit this form.'),
               backgroundColor: AppColor.error,
             ),
@@ -114,7 +114,7 @@ class _LeadershipInterestFormScreenState
             _hasLedBefore == null) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                 content: Text('Please complete all required fields.'),
                 backgroundColor: AppColor.error,
               ),
@@ -150,7 +150,7 @@ class _LeadershipInterestFormScreenState
         await LeaderFormHistoryStorage.addSubmission(body);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Submitted successfully!'),
               backgroundColor: AppColor.success,
             ),
@@ -203,7 +203,7 @@ class _LeadershipInterestFormScreenState
           centerTitle: true,
           actions: [
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.history_rounded,
                 color: AppColor.textPrimary,
                 size: 22,
@@ -633,18 +633,18 @@ class _LeadershipInterestFormScreenState
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.inputBorder),
+        borderSide: BorderSide(color: AppColor.inputBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: AppColor.inputBorderFocused,
           width: 1.5,
         ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.error),
+        borderSide: BorderSide(color: AppColor.error),
       ),
     );
   }

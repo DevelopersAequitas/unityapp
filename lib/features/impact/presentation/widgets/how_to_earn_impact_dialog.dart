@@ -47,7 +47,7 @@ class HowToEarnImpactDialog extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                const Icon(Icons.info_outline, color: AppColor.primary),
+                Icon(Icons.info_outline, color: AppColor.primary),
                 const SizedBox(width: 12),
                 Text(
                   'How Impact Works',
@@ -91,7 +91,7 @@ class HowToEarnImpactDialog extends StatelessWidget {
                         const SizedBox(width: 12),
                         Text(
                           impact.$2,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColor.primary,
                             fontWeight: FontWeight.bold,
                           ),

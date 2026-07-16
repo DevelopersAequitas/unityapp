@@ -430,7 +430,7 @@
 //     if (_connectionStatus != 'connected') {
 //       if (!mounted) return;
 //       ScaffoldMessenger.of(context).showSnackBar(
-//         const SnackBar(
+//         SnackBar(
 //           content: Text(
 //             'You can message only your connections. Please connect first.',
 //           ),
@@ -471,7 +471,7 @@
 //     // if (_connectionStatus != 'heyy') {
 //     //   if (!mounted) return;
 //     //   ScaffoldMessenger.of(context).showSnackBar(
-//     //     const SnackBar(
+//     //     SnackBar(
 //     //       content: Text(
 //     //         'You can schedule meetings only with your connections. Please connect first.',
 //     //       ),
@@ -1988,7 +1988,7 @@
 //                   // Show message when not connected
 //                   if (mounted) {
 //                     ScaffoldMessenger.of(context).showSnackBar(
-//                       const SnackBar(
+//                       SnackBar(
 //                         content: Text('Connect to view social media links'),
 //                         backgroundColor: AppColor.buttonbackgroundcolor,
 //                         duration: Duration(seconds: 2),

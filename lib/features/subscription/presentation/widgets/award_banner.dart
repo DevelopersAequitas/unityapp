@@ -21,7 +21,7 @@ class AwardBanner extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          const Icon(
+          Icon(
             Iconsax.award,
             color: AppColor.primary,
             size: 30,
@@ -48,7 +48,7 @@ class AwardBanner extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(
+          Icon(
             Iconsax.award,
             color: AppColor.primary,
             size: 30,

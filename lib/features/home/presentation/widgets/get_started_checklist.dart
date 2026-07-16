@@ -253,7 +253,7 @@ class _GetStartedChecklistState extends State<GetStartedChecklist> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Iconsax.task_square,
                   color: AppColor.primary,
                   size: 20,
@@ -314,7 +314,7 @@ class _GetStartedChecklistState extends State<GetStartedChecklist> {
           children: [
             // Check indicator
             isCompleted
-                ? const Icon(
+                ? Icon(
                     Icons.check_circle_rounded,
                     color: AppColor.success,
                     size: 24,
