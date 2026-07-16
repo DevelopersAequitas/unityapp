@@ -47,18 +47,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   http_overrides.initHttpOverrides();
 
-  // Load package name and set product
-  try {
-    final packageInfo = await PackageInfo.fromPlatform();
-    final packageName = packageInfo.packageName.toLowerCase();
-    if (packageName.contains('greenpreneur')) {
-      AppEnvironment.product = Product.greenpreneur;
-    } else if (packageName.contains('peers')) {
-      AppEnvironment.product = Product.peers;
-    }
-  } catch (e) {
-    debugPrint('Failed to load package info: $e');
-  }
+  // Log resolved product flavor and compiled flavor info
+  debugPrint('[AppConfig] Running product flavor: ${AppEnvironment.product.name} (appFlavor: $appFlavor)');
 
   // Load dynamic app configuration cache/defaults early
   await AppConfigService.instance.loadFromStorage();
