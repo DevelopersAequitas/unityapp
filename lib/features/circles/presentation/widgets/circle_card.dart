@@ -117,7 +117,7 @@ class CircleCard extends StatelessWidget {
                           if (circle.activityFrequency.isNotEmpty)
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.event_repeat_rounded,
                                   size: 14,
                                   color: AppColor.textSecondary,
@@ -233,7 +233,7 @@ class CircleCard extends StatelessWidget {
                           else
                             _buildStatusLabel(
                               'Join Now',
-                              const Color(0xFFDBEAFE),
+                              AppColor.primary.withValues(alpha: 0.1),
                               AppColor.primary,
                               Icons.star_rounded,
                               scaleFor,

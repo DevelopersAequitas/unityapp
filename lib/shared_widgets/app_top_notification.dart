@@ -125,7 +125,7 @@ class _NotificationWidgetState extends State<_NotificationWidget>
                       color: AppColor.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.notifications_active_outlined,
                       color: AppColor.primary,
                       size: 24,

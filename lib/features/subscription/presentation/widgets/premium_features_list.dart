@@ -32,37 +32,36 @@ class PremiumFeaturesList extends StatelessWidget {
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColor.cardBackground,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColor.primary.withValues(alpha: 0.1),
-          width: 1.0,
+          color: AppColor.postpaidBorder,
+          width: 1,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 6.0),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-              "Premium Benefits",
+              "Benefits Included",
               style: AppTypography.bodyLarge.copyWith(
-                color: AppColor.textPrimary,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
+                color: AppColor.textHeading,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
           ...features.map((feature) {
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4.0),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(5.0),
+                    padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: AppColor.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
@@ -82,10 +81,10 @@ class PremiumFeaturesList extends StatelessWidget {
                           feature.title,
                           style: AppTypography.bodyMedium.copyWith(
                             color: AppColor.textPrimary,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Text(
                           feature.description,
                           style: AppTypography.caption.copyWith(

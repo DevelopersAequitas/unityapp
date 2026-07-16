@@ -97,7 +97,7 @@ class _LeadershipCircleListViewState extends State<_LeadershipCircleListView> {
                     .hasReachedMax
             ? widget.circles.length + 1
             : widget.circles.length,
-        separatorBuilder: (context, index) => const Divider(
+        separatorBuilder: (context, index) => Divider(
           height: 1,
           indent: 80,
           endIndent: 16,
@@ -169,7 +169,7 @@ class _LeadershipCircleItem extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.chevron_right_rounded,
         color: AppColor.textSecondary,
         size: 16,
@@ -258,7 +258,7 @@ Widget _buildErrorState(BuildContext context, String error) {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(
+        Icon(
           Icons.error_outline_rounded,
           size: 48,
           color: AppColor.error,

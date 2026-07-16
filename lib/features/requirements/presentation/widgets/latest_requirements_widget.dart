@@ -149,7 +149,7 @@ class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
               Row(
                 children: [
                   if (requirement.cityName != null) ...[
-                    const Icon(
+                    Icon(
                       Icons.location_on,
                       size: 14,
                       color: AppColor.iconSecondary,
@@ -164,7 +164,7 @@ class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
                     const SizedBox(width: 12),
                   ],
                   if (requirement.category != null) ...[
-                    const Icon(
+                    Icon(
                       Icons.category,
                       size: 14,
                       color: AppColor.iconSecondary,

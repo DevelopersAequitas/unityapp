@@ -88,7 +88,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  trailing: const Icon(
+                  trailing: Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 16,
                     color: AppColor.primary,
@@ -109,7 +109,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
                 onTap: () {
                   if (!isJoined) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
                           'Join the circle to view member profiles.',
                         ),
@@ -179,7 +179,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     if (member.lifeImpactedCount != null) ...[
-                      const Icon(
+                      Icon(
                         Icons.person,
                         color: AppColor.primary,
                         size: 16,
@@ -188,7 +188,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
 
                       Text(
                         '${member.lifeImpactedCount}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           // fontWeight: FontWeight.bold,
                           color: AppColor.primary,
@@ -266,7 +266,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
                   color: AppColor.textSecondary,

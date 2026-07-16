@@ -20,7 +20,7 @@ class HomeAppBarLeading extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Iconsax.menu_1,
             color: AppColor.headingtext,
           ),

@@ -11,6 +11,7 @@ import 'package:unity/features/profile/domain/entities/activity_summary_entity.d
 import 'package:unity/features/profile/presentation/screens/activity_summary_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart';
@@ -39,7 +40,6 @@ import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_sc
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
-import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:share_plus/share_plus.dart';
@@ -50,7 +50,8 @@ import 'package:unity/features/profile/presentation/screens/digital_id_card_scre
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/access_control_service.dart';
-import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/utils/media_url_utils.dart';
+
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -75,7 +76,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   static const double _kHorizontalPadding = 16.0;
   final GlobalKey _shareKey = GlobalKey();
 
-  bool _isDownloading = false;
+  final bool _isDownloading = false;
   bool _isExiting = false;
   bool _isNavigatingAway = false;
 
@@ -281,7 +282,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           });
                           Navigator.pop(context, true);
                         },
-                        child: const Text(
+                        child: Text(
                           'Later',
                           style: TextStyle(color: AppColor.textSecondary),
                         ),
@@ -306,7 +307,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             }
           },
           child: Container(
-            decoration: const BoxDecoration(gradient: AppColor.screenGradient),
+            decoration: BoxDecoration(gradient: AppColor.screenGradient),
             child: Scaffold(
               backgroundColor: Colors.transparent,
               appBar: SharedAppBar(
@@ -324,7 +325,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       builder: (context, profileState) {
                         return IconButton(
                           tooltip: "Activities Summary",
-                          icon: const Icon(
+                          icon: Icon(
                             Iconsax.status_up, // Modern stats/activity icon
                             color: AppColor.textPrimary,
                             size: 24,
@@ -361,7 +362,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           children: [
                             IconButton(
                               tooltip: "Menu",
-                              icon: const Icon(
+                              icon: Icon(
                                 Iconsax.menu_1,
                                 color: AppColor.textPrimary,
                                 size: 24,
@@ -492,9 +493,9 @@ class _ProfileScreenState extends State<ProfileScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ProfileHeader(
-              coverUrl: profile.coverPhotoId,
+              coverUrl: MediaUrlUtils.resolveMediaUrl(profile.coverPhotoId),
               userId: profile.id,
-              avatarUrl: profile.avatar,
+              avatarUrl: MediaUrlUtils.resolveMediaUrl(profile.avatar),
               fullName: profile.fullName,
               designation: profile.designation,
               companyName: profile.companyName,

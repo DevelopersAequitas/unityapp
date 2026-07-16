@@ -13,10 +13,12 @@ class ProfileSettingsHub extends StatelessWidget {
   final int businessPct;
   final int interestsPct;
   final int privacyPct;
+  final int contactVisibilityPct;
   final VoidCallback onOpenPersonalDetails;
   final VoidCallback onOpenWorkDetails;
   final VoidCallback onOpenManageInterests;
   final VoidCallback onOpenManagePrivacy;
+  final VoidCallback onOpenContactVisibility;
   final ValueChanged<String> onLaunchExternalUrl;
   final VoidCallback onLogout;
 
@@ -27,10 +29,12 @@ class ProfileSettingsHub extends StatelessWidget {
     required this.businessPct,
     required this.interestsPct,
     required this.privacyPct,
+    required this.contactVisibilityPct,
     required this.onOpenPersonalDetails,
     required this.onOpenWorkDetails,
     required this.onOpenManageInterests,
     required this.onOpenManagePrivacy,
+    required this.onOpenContactVisibility,
     required this.onLaunchExternalUrl,
     required this.onLogout,
   });
@@ -92,6 +96,12 @@ class ProfileSettingsHub extends StatelessWidget {
         const SizedBox(height: 8.0),
         _profileSettingsCard(
           children: [
+            ProfileSettingsTile(
+              icon: Iconsax.eye_slash,
+              label: 'Contact Visibility',
+              showImportantBadge: false,
+              onTap: onOpenContactVisibility,
+            ),
             ProfileSettingsTile(
               icon: Iconsax.document_text,
               label: 'Terms & Conditions',

@@ -34,7 +34,7 @@ class ProfileCompletionAvatar extends StatelessWidget {
           //   // value: progress,
           //   strokeWidth: 3,
           //   backgroundColor: Colors.grey.shade300,
-          //   valueColor: const AlwaysStoppedAnimation<Color>(AppColor.primary),
+          //   valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
           //   strokeCap: StrokeCap.round,
           // ),
           UserStatusAvatar(

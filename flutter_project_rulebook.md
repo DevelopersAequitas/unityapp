@@ -252,6 +252,34 @@ To ensure a sharp, modern, premium, and lightweight look and feel across the app
 
 ---
 
+## 🌐 15. Multi-Tenant Dynamic Configurations & Feature Gates
+
+To support multiple application brands (Peers Global Unity, Greenpreneur, etc.) from a single codebase:
+
+### 🌈 1. Dynamic Colors
+- **MUST**: Always use colors from `AppColor`. They are implemented using `DynamicColor` and will automatically resolve to the active tenant's brand colors (e.g., green for Greenpreneur, blue for Peers).
+- **❌ DO NOT**: Hardcode raw color values or standard Material color constants in custom UI components.
+
+### ✍️ 2. Dynamic UI Text & Translations
+- **MUST**: Use the `.tr` extension on raw string keys or call the global `tr()` helper for any text displayed in the UI that represents branding terminology (e.g., Peer vs Green Member, Circle vs Eco-Circle).
+- **Usage**:
+  ```dart
+  Text('peer'.tr) // Resolves to "Green Member" or "Peer"
+  Text(tr('circle')) // Resolves to "Eco-Circle" or "Circle"
+  ```
+
+### 🛡️ 3. Feature Flags & Gates
+- **MUST**: Wrap conditional UI features or screens in the `FeatureGuard` widget, or check if the feature is enabled using `AppConfigService.instance.isFeatureEnabled('feature_key')`.
+- **Usage**:
+  ```dart
+  FeatureGuard(
+    featureKey: 'p2p_meetings',
+    child: P2PMeetingWidget(),
+  )
+  ```
+
+---
+
 ## 🔥 Final Golden Rules
 
 *   **UI** = The "Dumb" Body.

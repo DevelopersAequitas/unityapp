@@ -45,7 +45,7 @@ class HomeAppBarImpactAction extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Iconsax.people,
                   size: 18,
                   color: AppColor.headingtext,

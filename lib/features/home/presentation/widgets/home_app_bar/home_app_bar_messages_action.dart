@@ -24,7 +24,7 @@ class HomeAppBarMessagesAction extends StatelessWidget {
             minWidth: 36,
             minHeight: 36,
           ),
-          icon: const Icon(
+          icon: Icon(
             Iconsax.message,
             color: AppColor.headingtext,
           ),

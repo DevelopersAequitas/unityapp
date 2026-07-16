@@ -180,7 +180,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.campaign_rounded,
                         color: AppColor.error,
                         size: 20,

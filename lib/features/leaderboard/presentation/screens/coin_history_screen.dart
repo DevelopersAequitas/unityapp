@@ -28,18 +28,18 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
         title: Text('Coin History', style: AppTypography.appBarTitle),
         backgroundColor: Colors.white,
         elevation: 0.5,
-        iconTheme: const IconThemeData(color: AppColor.textPrimary),
+        iconTheme: IconThemeData(color: AppColor.textPrimary),
       ),
       body: BlocBuilder<CoinHistoryBloc, CoinHistoryState>(
         builder: (context, state) {
           if (state is CoinHistoryLoading) {
-            return const Center(child: CircularProgressIndicator(color: AppColor.primary));
+            return Center(child: CircularProgressIndicator(color: AppColor.primary));
           } else if (state is CoinHistoryError) {
             return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Error: ${state.message}', style: const TextStyle(color: AppColor.error)),
+                  Text('Error: ${state.message}', style: TextStyle(color: AppColor.error)),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: () => context.read<CoinHistoryBloc>().add(FetchCoinHistory()),

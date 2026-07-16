@@ -254,14 +254,14 @@
 //                         hintStyle: AppTypography.bodyMedium.copyWith(
 //                           color: AppColor.textTertiary,
 //                         ),
-//                         prefixIcon: const Icon(
+//                         prefixIcon: Icon(
 //                           Iconsax.search_normal_1,
 //                           color: AppColor.textTertiary,
 //                           size: 18,
 //                         ),
 //                         suffixIcon: _searchController.text.isNotEmpty
 //                             ? IconButton(
-//                                 icon: const Icon(
+//                                 icon: Icon(
 //                                   Iconsax.close_circle,
 //                                   color: AppColor.textTertiary,
 //                                   size: 16,
@@ -867,7 +867,7 @@
 //                         ),
 //                         child: Row(
 //                           children: [
-//                             const Icon(
+//                             Icon(
 //                               Icons.star_rounded,
 //                               color: AppColor.primary,
 //                               size: 14,

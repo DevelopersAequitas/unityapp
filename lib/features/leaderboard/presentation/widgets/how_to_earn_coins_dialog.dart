@@ -52,7 +52,7 @@ class HowToEarnCoinsDialog extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                const Icon(Icons.info_outline, color: AppColor.primary),
+                Icon(Icons.info_outline, color: AppColor.primary),
                 const SizedBox(width: 12),
                 Text(
                   'How to Earn Coins',
@@ -96,7 +96,7 @@ class HowToEarnCoinsDialog extends StatelessWidget {
                         const SizedBox(width: 12),
                         Text(
                           NumberFormat.decimalPattern().format(reward.$2),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColor.primary,
                             fontWeight: FontWeight.bold,
                           ),

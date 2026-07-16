@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/features/auth/presentation/screens/register_screen.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -43,7 +44,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 15),
                     Text(
-                      "Welcome to the world's first Community of Collaboration",
+                      AppConfigService.instance.translate('welcome_title', "Welcome to the world's first Community of Collaboration"),
                       textAlign: TextAlign.center,
                       style: AppTypography.headingLarge.copyWith(
                         fontWeight: FontWeight.bold,
@@ -52,7 +53,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      "Peers Global builds ecosystems where collaboration, trust, and growth thrive",
+                      AppConfigService.instance.translate('welcome_subtitle', "Peers Global builds ecosystems where collaboration, trust, and growth thrive"),
                       textAlign: TextAlign.center,
                       style: AppTypography.body.withColor(
                         AppColor.textSecondary,
@@ -88,7 +89,7 @@ class WelcomeScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                             vertical: 16,
                           ), // PERFECT HEIGHT
-                          side: const BorderSide(
+                          side: BorderSide(
                             color: AppColor.buttonbackgroundcolor,
                             width: 2,
                           ),

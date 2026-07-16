@@ -74,7 +74,7 @@ class BlockedUsersView extends StatelessWidget {
           backgroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios, color: AppColor.headingtext, size: 20),
+            icon: Icon(Icons.arrow_back_ios, color: AppColor.headingtext, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
         ),

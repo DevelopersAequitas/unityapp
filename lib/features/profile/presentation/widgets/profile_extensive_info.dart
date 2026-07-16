@@ -220,7 +220,7 @@ class ProfileExtensiveInfo extends StatelessWidget {
 
                 if (fields.isNotEmpty) ...[
                   SizedBox(height: scaleFor(16)),
-                  const Divider(height: 1, color: AppColor.borderLight),
+                  Divider(height: 1, color: AppColor.borderLight),
                   SizedBox(height: scaleFor(16)),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,7 +244,7 @@ class ProfileExtensiveInfo extends StatelessWidget {
 
                 if (fullAddress != null) ...[
                   SizedBox(height: scaleFor(12)),
-                  const Divider(height: 1, color: AppColor.borderLight),
+                  Divider(height: 1, color: AppColor.borderLight),
                   SizedBox(height: scaleFor(12)),
                   _buildFullWidthInfoField(
                     Icons.location_on_outlined,
@@ -256,7 +256,7 @@ class ProfileExtensiveInfo extends StatelessWidget {
                 if (profile.productsServicesOffered != null &&
                     profile.productsServicesOffered!.isNotEmpty) ...[
                   SizedBox(height: scaleFor(12)),
-                  const Divider(height: 1, color: AppColor.borderLight),
+                  Divider(height: 1, color: AppColor.borderLight),
                   SizedBox(height: scaleFor(12)),
                   _buildFullWidthInfoField(
                     Icons.category_outlined,
@@ -267,7 +267,7 @@ class ProfileExtensiveInfo extends StatelessWidget {
 
                 if (profile.businessKeywords.isNotEmpty) ...[
                   SizedBox(height: scaleFor(12)),
-                  const Divider(height: 1, color: AppColor.borderLight),
+                  Divider(height: 1, color: AppColor.borderLight),
                   SizedBox(height: scaleFor(12)),
                   _buildKeywordsField(profile.businessKeywords),
                 ],

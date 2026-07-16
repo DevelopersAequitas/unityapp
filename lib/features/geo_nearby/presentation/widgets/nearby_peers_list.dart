@@ -43,7 +43,7 @@ class NearbyPeersList extends StatelessWidget {
     }
 
     return Container(
-      decoration: const BoxDecoration(color: AppColor.background),
+      decoration: BoxDecoration(color: AppColor.background),
       child: Column(
         children: [
           BlocBuilder<GeoNearbyBloc, GeoNearbyState>(
@@ -230,7 +230,7 @@ class NearbyPeersList extends StatelessWidget {
                   fit: BoxFit.cover,
                   errorWidget: (context, url, error) => Container(
                     color: AppColor.primaryUltraLight,
-                    child: const Icon(
+                    child: Icon(
                       Icons.person,
                       size: 30,
                       color: AppColor.primary,
@@ -255,7 +255,7 @@ class NearbyPeersList extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.person,
                           color: AppColor.primary,
                           size: 18,
@@ -263,7 +263,7 @@ class NearbyPeersList extends StatelessWidget {
                         const SizedBox(width: 2),
                         Text(
                           '${peer.lifeImpactedCount ?? 0}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             color: AppColor.primary,
                             fontWeight: FontWeight.bold,
@@ -279,7 +279,7 @@ class NearbyPeersList extends StatelessWidget {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_on,
                           size: 14,
                           color: AppColor.primary,
@@ -304,7 +304,7 @@ class NearbyPeersList extends StatelessWidget {
                     const SelectPeerEvent(null),
                   );
                 },
-                icon: const Icon(
+                icon: Icon(
                   Icons.close,
                   color: AppColor.textTertiary,
                   size: 20,

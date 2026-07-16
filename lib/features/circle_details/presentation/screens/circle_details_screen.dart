@@ -55,7 +55,7 @@ class CircleDetailsScreen extends StatelessWidget {
               backgroundColor: AppColor.backgroundSecondary,
               elevation: 0,
               scrolledUnderElevation: 0,
-              leading: const BackButton(color: AppColor.textPrimary),
+              leading: BackButton(color: AppColor.textPrimary),
               centerTitle: true,
               title: MarqueeText(
                 text: initialName ?? 'Circle Details',
@@ -65,7 +65,7 @@ class CircleDetailsScreen extends StatelessWidget {
                 ),
               ),
             ),
-            body: const Center(
+            body: Center(
               child: CircularProgressIndicator(
                 valueColor: AlwaysStoppedAnimation<Color>(
                   AppColor.buttonbackgroundcolor,
@@ -82,7 +82,7 @@ class CircleDetailsScreen extends StatelessWidget {
               backgroundColor: AppColor.backgroundSecondary,
               elevation: 0,
               scrolledUnderElevation: 0,
-              leading: const BackButton(color: AppColor.textPrimary),
+              leading: BackButton(color: AppColor.textPrimary),
               centerTitle: true,
               title: Text(
                 'Error',
@@ -122,7 +122,7 @@ class CircleDetailsScreen extends StatelessWidget {
               backgroundColor: AppColor.backgroundSecondary,
               elevation: 0,
               scrolledUnderElevation: 0,
-              leading: const BackButton(color: AppColor.textPrimary),
+              leading: BackButton(color: AppColor.textPrimary),
               centerTitle: true,
               title: Text(
                 'Circle Details',

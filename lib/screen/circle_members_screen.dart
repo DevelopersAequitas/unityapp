@@ -99,7 +99,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: AppColor.buttonbackgroundcolor,
                   ),
                 ),
@@ -126,7 +126,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                   onTap: () {
                     if (!widget.circle.isJoined) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           content: Text(
                             'You are not a member of this circle. Join the circle to view member profiles.',
                           ),

@@ -204,6 +204,7 @@ class ProfileService {
     required int experienceYears,
     required String experienceSummary,
     String? city,
+    String? phone,
     required List<String> skills,
     required List<String> interests,
     String? linkedin,
@@ -279,6 +280,7 @@ class ProfileService {
         'experience_years': experienceYears,
         'experience_summary': experienceSummary,
         if (city != null && city.isNotEmpty) 'city': city,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
         if (state != null && state.isNotEmpty) 'state': state,
         if (country != null && country.isNotEmpty) 'country': country,
         if (preferredLanguage != null && preferredLanguage.isNotEmpty)

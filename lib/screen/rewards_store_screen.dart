@@ -78,7 +78,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: AppColor.warning, size: 28),
+              Icon(Icons.warning_amber_rounded, color: AppColor.warning, size: 28),
               const SizedBox(width: 8),
               Text('Insufficient Coins', style: AppTypography.dialogTitle),
             ],
@@ -90,7 +90,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('OK', style: TextStyle(fontWeight: FontWeight.bold, color: AppColor.primary)),
+              child: Text('OK', style: TextStyle(fontWeight: FontWeight.bold, color: AppColor.primary)),
             ),
           ],
         ),
@@ -112,7 +112,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
               const TextSpan(text: ' for '),
               TextSpan(
                 text: '$cost Coins',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: AppColor.warning),
+                style: TextStyle(fontWeight: FontWeight.bold, color: AppColor.warning),
               ),
               const TextSpan(text: '?'),
             ],
@@ -121,7 +121,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel', style: TextStyle(color: AppColor.textSecondary)),
+            child: Text('Cancel', style: TextStyle(color: AppColor.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -144,7 +144,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(
+      builder: (context) => Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       ),
     );
@@ -164,7 +164,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
-              const Icon(Icons.check_circle_rounded, color: AppColor.success, size: 28),
+              Icon(Icons.check_circle_rounded, color: AppColor.success, size: 28),
               const SizedBox(width: 8),
               Text('Success!', style: AppTypography.dialogTitle),
             ],
@@ -176,7 +176,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold, color: AppColor.primary)),
+              child: Text('Done', style: TextStyle(fontWeight: FontWeight.bold, color: AppColor.primary)),
             ),
           ],
         ),
@@ -193,7 +193,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
+          icon: Icon(Icons.arrow_back, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -280,7 +280,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
 
   Widget _buildStoreContent(int userCoins) {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       );
     }
@@ -294,7 +294,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline_rounded, color: AppColor.error, size: 64),
+                Icon(Icons.error_outline_rounded, color: AppColor.error, size: 64),
                 const SizedBox(height: 16),
                 Text(
                   _errorMessage!,

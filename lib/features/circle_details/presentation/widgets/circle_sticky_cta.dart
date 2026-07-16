@@ -66,7 +66,7 @@ class CircleStickyCTA extends StatelessWidget {
               : AppColor.textDisabled,
           minimumSize: const Size(double.infinity, 54),
           side: hasPendingRequest
-              ? const BorderSide(color: AppColor.primary, width: 1.5)
+              ? BorderSide(color: AppColor.primary, width: 1.5)
               : null,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

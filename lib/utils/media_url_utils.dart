@@ -1,4 +1,5 @@
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class MediaUrlUtils {
   /// Base URL for resolving relative media paths returned by the API.
@@ -31,15 +32,16 @@ class MediaUrlUtils {
     }
 
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
-      if (raw.contains('peersunity.com') &&
+      final currentDomain = AppEnvironment.appDomain;
+      if (raw.contains(currentDomain) &&
           !raw.contains(Uri.parse(ApiEndpoints.baseUrl).authority)) {
-        return raw.replaceFirst(RegExp(r'https?://peersunity\.com'), baseUrl);
+        return raw.replaceFirst(RegExp('https?://$currentDomain'), baseUrl);
       }
       return raw;
     }
 
-    // Keep local asset URLs untouched.
-    if (raw.startsWith('assets/') || raw.startsWith('asset://')) {
+    // Keep local asset and file URLs untouched.
+    if (raw.startsWith('assets/') || raw.startsWith('asset://') || raw.startsWith('file://')) {
       return raw;
     }
 
@@ -47,8 +49,11 @@ class MediaUrlUtils {
       return '$baseUrl$raw';
     }
 
-    // If it doesn't look like a path (no dots or slashes), it's likely a keyword
+    // If it doesn't look like a path (no dots or slashes), it's likely a keyword or a UUID file ID
     if (!raw.contains('.') && !raw.contains('/')) {
+      if (raw.contains('-') && raw.length >= 32) {
+        return '${ApiEndpoints.baseUrl}/files/$raw';
+      }
       return '';
     }
 

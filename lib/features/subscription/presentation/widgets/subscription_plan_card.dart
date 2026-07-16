@@ -70,7 +70,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                       child: Container(
                         width: 10,
                         height: 10,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColor.primary,
                           shape: BoxShape.circle,
                         ),

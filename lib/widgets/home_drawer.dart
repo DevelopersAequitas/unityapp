@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
 import 'package:unity/models/profile_model.dart';
@@ -160,8 +162,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     try {
       String url;
       if (Platform.isAndroid) {
-        url =
-            'https://play.google.com/store/apps/details?id=com.peers.peersunity';
+        url = AppEnvironment.playStoreUrl;
       } else if (Platform.isIOS) {
         url = 'https://apps.apple.com/app/id1234567890';
       } else {
@@ -183,12 +184,12 @@ class _HomeDrawerState extends State<HomeDrawer> {
 
   Future<void> _shareApp() async {
     try {
-      const baseMessage =
-          '''Hey,\nHow are you doing?\nI am Entrepreneur at Peers Global, a trusted entrepreneur community focused on growth, collaboration, and long-term relationships.\n\nI felt this platform could add value to your journey, so sharing this with you.\nJust explore and see if it resonates.''';
+      final communityName = AppEnvironment.product == Product.greenpreneur ? 'Greenpreneur' : 'Peers Global';
+      final baseMessage =
+          'Hey,\nHow are you doing?\nI am Entrepreneur at $communityName, a trusted entrepreneur community focused on growth, collaboration, and long-term relationships.\n\nI felt this platform could add value to your journey, so sharing this with you.\nJust explore and see if it resonates.';
       String shareText = '$baseMessage\n\n';
       if (Platform.isAndroid) {
-        shareText +=
-            'https://play.google.com/store/apps/details?id=com.peers.peersunity';
+        shareText += AppEnvironment.playStoreUrl;
       } else if (Platform.isIOS) {
         shareText += 'https://apps.apple.com/app/id1234567890';
       }
@@ -417,6 +418,228 @@ class _HomeDrawerState extends State<HomeDrawer> {
     final isSmallScreen = screenHeight < 700;
     final drawerWidth = screenWidth > 350 ? 240.0 : screenWidth * 0.65;
 
+    final defaultDrawerItems = [
+      {
+        'key': 'circulars',
+        'label': 'Circulars',
+        'icon': Iconsax.document_text,
+        'feature_key': 'circulars',
+        'onTap': () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const CircularsScreen(),
+            ),
+          );
+        }
+      },
+      {
+        'key': 'gallery',
+        'label': 'Gallery',
+        'icon': Iconsax.gallery,
+        'feature_key': 'gallery',
+        'onTap': () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const EventGalleryScreen(),
+            ),
+          );
+        }
+      },
+      {
+        'key': 'videos',
+        'label': 'Videos',
+        'icon': Iconsax.play_circle,
+        'feature_key': 'videos',
+        'onTap': () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const EventVideosScreen(),
+            ),
+          );
+        }
+      },
+      {
+        'key': 'meeting_schedule',
+        'label': 'Meeting Schedule',
+        'icon': Iconsax.calendar_1,
+        'feature_key': 'meeting_schedule',
+        'badgeCount': _meetingRequestsCount,
+        'onTap': () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const MeetingScheduleScreen(),
+            ),
+          );
+        }
+      },
+      {
+        'key': 'invoices',
+        'label': 'Invoices',
+        'icon': Iconsax.receipt_2,
+        'feature_key': 'invoices',
+        'onTap': () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const InvoiceListScreen(),
+            ),
+          );
+        }
+      },
+      {
+        'key': 'blocked_users',
+        'label': 'Blocked Users',
+        'icon': Iconsax.user_minus,
+        'feature_key': 'blocked_users',
+        'onTap': () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const BlockedUsersView(),
+            ),
+          );
+        }
+      },
+      {
+        'key': 'welcome_creative',
+        'label': 'Welcome Creative',
+        'icon': Iconsax.magicpen,
+        'feature_key': 'welcome_creative',
+        'onTap': () {
+          Navigator.pop(context);
+          if (_profile == null) return;
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => WelcomeCreativeTemplateScreen(
+                membershipTier: _profile!.medalRank ?? 'Unity Peer',
+                memberName: _profile!.fullName,
+                avatarUrl: _profile!.avatar,
+                designation: _profile!.designation,
+                companyName: _profile!.companyName,
+                companyCategory: _profile!.businessSubCategory,
+              ),
+            ),
+          );
+        }
+      },
+      {
+        'key': 'rate_app',
+        'label': 'Rate App',
+        'icon': Iconsax.star,
+        'feature_key': '',
+        'onTap': () {
+          Navigator.pop(context);
+          _rateApp();
+        }
+      },
+      {
+        'key': 'share_app',
+        'label': 'Share App',
+        'icon': Iconsax.share,
+        'feature_key': '',
+        'onTap': () {
+          Navigator.pop(context);
+          _shareApp();
+        }
+      },
+      {
+        'key': 'settings',
+        'label': 'Settings',
+        'icon': Iconsax.setting_2,
+        'feature_key': '',
+        'onTap': () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const SettingsScreen(),
+            ),
+          );
+        }
+      },
+      {
+        'key': 'feedback',
+        'label': 'Submit Feedback',
+        'icon': Iconsax.message_question,
+        'feature_key': 'feedback',
+        'onTap': () async {
+          Navigator.pop(context);
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const FeedbackScreen(),
+            ),
+          );
+          if (!context.mounted) return;
+          try {
+            context.read<CoinBloc>().add(const RefreshCoinsEvent());
+          } catch (_) {}
+        }
+      },
+      {
+        'key': 'logout',
+        'label': 'Logout',
+        'icon': Iconsax.logout,
+        'feature_key': '',
+        'onTap': () {
+          final rootContext = Navigator.of(context, rootNavigator: true).context;
+          Navigator.pop(context);
+          _cachedProfile = null;
+          DialogUtils.showLogoutDialog(rootContext);
+        }
+      }
+    ];
+
+    final List<Map<String, dynamic>> rawDrawerMenu = AppConfigService.instance.getNavigationMenu('drawer');
+    final List<Map<String, dynamic>> finalItems = [];
+
+    if (rawDrawerMenu.isNotEmpty) {
+      final sortedRaw = List<Map<String, dynamic>>.from(rawDrawerMenu);
+      sortedRaw.sort((a, b) => (a['sort_order'] ?? a['order'] ?? 0).compareTo(b['sort_order'] ?? b['order'] ?? 0));
+
+      for (final rawItem in sortedRaw) {
+        final key = rawItem['menu_key'] ?? rawItem['item_key'] ?? rawItem['key'] ?? '';
+        
+        final dynamic isEnabledRaw = rawItem['is_enabled'] ?? rawItem['is_active'];
+        bool isEnabled = true;
+        if (isEnabledRaw is bool) {
+          isEnabled = isEnabledRaw;
+        } else if (isEnabledRaw is String) {
+          isEnabled = isEnabledRaw.toLowerCase() == 'true' || isEnabledRaw == '1';
+        } else if (isEnabledRaw is num) {
+          isEnabled = isEnabledRaw == 1;
+        }
+        if (!isEnabled) continue;
+
+        final matchIndex = defaultDrawerItems.indexWhere((element) => element['key'] == key);
+        if (matchIndex != -1) {
+          final item = Map<String, dynamic>.from(defaultDrawerItems[matchIndex]);
+          if (rawItem.containsKey('display_label') || rawItem.containsKey('label')) {
+            item['label'] = rawItem['display_label'] ?? rawItem['label'];
+          }
+          finalItems.add(item);
+        }
+      }
+    } else {
+      for (final item in defaultDrawerItems) {
+        final fKey = item['feature_key'] as String;
+        if (fKey.isEmpty || AppConfigService.instance.isFeatureEnabled(fKey)) {
+          finalItems.add(item);
+        }
+      }
+    }
+
     return Drawer(
       backgroundColor: AppColor.background,
       width: drawerWidth,
@@ -560,179 +783,12 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           ],
                         ),
                 ),
-                // const Divider(height: 0.5, thickness: 0.5),
-                _buildDrawerMenuItem(
-                  icon: Iconsax.document_text,
-                  title: 'Circulars',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const CircularsScreen(),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.gallery,
-                  title: 'Gallery',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const EventGalleryScreen(),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.play_circle,
-                  title: 'Videos',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const EventVideosScreen(),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.calendar_1,
-                  title: 'Meeting Schedule',
-                  badgeCount: _meetingRequestsCount,
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const MeetingScheduleScreen(),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.receipt_2,
-                  title: 'Invoices',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const InvoiceListScreen(),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.user_minus,
-                  title: 'Blocked Users',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const BlockedUsersView(),
-                      ),
-                    );
-                  },
-                ),
-                _buildDrawerMenuItem(
-                  icon: Iconsax.magicpen,
-                  title: 'Welcome Creative',
-                  onTap: () {
-                    Navigator.pop(context);
-                    if (_profile == null) return;
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => WelcomeCreativeTemplateScreen(
-                          membershipTier: _profile!.medalRank ?? 'Unity Peer',
-                          memberName: _profile!.fullName,
-                          avatarUrl: _profile!.avatar,
-                          designation: _profile!.designation,
-                          companyName: _profile!.companyName,
-                          companyCategory: _profile!.businessSubCategory,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.star,
-                  title: 'Rate App',
-                  onTap: () {
-                    Navigator.pop(context);
-                    _rateApp();
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.share,
-                  title: 'Share App',
-                  onTap: () {
-                    Navigator.pop(context);
-                    _shareApp();
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.setting_2,
-                  title: 'Settings',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const SettingsScreen(),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.message_question,
-                  title: 'Submit Feedback',
-                  onTap: () async {
-                    Navigator.pop(context);
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const FeedbackScreen(),
-                      ),
-                    );
-                    if (!context.mounted) return;
-                    try {
-                      context.read<CoinBloc>().add(const RefreshCoinsEvent());
-                    } catch (_) {}
-                  },
-                ),
-
-                _buildDrawerMenuItem(
-                  icon: Iconsax.logout,
-                  title: 'Logout',
-                  onTap: () {
-                    {
-                      // Capture root context before popping
-                      final rootContext = Navigator.of(
-                        context,
-                        rootNavigator: true,
-                      ).context;
-                      Navigator.pop(context);
-                      _cachedProfile = null;
-                      DialogUtils.showLogoutDialog(rootContext);
-                    }
-                  },
-                ),
+                ...finalItems.map((item) => _buildDrawerMenuItem(
+                  icon: item['icon'] as IconData,
+                  title: AppConfigService.instance.translate(item['key'] as String, item['label'] as String),
+                  badgeCount: item['badgeCount'] as int?,
+                  onTap: item['onTap'] as VoidCallback,
+                )),
                 const Divider(
                   height: 1,
                   thickness: 0.5,
@@ -743,7 +799,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   padding: const EdgeInsets.fromLTRB(16, 32, 16, 12),
                   child: Center(
                     child: Text(
-                      'Follow Us On',
+                      AppConfigService.instance.translate('follow_us', 'Follow Us On'),
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
                         color: Colors.grey.shade700,
@@ -765,21 +821,21 @@ class _HomeDrawerState extends State<HomeDrawer> {
                         _buildSocialLogo(
                           icon: FontAwesomeIcons.linkedin,
                           type: 'linkedin',
-                          url: 'https://www.linkedin.com/company/peersglobal',
+                          url: AppConfigService.instance.getSocialLink('linkedin', 'https://www.linkedin.com/company/peersglobal'),
                           isSmallScreen: isSmallScreen,
                         ),
                         const SizedBox(width: 16),
                         _buildSocialLogo(
                           icon: FontAwesomeIcons.instagram,
                           type: 'instagram',
-                          url: 'https://www.instagram.com/peersglobal/?hl=en',
+                          url: AppConfigService.instance.getSocialLink('instagram', 'https://www.instagram.com/peersglobal/?hl=en'),
                           isSmallScreen: isSmallScreen,
                         ),
                         const SizedBox(width: 16),
                         _buildSocialLogo(
                           icon: FontAwesomeIcons.facebook,
                           type: 'facebook',
-                          url: 'https://www.facebook.com/PeersGlobalCommunity/',
+                          url: AppConfigService.instance.getSocialLink('facebook', 'https://www.facebook.com/PeersGlobalCommunity/'),
                           isSmallScreen: isSmallScreen,
                         ),
                       ],
@@ -796,7 +852,10 @@ class _HomeDrawerState extends State<HomeDrawer> {
               child: InkWell(
                 onTap: () async {
                   try {
-                    final uri = Uri.parse('https://www.peersglobal.com');
+                    final websiteUrl = AppConfigService.instance.getAppInfo('website_url') ?? 'www.peersglobal.com';
+                    String urlString = websiteUrl.trim();
+                    if (!urlString.startsWith('http')) urlString = 'https://$urlString';
+                    final uri = Uri.parse(urlString);
                     try {
                       await launchUrl(
                         uri,
@@ -810,7 +869,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   } catch (_) {}
                 },
                 child: Text(
-                  'www.peersglobal.com',
+                  AppConfigService.instance.getAppInfo('website_url') ?? 'www.peersglobal.com',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w500,
                     color: AppColor.buttonbackgroundcolor,

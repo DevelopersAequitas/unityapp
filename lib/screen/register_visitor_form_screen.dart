@@ -66,7 +66,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
     if (_eventDate == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Please select event date.'),
             backgroundColor: AppColor.error,
           ),
@@ -82,7 +82,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
       if (token == null || token.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Please sign in to submit this form.'),
               backgroundColor: AppColor.error,
             ),
@@ -122,7 +122,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
         await RegisterVisitorHistoryStorage.addSubmission(body);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Submitted successfully!'),
               backgroundColor: AppColor.success,
             ),
@@ -169,7 +169,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
 
           actions: [
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.history_rounded,
                 color: AppColor.textPrimary,
                 size: 22,
@@ -586,18 +586,18 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.inputBorder),
+        borderSide: BorderSide(color: AppColor.inputBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: AppColor.inputBorderFocused,
           width: 1.5,
         ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.error),
+        borderSide: BorderSide(color: AppColor.error),
       ),
     );
   }

@@ -147,7 +147,7 @@ class _LatestCollaborationsWidgetState
                       shape: BoxShape.circle,
                       color: AppColor.primary.withValues(alpha: 0.1),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.link,
                       size: 16,
                       color: AppColor.primary,
@@ -173,7 +173,7 @@ class _LatestCollaborationsWidgetState
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
                     size: 16,
                     color: AppColor.iconSecondary,

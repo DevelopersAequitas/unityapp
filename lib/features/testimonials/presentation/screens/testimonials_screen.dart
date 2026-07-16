@@ -231,7 +231,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+                      borderSide: BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   ),

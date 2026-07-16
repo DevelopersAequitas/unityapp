@@ -1,6 +1,15 @@
+import 'package:flutter/services.dart';
+
 enum Flavor { dev, prod }
+enum Product { peers, greenpreneur }
 
 class AppEnvironment {
+  static Product get product {
+    if (appFlavor == 'peers') {
+      return Product.peers;
+    }
+    return Product.greenpreneur;
+  }
   static Flavor flavor = Flavor.prod;
 
   static const List<String> devEmails = [
@@ -20,11 +29,43 @@ class AppEnvironment {
   ];
 
   static String get baseUrl {
-    switch (flavor) {
-      case Flavor.prod:
-        return 'https://peersunity.com/api/v1';
-      case Flavor.dev:
-        return 'https://dev.peersunity.com/api/v1';
+    if (product == Product.greenpreneur) {
+      switch (flavor) {
+        case Flavor.prod:
+          return 'https://peersunity.com/api/v1';
+        case Flavor.dev:
+          return 'https://dev.peersunity.com/api/v1';
+      }
+    } else {
+      switch (flavor) {
+        case Flavor.prod:
+          return 'https://peersunity.com/api/v1';
+        case Flavor.dev:
+          return 'https://dev.peersunity.com/api/v1';
+      }
     }
   }
+
+  static String get packageName {
+    return product == Product.greenpreneur
+        ? 'com.unity.greenpreneur'
+        : 'com.peers.peersunity';
+  }
+
+  static String get playStoreUrl {
+    return 'https://play.google.com/store/apps/details?id=$packageName';
+  }
+
+  static String get appName {
+    return product == Product.greenpreneur ? 'Greenpreneur' : 'Peers Global Unity';
+  }
+
+  static String get appScheme {
+    return product == Product.greenpreneur ? 'greenpreneur' : 'peersunity';
+  }
+
+  static String get appDomain {
+    return product == Product.greenpreneur ? 'greenpreneur.in' : 'peersunity.com';
+  }
 }
+

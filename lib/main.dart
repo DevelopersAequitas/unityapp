@@ -3,8 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:unity/services/app_config_service.dart';
 
 import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/services/deep_link_service.dart';
 import 'package:unity/services/crashlytics_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
@@ -44,22 +47,32 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   http_overrides.initHttpOverrides();
 
+  // Log resolved product flavor and compiled flavor info
+  debugPrint('[AppConfig] Running product flavor: ${AppEnvironment.product.name} (appFlavor: $appFlavor)');
+
+  // Load dynamic app configuration cache/defaults early
+  await AppConfigService.instance.loadFromStorage();
+  AppConfigService.instance.startBackgroundPolling();
+
   // Initialize flavor based on logged-in email
+  bool isAlreadyDev = AppEnvironment.flavor == Flavor.dev;
   try {
     final authStorage = AuthStorage();
     if (await authStorage.isLoggedIn()) {
       final email = await authStorage.getUserEmail();
       if (email != null && AppEnvironment.devEmails.contains(email.trim().toLowerCase())) {
         AppEnvironment.flavor = Flavor.dev;
-      } else {
+      } else if (!isAlreadyDev) {
         AppEnvironment.flavor = Flavor.prod;
       }
-    } else {
+    } else if (!isAlreadyDev) {
       AppEnvironment.flavor = Flavor.prod;
     }
   } catch (e) {
     debugPrint('Failed to load flavor configuration: $e');
-    AppEnvironment.flavor = Flavor.prod;
+    if (!isAlreadyDev) {
+      AppEnvironment.flavor = Flavor.prod;
+    }
   }
 
   // Initialize Firebase FIRST - required before registering background handler
@@ -108,31 +121,41 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: appBlocProviders,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Unity App',
-        theme: ThemeData(
-          useMaterial3: true,
-          fontFamily: 'Libre_Franklin',
-          appBarTheme: const AppBarTheme(
-            systemOverlayStyle: SystemUiOverlayStyle(
-              statusBarColor: Colors.white,
-              statusBarIconBrightness: Brightness.dark,
-              statusBarBrightness: Brightness.light,
+      child: AnimatedBuilder(
+        animation: AppConfigService.instance,
+        builder: (context, _) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'Unity App',
+            theme: ThemeData(
+              useMaterial3: true,
+              fontFamily: 'Libre_Franklin',
+              primaryColor: AppColor.primary,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: AppColor.primary,
+                primary: AppColor.primary,
+              ),
+              appBarTheme: const AppBarTheme(
+                systemOverlayStyle: SystemUiOverlayStyle(
+                  statusBarColor: Colors.white,
+                  statusBarIconBrightness: Brightness.dark,
+                  statusBarBrightness: Brightness.light,
+                ),
+              ),
             ),
-          ),
-        ),
-        navigatorKey: rootNavigatorKey,
-        navigatorObservers: [FirebaseAnalyticsService.observer],
-        builder: (context, child) {
-          return MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.noScaling),
-            child: child!,
+            navigatorKey: rootNavigatorKey,
+            navigatorObservers: [FirebaseAnalyticsService.observer],
+            builder: (context, child) {
+              return MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.noScaling),
+                child: child!,
+              );
+            },
+            home: const SplashScreen(),
           );
         },
-        home: const SplashScreen(),
       ),
     );
   }

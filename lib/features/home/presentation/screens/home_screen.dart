@@ -238,7 +238,7 @@ class HomeScreen extends StatelessWidget {
                 }
 
                 return Container(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: AppColor.screenGradient,
                   ),
                   child: Scaffold(

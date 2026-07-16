@@ -105,7 +105,7 @@ class CollaborationCard extends StatelessWidget {
             : null,
       ),
       child: collaboration.user.profilePhotoUrl == null
-          ? const Icon(Icons.person, color: AppColor.primary)
+          ? Icon(Icons.person, color: AppColor.primary)
           : null,
     );
   }

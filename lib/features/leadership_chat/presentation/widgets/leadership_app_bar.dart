@@ -34,7 +34,7 @@ class LeadershipAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         if (isSelectionMode)
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.delete_outline_rounded,
               color: AppColor.error,
             ),
@@ -62,7 +62,7 @@ class LeadershipAppBar extends StatelessWidget implements PreferredSizeWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: AppColor.error),
+              leading: Icon(Icons.delete_outline, color: AppColor.error),
               title: const Text('Delete for me'),
               onTap: () {
                 context.read<LeadershipChatBloc>().add(
@@ -76,7 +76,7 @@ class LeadershipAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             if (allMine)
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.delete_forever_outlined,
                   color: AppColor.error,
                 ),

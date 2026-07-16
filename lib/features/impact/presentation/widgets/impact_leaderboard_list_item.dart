@@ -33,7 +33,7 @@ class ImpactLeaderboardListItem extends StatelessWidget {
             width: 35,
             child: Text(
               '${member.rank}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColor.textPrimary,
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
@@ -62,7 +62,7 @@ class ImpactLeaderboardListItem extends StatelessWidget {
                       member.displayName.isNotEmpty == true
                           ? member.displayName[0]
                           : '?',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColor.textPrimary,
                         fontWeight: FontWeight.w800,
                       ),
@@ -117,13 +117,13 @@ class ImpactLeaderboardListItem extends StatelessWidget {
                   NumberFormat.decimalPattern(
                     'en_us',
                   ).format(member.lifeImpactedCount),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColor.primary,
                     fontWeight: FontWeight.w900,
                     fontSize: 16,
                   ),
                 ),
-                const Text(
+                Text(
                   'IMPACT',
                   style: TextStyle(
                     color: AppColor.primary,

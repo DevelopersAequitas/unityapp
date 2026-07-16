@@ -4,6 +4,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/constants/app_assets.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/services/peer_service.dart';
@@ -396,7 +397,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         leading: Row(
           children: [
             const SizedBox(width: 8),
-            Image.asset('assets/unity.png', width: 32, height: 32),
+            Image.asset(AppAssets.unityLogo, width: 32, height: 32),
             const SizedBox(width: 8),
             Text(
               'CommunityFeed',
@@ -406,7 +407,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search, color: AppColor.headingtext),
+            icon: Icon(Icons.search, color: AppColor.headingtext),
             onPressed: () {
               // Search functionality
             },
@@ -589,7 +590,7 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: AppColor.buttonbackgroundcolor,
                   ),
                 ),

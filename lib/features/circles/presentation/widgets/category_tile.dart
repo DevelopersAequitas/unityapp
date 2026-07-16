@@ -81,7 +81,7 @@ class CategoryTile extends StatelessWidget {
                         child: Container(
                           width: s(15),
                           height: s(15),
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColor.warning,
                             shape: BoxShape.circle,
                           ),

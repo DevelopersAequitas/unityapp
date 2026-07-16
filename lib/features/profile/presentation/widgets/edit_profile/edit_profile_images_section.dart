@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 
 class EditProfileImagesSection extends StatelessWidget {
@@ -103,10 +104,10 @@ class EditProfileImagesSection extends StatelessWidget {
       return Image.file(selectedCoverImage!, fit: BoxFit.fitWidth);
     }
     if (selectedDefaultCoverUrl != null) {
-      return Image.network(selectedDefaultCoverUrl!, fit: BoxFit.fitWidth);
+      return Image.network(MediaUrlUtils.resolveMediaUrl(selectedDefaultCoverUrl!), fit: BoxFit.fitWidth);
     }
     if (coverPhotoUrl != null && coverPhotoUrl!.isNotEmpty) {
-      return Image.network(coverPhotoUrl!, fit: BoxFit.fitWidth);
+      return Image.network(MediaUrlUtils.resolveMediaUrl(coverPhotoUrl!), fit: BoxFit.fitWidth);
     }
     return Container(
       decoration: BoxDecoration(
@@ -149,7 +150,7 @@ class EditProfileImagesSection extends StatelessWidget {
       return Image.file(selectedProfileImage!, fit: BoxFit.cover);
     }
     if (profilePhotoUrl != null && profilePhotoUrl!.isNotEmpty) {
-      return Image.network(profilePhotoUrl!, fit: BoxFit.cover);
+      return Image.network(MediaUrlUtils.resolveMediaUrl(profilePhotoUrl!), fit: BoxFit.cover);
     }
     return Container(
       color: Colors.grey[200],

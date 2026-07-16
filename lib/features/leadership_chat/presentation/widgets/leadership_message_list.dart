@@ -47,7 +47,7 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
     return BlocBuilder<LeadershipChatBloc, LeadershipChatState>(
       builder: (context, state) {
         if (state is LeadershipChatLoading) {
-          return const Center(
+          return Center(
             child: CircularProgressIndicator(color: AppColor.primary),
           );
         } else if (state is LeadershipChatError) {
@@ -114,7 +114,7 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
             const SizedBox(height: 16),
             Text('Not Authorized', style: AppTypography.bodyLarge.semiBold),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Only leadership members of this circle can view and participate in this chat.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColor.textSecondary),

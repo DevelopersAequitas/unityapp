@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:unity/features/home/domain/repositories/home_repository.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/chat_service.dart';
@@ -110,25 +111,39 @@ class HomeRepositoryImpl implements HomeRepository {
     try {
       final response = await _apiService.get(ApiEndpoints.impactHistory, requiresAuth: true);
       if (response.statusCode != 200 && response.statusCode != 201) return 0;
-
-      final rawUtf8 = utf8.decode(response.bodyBytes, allowMalformed: true).trimLeft();
-      final rawJson = rawUtf8.startsWith('\uFEFF') ? rawUtf8.substring(1) : rawUtf8;
-      final decoded = jsonDecode(rawJson);
-
-      var parsed = _parseTotalLifeImpactedFromHistory(decoded);
-      var total = parsed.$1;
-      final hadExplicitTotal = parsed.$2;
-
-      if (!hadExplicitTotal && total == 0) {
-        try {
-          final my = await _impactService.fetchMyImpacts(page: 1);
-          final altRaw = my['total_life_impacted'];
-          final alt = (altRaw is num) ? altRaw.toInt() : int.tryParse(altRaw?.toString() ?? '') ?? 0;
-          total = alt;
-        } catch (_) {}
+      
+      final data = jsonDecode(response.body);
+      
+      int? deepSearch(Map m) {
+        for (var key in m.keys) {
+          if (key.toString().toLowerCase().contains('impact')) {
+             if (m[key] is int) return m[key];
+             if (int.tryParse(m[key]?.toString() ?? '') != null) return int.parse(m[key].toString());
+          }
+        }
+        for (var val in m.values) {
+          if (val is Map) {
+             var res = deepSearch(val);
+             if (res != null) return res;
+          }
+        }
+        return null;
       }
-      return total;
-    } catch (_) {
+
+      int count = 0;
+      if (data is Map) {
+         count = deepSearch(data) ?? 0;
+         if (count > 0) return count;
+         
+         if (data['data'] is List) {
+            return (data['data'] as List).length;
+         }
+      } else if (data is List) {
+         return data.length;
+      }
+      return 0;
+    } catch (e) {
+      debugPrint('Error fetching impact count: $e');
       return 0;
     }
   }

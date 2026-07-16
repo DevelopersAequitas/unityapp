@@ -71,7 +71,7 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         trailing: isSelected
-                            ? const Icon(Icons.check, color: AppColor.primary)
+                            ? Icon(Icons.check, color: AppColor.primary)
                             : null,
                         onTap: () {
                           widget.onIndustrySelected(option);
@@ -132,7 +132,7 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
                   decoration: InputDecoration(
                     labelText: 'Specific Industry',
                     errorText: formState.errorText,
-                    suffixIcon: const Icon(
+                    suffixIcon: Icon(
                       Icons.arrow_drop_down,
                       color: AppColor.textPrimary,
                     ),

@@ -156,7 +156,7 @@ class _QrScanTabState extends State<QrScanTab> with WidgetsBindingObserver {
                   color: AppColor.error.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Iconsax.camera_slash,
                   size: 48,
                   color: AppColor.error,

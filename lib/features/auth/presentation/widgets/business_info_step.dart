@@ -276,7 +276,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: AppColor.buttonbackgroundcolor,
                     width: 2,
                   ),
@@ -301,7 +301,7 @@ class SearchBottomSheet extends StatefulWidget {
   final List<CategoryModel> items;
   final void Function(CategoryModel) onSelected;
 
-  const SearchBottomSheet({
+  const SearchBottomSheet({super.key, 
     required this.title,
     required this.isSubCategory,
     required this.items,
@@ -438,7 +438,7 @@ class _SearchBottomSheetState extends State<SearchBottomSheet> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(
+                borderSide: BorderSide(
                   color: AppColor.buttonbackgroundcolor,
                   width: 1.5,
                 ),

@@ -115,7 +115,7 @@ class GeoNearbyScreen extends StatelessWidget {
     return Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColor.background,
         border: Border(
           bottom: BorderSide(color: AppColor.borderMedium, width: 1),
@@ -124,7 +124,7 @@ class GeoNearbyScreen extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new,
               size: 18,
               color: AppColor.textPrimary,
@@ -161,7 +161,7 @@ class GeoNearbyScreen extends StatelessWidget {
           const SizedBox(width: 2),
           // Refresh Button with state-aware loader
           isRefreshing
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
                   child: SizedBox(
                     width: 18,
@@ -175,7 +175,7 @@ class GeoNearbyScreen extends StatelessWidget {
                   ),
                 )
               : IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.refresh,
                     color: AppColor.textPrimary,
                     size: 22,

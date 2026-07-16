@@ -1,9 +1,28 @@
+import 'package:unity/core/constants/app_environment.dart';
+
 /// Central asset paths for the app. Use these so the Peers Global logo
 /// and other brand assets are consistent everywhere (app icon, splash, login, etc.).
 class AppAssets {
   AppAssets._();
 
-  /// Peers Global Unity logo (blue/red symbol + "PeersGlobal" text).
-  /// Used for: app launcher icon, splash, welcome, login, OTP screens.
-  static const String peersGlobalLogo = 'assets/Peers Global Unity Logo.png';
+  /// Logo (symbol + brand text) used for: app launcher icon, splash, welcome, login, OTP screens.
+  static String get peersGlobalLogo {
+    return AppEnvironment.product == Product.greenpreneur
+        ? 'assets/greenpreneur_logo.png'
+        : 'assets/Peers Global Unity Logo.png';
+  }
+
+  /// Small circular unity icon.
+  static String get unityLogo {
+    return AppEnvironment.product == Product.greenpreneur
+        ? 'assets/greenpreneur unity.png'
+        : 'assets/unity.png';
+  }
+
+  /// Central collaboration floating action button image.
+  static String get collaborationImage {
+    return AppEnvironment.product == Product.greenpreneur
+        ? 'assets/greenpreneur colaboration.png'
+        : 'assets/colaboration.png';
+  }
 }

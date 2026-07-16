@@ -1026,14 +1026,14 @@
 //                       hintStyle: AppTypography.bodyMedium.copyWith(
 //                         color: AppColor.textTertiary,
 //                       ),
-//                       prefixIcon: const Icon(
+//                       prefixIcon: Icon(
 //                         Iconsax.search_normal_1,
 //                         color: AppColor.textTertiary,
 //                         size: 18,
 //                       ),
 //                       suffixIcon: _universalSearchController.text.isNotEmpty
 //                           ? IconButton(
-//                               icon: const Icon(
+//                               icon: Icon(
 //                                 Iconsax.close_circle,
 //                                 color: AppColor.textTertiary,
 //                                 size: 16,
@@ -1885,7 +1885,7 @@
 //                               const FetchHomeStats(silent: true),
 //                             );
 //                             ScaffoldMessenger.of(context).showSnackBar(
-//                               const SnackBar(
+//                               SnackBar(
 //                                 content: Text('Request declined'),
 //                                 backgroundColor: AppColor.warning,
 //                               ),
@@ -1908,7 +1908,7 @@
 //                     icon: Container(
 //                       padding: const EdgeInsets.all(8),
 //                       decoration: BoxDecoration(shape: BoxShape.circle),
-//                       child: const Icon(
+//                       child: Icon(
 //                         Iconsax.close_circle,
 //                         color: AppColor.error,
 //                         size: 32,
@@ -1960,7 +1960,7 @@
 //                     icon: Container(
 //                       padding: const EdgeInsets.all(8),
 //                       decoration: BoxDecoration(shape: BoxShape.circle),
-//                       child: const Icon(
+//                       child: Icon(
 //                         Iconsax.tick_circle,
 //                         color: AppColor.buttonbackgroundcolor,
 //                         size: 32,

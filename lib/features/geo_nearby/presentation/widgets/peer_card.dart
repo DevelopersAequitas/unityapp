@@ -53,11 +53,11 @@ class PeerCard extends StatelessWidget {
                     fit: BoxFit.cover,
                     placeholder: (context, url) => Container(
                       color: AppColor.backgroundDark,
-                      child: const Icon(Icons.person, color: AppColor.textTertiary),
+                      child: Icon(Icons.person, color: AppColor.textTertiary),
                     ),
                     errorWidget: (context, url, error) => Container(
                       color: AppColor.backgroundDark,
-                      child: const Icon(Icons.person, color: AppColor.textTertiary),
+                      child: Icon(Icons.person, color: AppColor.textTertiary),
                     ),
                   ),
                 ),
@@ -101,7 +101,7 @@ class PeerCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.location_on, size: 14, color: AppColor.primary),
+                      Icon(Icons.location_on, size: 14, color: AppColor.primary),
                       const SizedBox(width: 4),
                       Text(
                         '${peer.distanceKm.toStringAsFixed(1)} KM away',

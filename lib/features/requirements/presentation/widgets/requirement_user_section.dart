@@ -130,7 +130,7 @@ class RequirementUserSection extends StatelessWidget {
                           label: const Text('Message'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColor.primary,
-                            side: const BorderSide(color: AppColor.primary),
+                            side: BorderSide(color: AppColor.primary),
                           ),
                         )
                       : ElevatedButton.icon(

@@ -505,7 +505,7 @@
 //             ),
 //             focusedBorder: OutlineInputBorder(
 //               borderRadius: BorderRadius.circular(12),
-//               borderSide: const BorderSide(
+//               borderSide: BorderSide(
 //                 color: AppColor.buttonbackgroundcolor,
 //                 width: 2,
 //               ),
@@ -645,7 +645,7 @@
 //           ),
 //           focusedBorder: OutlineInputBorder(
 //             borderRadius: BorderRadius.circular(12),
-//             borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+//             borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
 //           ),
 //           filled: true,
 //           fillColor: Colors.white,
@@ -695,7 +695,7 @@
 //             ),
 //             focusedBorder: OutlineInputBorder(
 //               borderRadius: BorderRadius.circular(12),
-//               borderSide: const BorderSide(
+//               borderSide: BorderSide(
 //                 color: AppColor.buttonbackgroundcolor,
 //               ),
 //             ),
@@ -746,7 +746,7 @@
 //             ),
 //             focusedBorder: OutlineInputBorder(
 //               borderRadius: BorderRadius.circular(12),
-//               borderSide: const BorderSide(
+//               borderSide: BorderSide(
 //                 color: AppColor.buttonbackgroundcolor,
 //               ),
 //             ),
@@ -924,7 +924,7 @@
 //             ),
 //           ),
 //           const SizedBox(height: 16),
-//           const Text(
+//           Text(
 //             'Select a Peer',
 //             style: TextStyle(
 //               fontSize: 18,
@@ -942,13 +942,13 @@
 //               autofocus: true,
 //               decoration: InputDecoration(
 //                 hintText: 'Search by Name, Company, City, Category...',
-//                 prefixIcon: const Icon(
+//                 prefixIcon: Icon(
 //                   Icons.search,
 //                   color: AppColor.iconSecondary,
 //                 ),
 //                 suffixIcon: _searchController.text.isNotEmpty
 //                     ? IconButton(
-//                         icon: const Icon(
+//                         icon: Icon(
 //                           Icons.clear,
 //                           color: AppColor.iconSecondary,
 //                         ),
@@ -970,7 +970,7 @@
 //           // Members List
 //           Expanded(
 //             child: _filteredMembers.isEmpty
-//                 ? const Center(
+//                 ? Center(
 //                     child: Text(
 //                       'No members found',
 //                       style: TextStyle(
@@ -1045,7 +1045,7 @@
 //                                         Flexible(
 //                                           child: Text(
 //                                             displayName.toUpperCase(),
-//                                             style: const TextStyle(
+//                                             style: TextStyle(
 //                                               color: AppColor.textPrimary,
 //                                               fontSize: 14,
 //                                               fontWeight: FontWeight.w500,
@@ -1055,7 +1055,7 @@
 //                                           ),
 //                                         ),
 //                                         const SizedBox(width: 6),
-//                                         const Icon(
+//                                         Icon(
 //                                           Icons.person,
 //                                           color: AppColor.primary,
 //                                           size: 18,
@@ -1063,7 +1063,7 @@
 //                                         const SizedBox(width: 2),
 //                                         Text(
 //                                           lifeImpactedCount,
-//                                           style: const TextStyle(
+//                                           style: TextStyle(
 //                                             fontSize: 13,
 //                                             color: AppColor.primary,
 //                                           ),
@@ -1111,7 +1111,7 @@
 //                                         ),
 //                                         child: Text(
 //                                           category,
-//                                           style: const TextStyle(
+//                                           style: TextStyle(
 //                                             fontSize: 10,
 //                                             fontWeight: FontWeight.w600,
 //                                             color: AppColor.primary,

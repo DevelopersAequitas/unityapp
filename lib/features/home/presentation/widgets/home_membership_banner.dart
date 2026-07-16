@@ -83,7 +83,7 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
     final double screenWidth = MediaQuery.of(context).size.width;
 
     // Theme values (Unified to primary color and white card styling)
-    const Color accentColor = AppColor.primary;
+    final Color accentColor = AppColor.primary;
 
     bool isUpgrade = true;
     if (widget.profile.membershipStartsAt != null &&

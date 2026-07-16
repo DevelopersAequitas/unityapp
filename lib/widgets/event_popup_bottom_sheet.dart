@@ -167,7 +167,7 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                       ).withValues(alpha: 0.88), // Shading to solid navy
                       const Color(0xFF000D20), // Solid very deep navy at bottom
                     ],
-                    stops: const [0.0, 0.45, 1.0],
+                    stops: [0.0, 0.45, 1.0],
                   ),
                 ),
               ),
@@ -182,6 +182,42 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                 return Column(
                   children: [
                     const Spacer(),
+
+                    // Close Button positioned just above the main content for easier reach
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16.0),
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: Opacity(
+                          opacity: _opacityAnimation.value,
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              widget.onClose();
+                            },
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.1),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  width: 1,
+                                ),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
 
                     // Center Image Mockup Card with Confetti
                     Center(
@@ -385,37 +421,6 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
               },
             ),
           ),
-
-          // Floating circular close button ("X") on the top-right of overlay
-          Positioned(
-            top: 24 + mediaQuery.padding.top,
-            right: 24,
-            child: Opacity(
-              opacity: _opacityAnimation.value,
-              child: GestureDetector(
-                onTap: () {
-                  Navigator.of(context).pop();
-                  widget.onClose();
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      width: 1,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: Colors.white70,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -430,7 +435,7 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
         fit: BoxFit.cover,
         placeholder: (context, url) => Container(
           color: Colors.grey.shade100,
-          child: const Center(
+          child: Center(
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: AppColor.primary,
@@ -456,7 +461,7 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
           end: Alignment.bottomRight,
         ),
       ),
-      child: const Center(
+      child: Center(
         child: Icon(
           Icons.event_available_rounded,
           color: AppColor.primary,

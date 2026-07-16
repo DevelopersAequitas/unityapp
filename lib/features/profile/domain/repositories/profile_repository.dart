@@ -27,6 +27,7 @@ abstract class ProfileRepository {
     required int experienceYears,
     required String experienceSummary,
     String? city,
+    String? phone,
     required List<String> skills,
     required List<String> interests,
     String? linkedin,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
@@ -15,6 +16,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
   final TextEditingController cityController;
   final TextEditingController stateController;
   final TextEditingController countryController;
+  final TextEditingController phoneController;
   final String? selectedGender;
   final Function(String) onGenderChanged;
 
@@ -28,6 +30,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
     required this.cityController,
     required this.stateController,
     required this.countryController,
+    required this.phoneController,
     this.selectedGender,
     required this.onGenderChanged,
   });
@@ -47,6 +50,17 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           controller: lastNameController,
           label: 'Last Name',
           hint: 'Enter your last name',
+        ),
+        SizedBox(height: 16.0),
+        CustomTextField(
+          controller: phoneController,
+          label: 'Contact Number',
+          hint: 'Enter your contact number',
+          keyboardType: TextInputType.phone,
+          maxLength: 10,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+          ],
         ),
         SizedBox(height: 16.0),
         CustomTextField(

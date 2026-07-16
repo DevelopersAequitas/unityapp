@@ -112,7 +112,7 @@ class _CirclesScreenState extends State<CirclesScreen>
         }
       },
       child: Container(
-        decoration: const BoxDecoration(gradient: AppColor.screenGradient),
+        decoration: BoxDecoration(gradient: AppColor.screenGradient),
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: _buildAppBar(),

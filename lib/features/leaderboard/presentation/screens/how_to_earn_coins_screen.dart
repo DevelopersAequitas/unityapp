@@ -170,7 +170,7 @@ class HowToEarnCoinsScreen extends StatelessWidget {
                           children: [
                             Text(
                               NumberFormat.decimalPattern().format(reward.$2),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColor.primary,
                                 fontWeight: FontWeight.w900,
                                 fontFamily: 'Inter',

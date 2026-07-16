@@ -6,6 +6,7 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:unity/core/constants/app_environment.dart';
 
 /// Default [FirebaseOptions] for use with your Firebase apps.
 ///
@@ -43,24 +44,45 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g',
-    appId: '1:1064828045029:android:3d0d09474281ec8542f60c',
-    messagingSenderId: '1064828045029',
-    projectId: 'peers-global-app',
-    storageBucket: 'peers-global-app.firebasestorage.app',
-  );
+  static FirebaseOptions get android {
+    String appId = '1:1064828045029:android:3d0d09474281ec8542f60c'; // default peers prod
+    
+    if (AppEnvironment.product == Product.greenpreneur) {
+      appId = '1:1064828045029:android:e3471a7941cd2e5a42f60c'; // greenpreneur
+    } else { // peers
+      if (AppEnvironment.flavor == Flavor.dev) {
+        appId = '1:1064828045029:android:b78714c3b401c6c542f60c';
+      }
+    }
+
+    return FirebaseOptions(
+      apiKey: 'AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g',
+      appId: appId,
+      messagingSenderId: '1064828045029',
+      projectId: 'peers-global-app',
+      storageBucket: 'peers-global-app.firebasestorage.app',
+    );
+  }
 
   // Run `flutterfire configure` to auto-generate these values
 
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAOSPoouS7U1u8mmE7f5IriSPdocXKs0zY',
-    appId: '1:1064828045029:ios:015a49def3ee34e342f60c',
-    messagingSenderId: '1064828045029',
-    projectId: 'peers-global-app',
-    storageBucket: 'peers-global-app.firebasestorage.app',
-    iosBundleId: 'com.brapps.pgu',
-  );
+  static FirebaseOptions get ios {
+    String appId = '1:1064828045029:ios:015a49def3ee34e342f60c'; // default peers
+    String bundleId = 'com.brapps.pgu';
+
+    if (AppEnvironment.product == Product.greenpreneur) {
+      bundleId = 'com.unity.greenpreneur';
+    }
+
+    return FirebaseOptions(
+      apiKey: 'AIzaSyAOSPoouS7U1u8mmE7f5IriSPdocXKs0zY',
+      appId: appId,
+      messagingSenderId: '1064828045029',
+      projectId: 'peers-global-app',
+      storageBucket: 'peers-global-app.firebasestorage.app',
+      iosBundleId: bundleId,
+    );
+  }
 
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyCtvbBX2zDguoLs0fSB7gSYJf0oMJ8PqNU',

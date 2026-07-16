@@ -114,7 +114,7 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
           const SizedBox(height: 8),
           Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 16),
-          const Text('Select a Peer', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColor.textHeading)),
+          Text('Select a Peer', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColor.textHeading)),
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -122,8 +122,8 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search by Name, Company, City, Category...',
-                prefixIcon: const Icon(Icons.search, color: AppColor.iconSecondary),
-                suffixIcon: _searchController.text.isNotEmpty ? IconButton(icon: const Icon(Icons.clear, color: AppColor.iconSecondary), onPressed: () => _searchController.clear()) : null,
+                prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary),
+                suffixIcon: _searchController.text.isNotEmpty ? IconButton(icon: Icon(Icons.clear, color: AppColor.iconSecondary), onPressed: () => _searchController.clear()) : null,
                 filled: true,
                 fillColor: AppColor.backgroundSecondary,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -134,7 +134,7 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
           const SizedBox(height: 12),
           Expanded(
             child: _filteredMembers.isEmpty
-                ? const Center(child: Text('No members found', style: TextStyle(color: AppColor.textSecondary, fontSize: 15)))
+                ? Center(child: Text('No members found', style: TextStyle(color: AppColor.textSecondary, fontSize: 15)))
                 : ListView.builder(
                     itemCount: _filteredMembers.length,
                     itemBuilder: (context, index) {
@@ -194,7 +194,7 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
                                         Flexible(
                                           child: Text(
                                             name.toUpperCase(),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: AppColor.textPrimary,
                                               fontSize: 14,
                                               fontWeight: FontWeight.w500,
@@ -204,7 +204,7 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
                                           ),
                                         ),
                                         const SizedBox(width: 6),
-                                        const Icon(
+                                        Icon(
                                           Icons.person,
                                           color: AppColor.primary,
                                           size: 18,
@@ -212,7 +212,7 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
                                         const SizedBox(width: 2),
                                         Text(
                                           lifeImpactedCount,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 13,
                                             color: AppColor.primary,
                                           ),
@@ -255,7 +255,7 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
                                         ),
                                         child: Text(
                                           cat,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w600,
                                             color: AppColor.primary,

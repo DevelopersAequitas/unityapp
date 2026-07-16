@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class ProfileShareCard extends StatelessWidget {
@@ -377,12 +378,12 @@ class ProfileShareCard extends StatelessWidget {
       ),
       child: QrImageView(
         data:
-            'https://peersunity.com/register?ref=${profile.referralCode ?? profile.id}',
+            'https://${AppEnvironment.appDomain}/register?ref=${profile.referralCode ?? profile.id}',
         version: QrVersions.auto,
         size: size,
         gapless: false,
         errorCorrectionLevel: QrErrorCorrectLevel.M,
-        eyeStyle: const QrEyeStyle(
+        eyeStyle: QrEyeStyle(
           eyeShape: QrEyeShape.square,
           color: AppColor.primary,
         ),

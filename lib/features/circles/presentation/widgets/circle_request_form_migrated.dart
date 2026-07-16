@@ -43,7 +43,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
       listener: (context, state) {
         if (state.isSuccess) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Join request submitted successfully!'),
               backgroundColor: AppColor.success,
             ),
@@ -110,7 +110,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                       decoration: _inputDecoration(
                         'Select a Circle...',
                       ).copyWith(
-                        suffixIcon: const Icon(
+                        suffixIcon: Icon(
                           Icons.arrow_drop_down,
                           color: AppColor.textSecondary,
                         ),
@@ -290,7 +290,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline, color: AppColor.primary, size: 20),
+              Icon(Icons.info_outline, color: AppColor.primary, size: 20),
               SizedBox(width: scaleFor(8)),
               Text(
                 'Circle Details',
@@ -370,7 +370,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColor.primary, width: 1.5),
       ),
     );
   }
@@ -456,7 +456,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                       },
                       decoration: InputDecoration(
                         hintText: 'Search circles by name or city...',
-                        prefixIcon: const Icon(Icons.search, color: AppColor.textSecondary),
+                        prefixIcon: Icon(Icons.search, color: AppColor.textSecondary),
                         suffixIcon: searchQuery.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear, size: 20),
@@ -480,7 +480,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+                          borderSide: BorderSide(color: AppColor.primary, width: 1.5),
                         ),
                       ),
                     ),
@@ -525,7 +525,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                                         ),
                                         child: Text(
                                           circle.ranking,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.bold,
                                             color: AppColor.warning,

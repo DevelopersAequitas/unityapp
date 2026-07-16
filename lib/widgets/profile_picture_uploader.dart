@@ -75,7 +75,7 @@ class _ProfilePictureUploaderState extends State<ProfilePictureUploader> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
+                leading: Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
                 title: const Text('Choose from Gallery'),
                 onTap: () {
                   Navigator.pop(context);
@@ -83,7 +83,7 @@ class _ProfilePictureUploaderState extends State<ProfilePictureUploader> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
+                leading: Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
                 title: const Text('Take a Photo'),
                 onTap: () {
                   Navigator.pop(context);

@@ -60,7 +60,7 @@ class MemberProfileScreen extends StatefulWidget {
 
 class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final GlobalKey _shareKey = GlobalKey();
-  bool _isDownloading = false;
+  final bool _isDownloading = false;
   static bool debugLogRedirection = false;
 
   final Map<String, bool> _likedStates = {};
@@ -176,7 +176,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             }
 
             return Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: AppColor.screenGradient,
               ),
               child: Scaffold(

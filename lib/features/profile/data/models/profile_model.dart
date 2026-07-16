@@ -98,6 +98,29 @@ class ProfileModel extends ProfileEntity {
     super.category,
   });
 
+  static int _deepFindIntKey(Map data, List<String> substrings) {
+    int? search(Map m) {
+      for (var sub in substrings) {
+        for (var key in m.keys) {
+          if (key.toString().toLowerCase().contains(sub)) {
+            var val = m[key];
+            if (val is int) return val;
+            var parsed = int.tryParse(val?.toString() ?? '');
+            if (parsed != null) return parsed;
+          }
+        }
+      }
+      for (var val in m.values) {
+        if (val is Map) {
+          var res = search(val);
+          if (res != null) return res;
+        }
+      }
+      return null;
+    }
+    return search(data) ?? 0;
+  }
+
   factory ProfileModel.fromJson(
     Map<String, dynamic> json, {
     bool isOwnProfile = true,
@@ -144,17 +167,21 @@ class ProfileModel extends ProfileEntity {
         if (cat is Map) {
           final List<String> segments = [];
           final l1 = cat['level1_category'];
-          if (l1 is Map && l1['name'] != null)
+          if (l1 is Map && l1['name'] != null) {
             segments.add(l1['name'].toString());
+          }
           final l2 = cat['level2_category'];
-          if (l2 is Map && l2['name'] != null)
+          if (l2 is Map && l2['name'] != null) {
             segments.add(l2['name'].toString());
+          }
           final l3 = cat['level3_category'];
-          if (l3 is Map && l3['name'] != null)
+          if (l3 is Map && l3['name'] != null) {
             segments.add(l3['name'].toString());
+          }
           final l4 = cat['level4_category'];
-          if (l4 is Map && l4['name'] != null)
+          if (l4 is Map && l4['name'] != null) {
             segments.add(l4['name'].toString());
+          }
           if (segments.isNotEmpty) paths.add(segments.join(' > '));
         }
       }
@@ -453,10 +480,19 @@ class ProfileModel extends ProfileEntity {
           profileData['medal_rank']?.toString() ??
           profileData['rank']?.toString() ??
           profileData['medalRank']?.toString(),
-      profilePhotoId: profileData['profile_photo_id']?.toString(),
-      coverPhotoId: profileData['cover_photo_id']?.toString() ?? extractCoverPhotoUrl(profileData),
-      introVideoId: profileData['intro_video_id']?.toString() ?? profileData['profile_video_id']?.toString(),
-      introVideoUrl: profileData['intro_video_url']?.toString() ?? profileData['profile_video_url']?.toString(),
+      profilePhotoId: _parsePhotoId(
+          profileData['profile_photo_id']?.toString(),
+          _extractProfilePhotoUrl(profileData)),
+      coverPhotoId: _parsePhotoId(
+          profileData['cover_photo_id']?.toString(),
+          extractCoverPhotoUrl(profileData)),
+      introVideoId: _parsePhotoId(
+          profileData['intro_video_id']?.toString() ??
+              profileData['profile_video_id']?.toString(),
+          profileData['intro_video_url']?.toString() ??
+              profileData['profile_video_url']?.toString()),
+      introVideoUrl: profileData['intro_video_url']?.toString() ??
+          profileData['profile_video_url']?.toString(),
       referralCode:
           profileData['referral_code']?.toString() ??
           profileData['referralCode']?.toString(),
@@ -466,54 +502,13 @@ class ProfileModel extends ProfileEntity {
       goals: goals,
       achievements: achievements,
       isFollowing: profileData['is_following'] ?? false,
-      connectionsCount: profileData['connection_count'] is int
-          ? profileData['connection_count']
-          : (profileData['connections_count'] is int
-                ? profileData['connections_count']
-                : (int.tryParse(
-                        profileData['connection_count']?.toString() ?? '',
-                      ) ??
-                      int.tryParse(
-                        profileData['connections_count']?.toString() ?? '',
-                      ) ??
-                      (profileData['connections'] is int
-                          ? profileData['connections']
-                          : 0))),
-      followersCount: profileData['followers_count'] is int
-          ? profileData['followers_count']
-          : (int.tryParse(profileData['followers_count']?.toString() ?? '0') ??
-                0),
-      followingCount: profileData['following_count'] is int
-          ? profileData['following_count']
-          : (int.tryParse(profileData['following_count']?.toString() ?? '0') ??
-                0),
-      meetingsDoneCount: profileData['meetings_done_count'] is int
-          ? profileData['meetings_done_count']
-          : (int.tryParse(
-                  profileData['meetings_done_count']?.toString() ?? '0',
-                ) ??
-                0),
-      coinsBalance: profileData['coins_balance'] is int
-          ? profileData['coins_balance']
-          : (int.tryParse(profileData['coins_balance']?.toString() ?? '0') ??
-                0),
-      lifeImpactedCount: profileData['life_impacted_count'] is int
-          ? profileData['life_impacted_count']
-          : (int.tryParse(
-                  profileData['life_impacted_count']?.toString() ?? '0',
-                ) ??
-                0),
-      creativesCount: profileData['creatives_count'] is int
-          ? profileData['creatives_count']
-          : (profileData['creative_count'] is int
-                ? profileData['creative_count']
-                : (int.tryParse(
-                        profileData['creatives_count']?.toString() ?? '',
-                      ) ??
-                      int.tryParse(
-                        profileData['creative_count']?.toString() ?? '',
-                      ) ??
-                      0)),
+      connectionsCount: _deepFindIntKey(profileData, ['connection']),
+      followersCount: _deepFindIntKey(profileData, ['follower']),
+      followingCount: _deepFindIntKey(profileData, ['following']),
+      meetingsDoneCount: _deepFindIntKey(profileData, ['meeting']),
+      coinsBalance: _deepFindIntKey(profileData, ['coin']),
+      lifeImpactedCount: _deepFindIntKey(profileData, ['impact']),
+      creativesCount: _deepFindIntKey(profileData, ['creative']),
       connectionStatus:
           profileData['connection_status']?.toString() ??
           profileData['connectionStatus']?.toString(),
@@ -593,5 +588,37 @@ class ProfileModel extends ProfileEntity {
         profileData['cover_url']?.toString();
 
     return url;
+  }
+
+  static String? _parsePhotoId(String? id, String? urlOrPath) {
+    if (id != null && id.isNotEmpty) {
+      if (id.startsWith('file://')) {
+        final possibleId = id.replaceFirst('file:///', '').replaceFirst('file://', '');
+        if (possibleId.contains('-') && possibleId.length >= 32) {
+          return possibleId;
+        }
+      }
+      return id;
+    }
+    if (urlOrPath == null || urlOrPath.isEmpty) return null;
+    if (urlOrPath.contains('/files/')) {
+      final parts = urlOrPath.split('/files/');
+      if (parts.length > 1) {
+        final possibleId = parts[1].split('?').first;
+        if (possibleId.isNotEmpty) {
+          return possibleId;
+        }
+      }
+    }
+    if (urlOrPath.startsWith('file://')) {
+      final possibleId = urlOrPath.replaceFirst('file:///', '').replaceFirst('file://', '');
+      if (possibleId.contains('-') && possibleId.length >= 32) {
+        return possibleId;
+      }
+    }
+    if (!urlOrPath.startsWith('http')) {
+      return urlOrPath;
+    }
+    return null;
   }
 }

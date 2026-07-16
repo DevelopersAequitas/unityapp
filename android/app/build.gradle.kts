@@ -41,11 +41,27 @@ android {
         }
     }
     defaultConfig {
-        applicationId = "com.peers.peersunity"
         minSdk = 24
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    flavorDimensions += "product"
+
+    productFlavors {
+        create("peers") {
+            dimension = "product"
+            applicationId = "com.peers.peersunity"
+            manifestPlaceholders["applicationName"] = "com.unity.unity.MyApplication"
+            manifestPlaceholders["mainActivityName"] = "com.unity.unity.MainActivity"
+        }
+        create("greenpreneur") {
+            dimension = "product"
+            applicationId = "com.unity.greenpreneur"
+            manifestPlaceholders["applicationName"] = "com.unity.greenpreneur.MyApplication"
+            manifestPlaceholders["mainActivityName"] = "com.unity.greenpreneur.MainActivity"
+        }
     }
 
     signingConfigs {
@@ -76,15 +92,13 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".dev"
-            manifestPlaceholders["appName"] = "Unity Dev"
+            // applicationIdSuffix = ".dev" // Commented out to match google-services.json
             // Use release keystore for debug too - enables update without uninstall (like Play Store apps)
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
         release {
-            manifestPlaceholders["appName"] = "Peers Global Unity"
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
@@ -96,6 +110,25 @@ android {
                 "proguard-rules.pro",
             )
         }
+    }
+
+    applicationVariants.all {
+        val variant = this
+        val flavorName = variant.flavorName
+        val buildTypeName = variant.buildType.name
+        
+        val appName = if (flavorName == "greenpreneur") {
+            if (buildTypeName == "debug") "Greenpreneur Dev" else "Greenpreneur"
+        } else {
+            if (buildTypeName == "debug") "Unity Dev" else "Peers Global Unity"
+        }
+        
+        val appScheme = if (flavorName == "greenpreneur") "greenpreneur" else "peersunity"
+        val appDomain = if (flavorName == "greenpreneur") "greenpreneur.in" else "peersunity.com"
+        
+        variant.mergedFlavor.manifestPlaceholders["appName"] = appName
+        variant.mergedFlavor.manifestPlaceholders["appScheme"] = appScheme
+        variant.mergedFlavor.manifestPlaceholders["appDomain"] = appDomain
     }
 
     // AGP 8.5.1+: uncompressed JNI in the bundle + 16 KB zip alignment for Play.
@@ -122,5 +155,13 @@ dependencies {
     
     // Core Library Desugaring for Java 8+ features (required by flutter_local_notifications)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+androidComponents {
+    onVariants { variant ->
+        if (variant.name == "greenpreneurDebug") {
+            variant.applicationId.set("com.unity.greenpreneur")
+        }
+    }
 }
 

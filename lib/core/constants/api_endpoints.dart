@@ -136,6 +136,12 @@ class ApiEndpoints {
 
   // Ads
   static String get ads {
+    if (AppEnvironment.product == Product.greenpreneur) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return 'https://dev.greenpreneur.in/api/ads';
+      }
+      return 'https://greenpreneur.in/api/ads';
+    }
     if (AppEnvironment.flavor == Flavor.dev) {
       return 'https://dev.peersunity.com/api/ads';
     }
@@ -148,4 +154,8 @@ class ApiEndpoints {
   static const String rewardsStore = '/rewards/store/items';
   static const String newsletter = '/newsletter/latest';
   static const String activeImpactCycle = '/life-impact/cycles/active';
+  static const String introVideos = '/intro-videos';
+
+  // App Config
+  static const String appConfig = '/app/config';
 }

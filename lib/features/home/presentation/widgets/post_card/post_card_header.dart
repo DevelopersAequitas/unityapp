@@ -117,7 +117,7 @@ class PostCardHeader extends StatelessWidget {
         if (isOwnPost) {
           if (onEdit != null) {
             items.add(
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'edit',
                 child: Row(
                   children: [
@@ -140,7 +140,7 @@ class PostCardHeader extends StatelessWidget {
           }
           if (onDelete != null) {
             items.add(
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'delete',
                 child: Row(
                   children: [
@@ -162,7 +162,7 @@ class PostCardHeader extends StatelessWidget {
 
         if (!isOwnPost) {
           items.add(
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'report',
               child: Row(
                 children: [
@@ -181,7 +181,7 @@ class PostCardHeader extends StatelessWidget {
           );
           items.add(const PopupMenuDivider(height: 1));
           items.add(
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'block',
               child: Row(
                 children: [

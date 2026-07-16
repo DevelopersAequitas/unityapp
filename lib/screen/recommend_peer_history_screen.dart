@@ -207,7 +207,7 @@ class _RecommendPeerHistoryScreenState
       margin: const EdgeInsets.only(bottom: 14),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColor.borderLight, width: 1),
+        side: BorderSide(color: AppColor.borderLight, width: 1),
       ),
       elevation: 0,
       color: AppColor.background,
@@ -277,7 +277,7 @@ class _RecommendPeerHistoryScreenState
         minChildSize: 0.35,
         maxChildSize: 0.95,
         builder: (context, scrollController) => Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColor.background,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),

@@ -1,10 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/screen/tutorial_player_screen.dart';
+import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 class TutorialsScreen extends StatefulWidget {
   const TutorialsScreen({super.key});
@@ -14,53 +18,112 @@ class TutorialsScreen extends StatefulWidget {
 }
 
 class _TutorialsScreenState extends State<TutorialsScreen> {
-  final List<Map<String, String>> _videos = [
-    {
-      'id': '_uQrJ0TkZlc',
-      'title': 'Python Tutorial for Beginners [Full Course]',
-      'duration': '6:14:07',
-      'views': '35M views',
-    },
-    {
-      'id': 'W6NZfCO5SIk',
-      'title': 'JavaScript Tutorial for Beginners: Learn JavaScript in 1 Hour',
-      'duration': '48:16',
-      'views': '12M views',
-    },
-    {
-      'id': 'Ke90Tje7VS0',
-      'title': 'React Tutorial for Beginners',
-      'duration': '2:25:26',
-      'views': '7M views',
-    },
-    {
-      'id': 'gfkTfcpWqAY',
-      'title': 'C# Tutorial For Beginners - Learn C# Basics in 1 Hour',
-      'duration': '1:12:35',
-      'views': '6M views',
-    },
-    {
-      'id': 'SqcY0GlETPk',
-      'title': 'React Native Tutorial for Beginners - Build a React Native App',
-      'duration': '2:07:05',
-      'views': '3M views',
-    },
-    {
-      'id': 'pTB0EiLXUC8',
-      'title': 'Object-oriented Programming in 7 minutes | Mosh',
-      'duration': '7:32',
-      'views': '4M views',
-    },
-  ];
-
-  static bool _hasLoadedOnce = false;
+  static final List<Map<String, String>> _cachedVideos = [];
+  final List<Map<String, String>> _videos = [];
+  bool _isLoading = true;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_hasLoadedOnce) {
+  void initState() {
+    super.initState();
+    if (_cachedVideos.isNotEmpty) {
+      _videos.addAll(_cachedVideos);
+      _isLoading = false;
+    } else {
+      _fetchVideoDetails();
+    }
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _isLoading = true;
+    });
+    await _fetchVideoDetails(forceRefresh: true);
+  }
+
+  Future<void> _fetchVideoDetails({bool forceRefresh = false}) async {
+    if (forceRefresh) {
+      _cachedVideos.clear();
+    }
+    
+    final List<String> fetchedVideoIds = [];
+    
+    try {
+      final response = await http.get(Uri.parse('https://dev.peersunity.com/api/v1/tutorials'));
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = json.decode(response.body);
+        if (responseData['success'] == true && responseData['data'] != null) {
+          final data = responseData['data'];
+          if (data is Map && data.containsKey('tutorials')) {
+            final tutorialsList = data['tutorials'] as List;
+            for (var item in tutorialsList) {
+              if (item['video_id'] != null) {
+                fetchedVideoIds.add(item['video_id'].toString());
+              }
+            }
+          } else if (data is Map && data.containsKey('tutorial')) {
+             // Just in case it returns a single tutorial
+             if (data['tutorial']['video_id'] != null) {
+                fetchedVideoIds.add(data['tutorial']['video_id'].toString());
+             }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching tutorial IDs from API: $e');
+    }
+
+    // Fallback if API fails or returns empty
+    if (fetchedVideoIds.isEmpty) {
+      fetchedVideoIds.add('ZazxlEXKXKw');
+    }
+
+    final yt = YoutubeExplode();
+    final List<Map<String, String>> loadedVideos = [];
+
+    for (String id in fetchedVideoIds) {
+      try {
+        final video = await yt.videos.get(id);
+        final channel = await yt.channels.get(video.channelId);
+
+        String durationStr = 'Live/Shorts';
+        if (video.duration != null) {
+          durationStr = '${video.duration!.inMinutes}:${(video.duration!.inSeconds % 60).toString().padLeft(2, '0')}';
+        }
+
+        String viewsStr = '';
+        if (video.engagement.viewCount > 1000000) {
+          viewsStr = '${(video.engagement.viewCount / 1000000).toStringAsFixed(1)}M views';
+        } else if (video.engagement.viewCount > 1000) {
+          viewsStr = '${(video.engagement.viewCount / 1000).toStringAsFixed(1)}K views';
+        } else {
+          viewsStr = '${video.engagement.viewCount} views';
+        }
+
+        loadedVideos.add({
+          'id': id,
+          'title': video.title,
+          'duration': durationStr,
+          'views': viewsStr,
+          'channelName': channel.title,
+          'channelAvatar': channel.logoUrl,
+          'channelUrl': channel.url,
+        });
+      } catch (e) {
+        debugPrint('Error fetching youtube video $id: $e');
+      }
+    }
+
+    yt.close();
+
+    if (mounted) {
+      _cachedVideos.clear();
+      _cachedVideos.addAll(loadedVideos);
+      setState(() {
+        _videos.clear();
+        _videos.addAll(loadedVideos);
+        _isLoading = false;
+      });
       _precacheAllData();
-      _hasLoadedOnce = true;
     }
   }
 
@@ -68,13 +131,10 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     for (var video in _videos) {
       final url = 'https://img.youtube.com/vi/${video['id']}/maxresdefault.jpg';
       precacheImage(CachedNetworkImageProvider(url), context);
+      if (video['channelAvatar'] != null && video['channelAvatar']!.isNotEmpty) {
+        precacheImage(NetworkImage(video['channelAvatar']!), context);
+      }
     }
-    precacheImage(
-      const NetworkImage(
-        'https://ui-avatars.com/api/?name=Mosh&background=0D8ABC&color=fff&size=128',
-      ),
-      context,
-    );
   }
 
   void _playVideo(Map<String, String> video) {
@@ -100,69 +160,74 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: const SharedAppBar(title: Text('Tutorials')),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                scaleFor(20),
-                scaleFor(20),
-                scaleFor(20),
-                scaleFor(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _hasLoadedOnce
-                      ? Text(
-                          'Learn with Mosh',
-                          style: AppTypography.title.bold.withColor(
-                            AppColor.textHeading,
-                          ),
-                        )
-                      : Text(
-                              'Learn with Mosh',
-                              style: AppTypography.title.bold.withColor(
-                                AppColor.textHeading,
-                              ),
-                            )
-                            .animate()
-                            .fadeIn(duration: 400.ms)
-                            .slideY(begin: 0.2, end: 0),
-                  SizedBox(height: scaleFor(8)),
-                  _hasLoadedOnce
-                      ? Text(
-                          'Master programming and become a professional software engineer with these selected tutorials.',
-                          style: AppTypography.body.withColor(
-                            AppColor.textSecondary,
-                          ),
-                        )
-                      : Text(
-                              'Master programming and become a professional software engineer with these selected tutorials.',
-                              style: AppTypography.body.withColor(
-                                AppColor.textSecondary,
-                              ),
-                            )
-                            .animate()
-                            .fadeIn(duration: 400.ms, delay: 100.ms)
-                            .slideY(begin: 0.2, end: 0),
-                ],
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        color: AppColor.primary,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  scaleFor(20),
+                  scaleFor(20),
+                  scaleFor(20),
+                  scaleFor(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _isLoading
+                        ? Text(
+                            'Learn with Peers Global',
+                            style: AppTypography.title.bold.withColor(
+                              AppColor.textHeading,
+                            ),
+                          )
+                        : Text(
+                                'Learn with Peers Global',
+                                style: AppTypography.title.bold.withColor(
+                                  AppColor.textHeading,
+                                ),
+                              )
+                              .animate()
+                              .fadeIn(duration: 400.ms)
+                              .slideY(begin: 0.2, end: 0),
+                    SizedBox(height: scaleFor(2)),
+                  ],
+                ),
               ),
             ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.all(scaleFor(20)),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                final video = _videos[index];
-                return Padding(
-                  padding: EdgeInsets.only(bottom: scaleFor(20)),
-                  child: _buildVideoCard(video, scaleFor, index),
-                );
-              }, childCount: _videos.length),
-            ),
-          ),
-        ],
+            if (_isLoading)
+              SliverPadding(
+                padding: EdgeInsets.all(scaleFor(20)),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: scaleFor(20)),
+                      child: ShimmerContainer(
+                        width: double.infinity,
+                        height: scaleFor(260),
+                        borderRadius: scaleFor(16),
+                      ),
+                    );
+                  }, childCount: 3),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.all(scaleFor(20)),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final video = _videos[index];
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: scaleFor(20)),
+                      child: _buildVideoCard(video, scaleFor, index),
+                    );
+                  }, childCount: _videos.length),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -274,14 +339,15 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
                         CircleAvatar(
                           radius: scaleFor(12),
                           backgroundColor: AppColor.primaryUltraLight,
-                          backgroundImage: const NetworkImage(
-                            'https://ui-avatars.com/api/?name=Mosh&background=0D8ABC&color=fff&size=128',
+                          backgroundImage: NetworkImage(
+                            video['channelAvatar'] ??
+                                'https://ui-avatars.com/api/?name=Peers+Global&background=0D8ABC&color=fff&size=128',
                           ),
                         ),
                         SizedBox(width: scaleFor(8)),
                         Expanded(
                           child: Text(
-                            'Programming with Mosh • ${video['views']}',
+                            '${video['channelName'] ?? 'Peers Global'} • ${video['views'] ?? ''}',
                             style: AppTypography.bodyMedium.withColor(
                               AppColor.textSecondary,
                             ),

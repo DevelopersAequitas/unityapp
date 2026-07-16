@@ -235,7 +235,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
                               color: const Color(0xFFE8E8E8),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.broken_image_outlined,
                                 color: AppColor.iconSecondary,
                                 size: 40,
@@ -245,7 +245,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                         )
                       : Container(
                           color: AppColor.backgroundDark,
-                          child: const Icon(
+                          child: Icon(
                             Icons.event,
                             color: AppColor.iconSecondary,
                             size: 40,

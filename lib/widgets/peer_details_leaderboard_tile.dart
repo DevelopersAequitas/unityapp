@@ -48,7 +48,7 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                     top: -4,
                     child: Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColor.primary,
                         shape: BoxShape.circle,
                       ),
@@ -79,7 +79,7 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                   // User Name
                   Text(
                     displayName.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                       color: AppColor.textPrimary,
@@ -93,7 +93,7 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       city.toString().trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppColor.textPrimary,
                         fontWeight: FontWeight.w500,
@@ -108,7 +108,7 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       category.toString().split('>').first.trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppColor.textPrimary,
                         fontWeight: FontWeight.w500,
@@ -123,7 +123,7 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       companyName.toString().trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppColor.textPrimary,
                         fontWeight: FontWeight.w500,
@@ -138,7 +138,7 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       designation.toString().trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppColor.textPrimary,
                         fontWeight: FontWeight.w500,

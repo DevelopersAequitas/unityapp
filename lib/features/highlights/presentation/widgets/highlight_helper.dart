@@ -9,6 +9,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/screen/my_network_screen.dart';
+import 'package:unity/screen/tutorials_screen.dart';
 import 'package:unity/features/impact/presentation/screens/gratitude_script_screen.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
@@ -123,7 +124,7 @@ class HighlightHelper {
           ),
           GridItemDefinition(
             icon: Iconsax.messages_1,
-            title: 'Circle chat',
+            title: 'Circle Chat',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
               if (AccessControlService.isFreePeer) {
@@ -156,22 +157,22 @@ class HighlightHelper {
           ),
           GridItemDefinition(
             icon: Iconsax.teacher,
-            title: 'Leadership role',
+            title: 'Leadership Role',
             onTap: openLeadership,
           ),
           GridItemDefinition(
             icon: Iconsax.user_add,
-            title: 'Recommend a peer',
+            title: 'Recommend a Peer',
             onTap: openRecommendPeer,
           ),
           GridItemDefinition(
             icon: Iconsax.award,
-            title: 'Become a mentor',
+            title: 'Become a Mentor',
             onTap: () => launchUrl('https://peersglobal.com/become-a-mentor/'),
           ),
           GridItemDefinition(
             icon: Iconsax.microphone,
-            title: 'Become a speaker',
+            title: 'Become a Speaker',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
               if (AccessControlService.isFreePeer) {
@@ -183,19 +184,19 @@ class HighlightHelper {
           ),
           GridItemDefinition(
             icon: Iconsax.hierarchy,
-            title: 'Partner with us',
+            title: 'Partner With Us',
             onTap: () => launchUrl('https://peersglobal.com/partner-with-us/'),
           ),
           GridItemDefinition(
             icon: Iconsax.story,
-            title: 'Share your SME story',
+            title: 'Share Your SME Story',
             onTap: () => launchUrl(
               'https://docs.google.com/forms/d/e/1FAIpQLScK3L0G9tUslszQ-bu4WT_ITQ0ntbtQbeURHYV9704RH0ux9A/viewform',
             ),
           ),
           GridItemDefinition(
             icon: Iconsax.verify,
-            title: 'Leadership certificate',
+            title: 'Leadership Certificate',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
               if (AccessControlService.isFreePeer) {
@@ -207,7 +208,7 @@ class HighlightHelper {
           ),
           GridItemDefinition(
             icon: Iconsax.cup,
-            title: 'Entrepreneur certificate',
+            title: 'Entrepreneur Certificate',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
               if (AccessControlService.isFreePeer) {
@@ -332,7 +333,8 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.clock,
             title: 'Collaboration History',
-            onTap: () => navigate(const CollaborationsHubScreen(initialTabIndex: 2)),
+            onTap: () =>
+                navigate(const CollaborationsHubScreen(initialTabIndex: 2)),
           ),
           GridItemDefinition(
             icon: Iconsax.share,
@@ -358,6 +360,11 @@ class HighlightHelper {
             icon: Iconsax.play_circle,
             title: 'Videos',
             onTap: () => navigate(const EventVideosScreen()),
+          ),
+          GridItemDefinition(
+            icon: Iconsax.video_play,
+            title: 'Tutorials',
+            onTap: () => navigate(const TutorialsScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.calendar_1,

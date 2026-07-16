@@ -45,7 +45,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     
     <application
-        android:name="com.unity.unity.MyApplication"
+        android:name="${applicationName}"
         android:label="${appName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
@@ -55,7 +55,7 @@
         android:enableOnBackInvokedCallback="true"
         tools:replace="android:fullBackupContent,android:allowBackup,android:label">
         <activity
-            android:name=".MainActivity"
+            android:name="${mainActivityName}"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
@@ -81,7 +81,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="peersunity" />
+                <data android:scheme="${appScheme}" />
             </intent-filter>
 
             <!-- App Links for Universal HTTPS Linking -->
@@ -91,7 +91,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:host="peersunity.com" />
+                <data android:host="${appDomain}" />
             </intent-filter>
             <!-- Intent filter for FCM click action -->
             <intent-filter>

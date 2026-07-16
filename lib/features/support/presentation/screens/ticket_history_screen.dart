@@ -79,7 +79,7 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
         body: BlocBuilder<TicketsCubit, dynamic>(
           builder: (context, state) {
             if (state is TicketsLoading) {
-              return const Center(
+              return Center(
                 child: CircularProgressIndicator(
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -143,7 +143,7 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
                             ),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Iconsax.message_question,
                             size: 40,
                             color: AppColor.buttonbackgroundcolor,

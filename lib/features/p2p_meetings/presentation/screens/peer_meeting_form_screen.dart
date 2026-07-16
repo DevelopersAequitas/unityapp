@@ -120,7 +120,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       lastDate: today,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
+          colorScheme: ColorScheme.light(
             primary: AppColor.buttonbackgroundcolor,
             onPrimary: Colors.white,
             onSurface: Colors.black,
@@ -206,7 +206,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.photo_library,
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -217,7 +217,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.camera_alt,
                   color: AppColor.buttonbackgroundcolor,
                 ),
@@ -537,7 +537,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColor.buttonbackgroundcolor,
                 width: 2,
               ),

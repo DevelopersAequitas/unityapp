@@ -25,6 +25,7 @@ class SubmitProfileEvent extends EditProfileEvent {
   final int experienceYears;
   final String experienceSummary;
   final String? city;
+  final String? phone;
   final List<String> skills;
   final List<String> interests;
   final String? linkedin;
@@ -88,6 +89,7 @@ class SubmitProfileEvent extends EditProfileEvent {
     required this.experienceYears,
     required this.experienceSummary,
     this.city,
+    this.phone,
     required this.skills,
     required this.interests,
     this.linkedin,
@@ -142,7 +144,7 @@ class SubmitProfileEvent extends EditProfileEvent {
   @override
   List<Object?> get props => [
     firstName, lastName, companyName, designation, about, gender, dob,
-    experienceYears, experienceSummary, city, skills, interests,
+    experienceYears, experienceSummary, city, phone, skills, interests,
     linkedin, facebook, instagram, website, profilePhotoId, coverPhotoId,
     businessType, state, country, preferredLanguage, businessSubCategory,
     mainBusinessCategoryId, businessCategoryId,
@@ -287,6 +289,7 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
         experienceYears: event.experienceYears,
         experienceSummary: event.experienceSummary,
         city: event.city,
+        phone: event.phone,
         skills: event.skills,
         interests: event.interests,
         linkedin: event.linkedin,

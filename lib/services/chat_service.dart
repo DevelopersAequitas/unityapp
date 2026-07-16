@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class ChatService {
   final ApiService _apiService = ApiService();
@@ -188,10 +189,11 @@ class ChatService {
     String url = relativeUrl;
     final uri = Uri.parse(ApiService.baseUrl);
     final fileBaseUrl = '${uri.scheme}://${uri.authority}';
+    final currentDomain = AppEnvironment.appDomain;
 
-    if (url.startsWith('http://peersunity.com') || url.startsWith('https://peersunity.com')) {
+    if (url.startsWith('http://$currentDomain') || url.startsWith('https://$currentDomain')) {
       if (!uri.authority.contains('dev')) return url; // Let it be if we are on prod
-      url = url.replaceFirst(RegExp(r'https?://peersunity\.com'), fileBaseUrl);
+      url = url.replaceFirst(RegExp('https?://$currentDomain'), fileBaseUrl);
     }
 
     if (url.startsWith('http')) return url;

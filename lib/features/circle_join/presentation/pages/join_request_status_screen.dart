@@ -125,7 +125,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColor.textHeading),
+              icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColor.textHeading),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ),
@@ -285,7 +285,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.cancel_rounded, color: AppColor.error, size: 24),
+              Icon(Icons.cancel_rounded, color: AppColor.error, size: 24),
               const SizedBox(width: 10),
               Text(
                 'Join Request Rejected',
@@ -300,7 +300,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
           ),
           if (rejection?.rejectedBy?.name != null) ...[
             const SizedBox(height: 12),
-            const Divider(color: AppColor.borderLight),
+            Divider(color: AppColor.borderLight),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -589,7 +589,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline_rounded, color: AppColor.error, size: 56),
+            Icon(Icons.error_outline_rounded, color: AppColor.error, size: 56),
             const SizedBox(height: 16),
             Text(
               'Failed to Load Details',

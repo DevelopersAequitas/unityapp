@@ -49,7 +49,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                 //   color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
                 //   shape: BoxShape.circle,
                 // ),
-                child: const Icon(
+                child: Icon(
                   Icons.videocam_outlined,
                   color: AppColor.buttonbackgroundcolor,
                   size: 20,
@@ -101,7 +101,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const SizedBox(
+                          SizedBox(
                             height: 30,
                             width: 30,
                             child: CircularProgressIndicator(
@@ -134,7 +134,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                               ),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.play_circle_fill,
                               size: 40,
                               color: AppColor.buttonbackgroundcolor,
@@ -174,7 +174,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                           ),
                           SizedBox(height: 4.0),
                           Text(
-                            'MP4, MOV up to 10MB',
+                            'MP4, MOV up to 50MB',
                             style: AppTypography.labelSmall.withColor(
                               Colors.grey[400]!,
                             ),

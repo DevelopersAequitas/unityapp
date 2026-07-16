@@ -129,7 +129,7 @@ class _DigitalIdCardScreenState extends State<DigitalIdCardScreen> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: AppColor.screenGradient,
       ),
       child: Scaffold(
@@ -176,7 +176,7 @@ class _DigitalIdCardScreenState extends State<DigitalIdCardScreen> {
                           label: const Text('Save PDF'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColor.primary,
-                            side: const BorderSide(color: AppColor.primary, width: 1.5),
+                            side: BorderSide(color: AppColor.primary, width: 1.5),
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),

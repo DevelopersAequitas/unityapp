@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'package:intl/intl.dart';
-
 import 'package:unity/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:unity/features/subscription/domain/entities/subscription_history.dart';
 import 'package:unity/features/subscription/presentation/bloc/subscription_bloc.dart';
@@ -12,9 +10,9 @@ import 'package:unity/features/subscription/presentation/bloc/subscription_event
 import 'package:unity/features/subscription/presentation/bloc/subscription_state.dart';
 import 'package:unity/features/subscription/presentation/widgets/phone_input_dialog.dart';
 import 'package:unity/features/subscription/presentation/widgets/premium_features_list.dart';
-import 'package:unity/features/subscription/presentation/widgets/subscription_plans_options.dart';
+import 'package:unity/features/subscription/presentation/widgets/postpaid_plan_card.dart';
+import 'package:unity/features/subscription/presentation/widgets/billing_logs_tab.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
-import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
@@ -39,6 +37,7 @@ class SubscriptionScreen extends StatefulWidget {
 
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   late final ValueNotifier<String?> _selectedPlanCodeNotifier;
+  List<SubscriptionHistory>? _cachedHistory;
 
   @override
   void initState() {
@@ -54,377 +53,244 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const backgroundColor = Color(0xFFF3F7FD); // Soft spotlight brand blue-gray
-
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: backgroundColor,
+        backgroundColor: AppColor.postpaidBg,
         appBar: AppBar(
-          backgroundColor: backgroundColor,
-          elevation: 0,
-          iconTheme: const IconThemeData(color: Colors.black),
-          title: const Text(
+          backgroundColor: AppColor.background,
+          elevation: 0.5,
+          iconTheme: IconThemeData(color: AppColor.textPrimary),
+          title: Text(
             'Subscription',
-            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+            style: AppTypography.h3.copyWith(
+              color: AppColor.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          bottom: const TabBar(
-            labelColor: Colors.black,
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: Colors.black,
-            tabs: [
+          bottom: TabBar(
+            labelColor: AppColor.textPrimary,
+            unselectedLabelColor: AppColor.textSecondary,
+            indicatorColor: AppColor.textPrimary,
+            labelStyle: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold),
+            unselectedLabelStyle: AppTypography.bodyMedium,
+            tabs: const [
               Tab(text: 'Upgrade Plans'),
               Tab(text: 'Billing Logs'),
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            BlocConsumer<SubscriptionBloc, SubscriptionState>(
-              listener: (context, state) async {
-          if (state is SubscriptionCheckoutSuccess) {
-            final uri = Uri.tryParse(state.checkoutUrl);
-            if (uri != null) {
-              final canOpen = await canLaunchUrl(uri);
-              if (canOpen) {
-                final launched = await launchUrl(
-                  uri,
-                  mode: LaunchMode.externalApplication,
+        body: BlocConsumer<SubscriptionBloc, SubscriptionState>(
+          listener: _handleStateListener,
+          builder: (context, state) {
+            if (state is SubscriptionPlansLoaded) {
+              _cachedHistory = state.history;
+            }
+
+            final plans = _getPlansFromState(state);
+            final isLoading = state is SubscriptionLoading;
+            final isCheckingOut = state is SubscriptionCheckoutLoading;
+
+            final history = _cachedHistory;
+
+            SubscriptionHistory? activeSubscription;
+            if (history != null && history.isNotEmpty) {
+              final activeHistory = history.where((h) =>
+                  h.status.toLowerCase() == 'active' ||
+                  h.status.toLowerCase() == 'paid').toList();
+              if (activeHistory.isNotEmpty) {
+                activeSubscription = activeHistory.first;
+              }
+            }
+
+            if (plans.isNotEmpty && _selectedPlanCodeNotifier.value == null) {
+              final activeSub = activeSubscription;
+              if (activeSub != null) {
+                final matchingPlan = plans.firstWhere(
+                  (p) =>
+                      p.name.toLowerCase() ==
+                          activeSub.planName.toLowerCase() ||
+                      p.code == activeSub.id,
+                  orElse: () => plans.first,
                 );
-                if (launched) {
-                  widget.onPurchased?.call(_selectedPlanCodeNotifier.value ?? '');
-                } else {
-                  if (context.mounted) {
-                    AppSnackBar.showError(
-                      context,
-                      'Unable to open checkout page.',
-                    );
-                  }
-                }
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _selectedPlanCodeNotifier.value = matchingPlan.code;
+                });
               } else {
-                if (context.mounted) {
-                  AppSnackBar.showError(
-                    context,
-                    'No browser app available to open checkout page.',
-                  );
-                }
+                final initialCode = _getMiddlePlanCode(plans);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _selectedPlanCodeNotifier.value = initialCode;
+                });
               }
-            } else {
-              AppSnackBar.showError(context, 'Invalid checkout URL.');
             }
-          } else if (state is SubscriptionCheckoutError) {
-            if (state.message.toLowerCase().contains('phone')) {
-              final currentSelection = _selectedPlanCodeNotifier.value;
-              if (currentSelection != null) {
-                PhoneInputDialog.show(
-                  context,
-                  onSubmit: (phone) {
-                    context.read<SubscriptionBloc>().add(
-                      StartCheckoutEvent(currentSelection, phone: phone),
-                    );
-                  },
-                );
-              }
-            } else {
-              AppSnackBar.showError(context, state.message);
-            }
-          } else if (state is SubscriptionError) {
-            AppSnackBar.showError(context, state.message);
-          }
-        },
-        builder: (context, state) {
-          final plans = _getPlansFromState(state);
-          final isLoading = state is SubscriptionLoading;
-          final isCheckingOut = state is SubscriptionCheckoutLoading;
 
-          return Stack(
-            children: [
-              SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24.0,
-                    vertical: 12.0,
-                  ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // const SizedBox(height: 24),
-                        // const PremiumBadgeWidget(),
-                        // const SizedBox(height: 32),
-                        // const AwardBanner(),
-                        const SizedBox(height: 16),
-                        const PremiumFeaturesList(),
-                        const SizedBox(height: 16),
-                        if (isLoading)
-                          const Center(
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: 40),
-                              child: CircularProgressIndicator(strokeWidth: 3),
-                            ),
-                          )
-                        else if (plans.isEmpty && state is SubscriptionError)
-                          Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 24),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    state.message,
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: AppColor.error,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      context.read<SubscriptionBloc>().add(
-                                        const FetchSubscriptionPlansEvent(),
-                                      );
-                                    },
-                                    child: const Text('Retry'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        else if (plans.isEmpty)
-                          Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 24),
-                              child: Text(
-                                'No active plans available right now.',
-                                style: AppTypography.bodyMedium.copyWith(
-                                  color: AppColor.textSecondary,
-                                ),
-                              ),
-                            ),
-                          )
-                        else
-                          ValueListenableBuilder<String?>(
-                            valueListenable: _selectedPlanCodeNotifier,
-                            builder: (context, selectedPlanCode, _) {
-                              if (selectedPlanCode == null &&
-                                  plans.isNotEmpty) {
-                                final initialCode = _getMiddlePlanCode(plans);
-                                WidgetsBinding.instance.addPostFrameCallback((
-                                  _,
-                                ) {
-                                  if (_selectedPlanCodeNotifier.value == null) {
-                                    _selectedPlanCodeNotifier.value =
-                                        initialCode;
-                                  }
-                                });
-                              }
-
-                              return Column(
-                                children: [
-                                  SubscriptionPlansOptions(
-                                    plans: plans,
-                                    selectedPlanCode: selectedPlanCode,
-                                    onPlanSelected: (code) {
-                                      _selectedPlanCodeNotifier.value = code;
-                                    },
-                                  ),
-                                  const SizedBox(height: 16),
-                                  if (selectedPlanCode != null)
-                                    SizedBox(
-                                      width: double.infinity,
-                                      height: 60,
-                                      child: PrimaryPillButton(
-                                        label: "Upgrade Membership Now",
-                                        isAnimated: false,
-                                        isLoading: isCheckingOut,
-                                        borderRadius: 30.0,
-                                        height: 60.0,
-                                        backgroundColor: Colors.black,
-                                        textStyle: AppTypography.button
-                                            .copyWith(color: Colors.white),
-                                        onPressed: () {
-                                          context.read<SubscriptionBloc>().add(
-                                            StartCheckoutEvent(
-                                              selectedPlanCode,
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
-                        // const SizedBox(height: 16),
-                        // if (plans.isNotEmpty)
-                        //   Text(
-                        //     "No commitment. Cancel anytime",
-                        //     style: AppTypography.bodySmall.copyWith(
-                        //       color: AppColor.textSecondary,
-                        //     ),
-                        //   ),
-                        const SizedBox(height: 24),
-                      ],
-                    ),
-                  ),
+            return TabBarView(
+              children: [
+                Stack(
+                  children: [
+                    _buildUpgradePlansTab(plans, activeSubscription, isLoading),
+                    if (isCheckingOut)
+                      Container(
+                        color: AppColor.overlayLight,
+                        child: const Center(child: CircularProgressIndicator()),
+                      ),
+                  ],
                 ),
-              if (isCheckingOut)
-                Container(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  child: const Center(child: CircularProgressIndicator()),
-                ),
-            ],
-          );
-        },
+                BillingLogsTab(history: history, isLoading: isLoading),
+              ],
+            );
+          },
+        ),
       ),
-      _buildBillingLogsTab(),
-      ],
-    ),
-    ),
     );
   }
 
-  Widget _buildBillingLogsTab() {
-    return BlocBuilder<SubscriptionBloc, SubscriptionState>(
-      builder: (context, state) {
-        List<SubscriptionHistory>? history;
-        if (state is SubscriptionPlansLoaded) {
-          history = state.history;
-        } else if (state is SubscriptionCheckoutLoading) {
-          history = (state as dynamic).history; // if added, otherwise null
+  void _handleStateListener(BuildContext context, SubscriptionState state) async {
+    if (state is SubscriptionCheckoutSuccess) {
+      final uri = Uri.tryParse(state.checkoutUrl);
+      if (uri != null && await canLaunchUrl(uri)) {
+        final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (launched) {
+          widget.onPurchased?.call(_selectedPlanCodeNotifier.value ?? '');
+        } else if (context.mounted) {
+          AppSnackBar.showError(context, 'Unable to open checkout page.');
         }
-        
-        if (state is SubscriptionLoading && history == null) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        
-        if (history == null) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (history.isEmpty) {
-          return Center(
-            child: Text(
-              'No billing history found.',
-              style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-            ),
-          );
-        }
-
-        return ListView.separated(
-          padding: const EdgeInsets.all(24.0),
-          itemCount: history.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final item = history![index];
-            final dateFormat = DateFormat('MMM d, yyyy');
-            
-            final purchaseDate = item.startsAt != null 
-                ? dateFormat.format(item.startsAt!) 
-                : 'Unknown';
-            
-            String validityStr = '';
-            if (item.startsAt != null && item.endsAt != null) {
-              validityStr = 'Valid: ${dateFormat.format(item.startsAt!)} - ${dateFormat.format(item.endsAt!)}';
-            } else if (item.status.isNotEmpty) {
-              validityStr = 'Status: ${item.status.toUpperCase()}';
-            }
-
-            return _buildHistoryLogItem(
-              item.planName,
-              purchaseDate,
-              validityStr,
-              isCircle: item.isCirclePayment,
+      } else if (context.mounted) {
+        AppSnackBar.showError(context, 'No browser app available to open checkout page.');
+      }
+    } else if (state is SubscriptionCheckoutError) {
+      if (state.message.toLowerCase().contains('phone')) {
+        final currentSelection = _selectedPlanCodeNotifier.value;
+        if (currentSelection != null) {
+          PhoneInputDialog.show(context, onSubmit: (phone) {
+            context.read<SubscriptionBloc>().add(
+              StartCheckoutEvent(currentSelection, phone: phone),
             );
-          },
+          });
+        }
+      } else {
+        AppSnackBar.showError(context, state.message);
+      }
+    } else if (state is SubscriptionError) {
+      AppSnackBar.showError(context, state.message);
+    }
+  }
+
+  Widget _buildUpgradePlansTab(
+    List<SubscriptionPlan> plans,
+    SubscriptionHistory? activeSubscription,
+    bool isLoading,
+  ) {
+    if (isLoading && plans.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            const PremiumFeaturesList(),
+            const SizedBox(height: 12),
+            ...plans.map((plan) {
+              final bool isPlanActive = activeSubscription != null &&
+                  (plan.name.toLowerCase() ==
+                      activeSubscription.planName.toLowerCase() ||
+                      plan.code == activeSubscription.id);
+
+              return PostpaidPlanCard(
+                plan: plan,
+                isActive: isPlanActive,
+                onViewDetailsTap: () => _showPlanDetailsDialog(plan),
+                onPayTap: () {
+                  _selectedPlanCodeNotifier.value = plan.code;
+                  context.read<SubscriptionBloc>().add(
+                        StartCheckoutEvent(plan.code),
+                      );
+                },
+              );
+            }),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showPlanDetailsDialog(SubscriptionPlan plan) {
+    final String pText = plan.price == plan.price.roundToDouble()
+        ? '₹${plan.price.toInt()}'
+        : '₹${plan.price.toStringAsFixed(2)}';
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            plan.name.replaceAll('Unity Peer', 'Global Peer'),
+            style: AppTypography.h3.copyWith(
+              color: AppColor.textHeading,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Price: $pText',
+                style: AppTypography.bodyLarge.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColor.postpaidRed,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Features included:',
+                style: AppTypography.bodyMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColor.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildBulletDetail('All Activities Unlocked: Events, chat request & deal flow'),
+              _buildBulletDetail('Scan & Connect Profiles: Instantly sync connections'),
+              _buildBulletDetail('Nearby Collaborations: Search peers location-wise'),
+              _buildBulletDetail('Premium Badge: Highlights your credibility'),
+              const SizedBox(height: 12),
+              Text(
+                plan.description,
+                style: AppTypography.caption.copyWith(color: AppColor.textSecondary),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'Close',
+                style: AppTypography.button.copyWith(color: AppColor.textPrimary),
+              ),
+            ),
+          ],
         );
       },
     );
   }
 
-  Widget _buildHistoryLogItem(String planName, String purchaseDate, String validityStr, {bool isCircle = false}) {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColor.borderLight),
-      ),
+  Widget _buildBulletDetail(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2.0),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: isCircle ? Colors.purple.shade50 : AppColor.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isCircle ? Icons.groups_rounded : Icons.workspace_premium_rounded, 
-              size: 24, 
-              color: isCircle ? Colors.purple : AppColor.primary,
-            ),
-          ),
-          const SizedBox(width: 16),
+          Text('• ', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        planName,
-                        style: TextStyle(
-                          color: AppColor.textHeading,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      purchaseDate,
-                      style: TextStyle(
-                        color: AppColor.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isCircle ? Colors.purple.shade50 : Colors.blue.shade50,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        isCircle ? 'Circle' : 'Plan',
-                        style: TextStyle(
-                          color: isCircle ? Colors.purple.shade700 : Colors.blue.shade700,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        validityStr,
-                        style: TextStyle(
-                          color: AppColor.textSecondary,
-                          fontSize: 12,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+            child: Text(
+              text,
+              style: AppTypography.caption.copyWith(color: AppColor.textPrimary),
             ),
           ),
         ],
@@ -433,11 +299,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   List<SubscriptionPlan> _getPlansFromState(SubscriptionState state) {
-    if (state is SubscriptionPlansLoaded) return state.plans;
-    if (state is SubscriptionCheckoutLoading) return state.plans;
-    if (state is SubscriptionCheckoutSuccess) return state.plans;
-    if (state is SubscriptionCheckoutError) return state.plans;
-    return const [];
+    List<SubscriptionPlan> plans = const [];
+    if (state is SubscriptionPlansLoaded) {
+      plans = state.plans;
+    } else if (state is SubscriptionCheckoutLoading) {
+      plans = state.plans;
+    } else if (state is SubscriptionCheckoutSuccess) {
+      plans = state.plans;
+    } else if (state is SubscriptionCheckoutError) {
+      plans = state.plans;
+    }
+    return List<SubscriptionPlan>.from(plans);
   }
 
   String? _getMiddlePlanCode(List<SubscriptionPlan> plans) {

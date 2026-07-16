@@ -344,7 +344,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
             // Comments list
             Expanded(
               child: _isLoadingComments
-                  ? const Center(
+                  ? Center(
                       child: CircularProgressIndicator(
                         valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
                       ),
@@ -429,7 +429,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
-                          borderSide: const BorderSide(
+                          borderSide: BorderSide(
                             color: AppColor.buttonbackgroundcolor,
                             width: 2,
                           ),
@@ -444,7 +444,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                   ),
                   const SizedBox(width: 8),
                   _isSubmittingComment
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 24,
                           height: 24,
                           child: CircularProgressIndicator(
@@ -453,7 +453,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                           ),
                         )
                       : IconButton(
-                          icon: const Icon(Icons.send, color: AppColor.buttonbackgroundcolor),
+                          icon: Icon(Icons.send, color: AppColor.buttonbackgroundcolor),
                           onPressed: _addComment,
                         ),
                 ],

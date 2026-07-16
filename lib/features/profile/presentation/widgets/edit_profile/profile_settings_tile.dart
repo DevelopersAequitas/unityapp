@@ -33,7 +33,7 @@ class ProfileSettingsTile extends StatelessWidget {
                 width: 44,
                 height: 44,
                 child: Container(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColor.primaryUltraLight,
                   ),
@@ -81,7 +81,7 @@ class ProfileSettingsTile extends StatelessWidget {
                       child: CircularProgressIndicator(
                         value: completionPercentage! / 100.0,
                         backgroundColor: AppColor.divider.withValues(alpha: 0.15),
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppColor.primary),
+                        valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
                         strokeWidth: 3.0,
                       ),
                     ),
@@ -97,7 +97,7 @@ class ProfileSettingsTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 10.0),
               ],
-              const Icon(
+              Icon(
                 Iconsax.arrow_right_3,
                 size: 18,
                 color: AppColor.iconSecondary,

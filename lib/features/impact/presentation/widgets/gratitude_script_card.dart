@@ -131,7 +131,7 @@ class GratitudeScriptCard extends StatelessWidget {
                       child: Container(
                         width: 5,
                         height: 5,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColor.primary,
                           shape: BoxShape.circle,
                         ),

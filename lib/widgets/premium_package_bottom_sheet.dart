@@ -63,7 +63,7 @@ class PremiumPackageBottomSheet extends StatelessWidget {
                     color: AppColor.primaryUltraLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.workspace_premium_rounded, color: AppColor.primary, size: 28),
+                  child: Icon(Icons.workspace_premium_rounded, color: AppColor.primary, size: 28),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -106,12 +106,12 @@ class PremiumPackageBottomSheet extends StatelessWidget {
               child: Column(
                 children: [
                   _buildDetailRow('Plan Name', package.addonName),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Divider(height: 1, color: AppColor.borderLight),
                   ),
                   _buildDetailRow('Duration', '${package.durationMonths} Months'),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Divider(height: 1, color: AppColor.borderLight),
                   ),
@@ -153,7 +153,7 @@ class PremiumPackageBottomSheet extends StatelessWidget {
                   showDialog(
                     context: context,
                     barrierDismissible: false,
-                    builder: (_) => const Center(
+                    builder: (_) => Center(
                       child: CircularProgressIndicator(
                         valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
                       ),

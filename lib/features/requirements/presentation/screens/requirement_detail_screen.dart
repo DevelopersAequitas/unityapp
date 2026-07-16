@@ -156,7 +156,7 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
   Widget _buildLoadingState() {
     return Scaffold(
       appBar: SharedAppBar(titleText: 'Loading...'),
-      body: const Center(
+      body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -178,7 +178,7 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Iconsax.danger, size: 64, color: AppColor.error),
+              Icon(Iconsax.danger, size: 64, color: AppColor.error),
               const SizedBox(height: 16),
               Text('Oops! Something went wrong', style: AppTypography.title.bold),
               const SizedBox(height: 8),
@@ -257,7 +257,7 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
           if (_isProcessing)
             Container(
               color: Colors.black.withValues(alpha: 0.3),
-              child: const Center(child: CircularProgressIndicator(color: AppColor.primary)),
+              child: Center(child: CircularProgressIndicator(color: AppColor.primary)),
             ),
         ],
       ),
