@@ -21,6 +21,7 @@ import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coin_milestones_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
+import 'package:unity/features/vyapaar_jagat/presentation/screens/vyapaar_jagat_story_screen.dart';
 // consolidated to CollaborationsHubScreen
 
 /// Shows a bottom sheet with all key activities.
@@ -340,6 +341,13 @@ const List<_ActivityDefinition> _activities = [
     screen: ClaimYourCoinScreen(),
     refreshCoins: true,
     assetIconPath: 'assets/coin.png',
+  ),
+  _ActivityDefinition(
+    icon: Iconsax.book_1,
+    title: 'Vyapaar Jagat Story',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: VyapaarJagatStoryScreen(),
+    refreshCoins: false,
   ),
 ];
 

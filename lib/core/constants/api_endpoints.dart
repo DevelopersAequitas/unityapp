@@ -95,6 +95,9 @@ class ApiEndpoints {
   static const String collaborationHistory = '/collaborations/history';
   static String acceptCollaboration(String id) => '/collaborations/$id/accept';
 
+  // Vyapaar Jagat Story
+  static const String storySubmission = '/story-submission';
+
   // Support endpoints
   static const String support = '/support';
   static const String adminSupportTickets = '/admin/support-tickets';
