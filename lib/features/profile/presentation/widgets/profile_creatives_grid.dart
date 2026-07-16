@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 class ProfileCreativesGrid extends StatelessWidget {
   final List<dynamic> creatives;
@@ -65,6 +66,10 @@ class ProfileCreativesGrid extends StatelessWidget {
               meta['creative_image']?.toString() ??
               meta['image_url']?.toString();
         }
+      }
+
+      if (imageUrl != null && imageUrl.isNotEmpty) {
+        imageUrl = MediaUrlUtils.resolveMediaUrl(imageUrl);
       }
     }
 

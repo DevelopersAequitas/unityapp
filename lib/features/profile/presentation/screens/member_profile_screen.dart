@@ -6,6 +6,8 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_header.dart';
+import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 
 import 'package:unity/features/profile/presentation/widgets/member_profile_about_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_contact_section.dart';
@@ -21,6 +23,7 @@ import 'package:unity/models/post_model.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 
@@ -68,6 +71,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final Map<String, int> _commentCounts = {};
 
   List<Map<String, dynamic>> _mutualConnections = [];
+  bool? _localIsBookmarked;
+  bool _isBookmarkProcessing = false;
 
   @override
   void initState() {
@@ -91,6 +96,68 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         }
       }
     } catch (_) {}
+  }
+
+  void _handleBookmarkToggle(ProfileEntity member) async {
+    if (_isBookmarkProcessing) return;
+
+    final currentBookmarkStatus = _localIsBookmarked ?? member.isBookmark;
+    
+    setState(() {
+      _localIsBookmarked = !currentBookmarkStatus;
+      _isBookmarkProcessing = true;
+    });
+
+    try {
+      final result = await ConnectionService().toggleBookmark(
+        widget.memberId,
+        currentBookmarkStatus,
+      );
+
+      if (mounted) {
+        if (result['success'] == true) {
+          context.read<PeersBloc>().add(
+            SyncPeerStatusLocally(
+              memberId: widget.memberId,
+              isBookmarked: !currentBookmarkStatus,
+            ),
+          );
+          AppSnackBar.show(
+            context,
+            message: result['message'] ?? (currentBookmarkStatus ? 'Member removed from bookmarks.' : 'Member added to bookmarks!'),
+            type: SnackBarType.success,
+          );
+        } else {
+          // Revert optimistic update
+          setState(() {
+            _localIsBookmarked = currentBookmarkStatus;
+          });
+          AppSnackBar.show(
+            context,
+            message: result['message'] ?? 'Failed to update bookmark.',
+            type: SnackBarType.error,
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        // Revert optimistic update
+        setState(() {
+          _localIsBookmarked = currentBookmarkStatus;
+        });
+        AppSnackBar.show(
+          context,
+          message: 'Error updating bookmark: $e',
+          type: SnackBarType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isBookmarkProcessing = false;
+        });
+      }
+    }
   }
 
   @override
@@ -134,11 +201,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       child: BlocListener<ProfileBloc, ProfileState>(
         listener: (context, state) {
           if (state is ProfileBlockSuccess) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: Colors.green,
-              ),
+            AppSnackBar.show(
+              context,
+              message: state.message,
+              type: SnackBarType.success,
             );
             widget.onConnectionStatusChanged?.call();
             Navigator.pop(context);
@@ -268,6 +334,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   : mediaPosts.length,
               isConnecting: state.isConnecting,
               isActionLoading: state.isActionLoading,
+              isBookmarked: _localIsBookmarked ?? member.isBookmark,
+              onBookmarkTap: () => _handleBookmarkToggle(member),
               networkConnections: [
                 for (final c in _mutualConnections)
                   (
@@ -400,17 +468,20 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     },
                     onShare: () async {
                       try {
+                        final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
                         final shareText = displayPost.content.isNotEmpty
-                            ? displayPost.content
-                            : 'Check out this post from ${displayPost.userName}';
+                            ? '${displayPost.content}\n\n$shareLink'
+                            : 'Check out this post from ${displayPost.userName}:\n$shareLink';
                         await SharePlus.instance.share(
                           ShareParams(text: shareText),
                         );
                       } catch (e) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(
+                          AppSnackBar.show(
                             context,
-                          ).showSnackBar(SnackBar(content: Text('Error: $e')));
+                            message: 'Error: $e',
+                            type: SnackBarType.error,
+                          );
                         }
                       }
                     },
@@ -568,10 +639,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             peerId: widget.memberId,
             peerName: member.fullName,
             onMeetingScheduled: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Meeting scheduled successfully!'),
-                ),
+              AppSnackBar.show(
+                context,
+                message: 'Meeting scheduled successfully!',
+                type: SnackBarType.success,
               );
             },
           ),
@@ -612,8 +683,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         _handleConnectAction(context);
         break;
       case 'report':
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Report submitted successfully!')),
+        AppSnackBar.show(
+          context,
+          message: 'Report submitted successfully!',
+          type: SnackBarType.success,
         );
         break;
     }
@@ -672,15 +745,71 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           .count;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DigitalIdCardScreen(
-          profile: profile,
-          connectionsCount: profile.connections,
-          p2pMeetings: p2pMeetings,
-          businessDeals: businessDeals,
-          testimonials: testimonials,
+    final outerContext = context;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Share Options',
+              style: AppTypography.headingLarge.copyWith(
+                color: AppColor.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ListTile(
+              leading: Icon(Icons.link, color: AppColor.primary, size: 24),
+              title: Text(
+                'Share Profile Link',
+                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('Share the web link to open directly in app'),
+              onTap: () {
+                Navigator.pop(context);
+                final shareUrl = 'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: 'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
+                  ),
+                );
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: Icon(Icons.image_outlined, color: AppColor.primary, size: 24),
+              title: Text(
+                'Share Digital ID Card',
+                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('Generate and share a digital business card image'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  outerContext,
+                  MaterialPageRoute(
+                    builder: (context) => DigitalIdCardScreen(
+                      profile: profile,
+                      connectionsCount: profile.connections,
+                      p2pMeetings: p2pMeetings,
+                      businessDeals: businessDeals,
+                      testimonials: testimonials,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
       ),
     );
@@ -761,9 +890,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
+        AppSnackBar.show(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+          message: 'Error: $e',
+          type: SnackBarType.error,
+        );
       }
     }
   }
@@ -795,14 +926,12 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         isFollowing: nextFollowStatus,
       ),
     );
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          nextFollowStatus
-              ? 'You are now following ${member.fullName}'
-              : 'You have unfollowed ${member.fullName}',
-        ),
-      ),
+    AppSnackBar.show(
+      context,
+      message: nextFollowStatus
+          ? 'Following ${member.fullName}'
+          : 'Unfollowed ${member.fullName}',
+      type: SnackBarType.info,
     );
   }
 
@@ -938,10 +1067,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               peerId: widget.memberId,
               peerName: member.fullName,
               onMeetingScheduled: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Meeting scheduled successfully!'),
-                  ),
+                AppSnackBar.show(
+                  context,
+                  message: 'Meeting scheduled successfully!',
+                  type: SnackBarType.success,
                 );
               },
             ),

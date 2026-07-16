@@ -21,15 +21,19 @@ class CircleDetailsEntity extends Equatable {
   final String founderName;
   final String founderCity;
   final String founderCompany;
+  final String founderId;
   final String directorName;
   final String directorCity;
   final String directorCompany;
+  final String directorId;
   final String industryDirectorName;
   final String industryDirectorCity;
   final String industryDirectorCompany;
+  final String industryDirectorId;
   final String dedName;
   final String dedCity;
   final String dedCompany;
+  final String dedId;
   final String stage;
   final String ranking;
   final String rankingTitle;
@@ -56,15 +60,19 @@ class CircleDetailsEntity extends Equatable {
     this.founderName = '',
     this.founderCity = '',
     this.founderCompany = '',
+    this.founderId = '',
     this.directorName = '',
     this.directorCity = '',
     this.directorCompany = '',
+    this.directorId = '',
     this.industryDirectorName = '',
     this.industryDirectorCity = '',
     this.industryDirectorCompany = '',
+    this.industryDirectorId = '',
     this.dedName = '',
     this.dedCity = '',
     this.dedCompany = '',
+    this.dedId = '',
     this.stage = '',
     this.ranking = '',
     this.rankingTitle = '',
@@ -93,15 +101,19 @@ class CircleDetailsEntity extends Equatable {
         founderName,
         founderCity,
         founderCompany,
+        founderId,
         directorName,
         directorCity,
         directorCompany,
+        directorId,
         industryDirectorName,
         industryDirectorCity,
         industryDirectorCompany,
+        industryDirectorId,
         dedName,
         dedCity,
         dedCompany,
+        dedId,
         stage,
         ranking,
         rankingTitle,
@@ -129,15 +141,19 @@ class CircleDetailsEntity extends Equatable {
     String? founderName,
     String? founderCity,
     String? founderCompany,
+    String? founderId,
     String? directorName,
     String? directorCity,
     String? directorCompany,
+    String? directorId,
     String? industryDirectorName,
     String? industryDirectorCity,
     String? industryDirectorCompany,
+    String? industryDirectorId,
     String? dedName,
     String? dedCity,
     String? dedCompany,
+    String? dedId,
     String? stage,
     String? ranking,
     String? rankingTitle,
@@ -164,15 +180,19 @@ class CircleDetailsEntity extends Equatable {
       founderName: founderName ?? this.founderName,
       founderCity: founderCity ?? this.founderCity,
       founderCompany: founderCompany ?? this.founderCompany,
+      founderId: founderId ?? this.founderId,
       directorName: directorName ?? this.directorName,
       directorCity: directorCity ?? this.directorCity,
       directorCompany: directorCompany ?? this.directorCompany,
+      directorId: directorId ?? this.directorId,
       industryDirectorName: industryDirectorName ?? this.industryDirectorName,
       industryDirectorCity: industryDirectorCity ?? this.industryDirectorCity,
       industryDirectorCompany: industryDirectorCompany ?? this.industryDirectorCompany,
+      industryDirectorId: industryDirectorId ?? this.industryDirectorId,
       dedName: dedName ?? this.dedName,
       dedCity: dedCity ?? this.dedCity,
       dedCompany: dedCompany ?? this.dedCompany,
+      dedId: dedId ?? this.dedId,
       stage: stage ?? this.stage,
       ranking: ranking ?? this.ranking,
       rankingTitle: rankingTitle ?? this.rankingTitle,

@@ -7,6 +7,7 @@ import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
+import 'package:unity/features/home/presentation/screens/bookmarked_peers_screen.dart';
 
 class HomeActivityShortcuts extends StatelessWidget {
   const HomeActivityShortcuts({super.key});
@@ -49,6 +50,12 @@ class HomeActivityShortcuts extends StatelessWidget {
         title: 'Intro Videos',
         color: AppColor.primary,
         screen: const IntroVideosScreen(),
+      ),
+      _ShortcutItem(
+        icon: Icons.bookmark_rounded,
+        title: 'Bookmarks',
+        color: AppColor.primary,
+        screen: const BookmarkedPeersScreen(),
       ),
     ];
 

@@ -39,6 +39,7 @@ class MemberListItem {
   final String? designation;
   final String? category;
   final int? lifeImpactedCount;
+  final bool isBookmark;
 
   MemberListItem({
     required this.id,
@@ -51,6 +52,7 @@ class MemberListItem {
     this.designation,
     this.category,
     this.lifeImpactedCount,
+    this.isBookmark = false,
   });
 
   factory MemberListItem.fromJson(Map<String, dynamic> json) {
@@ -150,6 +152,7 @@ class MemberListItem {
           json['business_sub_category']?.toString() ??
           json['industry']?.toString(),
       lifeImpactedCount: lifeImpactedCount,
+      isBookmark: json['is_bookmark'] == true || json['is_bookmarked'] == true,
     );
   }
 }
@@ -199,6 +202,7 @@ class MemberDetail {
   final ProfileMatchModel? profileMatch;
   final String? contactVisibility;
   final int creativesCount;
+  final bool isBookmark;
 
   // New fields
   final String? state;
@@ -273,6 +277,7 @@ class MemberDetail {
     this.experienceSummary,
     this.isFollowing = false,
     this.connectionStatus,
+    this.isBookmark = false,
     this.state,
     this.country,
     this.preferredLanguage,
@@ -516,6 +521,7 @@ class MemberDetail {
               json['profile_match'] as Map<String, dynamic>,
             )
           : null,
+      isBookmark: json['is_bookmark'] == true || json['is_bookmarked'] == true,
     );
   }
 }

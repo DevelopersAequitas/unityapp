@@ -122,53 +122,6 @@ class CircleLeadershipDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          role,
-          style: AppTypography.labelSmall.copyWith(
-            color: AppColor.primary,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.5,
-          ),
-        ),
-        const SizedBox(height: 0),
-        Text(
-          name.isNotEmpty ? name.toUpperCase() : '',
-          style: TextStyle(
-            color: onTap != null ? AppColor.primary : AppColor.textPrimary,
-            decoration: onTap != null ? TextDecoration.underline : null,
-            decorationColor: onTap != null ? AppColor.primary : null,
-            fontWeight: FontWeight.w500,
-            fontSize: 16,
-          ),
-        ),
-        if (company.isNotEmpty || city.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            '${company.isNotEmpty ? company : ''}${company.isNotEmpty && city.isNotEmpty ? ' • ' : ''}${city.isNotEmpty ? city : ''}',
-            style: TextStyle(
-              color: AppColor.textSecondary,
-              fontWeight: FontWeight.w500,
-              fontSize: 14,
-            ),
-          ),
-        ],
-      ],
-    );
-
-    if (onTap != null) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: content,
-        ),
-      );
-    }
-
-    return content;
+    return const SizedBox.shrink(); // Replaced by CircleLeadershipSection direct implementation
   }
 }

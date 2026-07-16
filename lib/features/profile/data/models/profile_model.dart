@@ -96,6 +96,7 @@ class ProfileModel extends ProfileEntity {
     super.lifeImpactedCount = 0,
     super.creativesCount = 0,
     super.category,
+    super.isBookmark = false,
   });
 
   static int _deepFindIntKey(Map data, List<String> substrings) {
@@ -522,6 +523,7 @@ class ProfileModel extends ProfileEntity {
           profileData['mobile_privacy'] == true,
       media: media,
       category: categoryName ?? profileData['category']?.toString(),
+      isBookmark: profileData['is_bookmark'] == true || profileData['is_bookmarked'] == true,
     );
   }
 

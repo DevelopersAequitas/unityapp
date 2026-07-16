@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:unity/features/requirements/domain/entities/requirement.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class RequirementShareService {
   RequirementShareService._();
@@ -37,7 +38,7 @@ class RequirementShareService {
     final file = await File('${tempDir.path}/$fileName').create();
     await file.writeAsBytes(imageBytes);
 
-    final shareUrl = 'https://peersunity.com/requirement?id=${requirement.id}';
+    final shareUrl = 'https://${AppEnvironment.appDomain}/share?type=requirement&id=${requirement.id}';
     await SharePlus.instance.share(
       ShareParams(
         text: '$shareText\n\nView details: $shareUrl',

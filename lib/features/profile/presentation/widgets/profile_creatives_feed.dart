@@ -5,6 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 /// Displays creatives in a vertical timeline/feed layout
 /// (big cards, one per row — matching the post feed style).
@@ -66,6 +67,10 @@ class ProfileCreativesFeed extends StatelessWidget {
           imageUrl = meta['creative_image']?.toString() ??
               meta['image_url']?.toString();
         }
+      }
+
+      if (imageUrl != null && imageUrl.isNotEmpty) {
+        imageUrl = MediaUrlUtils.resolveMediaUrl(imageUrl);
       }
 
       title = creative['title']?.toString() ?? 'Creative';

@@ -143,14 +143,70 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
             });
       }
 
+      List<MemberListItem> updatedDiscoverMembers = List.from(currentState.discoverMembers);
+      bool modifiedDiscover = false;
+      for (int i = 0; i < updatedDiscoverMembers.length; i++) {
+        if (updatedDiscoverMembers[i].id == event.memberId) {
+          var item = updatedDiscoverMembers[i];
+          if (event.isBookmarked != null) {
+            item = MemberListItem(
+              id: item.id,
+              displayName: item.displayName,
+              companyName: item.companyName,
+              city: item.city,
+              profilePhotoUrl: item.profilePhotoUrl,
+              medalRank: item.medalRank,
+              profileMatch: item.profileMatch,
+              designation: item.designation,
+              category: item.category,
+              lifeImpactedCount: item.lifeImpactedCount,
+              isBookmark: event.isBookmarked!,
+            );
+            modifiedDiscover = true;
+          }
+          updatedDiscoverMembers[i] = item;
+        }
+      }
+
       emit(
         currentState.copyWith(
           sentRequests: updatedSentRequests,
           followedUserIds: updatedFollowedUserIds,
+          discoverMembers: modifiedDiscover ? updatedDiscoverMembers : currentState.discoverMembers,
         ),
       );
     } else {
-      emit(currentState.copyWith(sentRequests: updatedSentRequests));
+      List<MemberListItem> updatedDiscoverMembers = List.from(currentState.discoverMembers);
+      bool modifiedDiscover = false;
+      for (int i = 0; i < updatedDiscoverMembers.length; i++) {
+        if (updatedDiscoverMembers[i].id == event.memberId) {
+          var item = updatedDiscoverMembers[i];
+          if (event.isBookmarked != null) {
+            item = MemberListItem(
+              id: item.id,
+              displayName: item.displayName,
+              companyName: item.companyName,
+              city: item.city,
+              profilePhotoUrl: item.profilePhotoUrl,
+              medalRank: item.medalRank,
+              profileMatch: item.profileMatch,
+              designation: item.designation,
+              category: item.category,
+              lifeImpactedCount: item.lifeImpactedCount,
+              isBookmark: event.isBookmarked!,
+            );
+            modifiedDiscover = true;
+          }
+          updatedDiscoverMembers[i] = item;
+        }
+      }
+
+      emit(
+        currentState.copyWith(
+          sentRequests: updatedSentRequests,
+          discoverMembers: modifiedDiscover ? updatedDiscoverMembers : currentState.discoverMembers,
+        ),
+      );
     }
   }
 

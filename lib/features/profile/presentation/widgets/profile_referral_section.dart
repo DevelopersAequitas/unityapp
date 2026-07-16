@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/my_network_screen.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class ProfileReferralSection extends StatelessWidget {
   final String? referralCode;
@@ -149,7 +150,7 @@ class ProfileReferralSection extends StatelessWidget {
                       SharePlus.instance.share(
                         ShareParams(
                           text:
-                              "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=$referralCode\nSee you there",
+                              "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://${AppEnvironment.appDomain}/register?ref=$referralCode\nSee you there",
                         ),
                       );
                     }

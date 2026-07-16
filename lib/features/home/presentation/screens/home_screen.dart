@@ -14,6 +14,7 @@ import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/features/home/presentation/widgets/home_app_bar.dart';
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 import 'package:unity/features/home/presentation/widgets/home_membership_banner.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -76,9 +77,10 @@ class HomeScreen extends StatelessWidget {
         buffer.writeln(post.linkPreview!.url);
       }
 
+      final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${post.id}';
       final shareText = buffer.toString().trim().isNotEmpty
-          ? buffer.toString().trim()
-          : 'Check out this post from ${post.userName}';
+          ? '${buffer.toString().trim()}\n\n$shareLink'
+          : 'Check out this post from ${post.userName}:\n$shareLink';
 
       // Handle media sharing (Image or Video)
       String? mediaUrl = post.type == PostType.video

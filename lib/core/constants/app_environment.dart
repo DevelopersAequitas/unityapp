@@ -65,6 +65,9 @@ class AppEnvironment {
   }
 
   static String get appDomain {
+    if (flavor == Flavor.dev) {
+      return 'dev.peersunity.com';
+    }
     return product == Product.greenpreneur ? 'greenpreneur.in' : 'peersunity.com';
   }
 }

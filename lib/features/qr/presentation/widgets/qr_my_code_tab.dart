@@ -10,6 +10,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/utils/media_url_utils.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class QrMyCodeTab extends StatefulWidget {
   final String userId;
@@ -53,13 +54,11 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
       final file = await File('${tempDir.path}/peers_qr_code.png').create();
       await file.writeAsBytes(buffer);
 
-      final shareUrl = 'https://peersunity.com/profile?=${widget.userId}';
-      final appUrl = 'peersunity://profile/${widget.userId}';
+      final shareUrl = 'https://${AppEnvironment.appDomain}/share?type=profile&id=${widget.userId}';
 
       await SharePlus.instance.share(
         ShareParams(
-          text:
-              'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
+          text: 'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl',
           files: [XFile(file.path)],
         ),
       );
@@ -479,7 +478,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                           SharePlus.instance.share(
                             ShareParams(
                               text:
-                                  "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=${widget.referralCode}\nSee you there",
+                                  "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://${AppEnvironment.appDomain}/register?ref=${widget.referralCode}\nSee you there",
                             ),
                           );
                         },

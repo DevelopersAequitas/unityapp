@@ -22,15 +22,19 @@ class CircleDetailsModel extends CircleDetailsEntity {
     super.founderName = '',
     super.founderCity = '',
     super.founderCompany = '',
+    super.founderId = '',
     super.directorName = '',
+    super.directorId = '',
     super.directorCity = '',
     super.directorCompany = '',
     super.industryDirectorName = '',
     super.industryDirectorCity = '',
     super.industryDirectorCompany = '',
+    super.industryDirectorId = '',
     super.dedName = '',
     super.dedCity = '',
     super.dedCompany = '',
+    super.dedId = '',
     super.stage = '',
     super.ranking = '',
     super.rankingTitle = '',
@@ -134,6 +138,9 @@ class CircleDetailsModel extends CircleDetailsEntity {
       founderName: founderJson is Map<String, dynamic>
           ? (founderJson['display_name'] ?? founderJson['name'] ?? '')
           : (json['founder_name'] ?? '').toString(),
+      founderId: founderJson is Map<String, dynamic>
+          ? (founderJson['id'] ?? json['founder_user_id'] ?? json['circle_founder_user_id'] ?? '').toString()
+          : (json['founder_user_id'] ?? json['circle_founder_user_id'] ?? '').toString(),
       founderCity: founderCity,
       founderCompany: founderJson is Map<String, dynamic>
           ? (founderJson['company_name'] ?? '')
@@ -141,6 +148,9 @@ class CircleDetailsModel extends CircleDetailsEntity {
       directorName: directorJson is Map<String, dynamic>
           ? (directorJson['name'] ?? directorJson['display_name'] ?? '')
           : (json['director_name'] ?? '').toString(),
+      directorId: directorJson is Map<String, dynamic>
+          ? (directorJson['id'] ?? json['director_user_id'] ?? json['circle_director_user_id'] ?? '').toString()
+          : (json['director_user_id'] ?? json['circle_director_user_id'] ?? '').toString(),
       directorCity: directorCity,
       directorCompany: directorJson is Map<String, dynamic>
           ? (directorJson['company_name'] ?? '')
@@ -150,6 +160,9 @@ class CircleDetailsModel extends CircleDetailsEntity {
                 industryDirectorJson['display_name'] ??
                 '')
           : (json['industry_director_name'] ?? '').toString(),
+      industryDirectorId: industryDirectorJson is Map<String, dynamic>
+          ? (industryDirectorJson['id'] ?? json['industry_director_user_id'] ?? '').toString()
+          : (json['industry_director_user_id'] ?? '').toString(),
       industryDirectorCity: industryDirectorCity,
       industryDirectorCompany: industryDirectorJson is Map<String, dynamic>
           ? (industryDirectorJson['company_name'] ?? '')
@@ -157,6 +170,9 @@ class CircleDetailsModel extends CircleDetailsEntity {
       dedName: dedJson is Map<String, dynamic>
           ? (dedJson['name'] ?? dedJson['display_name'] ?? '')
           : (json['ded_name'] ?? '').toString(),
+      dedId: dedJson is Map<String, dynamic>
+          ? (dedJson['id'] ?? json['ded_user_id'] ?? '').toString()
+          : (json['ded_user_id'] ?? '').toString(),
       dedCity: dedCity,
       dedCompany: dedJson is Map<String, dynamic>
           ? (dedJson['company_name'] ?? '')

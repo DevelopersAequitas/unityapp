@@ -14,6 +14,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_completion_b
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_membership_row.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
@@ -913,9 +914,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                     },
                     onShare: () async {
                       try {
+                        final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
                         final shareText = displayPost.content.isNotEmpty
-                            ? displayPost.content
-                            : 'Check out this post from ${displayPost.userName}';
+                            ? '${displayPost.content}\n\n$shareLink'
+                            : 'Check out this post from ${displayPost.userName}:\n$shareLink';
                         await SharePlus.instance.share(
                           ShareParams(
                             text: shareText,
@@ -1023,15 +1025,71 @@ class _ProfileScreenState extends State<ProfileScreen>
           .count;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DigitalIdCardScreen(
-          profile: profile,
-          connectionsCount: totalConnections,
-          p2pMeetings: p2pMeetings,
-          businessDeals: businessDeals,
-          testimonials: testimonials,
+    final outerContext = context;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Share Options',
+              style: AppTypography.headingLarge.copyWith(
+                color: AppColor.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ListTile(
+              leading: Icon(Icons.link, color: AppColor.primary, size: 24),
+              title: Text(
+                'Share Profile Link',
+                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('Share the web link to open directly in app'),
+              onTap: () {
+                Navigator.pop(context);
+                final shareUrl = 'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: 'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
+                  ),
+                );
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: Icon(Icons.image_outlined, color: AppColor.primary, size: 24),
+              title: Text(
+                'Share Digital ID Card',
+                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('Generate and share a digital business card image'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  outerContext,
+                  MaterialPageRoute(
+                    builder: (context) => DigitalIdCardScreen(
+                      profile: profile,
+                      connectionsCount: totalConnections,
+                      p2pMeetings: p2pMeetings,
+                      businessDeals: businessDeals,
+                      testimonials: testimonials,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
       ),
     );

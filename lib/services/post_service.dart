@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/models/post_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/database_service.dart';
 
@@ -858,6 +859,52 @@ class PostService {
       return {
         'success': false,
         'message': 'Error fetching activity creatives: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Fetches a single post by its ID
+  /// API Endpoint: GET /posts/{postId}
+  Future<Map<String, dynamic>> fetchPostById(String postId) async {
+    try {
+      final response = await _apiService.get(
+        '/posts/$postId',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseBody = response.body;
+        if (responseBody.isEmpty) {
+          return {'success': false, 'message': 'Response body is empty'};
+        }
+
+        final data = jsonDecode(responseBody);
+        Map<String, dynamic>? postData;
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('data') && data['data'] is Map) {
+            postData = data['data'] as Map<String, dynamic>;
+          } else {
+            postData = data;
+          }
+        }
+
+        if (postData != null) {
+          final postModel = PostModel.fromJson(postData);
+          return {
+            'success': true,
+            'post': postModel,
+            'message': 'Post fetched successfully',
+          };
+        }
+      }
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error fetching post: ${e.toString()}',
       };
     }
   }

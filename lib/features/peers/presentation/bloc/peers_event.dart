@@ -74,15 +74,17 @@ class SyncPeerStatusLocally extends PeersEvent {
   final String memberId;
   final String? status; // 'pending', 'connected', etc.
   final bool? isFollowing;
+  final bool? isBookmarked;
 
   const SyncPeerStatusLocally({
     required this.memberId,
     this.status,
     this.isFollowing,
+    this.isBookmarked,
   });
 
   @override
-  List<Object?> get props => [memberId, status, isFollowing];
+  List<Object?> get props => [memberId, status, isFollowing, isBookmarked];
 }
 
 class FollowPeerEvent extends PeersEvent {

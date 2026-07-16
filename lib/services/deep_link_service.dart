@@ -8,7 +8,33 @@ import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
+import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
+import 'package:unity/services/post_service.dart';
+import 'package:unity/models/post_model.dart';
 
+/// DeepLinkService - Manages incoming app links and custom scheme redirection.
+///
+/// This service intercepts and routes deep links from:
+/// - Custom Schemes: `peersunity://` or `greenpreneur://`
+/// - Universal HTTPS Links: `https://peersunity.com/` or `https://dev.peersunity.com/`
+///
+/// ### Core Router Endpoint: `/share`
+/// Both mobile apps use a unified routing endpoint: `/share` (which hits a generic PHP redirector page).
+/// E.g. `https://peersunity.com/share?type=post&id=UUID`
+///
+/// ### How to add a new deep link type:
+/// 1. **Do NOT update the PHP backend redirector code**. The backend PHP script is generic and
+///    forwards all query parameters (`type` and `id`) to the app custom scheme automatically.
+/// 2. **In this file (`deep_link_service.dart`)**:
+///    - Locate the `_handleUri` method.
+///    - Under the `// 0. Universal/Scheme Share Link` block, append your new type handler:
+///      ```dart
+///      else if (type == 'my_new_type') {
+///        _navigateToMyNewScreen(cleanId);
+///        return;
+///      }
+///      ```
+///    - Implement the navigation/fetch method (`_navigateToMyNewScreen`) below.
 class DeepLinkService {
   DeepLinkService._();
   static final DeepLinkService instance = DeepLinkService._();
@@ -40,6 +66,25 @@ class DeepLinkService {
 
     final currentScheme = AppEnvironment.appScheme;
     final currentDomain = AppEnvironment.appDomain;
+
+    // 0. Universal/Scheme Share Link: https://<domain>/share?type=XXX&id=YYY
+    if (uri.path.contains('/share') || uri.host == 'share') {
+      final type = uri.queryParameters['type'];
+      final id = uri.queryParameters['id'];
+      if (type != null && id != null && id.isNotEmpty) {
+        final cleanId = id.replaceAll('/', '').trim();
+        if (type == 'post') {
+          _navigateToPost(cleanId);
+          return;
+        } else if (type == 'profile' || type == 'digital_card') {
+          _navigateToProfile(cleanId);
+          return;
+        } else if (type == 'requirement') {
+          _navigateToRequirement(cleanId);
+          return;
+        }
+      }
+    }
 
     // 1. Custom Scheme: peersunity:// or greenpreneur://
     if (uri.scheme == currentScheme) {
@@ -238,6 +283,61 @@ class DeepLinkService {
           ),
         ),
       );
+    });
+  }
+
+  void _navigateToPost(String postId) {
+    debugPrint('[DeepLink] Navigating to post: $postId');
+
+    _waitForNavigatorAndNavigate((navigator) async {
+      final authStorage = AuthStorage();
+      final token = await authStorage.getToken();
+
+      if (token == null || token.isEmpty) {
+        debugPrint('[DeepLink] User is not logged in, cannot view post');
+        return;
+      }
+
+      if (!navigator.mounted) return;
+
+      // Show temporary loading indicator
+      showDialog(
+        context: navigator.context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+
+      // Fetch the post details from the API
+      final postService = PostService();
+      final result = await postService.fetchPostById(postId);
+
+      // Dismiss loading dialog
+      if (navigator.mounted) {
+        Navigator.pop(navigator.context);
+      }
+
+      if (result['success'] == true && result['post'] != null) {
+        final post = result['post'] as PostModel;
+        navigator.push(
+          MaterialPageRoute(
+            builder: (context) => PostDetailScreen(
+              post: post,
+            ),
+          ),
+        );
+      } else {
+        debugPrint('[DeepLink] Failed to load post: ${result['message']}');
+        if (navigator.mounted) {
+          ScaffoldMessenger.of(navigator.context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'Failed to load post'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
     });
   }
 

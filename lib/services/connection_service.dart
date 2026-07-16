@@ -291,6 +291,32 @@ class ConnectionService {
     }
   }
 
+  /// Toggle bookmark status of a member
+  Future<Map<String, dynamic>> toggleBookmark(String memberId, bool isBookmarked) async {
+    try {
+      final response = isBookmarked
+          ? await _apiService.delete('/members/$memberId/bookmark', requiresAuth: true)
+          : await _apiService.post('/members/$memberId/bookmark', body: {}, requiresAuth: true);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'message': data['message'] ?? (isBookmarked ? 'Member unbookmarked successfully.' : 'Member bookmarked successfully.'),
+        };
+      }
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
+
   /// Send connection request
   Future<ConnectionResponse> sendConnectionRequest(String memberId) async {
     try {

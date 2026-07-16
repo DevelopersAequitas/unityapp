@@ -92,7 +92,7 @@ android {
 
     buildTypes {
         debug {
-            // applicationIdSuffix = ".dev" // Commented out to match google-services.json
+            applicationIdSuffix = ".dev"
             // Use release keystore for debug too - enables update without uninstall (like Play Store apps)
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
@@ -124,7 +124,11 @@ android {
         }
         
         val appScheme = if (flavorName == "greenpreneur") "greenpreneur" else "peersunity"
-        val appDomain = if (flavorName == "greenpreneur") "greenpreneur.in" else "peersunity.com"
+        val appDomain = if (flavorName == "greenpreneur") {
+            if (buildTypeName == "debug") "dev.peersunity.com" else "greenpreneur.in"
+        } else {
+            if (buildTypeName == "debug") "dev.peersunity.com" else "peersunity.com"
+        }
         
         variant.mergedFlavor.manifestPlaceholders["appName"] = appName
         variant.mergedFlavor.manifestPlaceholders["appScheme"] = appScheme

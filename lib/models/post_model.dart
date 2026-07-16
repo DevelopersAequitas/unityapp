@@ -119,6 +119,7 @@ String _resolveDisplayName(Map<String, dynamic> userLike) {
 }
 
 String? _resolveProfilePhotoUrl(Map<String, dynamic> userLike) {
+  String? url;
   final direct = _pickNonEmptyString(userLike, [
     'profile_photo_url',
     'profilePhotoUrl',
@@ -127,16 +128,18 @@ String? _resolveProfilePhotoUrl(Map<String, dynamic> userLike) {
     'photo_url',
     'image_url',
   ]);
-  if (direct != null) return direct;
-  final photo = userLike['profile_photo'];
-  if (photo is Map<String, dynamic>) {
-    return _pickNonEmptyString(photo, ['url', 'path']);
+  if (direct != null) {
+    url = direct;
+  } else {
+    final photo = userLike['profile_photo'];
+    if (photo is Map<String, dynamic>) {
+      url = _pickNonEmptyString(photo, ['url', 'path']);
+    } else if (photo != null) {
+      final s = photo.toString().trim();
+      if (s.isNotEmpty) url = s;
+    }
   }
-  if (photo != null) {
-    final s = photo.toString().trim();
-    if (s.isNotEmpty) return s;
-  }
-  return null;
+  return url != null ? MediaUrlUtils.resolveMediaUrl(url) : null;
 }
 
 class AcceptedBy {
@@ -260,7 +263,7 @@ class PostModel {
       mediaHeight = double.tryParse(firstMedia['height']?.toString() ?? '');
 
       if (mediaType == 'image' && mediaUrl != null) {
-        imageUrl = mediaUrl;
+        imageUrl = MediaUrlUtils.resolveMediaUrl(mediaUrl);
         postType = PostType.image;
       } else if (mediaType == 'video' && mediaUrl != null) {
         videoUrl = MediaUrlUtils.resolveMediaUrl(mediaUrl);
@@ -284,7 +287,7 @@ class PostModel {
         );
 
         if (mediaType == 'image' && mediaUrl != null) {
-          imageUrl = mediaUrl;
+          imageUrl = MediaUrlUtils.resolveMediaUrl(mediaUrl);
           postType = PostType.image;
         } else if (mediaType == 'video' && mediaUrl != null) {
           videoUrl = MediaUrlUtils.resolveMediaUrl(mediaUrl);
@@ -299,7 +302,7 @@ class PostModel {
       if (activityCreative != null) {
         final creativeUrl = activityCreative['creative_url']?.toString();
         if (creativeUrl != null && creativeUrl.trim().isNotEmpty) {
-          imageUrl = creativeUrl;
+          imageUrl = MediaUrlUtils.resolveMediaUrl(creativeUrl);
           postType = PostType.image;
         }
       }

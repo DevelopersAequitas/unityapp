@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:unity/screen/report_post_dialog_timeline.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class TimelineFeedScreen extends StatefulWidget {
   final bool showOnlyVideos;
@@ -133,9 +134,10 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
         buffer.writeln(post.linkPreview!.url);
       }
 
+      final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${post.id}';
       final shareText = buffer.toString().trim().isNotEmpty
-          ? buffer.toString().trim()
-          : 'Check out this post from ${post.userName}';
+          ? '${buffer.toString().trim()}\n\n$shareLink'
+          : 'Check out this post from ${post.userName}:\n$shareLink';
 
       // If post has an image, share both text and image
       if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {

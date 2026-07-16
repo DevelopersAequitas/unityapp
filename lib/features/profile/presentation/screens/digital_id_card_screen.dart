@@ -7,9 +7,6 @@ import 'package:iconsax/iconsax.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -17,6 +14,7 @@ import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class DigitalIdCardScreen extends StatefulWidget {
   final ProfileEntity profile;
@@ -42,7 +40,7 @@ class _DigitalIdCardScreenState extends State<DigitalIdCardScreen> {
   final GlobalKey _shareKey = GlobalKey();
   bool _isProcessing = false;
 
-  Future<Uint8List> _generatePdfBytes() async {
+  Future<Uint8List> _generateImageBytes() async {
     // Small delay to ensure render object is ready
     await Future.delayed(const Duration(milliseconds: 300));
     final boundary = _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
@@ -56,70 +54,58 @@ class _DigitalIdCardScreenState extends State<DigitalIdCardScreen> {
       throw Exception('Could not generate image data');
     }
 
-    final buffer = byteData.buffer.asUint8List();
-    final pdf = pw.Document();
-    final pdfImage = pw.MemoryImage(buffer);
-
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat(image.width.toDouble(), image.height.toDouble()),
-        margin: pw.EdgeInsets.zero,
-        build: (pw.Context context) {
-          return pw.Center(child: pw.Image(pdfImage, fit: pw.BoxFit.contain));
-        },
-      ),
-    );
-
-    return await pdf.save();
+    return byteData.buffer.asUint8List();
   }
 
-  Future<void> _savePdf() async {
+  Future<void> _saveImage() async {
     if (_isProcessing) return;
     setState(() => _isProcessing = true);
 
     try {
-      final pdfBytes = await _generatePdfBytes();
+      final imageBytes = await _generateImageBytes();
       final fileName = 'profile_${widget.profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}';
       
       await FileSaver.instance.saveAs(
         name: fileName,
-        bytes: pdfBytes,
-        fileExtension: 'pdf',
-        mimeType: MimeType.pdf,
+        bytes: imageBytes,
+        fileExtension: 'png',
+        mimeType: MimeType.png,
       );
 
       if (mounted) {
-        AppSnackBar.show(context, message: 'PDF saved successfully!', type: SnackBarType.success);
+        AppSnackBar.show(context, message: 'Image saved successfully!', type: SnackBarType.success);
       }
     } catch (e) {
       if (mounted) {
-        AppSnackBar.show(context, message: 'Error saving PDF: $e', type: SnackBarType.error);
+        AppSnackBar.show(context, message: 'Error saving image: $e', type: SnackBarType.error);
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
   }
 
-  Future<void> _sharePdf() async {
+  Future<void> _shareImage() async {
     if (_isProcessing) return;
     setState(() => _isProcessing = true);
 
     try {
-      final pdfBytes = await _generatePdfBytes();
+      final imageBytes = await _generateImageBytes();
       final tempDir = await getTemporaryDirectory();
-      final fileName = 'profile_${widget.profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+      final fileName = 'profile_${widget.profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.png';
       final file = await File('${tempDir.path}/$fileName').create();
-      await file.writeAsBytes(pdfBytes);
+      await file.writeAsBytes(imageBytes);
 
+      final shareLink = 'https://${AppEnvironment.appDomain}/share?type=profile&id=${widget.profile.id}';
+      
       await SharePlus.instance.share(
         ShareParams(
-          text: 'Connect with ${widget.profile.fullName} on Peers Global Unity!',
+          text: 'Connect with ${widget.profile.fullName} on Peers Global Unity!\n\n$shareLink',
           files: [XFile(file.path)],
         ),
       );
     } catch (e) {
       if (mounted) {
-        AppSnackBar.show(context, message: 'Error sharing PDF: $e', type: SnackBarType.error);
+        AppSnackBar.show(context, message: 'Error sharing card: $e', type: SnackBarType.error);
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -171,9 +157,9 @@ class _DigitalIdCardScreenState extends State<DigitalIdCardScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _isProcessing ? null : _savePdf,
-                          icon: const Icon(Iconsax.document_download, size: 20),
-                          label: const Text('Save PDF'),
+                          onPressed: _isProcessing ? null : _saveImage,
+                          icon: const Icon(Iconsax.image, size: 20),
+                          label: const Text('Save Image'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColor.primary,
                             side: BorderSide(color: AppColor.primary, width: 1.5),
@@ -187,7 +173,7 @@ class _DigitalIdCardScreenState extends State<DigitalIdCardScreen> {
                       const SizedBox(width: 16),
                       Expanded(
                         child: PrimaryPillButton(
-                          onPressed: _isProcessing ? null : _sharePdf,
+                          onPressed: _isProcessing ? null : _shareImage,
                           label: 'Share Card',
                           backgroundColor: AppColor.primary,
                           textStyle: AppTypography.titleSmall.copyWith(

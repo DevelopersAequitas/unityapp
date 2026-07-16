@@ -20,6 +20,8 @@ class MemberProfileHeader extends StatelessWidget {
   final List<({String name, String avatarUrl})> networkConnections;
   final bool isMutual;
   final VoidCallback? onNetworkRowTap;
+  final bool isBookmarked;
+  final VoidCallback? onBookmarkTap;
 
   const MemberProfileHeader({
     super.key,
@@ -34,6 +36,8 @@ class MemberProfileHeader extends StatelessWidget {
     this.networkConnections = const [],
     this.isMutual = false,
     this.onNetworkRowTap,
+    this.isBookmarked = false,
+    this.onBookmarkTap,
   });
 
   @override
@@ -140,7 +144,7 @@ class MemberProfileHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Row (Avatar overlapping & Connection Status Chip)
+                // Top Row (Avatar overlapping & Connection Status Chip & Bookmark Option)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,10 +164,42 @@ class MemberProfileHeader extends StatelessWidget {
                       ),
                     ),
 
-                    // Connection Chip (Top-right of card)
+                    // Connection Chip & Bookmark button (Top-right of card)
                     Padding(
                       padding: EdgeInsets.only(top: scaleFor(14)),
-                      child: _buildConnectionChip(status, scaleFor),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildConnectionChip(status, scaleFor),
+                          if (onBookmarkTap != null) ...[
+                            SizedBox(width: scaleFor(8)),
+                            Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: onBookmarkTap,
+                                borderRadius: BorderRadius.circular(100),
+                                child: Container(
+                                  width: scaleFor(30),
+                                  height: scaleFor(30),
+                                  decoration: BoxDecoration(
+                                    color: isBookmarked ? AppColor.primary.withValues(alpha: 0.1) : Colors.grey.shade100,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: isBookmarked ? AppColor.primary.withValues(alpha: 0.3) : Colors.grey.shade200,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                                    size: scaleFor(16),
+                                    color: isBookmarked ? AppColor.primary : Colors.grey.shade600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

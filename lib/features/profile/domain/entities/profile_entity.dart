@@ -108,6 +108,7 @@ class ProfileEntity {
   final int lifeImpactedCount;
   final int creativesCount;
   final String? category;
+  final bool isBookmark;
 
   ProfileEntity({
     required this.id,
@@ -203,6 +204,7 @@ class ProfileEntity {
     this.lifeImpactedCount = 0,
     this.creativesCount = 0,
     this.category,
+    this.isBookmark = false,
   });
 
   bool get isComplete {
@@ -345,6 +347,7 @@ class ProfileEntity {
     int? lifeImpactedCount,
     int? creativesCount,
     String? category,
+    bool? isBookmark,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -442,6 +445,7 @@ class ProfileEntity {
       lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
       creativesCount: creativesCount ?? this.creativesCount,
       category: category ?? this.category,
+      isBookmark: isBookmark ?? this.isBookmark,
     );
   }
 }

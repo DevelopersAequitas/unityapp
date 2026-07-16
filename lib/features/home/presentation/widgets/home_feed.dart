@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
@@ -62,11 +63,32 @@ class HomeFeed extends StatefulWidget {
 
 class HomeFeedState extends State<HomeFeed> {
   final ScrollController _scrollController = ScrollController();
+  bool _showChecklist = false;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _checkChecklistVisibility();
+  }
+
+  Future<void> _checkChecklistVisibility() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final todayStr = DateTime.now().toIso8601String().substring(0, 10);
+      final lastShownStr = prefs.getString('last_checklist_shown_date');
+
+      if (lastShownStr != todayStr) {
+        if (mounted) {
+          setState(() {
+            _showChecklist = true;
+          });
+        }
+        await prefs.setString('last_checklist_shown_date', todayStr);
+      }
+    } catch (e) {
+      debugPrint('Error checking checklist visibility: $e');
+    }
   }
 
   @override
@@ -140,7 +162,9 @@ class HomeFeedState extends State<HomeFeed> {
               items.add(
                 'stats_cards',
               ); // Placeholder for HomeStatsCards at index 0
-              items.add('get_started_checklist');
+              if (_showChecklist) {
+                items.add('get_started_checklist');
+              }
               items.add('activity_shortcuts');
               items.add('connections_section');
               items.add('brand_partners');
@@ -227,13 +251,16 @@ class HomeFeedState extends State<HomeFeed> {
 
                     if (item == 'get_started_checklist') {
                       final circlesState = context.watch<MyCirclesBloc>().state;
-                      final joinedCirclesCount =
-                          circlesState is MyCirclesLoaded ? circlesState.circles.length : 0;
+                      final joinedCirclesCount = circlesState is MyCirclesLoaded
+                          ? circlesState.circles.length
+                          : 0;
                       return GetStartedChecklist(
                         profile: widget.profile,
                         joinedCirclesCount: joinedCirclesCount,
                         onRefresh: () {
-                          context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+                          context.read<PostFeedBloc>().add(
+                            const RefreshPostsEvent(),
+                          );
                         },
                       );
                     }
