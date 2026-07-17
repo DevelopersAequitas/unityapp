@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/peers/domain/repositories/peers_repository.dart';
@@ -50,10 +51,46 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     });
   }
 
-  void _onSyncPeerStatusLocally(
+  Future<List<MemberListItem>> _loadLocallyBookmarkedPeers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final bookmarksJsonList =
+          prefs.getStringList('locally_bookmarked_peers_data') ?? [];
+      final List<MemberListItem> list = [];
+      for (final jsonStr in bookmarksJsonList) {
+        try {
+          final map = jsonDecode(jsonStr);
+          if (map is Map<String, dynamic>) {
+            map['is_bookmark'] = true;
+            list.add(MemberListItem.fromJson(map));
+          }
+        } catch (_) {}
+      }
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _saveLocallyBookmarkedPeers(List<MemberListItem> peers) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<String> jsonList = [];
+      final Set<String> seenIds = {};
+      for (final peer in peers) {
+        if (peer.isBookmark && !seenIds.contains(peer.id)) {
+          seenIds.add(peer.id);
+          jsonList.add(jsonEncode(peer.toJson()));
+        }
+      }
+      await prefs.setStringList('locally_bookmarked_peers_data', jsonList);
+    } catch (_) {}
+  }
+
+  Future<void> _onSyncPeerStatusLocally(
     SyncPeerStatusLocally event,
     Emitter<PeersState> emit,
-  ) {
+  ) async {
     if (state is! PeersLoaded) return;
     final currentState = state as PeersLoaded;
 
@@ -62,12 +99,10 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     );
 
     if (event.status == 'pending') {
-      // Check if already in sentRequests
       final exists = updatedSentRequests.any(
         (r) => r.memberId == event.memberId,
       );
       if (!exists) {
-        // Add a dummy sent request to mark as pending in UI
         updatedSentRequests.add(
           SentRequestModel(
             id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
@@ -81,133 +116,192 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       }
     }
 
+    Set<String> updatedFollowedUserIds = Set.from(currentState.followedUserIds);
+
     if (event.isFollowing != null) {
-      Set<String> updatedFollowedUserIds = Set.from(
-        currentState.followedUserIds,
-      );
       if (event.isFollowing == true) {
         updatedFollowedUserIds.add(event.memberId);
-        SharedPreferences.getInstance()
-            .then((prefs) {
-              final followedList =
-                  prefs.getStringList('locally_followed_ids') ?? [];
-              if (!followedList.contains(event.memberId)) {
-                followedList.add(event.memberId);
-                prefs.setStringList('locally_followed_ids', followedList);
-                debugPrint(
-                  'DEBUG: Saved follow user ID ${event.memberId} to locally_followed_ids from SyncPeerStatusLocally',
-                );
-              }
-              final unfollowedList =
-                  prefs.getStringList('locally_unfollowed_ids') ?? [];
-              if (unfollowedList.contains(event.memberId)) {
-                unfollowedList.remove(event.memberId);
-                prefs.setStringList('locally_unfollowed_ids', unfollowedList);
-                debugPrint(
-                  'DEBUG: Removed follow user ID ${event.memberId} from locally_unfollowed_ids from SyncPeerStatusLocally',
-                );
-              }
-            })
-            .catchError((e) {
-              debugPrint(
-                'DEBUG: Error saving followed ID from SyncPeerStatusLocally: $e',
-              );
-            });
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final followedList =
+              prefs.getStringList('locally_followed_ids') ?? [];
+          if (!followedList.contains(event.memberId)) {
+            followedList.add(event.memberId);
+            await prefs.setStringList('locally_followed_ids', followedList);
+          }
+          final unfollowedList =
+              prefs.getStringList('locally_unfollowed_ids') ?? [];
+          if (unfollowedList.contains(event.memberId)) {
+            unfollowedList.remove(event.memberId);
+            await prefs.setStringList('locally_unfollowed_ids', unfollowedList);
+          }
+        } catch (_) {}
       } else {
         updatedFollowedUserIds.remove(event.memberId);
-        SharedPreferences.getInstance()
-            .then((prefs) {
-              final followedList =
-                  prefs.getStringList('locally_followed_ids') ?? [];
-              if (followedList.contains(event.memberId)) {
-                followedList.remove(event.memberId);
-                prefs.setStringList('locally_followed_ids', followedList);
-                debugPrint(
-                  'DEBUG: Removed follow user ID ${event.memberId} from locally_followed_ids from SyncPeerStatusLocally',
-                );
-              }
-              final unfollowedList =
-                  prefs.getStringList('locally_unfollowed_ids') ?? [];
-              if (!unfollowedList.contains(event.memberId)) {
-                unfollowedList.add(event.memberId);
-                prefs.setStringList('locally_unfollowed_ids', unfollowedList);
-                debugPrint(
-                  'DEBUG: Saved unfollow user ID ${event.memberId} to locally_unfollowed_ids from SyncPeerStatusLocally',
-                );
-              }
-            })
-            .catchError((e) {
-              debugPrint(
-                'DEBUG: Error removing followed ID from SyncPeerStatusLocally: $e',
-              );
-            });
-      }
-
-      List<MemberListItem> updatedDiscoverMembers = List.from(currentState.discoverMembers);
-      bool modifiedDiscover = false;
-      for (int i = 0; i < updatedDiscoverMembers.length; i++) {
-        if (updatedDiscoverMembers[i].id == event.memberId) {
-          var item = updatedDiscoverMembers[i];
-          if (event.isBookmarked != null) {
-            item = MemberListItem(
-              id: item.id,
-              displayName: item.displayName,
-              companyName: item.companyName,
-              city: item.city,
-              profilePhotoUrl: item.profilePhotoUrl,
-              medalRank: item.medalRank,
-              profileMatch: item.profileMatch,
-              designation: item.designation,
-              category: item.category,
-              lifeImpactedCount: item.lifeImpactedCount,
-              isBookmark: event.isBookmarked!,
-            );
-            modifiedDiscover = true;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final followedList =
+              prefs.getStringList('locally_followed_ids') ?? [];
+          if (followedList.contains(event.memberId)) {
+            followedList.remove(event.memberId);
+            await prefs.setStringList('locally_followed_ids', followedList);
           }
-          updatedDiscoverMembers[i] = item;
-        }
-      }
-
-      emit(
-        currentState.copyWith(
-          sentRequests: updatedSentRequests,
-          followedUserIds: updatedFollowedUserIds,
-          discoverMembers: modifiedDiscover ? updatedDiscoverMembers : currentState.discoverMembers,
-        ),
-      );
-    } else {
-      List<MemberListItem> updatedDiscoverMembers = List.from(currentState.discoverMembers);
-      bool modifiedDiscover = false;
-      for (int i = 0; i < updatedDiscoverMembers.length; i++) {
-        if (updatedDiscoverMembers[i].id == event.memberId) {
-          var item = updatedDiscoverMembers[i];
-          if (event.isBookmarked != null) {
-            item = MemberListItem(
-              id: item.id,
-              displayName: item.displayName,
-              companyName: item.companyName,
-              city: item.city,
-              profilePhotoUrl: item.profilePhotoUrl,
-              medalRank: item.medalRank,
-              profileMatch: item.profileMatch,
-              designation: item.designation,
-              category: item.category,
-              lifeImpactedCount: item.lifeImpactedCount,
-              isBookmark: event.isBookmarked!,
-            );
-            modifiedDiscover = true;
+          final unfollowedList =
+              prefs.getStringList('locally_unfollowed_ids') ?? [];
+          if (!unfollowedList.contains(event.memberId)) {
+            unfollowedList.add(event.memberId);
+            await prefs.setStringList('locally_unfollowed_ids', unfollowedList);
           }
-          updatedDiscoverMembers[i] = item;
-        }
+        } catch (_) {}
       }
-
-      emit(
-        currentState.copyWith(
-          sentRequests: updatedSentRequests,
-          discoverMembers: modifiedDiscover ? updatedDiscoverMembers : currentState.discoverMembers,
-        ),
-      );
     }
+
+    List<MemberListItem> updatedBookmarkedPeers = List.from(
+      currentState.bookmarkedPeers,
+    );
+
+    if (event.isBookmarked != null) {
+      final bookmarks = await _loadLocallyBookmarkedPeers();
+      final exists = bookmarks.any((m) => m.id == event.memberId);
+
+      if (event.isBookmarked == true) {
+        if (!exists) {
+          MemberListItem? targetMember = event.member;
+          if (targetMember == null) {
+            for (final list in [
+              currentState.discoverMembers,
+              currentState.searchResults,
+              currentState.matches,
+            ]) {
+              final found = list.where((m) => m.id == event.memberId);
+              if (found.isNotEmpty) {
+                targetMember = found.first;
+                break;
+              }
+            }
+          }
+          if (targetMember == null) {
+            final connFound = currentState.connections.where(
+              (c) => c.id == event.memberId,
+            );
+            if (connFound.isNotEmpty) {
+              final c = connFound.first;
+              targetMember = MemberListItem(
+                id: c.id,
+                displayName: c.name,
+                companyName: c.company,
+                city: null,
+                profilePhotoUrl: c.avatar,
+                designation: c.position,
+                isBookmark: true,
+              );
+            }
+          }
+          targetMember ??= MemberListItem(
+            id: event.memberId,
+            displayName: 'Bookmarked User',
+            isBookmark: true,
+          );
+
+          final updatedTarget = MemberListItem(
+            id: targetMember.id,
+            displayName: targetMember.displayName,
+            companyName: targetMember.companyName,
+            city: targetMember.city,
+            profilePhotoUrl: targetMember.profilePhotoUrl,
+            medalRank: targetMember.medalRank,
+            profileMatch: targetMember.profileMatch,
+            designation: targetMember.designation,
+            category: targetMember.category,
+            lifeImpactedCount: targetMember.lifeImpactedCount,
+            isBookmark: true,
+          );
+          bookmarks.add(updatedTarget);
+          await _saveLocallyBookmarkedPeers(bookmarks);
+        }
+      } else {
+        bookmarks.removeWhere((m) => m.id == event.memberId);
+        await _saveLocallyBookmarkedPeers(bookmarks);
+      }
+      updatedBookmarkedPeers = bookmarks;
+    }
+
+    final bookmarkedIds = updatedBookmarkedPeers.map((m) => m.id).toSet();
+
+    List<MemberListItem> updatedDiscoverMembers = currentState.discoverMembers
+        .map((m) {
+          final isBook = bookmarkedIds.contains(m.id);
+          if (m.isBookmark != isBook) {
+            return MemberListItem(
+              id: m.id,
+              displayName: m.displayName,
+              companyName: m.companyName,
+              city: m.city,
+              profilePhotoUrl: m.profilePhotoUrl,
+              medalRank: m.medalRank,
+              profileMatch: m.profileMatch,
+              designation: m.designation,
+              category: m.category,
+              lifeImpactedCount: m.lifeImpactedCount,
+              isBookmark: isBook,
+            );
+          }
+          return m;
+        })
+        .toList();
+
+    List<MemberListItem> updatedSearchResults = currentState.searchResults.map((
+      m,
+    ) {
+      final isBook = bookmarkedIds.contains(m.id);
+      if (m.isBookmark != isBook) {
+        return MemberListItem(
+          id: m.id,
+          displayName: m.displayName,
+          companyName: m.companyName,
+          city: m.city,
+          profilePhotoUrl: m.profilePhotoUrl,
+          medalRank: m.medalRank,
+          profileMatch: m.profileMatch,
+          designation: m.designation,
+          category: m.category,
+          lifeImpactedCount: m.lifeImpactedCount,
+          isBookmark: isBook,
+        );
+      }
+      return m;
+    }).toList();
+
+    List<MemberListItem> updatedMatches = currentState.matches.map((m) {
+      final isBook = bookmarkedIds.contains(m.id);
+      if (m.isBookmark != isBook) {
+        return MemberListItem(
+          id: m.id,
+          displayName: m.displayName,
+          companyName: m.companyName,
+          city: m.city,
+          profilePhotoUrl: m.profilePhotoUrl,
+          medalRank: m.medalRank,
+          profileMatch: m.profileMatch,
+          designation: m.designation,
+          category: m.category,
+          lifeImpactedCount: m.lifeImpactedCount,
+          isBookmark: isBook,
+        );
+      }
+      return m;
+    }).toList();
+
+    emit(
+      currentState.copyWith(
+        sentRequests: updatedSentRequests,
+        followedUserIds: updatedFollowedUserIds,
+        discoverMembers: updatedDiscoverMembers,
+        searchResults: updatedSearchResults,
+        matches: updatedMatches,
+        bookmarkedPeers: updatedBookmarkedPeers,
+      ),
+    );
   }
 
   void _onDismissMatch(DismissMatchEvent event, Emitter<PeersState> emit) {
@@ -235,9 +329,27 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
             '\x1B[33m[DEBUG] PeersBloc: Initial load from cache yielded ${initialList.length} items\x1B[0m',
           );
           final currentUserId = await getCurrentUserIdUseCase();
-          var filteredInitialList = initialList;
+          final bookmarkedPeers = await _loadLocallyBookmarkedPeers();
+          final bookmarkedIds = bookmarkedPeers.map((m) => m.id).toSet();
+
+          var filteredInitialList = initialList.map((m) {
+            return MemberListItem(
+              id: m.id,
+              displayName: m.displayName,
+              companyName: m.companyName,
+              city: m.city,
+              profilePhotoUrl: m.profilePhotoUrl,
+              medalRank: m.medalRank,
+              profileMatch: m.profileMatch,
+              designation: m.designation,
+              category: m.category,
+              lifeImpactedCount: m.lifeImpactedCount,
+              isBookmark: bookmarkedIds.contains(m.id),
+            );
+          }).toList();
+
           if (currentUserId != null) {
-            filteredInitialList = initialList
+            filteredInitialList = filteredInitialList
                 .where((m) => m.id != currentUserId)
                 .toList();
           }
@@ -254,6 +366,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
               blockedUserIds: const {},
               matches: matches,
               currentUserId: currentUserId,
+              bookmarkedPeers: bookmarkedPeers,
               hasMoreDiscover: cachedMembers.isNotEmpty,
               isLoadingMore: false,
               discoverPage: (cachedMembers.length / 20).ceil().clamp(1, 9999),
@@ -330,17 +443,30 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         ...blocked,
       };
 
-      // Locally filter discover members for matches (>= 50%) and exclude existing connections
+      final bookmarkedPeers = await _loadLocallyBookmarkedPeers();
+      final bookmarkedIds = bookmarkedPeers.map((m) => m.id).toSet();
+
+      discoverMembers = discoverMembers.map((m) {
+        return MemberListItem(
+          id: m.id,
+          displayName: m.displayName,
+          companyName: m.companyName,
+          city: m.city,
+          profilePhotoUrl: m.profilePhotoUrl,
+          medalRank: m.medalRank,
+          profileMatch: m.profileMatch,
+          designation: m.designation,
+          category: m.category,
+          lifeImpactedCount: m.lifeImpactedCount,
+          isBookmark: bookmarkedIds.contains(m.id),
+        );
+      }).toList();
+
+      // Locally filter discover members for matches (>= 10%) and exclude existing connections
       final matches = discoverMembers.where((m) {
         return (m.profileMatch == null || m.profileMatch!.percentage >= 10) &&
             !excludedIds.contains(m.id);
       }).toList();
-
-      // debugPrint('DEBUG: Locally derived matches (>= 50%): ${matches.length}');
-
-      // debugPrint(
-      //   'DEBUG: Merged Followed IDs (including sent requests): $mergedFollowedIds',
-      // );
 
       emit(
         PeersLoaded(
@@ -355,6 +481,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           hasMoreDiscover: (results[0] as List).isNotEmpty,
           currentUserId: currentUserId,
           nearbyPeersCount: nearbyCount,
+          bookmarkedPeers: bookmarkedPeers,
         ),
       );
     } catch (e) {
@@ -380,9 +507,28 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         limit: 20,
       );
       final currentUserId = await getCurrentUserIdUseCase();
-      var filteredNewMembers = newMembers;
+      final bookmarkedIds = currentState.bookmarkedPeers
+          .map((m) => m.id)
+          .toSet();
+
+      var filteredNewMembers = newMembers.map((m) {
+        return MemberListItem(
+          id: m.id,
+          displayName: m.displayName,
+          companyName: m.companyName,
+          city: m.city,
+          profilePhotoUrl: m.profilePhotoUrl,
+          medalRank: m.medalRank,
+          profileMatch: m.profileMatch,
+          designation: m.designation,
+          category: m.category,
+          lifeImpactedCount: m.lifeImpactedCount,
+          isBookmark: bookmarkedIds.contains(m.id),
+        );
+      }).toList();
+
       if (currentUserId != null) {
-        filteredNewMembers = newMembers
+        filteredNewMembers = filteredNewMembers
             .where((m) => m.id != currentUserId)
             .toList();
       }
@@ -396,8 +542,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
 
       // Update matches from new members as well, excluding existing connections
       final newMatches = filteredNewMembers.where((m) {
-        return m.profileMatch != null &&
-            m.profileMatch!.percentage >= 10 &&
+        return (m.profileMatch == null || m.profileMatch!.percentage >= 10) &&
             !existingIds.contains(m.id);
       }).toList();
 
@@ -448,7 +593,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           return false;
         }
         final q = query.toLowerCase();
-        
+
         final name = m.displayName.toLowerCase();
         final company = (m.companyName ?? '').toLowerCase();
         final city = (m.city ?? '').toLowerCase();
@@ -473,19 +618,32 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         }
       }).toList();
 
+      final bookmarkedIds = currentState.bookmarkedPeers
+          .map((m) => m.id)
+          .toSet();
+      final markedResults = filteredResults.map((m) {
+        return MemberListItem(
+          id: m.id,
+          displayName: m.displayName,
+          companyName: m.companyName,
+          city: m.city,
+          profilePhotoUrl: m.profilePhotoUrl,
+          medalRank: m.medalRank,
+          profileMatch: m.profileMatch,
+          designation: m.designation,
+          category: m.category,
+          lifeImpactedCount: m.lifeImpactedCount,
+          isBookmark: bookmarkedIds.contains(m.id),
+        );
+      }).toList();
+
       emit(
-        currentState.copyWith(
-          isSearching: false,
-          searchResults: filteredResults,
-        ),
+        currentState.copyWith(isSearching: false, searchResults: markedResults),
       );
     } catch (e) {
       debugPrint('Error searching peers in bloc: $e');
       emit(
-        currentState.copyWith(
-          isSearching: false,
-          errorMessage: e.toString(),
-        ),
+        currentState.copyWith(isSearching: false, errorMessage: e.toString()),
       );
     }
   }

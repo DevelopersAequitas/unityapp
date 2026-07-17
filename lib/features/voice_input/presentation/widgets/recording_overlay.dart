@@ -319,11 +319,12 @@ class RecordingOverlay extends StatelessWidget {
     required Color bgColor,
     required Color iconColor,
     required VoidCallback onTap,
-    Color labelColor = AppColor.textSecondary,
+    Color? labelColor,
     bool isLarge = false,
   }) {
     final size = isLarge ? 58.0 : 46.0;
     final iconSize = isLarge ? 26.0 : 20.0;
+    final resolvedLabelColor = labelColor ?? AppColor.textSecondary;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -357,7 +358,7 @@ class RecordingOverlay extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: labelColor,
+            color: resolvedLabelColor,
             fontSize: 11,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,

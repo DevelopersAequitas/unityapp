@@ -37,7 +37,7 @@ class BookmarkedPeersScreen extends StatelessWidget {
               return const Center(child: CircularProgressIndicator());
             }
 
-            final bookmarkedPeers = state.discoverMembers.where((m) => m.isBookmark).toList();
+            final bookmarkedPeers = state.bookmarkedPeers;
             if (bookmarkedPeers.isEmpty) {
               return Center(
                 child: Text(

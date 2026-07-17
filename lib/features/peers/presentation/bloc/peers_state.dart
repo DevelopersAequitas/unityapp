@@ -22,6 +22,7 @@ class PeersLoaded extends PeersState {
   final List<SentRequestModel> sentRequests;
   final Set<String> blockedUserIds;
   final Set<String> followedUserIds;
+  final List<MemberListItem> bookmarkedPeers;
   final bool hasMoreDiscover;
   final bool isLoadingMore;
   final bool isSearching;
@@ -39,6 +40,7 @@ class PeersLoaded extends PeersState {
     required this.sentRequests,
     required this.blockedUserIds,
     this.followedUserIds = const {},
+    this.bookmarkedPeers = const [],
     this.hasMoreDiscover = true,
     this.isLoadingMore = false,
     this.isSearching = false,
@@ -58,6 +60,7 @@ class PeersLoaded extends PeersState {
         sentRequests,
         blockedUserIds,
         followedUserIds,
+        bookmarkedPeers,
         hasMoreDiscover,
         isLoadingMore,
         isSearching,
@@ -76,6 +79,7 @@ class PeersLoaded extends PeersState {
     List<SentRequestModel>? sentRequests,
     Set<String>? blockedUserIds,
     Set<String>? followedUserIds,
+    List<MemberListItem>? bookmarkedPeers,
     bool? hasMoreDiscover,
     bool? isLoadingMore,
     bool? isSearching,
@@ -92,6 +96,7 @@ class PeersLoaded extends PeersState {
       sentRequests: sentRequests ?? this.sentRequests,
       blockedUserIds: blockedUserIds ?? this.blockedUserIds,
       followedUserIds: followedUserIds ?? this.followedUserIds,
+      bookmarkedPeers: bookmarkedPeers ?? this.bookmarkedPeers,
       hasMoreDiscover: hasMoreDiscover ?? this.hasMoreDiscover,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isSearching: isSearching ?? this.isSearching,

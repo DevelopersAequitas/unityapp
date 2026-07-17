@@ -218,15 +218,15 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColor.primary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColor.error, width: 1.2),
+        borderSide: BorderSide(color: AppColor.error, width: 1.2),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColor.error, width: 1.5),
+        borderSide: BorderSide(color: AppColor.error, width: 1.5),
       ),
     );
   }
@@ -236,7 +236,7 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
       return Container(
         width: 32,
         height: 32,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColor.error,
           shape: BoxShape.circle,
         ),
@@ -261,7 +261,7 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
     }
 
     return IconButton(
-      icon: const Icon(Iconsax.microphone_2, color: AppColor.primary, size: 19),
+      icon: Icon(Iconsax.microphone_2, color: AppColor.primary, size: 19),
       onPressed: () {
         context.read<VoiceInputBloc>().add(
               StartRecordingEvent(

@@ -41,6 +41,7 @@ import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/models/member_model.dart';
 
 
 class MemberProfileScreen extends StatefulWidget {
@@ -101,7 +102,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   void _handleBookmarkToggle(ProfileEntity member) async {
     if (_isBookmarkProcessing) return;
 
-    final currentBookmarkStatus = _localIsBookmarked ?? member.isBookmark;
+    final peersState = context.read<PeersBloc>().state;
+    bool isBookmarkedLocally = false;
+    if (peersState is PeersLoaded) {
+      isBookmarkedLocally = peersState.bookmarkedPeers.any((m) => m.id == widget.memberId);
+    } else {
+      isBookmarkedLocally = member.isBookmark;
+    }
+    final currentBookmarkStatus = _localIsBookmarked ?? isBookmarkedLocally;
     
     setState(() {
       _localIsBookmarked = !currentBookmarkStatus;
@@ -116,16 +124,28 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
       if (mounted) {
         if (result['success'] == true) {
+          final bookmarkedListItem = MemberListItem(
+            id: member.id,
+            displayName: member.fullName,
+            companyName: member.companyName,
+            city: member.city,
+            profilePhotoUrl: member.avatar,
+            designation: member.designation,
+            isBookmark: !currentBookmarkStatus,
+          );
           context.read<PeersBloc>().add(
             SyncPeerStatusLocally(
               memberId: widget.memberId,
               isBookmarked: !currentBookmarkStatus,
+              member: bookmarkedListItem,
             ),
           );
           AppSnackBar.show(
             context,
-            message: result['message'] ?? (currentBookmarkStatus ? 'Member removed from bookmarks.' : 'Member added to bookmarks!'),
-            type: SnackBarType.success,
+            message: currentBookmarkStatus
+                ? 'Unbookmarked ${member.fullName}'
+                : 'Bookmarked ${member.fullName}',
+            type: SnackBarType.info,
           );
         } else {
           // Revert optimistic update
@@ -323,6 +343,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         return hasImage || hasVideo;
       }).toList();
 
+      final peersState = context.read<PeersBloc>().state;
+      bool isBookmarkedLocally = false;
+      if (peersState is PeersLoaded) {
+        isBookmarkedLocally = peersState.bookmarkedPeers.any((m) => m.id == widget.memberId);
+      } else {
+        isBookmarkedLocally = member.isBookmark;
+      }
+
       return SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,7 +362,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   : mediaPosts.length,
               isConnecting: state.isConnecting,
               isActionLoading: state.isActionLoading,
-              isBookmarked: _localIsBookmarked ?? member.isBookmark,
+              isBookmarked: _localIsBookmarked ?? isBookmarkedLocally,
               onBookmarkTap: () => _handleBookmarkToggle(member),
               networkConnections: [
                 for (final c in _mutualConnections)

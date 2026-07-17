@@ -104,15 +104,15 @@ class _VyapaarJagatStoryScreenState extends State<VyapaarJagatStoryScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColor.primary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColor.error, width: 1.2),
+        borderSide: BorderSide(color: AppColor.error, width: 1.2),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColor.error, width: 1.5),
+        borderSide: BorderSide(color: AppColor.error, width: 1.5),
       ),
     );
   }
@@ -399,7 +399,7 @@ class _VyapaarJagatStoryScreenState extends State<VyapaarJagatStoryScreen> {
                   ),
                 ],
               ),
-              child: const Icon(Iconsax.verify, color: AppColor.primary, size: 52),
+              child: Icon(Iconsax.verify, color: AppColor.primary, size: 52),
             )
                 .animate()
                 .scale(duration: 600.ms, curve: Curves.elasticOut)
@@ -523,7 +523,7 @@ class _VyapaarJagatStoryScreenState extends State<VyapaarJagatStoryScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [AppColor.primary, AppColor.primaryLight],
@@ -785,7 +785,7 @@ class _VyapaarJagatStoryScreenState extends State<VyapaarJagatStoryScreen> {
                   fontSize: 12,
                   height: 1.5,
                 ),
-                children: const [
+                children: [
                   TextSpan(
                     text: 'By continuing, ',
                     style: TextStyle(

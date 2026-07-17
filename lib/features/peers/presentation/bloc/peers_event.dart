@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:unity/models/member_model.dart';
+
 abstract class PeersEvent extends Equatable {
   const PeersEvent();
 
@@ -70,21 +72,24 @@ class UnblockPeerEvent extends PeersEvent {
   List<Object?> get props => [userId];
 }
 
+
 class SyncPeerStatusLocally extends PeersEvent {
   final String memberId;
   final String? status; // 'pending', 'connected', etc.
   final bool? isFollowing;
   final bool? isBookmarked;
+  final MemberListItem? member;
 
   const SyncPeerStatusLocally({
     required this.memberId,
     this.status,
     this.isFollowing,
     this.isBookmarked,
+    this.member,
   });
 
   @override
-  List<Object?> get props => [memberId, status, isFollowing, isBookmarked];
+  List<Object?> get props => [memberId, status, isFollowing, isBookmarked, member];
 }
 
 class FollowPeerEvent extends PeersEvent {

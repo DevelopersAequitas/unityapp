@@ -22,11 +22,11 @@ class RecordingTimer extends StatelessWidget {
       builder: (context, state) {
         return Text(
           _formatDuration(state.durationSeconds),
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColor.secondary,
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            fontFeatures: [FontFeature.tabularFigures()],
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         );
       },

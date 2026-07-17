@@ -155,6 +155,22 @@ class MemberListItem {
       isBookmark: json['is_bookmark'] == true || json['is_bookmarked'] == true,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'display_name': displayName,
+      'company_name': companyName,
+      'city': city,
+      'profile_photo_url': profilePhotoUrl,
+      'medal_rank': medalRank,
+      'profile_match': profileMatch?.toJson(),
+      'designation': designation,
+      'category': category,
+      'life_impacted_count': lifeImpactedCount,
+      'is_bookmark': isBookmark,
+    };
+  }
 }
 
 class MemberDetail {
