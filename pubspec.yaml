@@ -76,6 +76,7 @@ dependencies:
   appinio_swiper: ^2.1.1
   # Voice recording
   record: ^6.2.0
+  speech_to_text: ^7.4.0
   
   # URL Launcher
   url_launcher: ^6.2.5

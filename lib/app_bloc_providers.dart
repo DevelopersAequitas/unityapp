@@ -33,6 +33,14 @@ import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
 
+// Voice Input Feature
+import 'package:unity/features/voice_input/presentation/bloc/voice_input_bloc.dart';
+import 'package:unity/features/voice_input/data/services/voice_recorder_service.dart';
+import 'package:unity/features/voice_input/data/services/speech_recognition_service.dart';
+import 'package:unity/features/voice_input/data/services/permission_service_impl.dart';
+import 'package:unity/features/voice_input/data/repositories/voice_repository_impl.dart';
+
+
 import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
 
 import 'package:unity/features/requirements/data/datasources/requirement_remote_data_source.dart';
@@ -419,5 +427,13 @@ List<BlocProvider> get appBlocProviders => [
         uploadTestimonialMediaUseCase: UploadTestimonialMediaUseCase(repository),
       );
     },
+  ),
+  BlocProvider<VoiceInputBloc>(
+    create: (context) => VoiceInputBloc(
+      recorderService: VoiceRecorderServiceImpl(),
+      speechService: SpeechRecognitionServiceImpl(),
+      permissionService: PermissionServiceImpl(),
+      voiceRepository: VoiceRepositoryImpl(),
+    ),
   ),
 ];
