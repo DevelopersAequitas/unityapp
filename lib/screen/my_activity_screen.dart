@@ -16,7 +16,7 @@ import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_sc
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/features/feedback/presentation/screens/feedback_screen.dart';
-import 'package:unity/screen/add_impect_screen.dart';
+import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -243,7 +243,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       'icon': Icons.add_task_rounded,
       'title': 'Add Impact',
       'gradientColors': [Color(0xFF0EA5E9), Color(0xFF22C55E)],
-      'screen': const AddImpectScreen(),
+      'screen': const AddImpactScreen(),
       'refreshCoins': true,
     },
     {

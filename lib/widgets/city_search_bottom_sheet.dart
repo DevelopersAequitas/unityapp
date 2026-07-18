@@ -9,10 +9,7 @@ import 'package:unity/services/api_service.dart';
 class CitySearchBottomSheet extends StatefulWidget {
   final void Function(csc.City city, String countryName) onCitySelected;
 
-  const CitySearchBottomSheet({
-    super.key,
-    required this.onCitySelected,
-  });
+  const CitySearchBottomSheet({super.key, required this.onCitySelected});
 
   @override
   State<CitySearchBottomSheet> createState() => _CitySearchBottomSheetState();
@@ -49,6 +46,18 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
     });
   }
 
+  /// Title-cases each word in [text]: "new delhi" → "New Delhi"
+  String _toTitleCase(String text) {
+    if (text.isEmpty) return text;
+    return text
+        .split(' ')
+        .map((word) {
+          if (word.isEmpty) return word;
+          return word[0].toUpperCase() + word.substring(1).toLowerCase();
+        })
+        .join(' ');
+  }
+
   Future<void> _fetchCities(String query) async {
     if (!mounted) return;
     setState(() {
@@ -57,8 +66,12 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
     });
 
     try {
+      // Title-case the query so backend case-sensitive search matches properly
+      // e.g., "mumbai" → "Mumbai", "new delhi" → "New Delhi"
+      final titleCasedQuery = _toTitleCase(query.trim());
+
       final response = await _apiService.get(
-        '/cities?search=${Uri.encodeComponent(query)}',
+        '/cities?search=${Uri.encodeComponent(titleCasedQuery)}',
         requiresAuth: true,
       );
 
@@ -67,9 +80,43 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final Map<String, dynamic> data = jsonDecode(response.body);
         if (data['success'] == true && data['data'] != null) {
-          final items = data['data']['items'] as List?;
+          final items = data['data']['items'] as List? ?? [];
+
+          // If title-cased query returned results, use them
+          if (items.isNotEmpty || query.trim().isEmpty) {
+            setState(() {
+              _cities = items;
+              _isLoading = false;
+            });
+            return;
+          }
+
+          // Fallback: try original query (in case user typed already-capitalized or mixed case)
+          if (titleCasedQuery != query.trim()) {
+            final fallbackResponse = await _apiService.get(
+              '/cities?search=${Uri.encodeComponent(query.trim())}',
+              requiresAuth: true,
+            );
+            if (!mounted) return;
+            if (fallbackResponse.statusCode == 200 ||
+                fallbackResponse.statusCode == 201) {
+              final fallbackData =
+                  jsonDecode(fallbackResponse.body) as Map<String, dynamic>;
+              if (fallbackData['success'] == true &&
+                  fallbackData['data'] != null) {
+                final fallbackItems =
+                    fallbackData['data']['items'] as List? ?? [];
+                setState(() {
+                  _cities = fallbackItems;
+                  _isLoading = false;
+                });
+                return;
+              }
+            }
+          }
+
           setState(() {
-            _cities = items ?? [];
+            _cities = items;
             _isLoading = false;
           });
           return;
@@ -95,7 +142,9 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
     final double bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         height: MediaQuery.of(context).size.height * 0.7,
         decoration: const BoxDecoration(
@@ -124,7 +173,7 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
                 style: AppTypography.titleSmall.medium.copyWith(
                   color: AppColor.headingtext,
                   fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -136,7 +185,9 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: 'Search city...',
-                  hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
+                  hintStyle: AppTypography.inputHint.withColor(
+                    Colors.grey.shade400,
+                  ),
                   prefixIcon: const Icon(Icons.search, color: Colors.grey),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
@@ -148,7 +199,10 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
                       : null,
                   filled: true,
                   fillColor: Colors.grey.shade50,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 16,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(color: Colors.grey.shade200),
@@ -159,7 +213,10 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+                    borderSide: BorderSide(
+                      color: AppColor.buttonbackgroundcolor,
+                      width: 2,
+                    ),
                   ),
                 ),
               ),
@@ -169,7 +226,9 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
               child: _isLoading
                   ? Center(
                       child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColor.buttonbackgroundcolor,
+                        ),
                       ),
                     )
                   : _buildCityList(),
@@ -200,7 +259,11 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.location_off_outlined, size: 48, color: Colors.grey.shade300),
+            Icon(
+              Icons.location_off_outlined,
+              size: 48,
+              color: Colors.grey.shade300,
+            ),
             const SizedBox(height: 12),
             Text(
               'No cities found',
@@ -217,18 +280,17 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
       itemBuilder: (context, index) {
         final item = _cities[index];
         if (item is! Map<String, dynamic>) return const SizedBox.shrink();
-        
+
         final name = item['name']?.toString() ?? '';
         final state = item['state']?.toString() ?? '';
         final country = item['country']?.toString() ?? '';
-        final formattedLocation = item['formatted_location']?.toString() ?? '$name, $state, $country';
+        final formattedLocation =
+            item['formatted_location']?.toString() ?? '$name, $state, $country';
 
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: Colors.grey.shade100),
-            ),
+            border: Border(bottom: BorderSide(color: Colors.grey.shade100)),
           ),
           child: ListTile(
             leading: Icon(
@@ -238,11 +300,16 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
             ),
             title: Text(
               name,
-              style: AppTypography.body.bold.copyWith(color: Colors.black),
+              style: AppTypography.body.semiBold.copyWith(
+                color: AppColor.headingtext,
+                fontSize: 16,
+              ),
             ),
             subtitle: Text(
               formattedLocation,
-              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(
+                color: Colors.grey.shade600,
+              ),
             ),
             onTap: () {
               String stateCode = state;

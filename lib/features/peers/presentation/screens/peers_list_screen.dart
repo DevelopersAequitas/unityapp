@@ -499,7 +499,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                       _filteredItems.remove(item);
                                     });
                                     context.read<PeersBloc>().add(
-                                      DeclineConnectionRequestEvent(item.id),
+                                      DeclineConnectionRequestEvent(item.memberId),
                                     );
                                   },
                                 ),

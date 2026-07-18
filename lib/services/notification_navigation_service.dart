@@ -36,7 +36,7 @@ import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonial_form_screen.dart';
-import 'package:unity/screen/add_impect_screen.dart';
+import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
 import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
@@ -411,10 +411,9 @@ class NotificationNavigationService {
           MaterialPageRoute(builder: (_) => const TestimonialFormScreen()),
         );
         return true;
-
       case '/life-impact':
         navigator.push(
-          MaterialPageRoute(builder: (_) => const AddImpectScreen()),
+          MaterialPageRoute(builder: (_) => const AddImpactScreen()),
         );
         return true;
 

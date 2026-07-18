@@ -11,6 +11,7 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
   final RejectMeetingUseCase rejectMeetingUseCase;
   final RescheduleMeetingUseCase rescheduleMeetingUseCase;
   final ApproveRescheduleUseCase approveRescheduleUseCase;
+  final RejectRescheduleUseCase rejectRescheduleUseCase;
   final CreateMeetingUseCase createMeetingUseCase;
 
   MeetingBloc({
@@ -21,6 +22,7 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
     required this.rejectMeetingUseCase,
     required this.rescheduleMeetingUseCase,
     required this.approveRescheduleUseCase,
+    required this.rejectRescheduleUseCase,
     required this.createMeetingUseCase,
   }) : super(const MeetingState()) {
     on<FetchSentMeetingsEvent>(_onFetchSentMeetings);
@@ -30,6 +32,7 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
     on<RejectMeetingEvent>(_onRejectMeeting);
     on<RescheduleMeetingEvent>(_onRescheduleMeeting);
     on<ApproveMeetingRescheduleEvent>(_onApproveReschedule);
+    on<RejectMeetingRescheduleEvent>(_onRejectReschedule);
     on<CreateMeetingRequestEvent>(_onCreateMeetingRequest);
     on<RemoveMeetingFromListEvent>(_onRemoveMeetingFromList);
   }
@@ -122,6 +125,18 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
     try {
       await approveRescheduleUseCase.execute(event.rescheduleRequestId);
       emit(state.copyWith(successMessage: 'Meeting reschedule request approved successfully'));
+    } catch (e) {
+      emit(state.copyWith(error: e.toString()));
+    }
+  }
+
+  Future<void> _onRejectReschedule(
+    RejectMeetingRescheduleEvent event,
+    Emitter<MeetingState> emit,
+  ) async {
+    try {
+      await rejectRescheduleUseCase.execute(event.rescheduleRequestId);
+      emit(state.copyWith(successMessage: 'Meeting reschedule request declined successfully'));
     } catch (e) {
       emit(state.copyWith(error: e.toString()));
     }

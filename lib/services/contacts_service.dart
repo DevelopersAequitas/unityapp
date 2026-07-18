@@ -7,11 +7,18 @@ import 'package:permission_handler/permission_handler.dart'
 import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 
-/// Result of a contact suitable for referral/forms: display name and primary phone.
+/// Result of a contact suitable for referral/forms: display name, primary phone, optional email and address.
 class ContactPickResult {
-  const ContactPickResult({required this.displayName, required this.phone});
+  const ContactPickResult({
+    required this.displayName,
+    required this.phone,
+    this.email,
+    this.address,
+  });
   final String displayName;
   final String phone;
+  final String? email;
+  final String? address;
 }
 
 /// Service to request contacts permission and read device contacts (name + phone).
@@ -256,7 +263,8 @@ class ContactsService {
   }
 
   /// Fetches all contacts that have at least one phone number.
-  /// Returns list of [ContactPickResult] with display name and first phone (normalized digits).
+  /// Returns list of [ContactPickResult] with display name, first phone (normalized digits),
+  /// and optionally email and address if available.
   static Future<List<ContactPickResult>> getContactsWithPhone() async {
     final status = await fc.FlutterContacts.permissions.request(
       fc.PermissionType.read,
@@ -264,7 +272,11 @@ class ContactsService {
     if (status != fc.PermissionStatus.granted) return [];
 
     final contacts = await fc.FlutterContacts.getAll(
-      properties: {fc.ContactProperty.phone},
+      properties: {
+        fc.ContactProperty.phone,
+        fc.ContactProperty.email,
+        fc.ContactProperty.address,
+      },
     );
 
     final List<ContactPickResult> results = [];
@@ -274,7 +286,31 @@ class ContactsService {
       if (name.isEmpty) continue;
       final phone = _normalizePhone(c.phones.first.number);
       if (phone.isEmpty) continue;
-      results.add(ContactPickResult(displayName: name, phone: phone));
+
+      // Optional: pick first email if available
+      final email =
+          (c.emails.isNotEmpty) ? c.emails.first.address.trim() : null;
+
+      // Optional: build first address string if available
+      String? address;
+      if (c.addresses.isNotEmpty) {
+        final a = c.addresses.first;
+        final parts = [
+          a.street,
+          a.city,
+          a.state,
+          a.postalCode,
+          a.country,
+        ].where((s) => s!.trim().isNotEmpty).toList();
+        if (parts.isNotEmpty) address = parts.join(', ');
+      }
+
+      results.add(ContactPickResult(
+        displayName: name,
+        phone: phone,
+        email: email?.isEmpty == true ? null : email,
+        address: address,
+      ));
     }
     results.sort((a, b) => a.displayName.compareTo(b.displayName));
     return results;

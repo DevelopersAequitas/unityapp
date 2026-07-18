@@ -318,8 +318,25 @@ class ApiService {
     if (lower.contains('unauthorized') || lower.contains('unauthenticated')) {
       return 'Please login again to continue';
     }
-    if (lower.contains('database') || lower.contains('sql') || lower.contains('server error')) {
-      return 'Server error. Please try again later.';
+    if (lower.contains('database') || 
+        lower.contains('sql') || 
+        lower.contains('server error') ||
+        lower.contains('transaction') ||
+        lower.contains('pgsql') ||
+        lower.contains('mysql') ||
+        lower.contains('sqlite') ||
+        lower.contains('syntax error') ||
+        lower.contains('exception') ||
+        lower.contains('stacktrace') ||
+        lower.contains('fatal') ||
+        lower.contains('laravel') ||
+        lower.contains('symfony') ||
+        lower.contains('php') ||
+        lower.contains('call to a member') ||
+        lower.contains('undefined offset') ||
+        lower.contains('null pointer') ||
+        lower.contains('internal server error')) {
+      return 'Something went wrong. Please try again later.';
     }
     
     // Strip standard prefixes

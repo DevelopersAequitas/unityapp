@@ -5,7 +5,7 @@
 
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kIsWeb, TargetPlatform;
+    show defaultTargetPlatform, kIsWeb, TargetPlatform, kDebugMode;
 import 'package:unity/core/constants/app_environment.dart';
 
 /// Default [FirebaseOptions] for use with your Firebase apps.
@@ -48,9 +48,13 @@ class DefaultFirebaseOptions {
     String appId = '1:1064828045029:android:3d0d09474281ec8542f60c'; // default peers prod
     
     if (AppEnvironment.product == Product.greenpreneur) {
-      appId = '1:1064828045029:android:e3471a7941cd2e5a42f60c'; // greenpreneur
+      if (kDebugMode) {
+        appId = '1:1064828045029:android:e3471a7941cd2e5a42f60d'; // greenpreneur dev
+      } else {
+        appId = '1:1064828045029:android:e3471a7941cd2e5a42f60c'; // greenpreneur prod
+      }
     } else { // peers
-      if (AppEnvironment.flavor == Flavor.dev) {
+      if (kDebugMode) {
         appId = '1:1064828045029:android:b78714c3b401c6c542f60c';
       }
     }

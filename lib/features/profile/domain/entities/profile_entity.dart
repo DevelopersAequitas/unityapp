@@ -208,7 +208,7 @@ class ProfileEntity {
   });
 
   bool get isComplete {
-    return completionPercentage >= 75;
+    return completionPercentage >= 00;
   }
 
   int get completionPercentage {

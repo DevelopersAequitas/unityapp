@@ -13,21 +13,21 @@ class MeetingRepositoryImpl implements MeetingRepository {
   }
 
   @override
-  Future<List<Meeting>> getPendingMeetings({int page = 1}) {
-    return remoteDataSource.getPendingMeetings(page: page);
+  Future<List<Meeting>> getPendingMeetings({int page = 1, String? status = 'pending'}) {
+    return remoteDataSource.getPendingMeetings(page: page, status: status);
   }
 
   @override
   Future<List<Meeting>> getMeetingHistory() async {
     try {
       final sent = await remoteDataSource.getSentMeetings(page: 1);
-      final received = await remoteDataSource.getPendingMeetings(page: 1);
+      final received = await remoteDataSource.getPendingMeetings(page: 1, status: null);
       
       final history = <Meeting>[];
       history.addAll(sent.where((m) => m.status == 'rejected'));
       history.addAll(received.where((m) => m.status == 'rejected'));
-      history.addAll(sent.where((m) => m.status == 'accepted'));
-      history.addAll(received.where((m) => m.status == 'accepted'));
+      history.addAll(sent.where((m) => m.status == 'accepted' || m.status == 'scheduled'));
+      history.addAll(received.where((m) => m.status == 'accepted' || m.status == 'scheduled'));
       
       history.sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
       return history;
@@ -64,6 +64,11 @@ class MeetingRepositoryImpl implements MeetingRepository {
   @override
   Future<void> approveReschedule(String rescheduleRequestId) {
     return remoteDataSource.approveReschedule(rescheduleRequestId);
+  }
+
+  @override
+  Future<void> rejectReschedule(String rescheduleRequestId) {
+    return remoteDataSource.rejectReschedule(rescheduleRequestId);
   }
 
   @override

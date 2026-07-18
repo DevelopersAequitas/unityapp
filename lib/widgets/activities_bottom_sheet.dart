@@ -14,7 +14,7 @@ import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
-import 'package:unity/screen/add_impect_screen.dart';
+import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/screen/ask_form_screen.dart';
@@ -331,7 +331,7 @@ List<_ActivityDefinition> _activities = [
     icon: Iconsax.activity,
     title: 'Add Impact',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: AddImpectScreen(),
+    screen: const AddImpactScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(

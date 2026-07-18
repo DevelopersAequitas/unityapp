@@ -182,9 +182,9 @@ class UserProfile {
   });
 
   // Check if profile is complete
-  bool get isComplete {
-    return completionPercentage >= 75;
-  }
+  // bool get isComplete {
+  //   return completionPercentage >= 100;
+  // }
 
   // Calculate profile completion percentage
   int get completionPercentage {

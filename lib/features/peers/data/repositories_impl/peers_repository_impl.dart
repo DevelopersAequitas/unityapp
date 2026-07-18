@@ -131,13 +131,8 @@ class PeersRepositoryImpl implements PeersRepository {
 
   @override
   Future<void> declineConnectionRequest(String requestId) async {
-    // There is no explicit decline method in ConnectionService found yet,
-    // but MyConnectionsScreen uses it? Wait, let's check again.
-    // Actually, some APIs use DELETE on the connection request ID.
-    await apiService.delete(
-      '/connections/requests/$requestId',
-      requiresAuth: true,
-    );
+    // Decline incoming request by deleting connection status using requester's ID
+    await connectionService.deleteConnection(requestId);
   }
 
   @override

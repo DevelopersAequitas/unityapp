@@ -158,6 +158,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         onSelect: (result) {
           _referralOfController.text = result.displayName;
           _phoneController.text = result.phone;
+          // Auto-fill optional fields if available in contact
+          if (result.email != null && result.email!.isNotEmpty) {
+            _emailController.text = result.email!;
+          }
+          if (result.address != null && result.address!.isNotEmpty) {
+            _addressController.text = result.address!;
+          }
           setState(() {});
           Navigator.pop(ctx);
         },
@@ -312,16 +319,19 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
 
       // Prepare request body for referrals endpoint
       // The referral is automatically associated with the current user via token
+      final emailVal = _emailController.text.trim();
+      final addressVal = _addressController.text.trim();
+      final remarksVal = _remarksController.text.trim();
       final body = {
         'to_user_id': _selectedToUserId,
         'referral_type': _selectedReferralType,
         'referral_date': formattedDate,
         'referral_of': _referralOfController.text.trim(),
         'phone': _phoneController.text.trim(),
-        'email': _emailController.text.trim(),
-        'address': _addressController.text.trim(),
+        if (emailVal.isNotEmpty) 'email': emailVal,
+        if (addressVal.isNotEmpty) 'address': addressVal,
         'hot_value': _hotValue,
-        'remarks': _remarksController.text.trim(),
+        if (remarksVal.isNotEmpty) 'remarks': remarksVal,
       };
 
       // Call API
@@ -515,22 +525,22 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Email
-              _buildSectionHeader('Email'),
+              // Email (Optional)
+              _buildSectionHeader('Email (Optional)'),
               const SizedBox(height: 8),
               _buildTextField(
                 controller: _emailController,
-                hint: 'Enter Email Address',
+                hint: 'Enter Email Address (optional)',
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter email address';
+                  if (value == null || value.trim().isEmpty) {
+                    // Email is optional — skip validation if empty
+                    return null;
                   }
-                  final trimmedValue = value.trim();
                   final emailRegex = RegExp(
                     r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
                   );
-                  if (!emailRegex.hasMatch(trimmedValue)) {
+                  if (!emailRegex.hasMatch(value.trim())) {
                     return 'Please enter a valid email address';
                   }
                   return null;
@@ -538,18 +548,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Address
-              _buildSectionHeader('Address'),
+              // Address (Optional)
+              _buildSectionHeader('Address (Optional)'),
               const SizedBox(height: 8),
               _buildTextField(
                 controller: _addressController,
-                hint: 'Enter Address',
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter address';
-                  }
-                  return null;
-                },
+                hint: 'Enter Address (optional)',
+                validator: null,
               ),
               const SizedBox(height: 16),
 
@@ -559,18 +564,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               _buildHotValueDropdown(),
               const SizedBox(height: 16),
 
-              // Remarks
-              _buildSectionHeader('Remarks'),
+              // Remarks (Optional)
+              _buildSectionHeader('Remarks (Optional)'),
               const SizedBox(height: 8),
               _buildTextArea(
                 controller: _remarksController,
-                hint: 'Enter Remarks',
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter remarks';
-                  }
-                  return null;
-                },
+                hint: 'Enter Remarks (optional)',
+                validator: null,
               ),
               const SizedBox(height: 24),
 

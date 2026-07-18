@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_state.dart';
@@ -85,10 +86,13 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
         ));
       } else {
         if (state is! PostFeedLoaded) {
-          emit(PostFeedError(result['message'] ?? 'Failed to fetch posts'));
+          final msg = result['message'] ?? 'Failed to fetch posts';
+          debugPrint('[PostFeedBloc] Error fetching posts: $msg');
+          emit(PostFeedError(msg));
         }
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('[PostFeedBloc] Exception in fetchPosts: $e\n$stackTrace');
       if (state is! PostFeedLoaded) {
         emit(PostFeedError('Error: ${e.toString()}'));
       }
@@ -134,10 +138,13 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
           final currentState = state as PostFeedLoaded;
           emit(currentState.copyWith(isLoadingMore: false));
         } else {
-          emit(PostFeedError(result['message'] ?? 'Failed to refresh posts'));
+          final msg = result['message'] ?? 'Failed to refresh posts';
+          debugPrint('[PostFeedBloc] Error refreshing posts: $msg');
+          emit(PostFeedError(msg));
         }
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('[PostFeedBloc] Exception in refreshPosts: $e\n$stackTrace');
       // Restore previous state on error
       if (state is PostFeedLoaded) {
         final currentState = state as PostFeedLoaded;
@@ -194,9 +201,11 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
           isLoadingMore: false,
         ));
       } else {
+        debugPrint('[PostFeedBloc] Error loading more posts: ${result['message']}');
         emit(currentState.copyWith(isLoadingMore: false));
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('[PostFeedBloc] Exception in loadMorePosts: $e\n$stackTrace');
       emit(currentState.copyWith(isLoadingMore: false));
     }
   }

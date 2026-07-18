@@ -1,6 +1,56 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/services/auth_storage.dart';
 
 class LocationService {
+  Future<void> updateLocationInBackground() async {
+    try {
+      final authStorage = AuthStorage();
+      final isLoggedIn = await authStorage.isLoggedIn();
+      if (!isLoggedIn) {
+        debugPrint('[LocationService] User not logged in, skipping background location update');
+        return;
+      }
+
+      final isServiceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!isServiceEnabled) {
+        debugPrint('[LocationService] Location service disabled, skipping background location update');
+        return;
+      }
+
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.low,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+
+        final apiService = ApiService();
+        final response = await apiService.post(
+          ApiEndpoints.updateLocation,
+          body: {
+            'latitude': position.latitude,
+            'longitude': position.longitude,
+          },
+          requiresAuth: true,
+        );
+
+        if (response.statusCode == 200) {
+          debugPrint('[LocationService] Background location updated successfully: (${position.latitude}, ${position.longitude})');
+        } else {
+          debugPrint('[LocationService] Background location update API failed: ${response.statusCode} - ${response.body}');
+        }
+      } else {
+        debugPrint('[LocationService] Location permission not granted ($permission), skipping background location update');
+      }
+    } catch (e) {
+      debugPrint('[LocationService] Error updating location in background: $e');
+    }
+  }
   Future<bool> handlePermission() async {
     bool serviceEnabled;
     LocationPermission permission;

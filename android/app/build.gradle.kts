@@ -21,6 +21,21 @@ if (keystorePropertiesFile.exists()) {
     println("DEBUG: key.properties NOT FOUND at ${keystorePropertiesFile.absolutePath}")
 }
 
+val versionProperties = Properties()
+val versionPropertiesFile = rootProject.file("version.properties")
+if (versionPropertiesFile.exists()) {
+    versionProperties.load(FileInputStream(versionPropertiesFile))
+    println("DEBUG: Loaded version.properties from ${versionPropertiesFile.absolutePath}")
+} else {
+    println("DEBUG: version.properties NOT FOUND at ${versionPropertiesFile.absolutePath}")
+}
+
+val peersVersionCode = versionProperties.getProperty("peers.versionCode")?.toIntOrNull() ?: flutter.versionCode
+val peersVersionName = versionProperties.getProperty("peers.versionName") ?: flutter.versionName
+
+val greenpreneurVersionCode = versionProperties.getProperty("greenpreneur.versionCode")?.toIntOrNull() ?: flutter.versionCode
+val greenpreneurVersionName = versionProperties.getProperty("greenpreneur.versionName") ?: flutter.versionName
+
 android {
     namespace = "com.unity.unity"
     compileSdk = 36
@@ -49,21 +64,6 @@ android {
 
     flavorDimensions += "product"
 
-    productFlavors {
-        create("peers") {
-            dimension = "product"
-            applicationId = "com.peers.peersunity"
-            manifestPlaceholders["applicationName"] = "com.unity.unity.MyApplication"
-            manifestPlaceholders["mainActivityName"] = "com.unity.unity.MainActivity"
-        }
-        create("greenpreneur") {
-            dimension = "product"
-            applicationId = "com.unity.greenpreneur"
-            manifestPlaceholders["applicationName"] = "com.unity.greenpreneur.MyApplication"
-            manifestPlaceholders["mainActivityName"] = "com.unity.greenpreneur.MainActivity"
-        }
-    }
-
     signingConfigs {
         val keyAlias = keystoreProperties.getProperty("keyAlias")
         val keyPassword = keystoreProperties.getProperty("keyPassword")
@@ -88,23 +88,88 @@ android {
         } else {
             println("DEBUG: 'release' signing config NOT created due to missing/invalid properties.")
         }
+
+        // Load peers keys
+        val peersKeyAlias = keystoreProperties.getProperty("peers.keyAlias")
+        val peersKeyPassword = keystoreProperties.getProperty("peers.keyPassword")
+        val peersStoreFile = keystoreProperties.getProperty("peers.storeFile")
+        val peersKsFile = peersStoreFile?.takeIf { it.isNotBlank() }?.let { file(it) }
+        val peersStorePassword = keystoreProperties.getProperty("peers.storePassword")
+        val hasValidPeers = keystorePropertiesFile.exists() &&
+            peersKeyAlias != null && peersKeyAlias.isNotBlank() &&
+            peersKeyPassword != null && peersKeyPassword.isNotBlank() &&
+            peersStoreFile != null && peersStoreFile.isNotBlank() &&
+            peersStorePassword != null && peersStorePassword.isNotBlank() &&
+            peersKsFile != null && peersKsFile.exists()
+
+        if (hasValidPeers) {
+            create("peersRelease") {
+                this.keyAlias = peersKeyAlias
+                this.keyPassword = peersKeyPassword
+                this.storeFile = peersKsFile
+                this.storePassword = peersStorePassword
+            }
+            println("DEBUG: 'peersRelease' signing config created successfully.")
+        }
+
+        // Load greenpreneur keys
+        val gpKeyAlias = keystoreProperties.getProperty("greenpreneur.keyAlias")
+        val gpKeyPassword = keystoreProperties.getProperty("greenpreneur.keyPassword")
+        val gpStoreFile = keystoreProperties.getProperty("greenpreneur.storeFile")
+        val gpKsFile = gpStoreFile?.takeIf { it.isNotBlank() }?.let { file(it) }
+        val gpStorePassword = keystoreProperties.getProperty("greenpreneur.storePassword")
+        val hasValidGp = keystorePropertiesFile.exists() &&
+            gpKeyAlias != null && gpKeyAlias.isNotBlank() &&
+            gpKeyPassword != null && gpKeyPassword.isNotBlank() &&
+            gpStoreFile != null && gpStoreFile.isNotBlank() &&
+            gpStorePassword != null && gpStorePassword.isNotBlank() &&
+            gpKsFile != null && gpKsFile.exists()
+
+        if (hasValidGp) {
+            create("greenpreneurRelease") {
+                this.keyAlias = gpKeyAlias
+                this.keyPassword = gpKeyPassword
+                this.storeFile = gpKsFile
+                this.storePassword = gpStorePassword
+            }
+            println("DEBUG: 'greenpreneurRelease' signing config created successfully.")
+        }
+    }
+
+    productFlavors {
+        create("peers") {
+            dimension = "product"
+            applicationId = "com.peers.peersunity"
+            manifestPlaceholders["applicationName"] = "com.unity.unity.MyApplication"
+            manifestPlaceholders["mainActivityName"] = "com.unity.unity.MainActivity"
+            versionCode = peersVersionCode
+            versionName = peersVersionName
+            if (signingConfigs.findByName("peersRelease") != null) {
+                signingConfig = signingConfigs.getByName("peersRelease")
+            } else if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+        create("greenpreneur") {
+            dimension = "product"
+            applicationId = "com.unity.greenpreneur"
+            manifestPlaceholders["applicationName"] = "com.unity.greenpreneur.MyApplication"
+            manifestPlaceholders["mainActivityName"] = "com.unity.greenpreneur.MainActivity"
+            versionCode = greenpreneurVersionCode
+            versionName = greenpreneurVersionName
+            if (signingConfigs.findByName("greenpreneurRelease") != null) {
+                signingConfig = signingConfigs.getByName("greenpreneurRelease")
+            } else if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
-            // Use release keystore for debug too - enables update without uninstall (like Play Store apps)
-            if (signingConfigs.findByName("release") != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
         }
         release {
-            if (signingConfigs.findByName("release") != null) {
-                signingConfig = signingConfigs.getByName("release")
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
-            }
-            // R8: Native SDKs may reference optional classes; rules in proguard-rules.pro
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -125,7 +190,7 @@ android {
         
         val appScheme = if (flavorName == "greenpreneur") "greenpreneur" else "peersunity"
         val appDomain = if (flavorName == "greenpreneur") {
-            if (buildTypeName == "debug") "dev.peersunity.com" else "greenpreneur.in"
+            if (buildTypeName == "debug") "unity.greenpreneur.in" else "unity.greenpreneur.in"
         } else {
             if (buildTypeName == "debug") "dev.peersunity.com" else "peersunity.com"
         }
@@ -159,13 +224,5 @@ dependencies {
     
     // Core Library Desugaring for Java 8+ features (required by flutter_local_notifications)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-}
-
-androidComponents {
-    onVariants { variant ->
-        if (variant.name == "greenpreneurDebug") {
-            variant.applicationId.set("com.unity.greenpreneur")
-        }
-    }
 }
 

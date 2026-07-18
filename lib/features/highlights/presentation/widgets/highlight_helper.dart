@@ -22,7 +22,7 @@ import 'package:unity/features/requirements/presentation/screens/my_requirements
 // consolidated to CollaborationsHubScreen
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
-import 'package:unity/screen/add_impect_screen.dart';
+import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coin_milestones_screen.dart';
@@ -295,7 +295,7 @@ class HighlightHelper {
             icon: Iconsax.activity,
             title: 'Add Impact',
             onTap: () => lockableNavigate(
-              const AddImpectScreen(),
+              const AddImpactScreen(),
               'Add Impact',
               refreshCoins: true,
             ),

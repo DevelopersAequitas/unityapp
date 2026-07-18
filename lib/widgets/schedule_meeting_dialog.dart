@@ -8,6 +8,8 @@ import '../features/meetings/presentation/bloc/meeting_bloc.dart';
 import '../features/meetings/presentation/bloc/meeting_event.dart';
 import '../features/meetings/presentation/bloc/meeting_state.dart';
 
+import 'package:unity/widgets/city_search_bottom_sheet.dart';
+
 class ScheduleMeetingDialog extends StatefulWidget {
   final String peerId;
   final String peerName;
@@ -166,9 +168,22 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
                     _FieldLabel('Place'),
                     TextFormField(
                       controller: _placeController,
+                      readOnly: true,
                       decoration: const InputDecoration(
-                        hintText: 'Where will you meet?',
+                        hintText: 'Select meeting place (city)',
                       ),
+                      onTap: () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => CitySearchBottomSheet(
+                            onCitySelected: (city, countryName) {
+                              _placeController.text = '${city.name}, $countryName';
+                            },
+                          ),
+                        );
+                      },
                       validator: (val) =>
                           (val == null || val.isEmpty) ? 'Required' : null,
                     ),

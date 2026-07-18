@@ -89,7 +89,7 @@ class Meeting extends Equatable {
   });
 
   bool get isPending => status == 'pending';
-  bool get isAccepted => status == 'accepted';
+  bool get isAccepted => status == 'accepted' || status == 'scheduled';
   bool get isRejected => status == 'rejected';
 
   @override

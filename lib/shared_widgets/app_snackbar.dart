@@ -36,6 +36,8 @@ class AppSnackBar {
         break;
     }
 
+    final isKeyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
+
     scaffoldMessenger.showSnackBar(
       SnackBar(
         content: Row(
@@ -55,9 +57,16 @@ class AppSnackBar {
         ),
         backgroundColor: backgroundColor,
         duration: duration,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
+        behavior: isKeyboardVisible ? SnackBarBehavior.fixed : SnackBarBehavior.floating,
+        shape: isKeyboardVisible
+            ? const RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  topRight: Radius.circular(12),
+                ),
+              )
+            : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: isKeyboardVisible ? null : const EdgeInsets.all(16),
         elevation: 4,
       ),
     );

@@ -6,7 +6,10 @@ class ImpactService {
   final ApiService _apiService = ApiService();
 
   Future<List<String>> fetchImpactActions() async {
-    final response = await _apiService.get('/impacts/actions', requiresAuth: true);
+    final response = await _apiService.get(
+      '/impacts/actions',
+      requiresAuth: true,
+    );
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(_apiService.extractErrorMessage(response));
@@ -21,7 +24,10 @@ class ImpactService {
     final actions = data['actions'];
     if (actions is! List) return const <String>[];
 
-    return actions.map((e) => e?.toString() ?? '').where((s) => s.trim().isNotEmpty).toList();
+    return actions
+        .map((e) => e?.toString() ?? '')
+        .where((s) => s.trim().isNotEmpty)
+        .toList();
   }
 
   Future<Map<String, dynamic>> submitImpact({
@@ -32,15 +38,18 @@ class ImpactService {
     String? additionalRemarks,
   }) async {
     final response = await _apiService.post(
-      '/impacts',
+      '/life-impact',
       requiresAuth: true,
       body: <String, dynamic>{
         'date': dateIso,
         'action': action,
         'impacted_peer_id': impactedPeerId,
-        'story_to_share': (storyToShare ?? '').trim().isEmpty ? null : storyToShare!.trim(),
-        'additional_remarks':
-            (additionalRemarks ?? '').trim().isEmpty ? null : additionalRemarks!.trim(),
+        'story_to_share': (storyToShare ?? '').trim().isEmpty
+            ? null
+            : storyToShare!.trim(),
+        'additional_remarks': (additionalRemarks ?? '').trim().isEmpty
+            ? null
+            : additionalRemarks!.trim(),
       },
     );
 
@@ -56,13 +65,13 @@ class ImpactService {
   /// Fetch the impacts submitted by the current user.
   ///
   /// Endpoint:
-  /// - GET `/impacts/my`
+  /// - GET `/life-impact/my`
   ///
   /// Response (expected):
   /// - `{ data: { total_life_impacted: int, items: [...], pagination: {...} } }`
   Future<Map<String, dynamic>> fetchMyImpacts({int page = 1}) async {
     final response = await _apiService.get(
-      '/impacts/my?page=$page',
+      '/life-impact/my?page=$page',
       requiresAuth: true,
     );
 
@@ -106,4 +115,3 @@ class ImpactService {
     };
   }
 }
-

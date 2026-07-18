@@ -32,9 +32,9 @@ class AppEnvironment {
     if (product == Product.greenpreneur) {
       switch (flavor) {
         case Flavor.prod:
-          return 'https://peersunity.com/api/v1';
+          return 'https://unity.greenpreneur.in/api/v1';
         case Flavor.dev:
-          return 'https://dev.peersunity.com/api/v1';
+          return 'https://unity.greenpreneur.in/api/v1';
       }
     } else {
       switch (flavor) {
@@ -66,9 +66,9 @@ class AppEnvironment {
 
   static String get appDomain {
     if (flavor == Flavor.dev) {
-      return 'dev.peersunity.com';
+      return product == Product.greenpreneur ? 'unity.greenpreneur.in' : 'dev.peersunity.com';
     }
-    return product == Product.greenpreneur ? 'greenpreneur.in' : 'peersunity.com';
+    return product == Product.greenpreneur ? 'unity.greenpreneur.in' : 'peersunity.com';
   }
 }
 

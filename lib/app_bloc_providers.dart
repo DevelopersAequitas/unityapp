@@ -116,9 +116,14 @@ import 'package:unity/features/impact/data/datasources/impact_remote_data_source
 import 'package:unity/features/impact/data/repositories/impact_repository_impl.dart';
 import 'package:unity/features/impact/domain/usecases/get_impact_leaderboard_usecase.dart';
 import 'package:unity/features/impact/domain/usecases/get_impact_history_usecase.dart';
+import 'package:unity/features/impact/domain/usecases/get_impact_actions_usecase.dart';
+import 'package:unity/features/impact/domain/usecases/get_my_impacts_usecase.dart';
+import 'package:unity/features/impact/domain/usecases/submit_impact_usecase.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_history_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/gratitude_script_bloc.dart';
+import 'package:unity/features/impact/presentation/bloc/my_impacts_bloc.dart';
+import 'package:unity/features/impact/presentation/bloc/my_impacts_event.dart';
 
 import 'package:unity/features/geo_nearby/data/datasources/geo_nearby_remote_data_source.dart';
 import 'package:unity/features/geo_nearby/data/repositories_impl/geo_nearby_repository_impl.dart';
@@ -248,6 +253,7 @@ List<BlocProvider> get appBlocProviders => [
         rejectMeetingUseCase: RejectMeetingUseCase(repository),
         rescheduleMeetingUseCase: RescheduleMeetingUseCase(repository),
         approveRescheduleUseCase: ApproveRescheduleUseCase(repository),
+        rejectRescheduleUseCase: RejectRescheduleUseCase(repository),
         createMeetingUseCase: CreateMeetingUseCase(repository),
       );
     },
@@ -364,6 +370,18 @@ List<BlocProvider> get appBlocProviders => [
       final dataSource = ImpactRemoteDataSourceImpl(apiService);
       final repository = ImpactRepositoryImpl(dataSource);
       return GratitudeScriptBloc(impactRepository: repository);
+    },
+  ),
+  BlocProvider<MyImpactsBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = ImpactRemoteDataSourceImpl(apiService);
+      final repository = ImpactRepositoryImpl(dataSource);
+      return MyImpactsBloc(
+        getImpactActionsUseCase: GetImpactActionsUseCase(repository),
+        getMyImpactsUseCase: GetMyImpactsUseCase(repository),
+        submitImpactUseCase: SubmitImpactUseCase(repository),
+      )..add(const FetchImpactActionsEvent())..add(const FetchMyImpactsEvent());
     },
   ),
   BlocProvider<PeersBloc>(

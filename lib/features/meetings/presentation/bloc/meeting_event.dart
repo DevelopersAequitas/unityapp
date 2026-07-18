@@ -90,3 +90,13 @@ class ApproveMeetingRescheduleEvent extends MeetingEvent {
   @override
   List<Object?> get props => [rescheduleRequestId];
 }
+
+class RejectMeetingRescheduleEvent extends MeetingEvent {
+  final String rescheduleRequestId;
+
+  const RejectMeetingRescheduleEvent(this.rescheduleRequestId);
+
+  @override
+  List<Object?> get props => [rescheduleRequestId];
+}
+

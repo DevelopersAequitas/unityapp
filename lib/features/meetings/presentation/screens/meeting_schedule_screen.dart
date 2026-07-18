@@ -11,6 +11,7 @@ import '../bloc/meeting_bloc.dart';
 import '../bloc/meeting_event.dart';
 import '../bloc/meeting_state.dart';
 import 'schedule_meeting_form_screen.dart';
+import 'package:unity/services/members_cache_service.dart';
 
 
 class MeetingScheduleScreen extends StatefulWidget {
@@ -286,7 +287,7 @@ class _MeetingListState extends State<_MeetingList> {
                 // For simplicity, we assume 'sent' if we see the 'status' being handled this way
                 isSent:
                     widget.type == 'sent' ||
-                    (widget.type == 'history' && meeting.status == 'accepted'),
+                    (widget.type == 'history' && meeting.isAccepted),
                 showActions:
                     widget.type == 'received' && meeting.status == 'pending',
                 expanded: widget.expandedMap[meeting.id] ?? false,
@@ -322,14 +323,17 @@ class _MeetingCard extends StatelessWidget {
     // But for now we stick to the isSent flag which represents the tab source
     final otherUser = isSent ? meeting.invitee : meeting.requester;
 
+    final currentUserId = MembersCacheService.instance.currentUserId;
     final isReschedulePending = meeting.rescheduleRequest != null &&
         meeting.rescheduleRequest!.status == 'pending';
     final canApproveReschedule = isReschedulePending &&
-        (isSent
-            ? meeting.rescheduleRequest!.requestedToUserId ==
-                meeting.requesterId
-            : meeting.rescheduleRequest!.requestedToUserId ==
-                meeting.inviteeId);
+        (currentUserId != null
+            ? meeting.rescheduleRequest!.requestedToUserId == currentUserId
+            : (isSent
+                ? meeting.rescheduleRequest!.requestedToUserId ==
+                    meeting.requesterId
+                : meeting.rescheduleRequest!.requestedToUserId ==
+                    meeting.inviteeId));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -521,7 +525,7 @@ class _MeetingCard extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: PrimaryPillButton(
-                        label: 'Decline Meeting Request',
+                        label: 'Reject Reschedule',
                         backgroundColor: AppColor.error,
                         onPressed: () => context.read<MeetingBloc>().add(
                           RejectMeetingEvent(meeting.id),
@@ -545,7 +549,7 @@ class _MeetingCard extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: PrimaryPillButton(
-                        label: 'Approve Proposed Meeting Time',
+                        label: 'Accept Reschedule',
                         backgroundColor: AppColor.success,
                         onPressed: () => context.read<MeetingBloc>().add(
                           ApproveMeetingRescheduleEvent(
@@ -559,7 +563,33 @@ class _MeetingCard extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: PrimaryPillButton(
-                        label: 'Approve Proposed Meeting Time',
+                        label: 'Reject Reschedule',
+                        backgroundColor: AppColor.error,
+                        onPressed: () => context.read<MeetingBloc>().add(
+                          RejectMeetingRescheduleEvent(
+                            meeting.rescheduleRequest!.id,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: PrimaryPillButton(
+                        label: 'Propose a New Time',
+                        backgroundColor: AppColor.warning,
+                        onPressed: () => _showRescheduleDialog(
+                          context,
+                          meeting,
+                          context.read<MeetingBloc>(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: PrimaryPillButton(
+                        label: 'Accept Reschedule',
                         backgroundColor: AppColor.success,
                         onPressed: () => context.read<MeetingBloc>().add(
                           ApproveMeetingRescheduleEvent(

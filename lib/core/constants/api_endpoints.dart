@@ -66,6 +66,8 @@ class ApiEndpoints {
   // Impact
   static const String impactHistory = '/life-impact/history';
   static const String myImpacts = '/life-impact/my';
+  static const String impactActions = '/life-impact/actions';
+  static const String submitImpact = '/life-impact';
   static const String monthlyImpactScript = '/peer-monthly-impact-script';
 
   // Leaderboard

@@ -43,19 +43,24 @@ class _BrandPartnersCarouselState extends State<BrandPartnersCarousel>
 
   Future<void> _loadBrandPartners() async {
     try {
-      final response = await _apiService.get('/brand-partners/home', requiresAuth: true);
+      debugPrint('[BrandPartners] Calling GET /brand-partners...');
+      final response = await _apiService.get('/brand-partners', requiresAuth: true);
+      debugPrint('[BrandPartners] Status code: ${response.statusCode}');
       if (!mounted) return;
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = jsonDecode(response.body);
+        debugPrint('[BrandPartners] success: ${decoded['success']}, data null: ${decoded['data'] == null}');
         if (decoded['success'] == true && decoded['data'] != null) {
           final data = decoded['data'];
-          
+          debugPrint('[BrandPartners] data keys: ${data.keys.toList()}');
+
           final List<BrandPartnerModel> temp = [];
           final Set<String> ids = {};
 
           void addPartners(dynamic list) {
             if (list is List) {
+              debugPrint('[BrandPartners] addPartners: list length = ${list.length}');
               for (final item in list) {
                 if (item is Map<String, dynamic>) {
                   final partner = BrandPartnerModel.fromJson(item);
@@ -65,11 +70,16 @@ class _BrandPartnersCarouselState extends State<BrandPartnersCarousel>
                   }
                 }
               }
+            } else {
+              debugPrint('[BrandPartners] addPartners: list is NOT a List, type=${list.runtimeType}, value=$list');
             }
           }
 
-          addPartners(data['featured']);
-          addPartners(data['sponsored']);
+          // API returns paginated response: data.data contains the list
+          final partnersList = data['data'];
+          debugPrint('[BrandPartners] partnersList type: ${partnersList.runtimeType}');
+          addPartners(partnersList);
+          debugPrint('[BrandPartners] temp.length after addPartners: ${temp.length}');
 
           setState(() {
             _partners = temp;
@@ -86,19 +96,23 @@ class _BrandPartnersCarouselState extends State<BrandPartnersCarousel>
             });
             _startAutoScroll();
             _logViewEvent(_partners[0].id);
+          } else {
+            debugPrint('[BrandPartners] WARNING: _partners is empty after parsing!');
           }
         } else {
+          debugPrint('[BrandPartners] success=false or data=null, body: ${response.body}');
           setState(() {
             _isLoading = false;
           });
         }
       } else {
+        debugPrint('[BrandPartners] Non-200 status: ${response.statusCode}, body: ${response.body}');
         setState(() {
           _isLoading = false;
         });
       }
-    } catch (e) {
-      debugPrint('Error loading brand partners: $e');
+    } catch (e, st) {
+      debugPrint('[BrandPartners] Exception: $e\n$st');
       if (mounted) {
         setState(() {
           _isLoading = false;
