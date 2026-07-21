@@ -70,6 +70,21 @@ class _LoginOtpVerificationScreenState
           setState(() {});
         }
       });
+      // Handle backspace on empty field to focus and clear previous box
+      _otpFocusNodes[i].onKeyEvent = (FocusNode node, KeyEvent event) {
+        if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace) {
+          if (_otpControllers[i].text.isEmpty && i > 0) {
+            _otpFocusNodes[i - 1].requestFocus();
+            _otpControllers[i - 1].clear();
+            _otpValues[i - 1] = '';
+            if (mounted) {
+              setState(() {});
+            }
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      };
     }
   }
 
@@ -99,8 +114,8 @@ class _LoginOtpVerificationScreenState
       String oldValue = _otpValues[index];
       _otpValues[index] = value;
 
-      // Move to next box if digit entered
-      if (value.isNotEmpty && oldValue.isEmpty && index < 3) {
+      // Move to next box if digit entered (always advance, even when replacing existing digit)
+      if (value.isNotEmpty && index < 3) {
         // Small delay to ensure value is set
         Future.microtask(() {
           _otpFocusNodes[index + 1].requestFocus();

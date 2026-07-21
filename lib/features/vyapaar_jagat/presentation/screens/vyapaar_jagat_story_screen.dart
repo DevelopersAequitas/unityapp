@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
@@ -52,9 +53,47 @@ class _VyapaarJagatStoryScreenState extends State<VyapaarJagatStoryScreen> {
   final _instagramController = TextEditingController();
   final _twitterController = TextEditingController();
 
+  bool _isLoadingStatus = true;
+  String? _storyStatus;
+  String? _storyLink;
+
   @override
   void initState() {
     super.initState();
+    _fetchStoryStatus();
+  }
+
+  Future<void> _fetchStoryStatus() async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get(
+        ApiEndpoints.storyStatus,
+        requiresAuth: true,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        
+        final status = (data['status'] ?? data['data']?['status'])?.toString().toLowerCase();
+        final link = data['story_link'] ?? data['data']?['story_link'];
+
+        if (data['success'] == true || status != null) {
+          setState(() {
+            _storyStatus = status;
+            _storyLink = link?.toString();
+            _isLoadingStatus = false;
+          });
+        } else {
+          setState(() => _isLoadingStatus = false);
+        }
+      } else {
+        setState(() => _isLoadingStatus = false);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoadingStatus = false);
+    }
   }
 
   @override
@@ -475,6 +514,147 @@ class _VyapaarJagatStoryScreenState extends State<VyapaarJagatStoryScreen> {
     );
   }
 
+  Widget _buildStoriesList() {
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      children: [
+        _buildStoryCard(
+          status: _storyStatus ?? 'pending',
+          link: _storyLink,
+        ).animate().fade(duration: 400.ms).slideY(begin: 0.1, end: 0),
+      ],
+    );
+  }
+
+  Widget _buildStoryCard({required String status, String? link}) {
+    final isApproved = status.toLowerCase() == 'approved';
+    
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEEF1F8)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.primary.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColor.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      isApproved ? Iconsax.verify5 : Iconsax.clock5,
+                      color: AppColor.primary,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Vyapaar Jagat Story',
+                        style: AppTypography.titleSmall.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColor.secondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Submitted by you',
+                        style: AppTypography.captionSmall.copyWith(
+                          color: AppColor.textTertiary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isApproved 
+                      ? Colors.green.withValues(alpha: 0.1) 
+                      : Colors.orange.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  isApproved ? 'Published' : 'Under Review',
+                  style: AppTypography.captionSmall.copyWith(
+                    color: isApproved ? Colors.green[700] : Colors.orange[800],
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Divider(color: Color(0xFFEEF1F8), height: 1),
+          const SizedBox(height: 16),
+          if (isApproved && link != null && link.isNotEmpty) ...[
+            InkWell(
+              onTap: () async {
+                final uri = Uri.parse(link);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                } else {
+                  if (mounted) {
+                    AppSnackBar.showError(context, 'Could not launch link');
+                  }
+                }
+              },
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                child: Row(
+                  children: [
+                    Icon(Iconsax.link_2, color: AppColor.primary, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'View Published Story',
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: AppColor.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward_ios_rounded, color: AppColor.primary, size: 14),
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
+            Text(
+              'Your story is currently under review by our editorial team. We will notify you once it has been published.',
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColor.textSecondary,
+                height: 1.5,
+              ),
+            ),
+          ]
+        ],
+      ),
+    );
+  }
+
   // ─── Main Build ───────────────────────────────────────────────────────────
 
   @override
@@ -502,11 +682,63 @@ class _VyapaarJagatStoryScreenState extends State<VyapaarJagatStoryScreen> {
           ),
           body: Stack(
             children: [
-              _submitted ? _buildSuccessView() : _buildFormBody(),
+              _isLoadingStatus
+                  ? const Center(child: CircularProgressIndicator())
+                  : _storyStatus == 'approved' || _storyStatus == 'pending'
+                      ? _buildTabbedView()
+                      : _submitted
+                          ? _buildSuccessView()
+                          : _buildFormBody(),
               const RecordingOverlay(),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTabbedView() {
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColor.primary.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: TabBar(
+              indicatorColor: AppColor.primary,
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicatorWeight: 3,
+              labelColor: AppColor.primary,
+              unselectedLabelColor: AppColor.textSecondary,
+              labelStyle: AppTypography.button.copyWith(fontWeight: FontWeight.w700, fontSize: 13.5),
+              unselectedLabelStyle: AppTypography.button.copyWith(fontWeight: FontWeight.w500, fontSize: 13.5),
+              dividerColor: Colors.transparent,
+              tabs: const [
+                Tab(text: 'My Story'),
+                Tab(text: 'Submit Story'),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _buildStoriesList(),
+                _submitted ? _buildSuccessView() : _buildFormBody(),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
