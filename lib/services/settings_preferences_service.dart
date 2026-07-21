@@ -16,6 +16,11 @@ class SettingsPreferencesService {
   static const keySeenNotificationsCount = '${_prefix}seen_notifications_count';
   static const keyLastSeenNotificationId = '${_prefix}last_seen_notif_id';
 
+  // App updates
+  static const keyAutoUpdateApp = '${_prefix}auto_update_app';
+  static const keyAllowUpdatesOverAnyNetwork = '${_prefix}allow_updates_any_network';
+  static const keyNotifyUpdateAvailable = '${_prefix}notify_update_available';
+
   static SharedPreferences? _prefs;
 
   static Future<SharedPreferences> _getPrefs() async {
@@ -37,6 +42,13 @@ class SettingsPreferencesService {
   static Future<bool> getEmailIdPrivacy() async =>
       (await _getPrefs()).getBool(keyEmailIdPrivacy) ?? false;
 
+  static Future<bool> getAutoUpdateApp() async =>
+      (await _getPrefs()).getBool(keyAutoUpdateApp) ?? true;
+  static Future<bool> getAllowUpdatesOverAnyNetwork() async =>
+      (await _getPrefs()).getBool(keyAllowUpdatesOverAnyNetwork) ?? false;
+  static Future<bool> getNotifyUpdateAvailable() async =>
+      (await _getPrefs()).getBool(keyNotifyUpdateAvailable) ?? true;
+
   static Future<void> setNotificationSound(bool value) async =>
       (await _getPrefs()).setBool(keyNotificationSound, value);
   static Future<void> setRequirementAlerts(bool value) async =>
@@ -50,6 +62,13 @@ class SettingsPreferencesService {
       (await _getPrefs()).setBool(keyMobileNumberPrivacy, value);
   static Future<void> setEmailIdPrivacy(bool value) async =>
       (await _getPrefs()).setBool(keyEmailIdPrivacy, value);
+
+  static Future<void> setAutoUpdateApp(bool value) async =>
+      (await _getPrefs()).setBool(keyAutoUpdateApp, value);
+  static Future<void> setAllowUpdatesOverAnyNetwork(bool value) async =>
+      (await _getPrefs()).setBool(keyAllowUpdatesOverAnyNetwork, value);
+  static Future<void> setNotifyUpdateAvailable(bool value) async =>
+      (await _getPrefs()).setBool(keyNotifyUpdateAvailable, value);
 
   static Future<int> getSeenNotificationsCount() async =>
       (await _getPrefs()).getInt(keySeenNotificationsCount) ?? 0;
