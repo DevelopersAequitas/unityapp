@@ -79,64 +79,119 @@ class _MeetingScheduleScreenState extends State<MeetingScheduleScreen>
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
       ),
-      body: Column(
+      body: BlocConsumer<MeetingBloc, MeetingState>(
+        listener: (context, state) {
+          if (state.successMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.successMessage!)),
+            );
+            _loadAll();
+          } else if (state.error != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.error!),
+                backgroundColor: AppColor.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          final sentCount = state.sentMeetings.length;
+          final pendingCount = state.pendingMeetings.length;
+          final historyCount = state.historyMeetings.length;
+
+          return Column(
+            children: [
+              Material(
+                color: Colors.white,
+                elevation: 1,
+                child: TabBar(
+                  controller: _tabController,
+                  labelColor: AppColor.primary,
+                  unselectedLabelColor: AppColor.textSecondary,
+                  indicatorColor: AppColor.primary,
+                  indicatorWeight: 3,
+                  tabs: [
+                    _buildTab('Sent', Icons.send, sentCount, isPending: false),
+                    _buildTab(
+                      'Received',
+                      Icons.mail_outline,
+                      pendingCount,
+                      isPending: true,
+                    ),
+                    _buildTab('History', Icons.history, historyCount, isPending: false),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _MeetingList(
+                      type: 'sent',
+                      onAction: _loadAll,
+                      expandedMap: _expandedMeetings,
+                    ),
+                    _MeetingList(
+                      type: 'received',
+                      onAction: _loadAll,
+                      expandedMap: _expandedMeetings,
+                    ),
+                    _MeetingList(
+                      type: 'history',
+                      onAction: _loadAll,
+                      expandedMap: _expandedMeetings,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTab(
+    String title,
+    IconData icon,
+    int count, {
+    required bool isPending,
+  }) {
+    return Tab(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Material(
-            color: Colors.white,
-            elevation: 1,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: AppColor.primary,
-              unselectedLabelColor: AppColor.textSecondary,
-              indicatorColor: AppColor.primary,
-              indicatorWeight: 3,
-              tabs: const [
-                Tab(text: 'Sent', icon: Icon(Icons.send, size: 18)),
-                Tab(text: 'Received', icon: Icon(Icons.mail_outline, size: 18)),
-                Tab(text: 'History', icon: Icon(Icons.history, size: 18)),
-              ],
+          Icon(icon, size: 16),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              title,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          Expanded(
-            child: BlocListener<MeetingBloc, MeetingState>(
-              listener: (context, state) {
-                if (state.successMessage != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(state.successMessage!)),
-                  );
-                  _loadAll();
-                } else if (state.error != null) {
-                  // Show error only if it's a global error or action error
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(state.error!),
-                      backgroundColor: AppColor.error,
-                    ),
-                  );
-                }
-              },
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _MeetingList(
-                    type: 'sent',
-                    onAction: _loadAll,
-                    expandedMap: _expandedMeetings,
-                  ),
-                  _MeetingList(
-                    type: 'received',
-                    onAction: _loadAll,
-                    expandedMap: _expandedMeetings,
-                  ),
-                  _MeetingList(
-                    type: 'history',
-                    onAction: _loadAll,
-                    expandedMap: _expandedMeetings,
-                  ),
-                ],
+          if (count > 0) ...[
+            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: isPending
+                    ? const Color(0xFFEF4444)
+                    : AppColor.primary.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                count > 99 ? '99+' : '$count',
+                style: TextStyle(
+                  color: isPending ? Colors.white : AppColor.primary,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  height: 1.0,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

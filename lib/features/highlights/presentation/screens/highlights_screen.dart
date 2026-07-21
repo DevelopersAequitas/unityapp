@@ -25,6 +25,8 @@ import 'package:unity/features/collaborations/domain/usecases/accept_collaborati
 import 'package:unity/services/api_service.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:unity/shared_widgets/activity_grid_card.dart';
 import 'package:unity/features/highlights/presentation/widgets/highlight_helper.dart';
 
@@ -95,12 +97,15 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         ? profileState.profile
         : null;
 
+    final homeState = context.watch<HomeBloc>().state;
+
     final allSections = HighlightHelper.getSections(
       context,
       openRecommendPeer: _openRecommendPeerOptions,
       openLeadership: _openLeadershipInterestOptions,
       launchUrl: _launchExternalUrl,
       profile: profile,
+      meetingRequestsCount: homeState.meetingRequestsCount,
       includeLogout: false,
     );
 
@@ -224,6 +229,9 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
               context.read<ProfileBloc>().add(
                 const LoadProfileEvent(isOwnProfile: true),
               );
+              context.read<HomeBloc>().add(
+                const FetchHomeStats(silent: true),
+              );
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -324,6 +332,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
                     onTap: item.onTap,
                     assetIconPath: item.assetIconPath,
                     locked: item.locked,
+                    badgeCount: item.badgeCount,
                   ),
                 );
               }),
