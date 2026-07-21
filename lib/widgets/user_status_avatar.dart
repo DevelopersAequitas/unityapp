@@ -11,6 +11,7 @@ class UserStatusAvatar extends StatelessWidget {
   final dynamic medalRank;
   final double size;
   final bool showRank;
+  final bool showOnlineStatus;
   final int? completionPercentage;
   // City, Company and designation of the user
   final String? city;
@@ -27,6 +28,7 @@ class UserStatusAvatar extends StatelessWidget {
     this.medalRank,
     this.size = 100,
     this.showRank = true,
+    this.showOnlineStatus = true,
     this.completionPercentage,
     this.city,
     this.company,
@@ -43,7 +45,7 @@ class UserStatusAvatar extends StatelessWidget {
       builder: (context, state) {
         final isOnline = state.onlineUsers[userId] ?? false;
         // Don't show online status for the current user themselves
-        final showOnline = (userId != state.myUserId) && isOnline;
+        final showOnline = showOnlineStatus && (userId != state.myUserId) && isOnline;
 
         return AnimatedRankAvatar(
           avatarUrl: avatarUrl,

@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:iconsax/iconsax.dart';
-
 
 class SkillsInterestsOverlay extends StatefulWidget {
   final String title;
   final List<String> suggestions;
   final List<String> existingItems;
-  final Function(String) onAdd;
+  final Function(String)? onAdd;
+  final Function(int)? onRemove;
+  final Function(List<String>)? onSave;
 
   const SkillsInterestsOverlay({
     super.key,
     required this.title,
     required this.suggestions,
     required this.existingItems,
-    required this.onAdd,
+    this.onAdd,
+    this.onRemove,
+    this.onSave,
   });
 
   @override
@@ -24,83 +27,120 @@ class SkillsInterestsOverlay extends StatefulWidget {
 
 class _SkillsInterestsOverlayState extends State<SkillsInterestsOverlay> {
   final TextEditingController _searchController = TextEditingController();
+  late List<String> _currentSelections;
   List<String> _filteredSuggestions = [];
-  final List<String> _pendingSelections = [];
   bool _isManualInput = false;
 
   @override
   void initState() {
     super.initState();
+    _currentSelections = List.from(widget.existingItems);
     _updateSuggestions('');
   }
 
   void _updateSuggestions(String query) {
+    final q = query.trim().toLowerCase();
     setState(() {
-      if (query.isEmpty) {
-        _filteredSuggestions = widget.suggestions
-            .where((s) => !widget.existingItems.contains(s) && !_pendingSelections.contains(s))
-            .toList();
+      if (q.isEmpty) {
+        _filteredSuggestions = List.from(widget.suggestions);
         _isManualInput = false;
       } else {
         _filteredSuggestions = widget.suggestions
-            .where((s) =>
-                s.toLowerCase().contains(query.toLowerCase()) &&
-                !widget.existingItems.contains(s) &&
-                !_pendingSelections.contains(s))
+            .where((s) => s.toLowerCase().contains(q))
             .toList();
-        
-        // If no suggestion matches exactly, allow manual add
-        _isManualInput = !_filteredSuggestions.any(
-            (s) => s.toLowerCase() == query.trim().toLowerCase()) &&
-            !_pendingSelections.any((s) => s.toLowerCase() == query.trim().toLowerCase()) &&
-            !widget.existingItems.any((s) => s.toLowerCase() == query.trim().toLowerCase());
+
+        _isManualInput = !_currentSelections.any((s) => s.toLowerCase() == q) &&
+            !widget.suggestions.any((s) => s.toLowerCase() == q);
       }
     });
   }
 
-  void _onSearchChanged(String query) {
-    _updateSuggestions(query);
+  void _toggleSelection(String item) {
+    if (item.isEmpty) return;
+    setState(() {
+      if (_currentSelections.contains(item)) {
+        _currentSelections.remove(item);
+      } else {
+        _currentSelections.add(item);
+      }
+      _updateSuggestions(_searchController.text);
+    });
   }
 
-  void _addToPending(String item) {
-    if (item.isEmpty || _pendingSelections.contains(item) || widget.existingItems.contains(item)) return;
+  void _addManualItem(String item) {
+    final trimmed = item.trim();
+    if (trimmed.isEmpty || _currentSelections.contains(trimmed)) return;
     setState(() {
-      _pendingSelections.add(item);
+      _currentSelections.add(trimmed);
       _searchController.clear();
       _updateSuggestions('');
     });
   }
 
-  void _removeFromPending(String item) {
-    setState(() {
-      _pendingSelections.remove(item);
-      _updateSuggestions(_searchController.text);
-    });
-  }
-
   void _confirmSelections() {
-    for (final item in _pendingSelections) {
-      widget.onAdd(item);
+    if (widget.onSave != null) {
+      widget.onSave!(_currentSelections);
+    } else {
+      // Find removed items and sort indices in descending order to prevent index shift
+      final removedIndices = <int>[];
+      for (int i = 0; i < widget.existingItems.length; i++) {
+        if (!_currentSelections.contains(widget.existingItems[i])) {
+          removedIndices.add(i);
+        }
+      }
+      removedIndices.sort((a, b) => b.compareTo(a));
+
+      for (final idx in removedIndices) {
+        if (widget.onRemove != null) {
+          widget.onRemove!(idx);
+        }
+      }
+
+      final added = _currentSelections
+          .where((e) => !widget.existingItems.contains(e))
+          .toList();
+
+      for (final a in added) {
+        if (widget.onAdd != null) {
+          widget.onAdd!(a);
+        }
+      }
     }
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Determine height so it doesn't take the full screen but allows scrolling
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
-      padding: EdgeInsets.fromLTRB(16.0, 16.0, 16.0, MediaQuery.of(context).viewInsets.bottom + 16.0),
-      decoration: BoxDecoration(
+      padding: EdgeInsets.fromLTRB(
+        16.0,
+        16.0,
+        16.0,
+        MediaQuery.of(context).viewInsets.bottom + 16.0,
+      ),
+      decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Drag handle indicator
+          Center(
+            child: Container(
+              width: 36.0,
+              height: 4.0,
+              margin: const EdgeInsets.only(bottom: 12.0),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2.0),
+              ),
+            ),
+          ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -114,128 +154,174 @@ class _SkillsInterestsOverlayState extends State<SkillsInterestsOverlay> {
               ),
             ],
           ),
-          SizedBox(height: 16.0),
+          const SizedBox(height: 12.0),
           TextField(
             controller: _searchController,
-            onChanged: _onSearchChanged,
-            autofocus: true,
+            onChanged: _updateSuggestions,
+            autofocus: false,
             decoration: InputDecoration(
               hintText: 'Search or add manually...',
               prefixIcon: const Icon(Iconsax.search_normal),
+              filled: true,
+              fillColor: AppColor.backgroundLight,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.0),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.0),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.0),
-                borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
+                borderSide: BorderSide.none,
               ),
               suffixIcon: _isManualInput && _searchController.text.trim().isNotEmpty
                   ? IconButton(
                       icon: Icon(Icons.add_circle, color: AppColor.buttonbackgroundcolor),
-                      onPressed: () => _addToPending(_searchController.text.trim()),
+                      onPressed: () => _addManualItem(_searchController.text.trim()),
                     )
                   : null,
             ),
           ),
-          
+          const SizedBox(height: 16.0),
+
           Flexible(
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (_pendingSelections.isNotEmpty) ...[
-                    SizedBox(height: 16.0),
-                    Text(
-                      'Selected to add',
-                      style: AppTypography.body.semiBold.withColor(AppColor.buttonbackgroundcolor),
+                  // Top Section: Selected Items
+                  Row(
+                    children: [
+                      Text(
+                        'Selected',
+                        style: AppTypography.body.semiBold.withColor(AppColor.textHeading),
+                      ),
+                      const SizedBox(width: 8.0),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
+                        decoration: BoxDecoration(
+                          color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12.0),
+                        ),
+                        child: Text(
+                          '${_currentSelections.length}',
+                          style: AppTypography.caption.bold.withColor(AppColor.buttonbackgroundcolor),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10.0),
+                  if (_currentSelections.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: Text(
+                        'No items selected yet. Tap suggestions below to select.',
+                        style: AppTypography.caption.withColor(Colors.grey.shade500),
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16.0),
+                      child: Wrap(
+                        spacing: 8.0,
+                        runSpacing: 8.0,
+                        children: _currentSelections.map((item) {
+                          return InputChip(
+                            label: Text(item),
+                            selected: true,
+                            showCheckmark: true,
+                            checkmarkColor: Colors.white,
+                            onDeleted: () => _toggleSelection(item),
+                            onPressed: () => _toggleSelection(item),
+                            deleteIcon: const Icon(Icons.cancel_rounded, size: 16, color: Colors.white),
+                            backgroundColor: AppColor.buttonbackgroundcolor,
+                            selectedColor: AppColor.buttonbackgroundcolor,
+                            labelStyle: AppTypography.caption.medium.withColor(Colors.white),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16.0),
+                              side: BorderSide.none,
+                            ),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                    SizedBox(height: 12.0),
-                    Wrap(
-                      spacing: 8.0,
-                      runSpacing: 8.0,
-                      children: _pendingSelections.map((item) {
-                        return Chip(
-                          label: Text(item),
-                          onDeleted: () => _removeFromPending(item),
-                          deleteIcon: const Icon(Icons.close, size: 16),
-                          backgroundColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
-                          labelStyle: AppTypography.caption.medium.withColor(AppColor.buttonbackgroundcolor),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12.0),
-                            side: BorderSide(color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.2)),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ],
 
-                  SizedBox(height: 16.0),
+                  const Divider(),
+                  const SizedBox(height: 8.0),
+
+                  // Suggestions / Available Section
                   Text(
                     'Suggestions',
                     style: AppTypography.body.semiBold.withColor(Colors.grey.shade600),
                   ),
-                  SizedBox(height: 12.0),
-                  if (_filteredSuggestions.isEmpty)
+                  const SizedBox(height: 10.0),
+                  if (_filteredSuggestions.isEmpty && !_isManualInput)
                     Text('No suggestions found.', style: AppTypography.caption.withColor(Colors.grey)),
+
                   Wrap(
                     spacing: 8.0,
                     runSpacing: 8.0,
                     children: _filteredSuggestions.map((suggestion) {
-                      return ActionChip(
+                      final isSelected = _currentSelections.contains(suggestion);
+                      return FilterChip(
                         label: Text(suggestion),
-                        backgroundColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.05),
-                        labelStyle: AppTypography.caption.medium.withColor(AppColor.buttonbackgroundcolor),
+                        selected: isSelected,
+                        showCheckmark: isSelected,
+                        checkmarkColor: Colors.white,
+                        selectedColor: AppColor.buttonbackgroundcolor,
+                        backgroundColor: Colors.grey.shade100,
+                        labelStyle: AppTypography.caption.medium.withColor(
+                          isSelected ? Colors.white : AppColor.textHeading,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16.0),
-                          side: BorderSide(color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1)),
+                          side: BorderSide(
+                            color: isSelected
+                                ? AppColor.buttonbackgroundcolor
+                                : Colors.grey.shade300,
+                          ),
                         ),
-                        onPressed: () => _addToPending(suggestion),
+                        onSelected: (_) => _toggleSelection(suggestion),
                       );
                     }).toList(),
                   ),
-                  
+
                   if (_isManualInput && _searchController.text.trim().isNotEmpty) ...[
-                    SizedBox(height: 16.0),
+                    const SizedBox(height: 14.0),
                     ListTile(
-                      leading: Icon(Iconsax.add_square, color: AppColor.buttonbackgroundcolor),
-                      title: Text('Add "${_searchController.text.trim()}"'),
-                      onTap: () => _addToPending(_searchController.text.trim()),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.0),
+                        side: BorderSide(color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3)),
+                      ),
+                      tileColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.05),
+                      leading: Icon(Icons.add_circle_outline, color: AppColor.buttonbackgroundcolor),
+                      title: Text(
+                        'Add "${_searchController.text.trim()}"',
+                        style: AppTypography.body.semiBold.withColor(AppColor.buttonbackgroundcolor),
+                      ),
+                      onTap: () => _addManualItem(_searchController.text.trim()),
                     ),
                   ],
                 ],
               ),
             ),
           ),
-          
-          if (_pendingSelections.isNotEmpty) ...[
-            SizedBox(height: 16.0),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _confirmSelections,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColor.buttonbackgroundcolor,
-                  padding: const EdgeInsets.symmetric(vertical: 14.0),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                ),
-                child: Text(
-                  'Add ${_pendingSelections.length} Item${_pendingSelections.length > 1 ? 's' : ''}',
-                  style: AppTypography.titleSmall.semiBold.withColor(Colors.white),
+
+          const SizedBox(height: 16.0),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _confirmSelections,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.buttonbackgroundcolor,
+                padding: const EdgeInsets.symmetric(vertical: 14.0),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.0),
                 ),
               ),
+              child: Text(
+                'Save Selections (${_currentSelections.length})',
+                style: AppTypography.titleSmall.semiBold.withColor(Colors.white),
+              ),
             ),
-          ],
-          SizedBox(height: 8.0),
+          ),
+          const SizedBox(height: 8.0),
         ],
       ),
     );
   }
 }
-

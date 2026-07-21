@@ -4,22 +4,23 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
 
+import 'skills_interests_overlay.dart';
 
 class EditProfileProfessionalGoalsSection extends StatelessWidget {
   final TextEditingController superpowerController;
   final TextEditingController productsServicesOfferedController;
   final TextEditingController preferredMeetingFormatController;
-  
+
   final List<String> iCanHelpWith;
   final List<String> iAmLookingFor;
   final List<String> businessKeywords;
   final List<String> industriesOfInterest;
   final List<String> collaborationGoals;
-  
+
   final bool willingToMentor;
   final bool openToCrossCityCollaboration;
   final bool openToSpeakingAtEvents;
-  
+
   final Function(String) onAddHelp;
   final Function(int) onRemoveHelp;
   final Function(String) onAddLookingFor;
@@ -30,10 +31,84 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
   final Function(int) onRemoveIndustry;
   final Function(String) onAddGoal;
   final Function(int) onRemoveGoal;
-  
+
   final Function(bool) onWillingToMentorChanged;
   final Function(bool) onOpenToCrossCityChanged;
   final Function(bool) onOpenToSpeakingChanged;
+
+  static const List<String> _commonHelpWith = [
+    'Business Strategy',
+    'Fundraising & Pitching',
+    'Marketing & Branding',
+    'Sales & Lead Generation',
+    'Technology & Architecture',
+    'Hiring & Team Building',
+    'Legal & Compliance',
+    'Financial Planning',
+    'Mentorship & Guidance',
+    'Product Development',
+    'Operations & Logistics',
+    'Global Expansion',
+    'UI/UX Design',
+    'SEO & Digital Ads',
+  ];
+
+  static const List<String> _commonLookingFor = [
+    'Investors & Funding',
+    'Co-Founders',
+    'Strategic Partners',
+    'Clients & Customers',
+    'Mentors & Advisors',
+    'Tech Talent & Developers',
+    'Marketing Agencies',
+    'Suppliers & Vendors',
+    'Cross-City Collaboration',
+    'Event Speakers',
+    'Beta Testers',
+  ];
+
+  static const List<String> _commonKeywords = [
+    'B2B',
+    'SaaS',
+    'E-commerce',
+    'Artificial Intelligence',
+    'Fintech',
+    'Healthtech',
+    'Edtech',
+    'Sustainability',
+    'Real Estate',
+    'Consulting',
+    'Manufacturing',
+    'Retail',
+    'D2C',
+    'Supply Chain',
+  ];
+
+  static const List<String> _commonIndustries = [
+    'Information Technology',
+    'Financial Services',
+    'Healthcare & Biotech',
+    'Education & EdTech',
+    'Real Estate & Construction',
+    'Renewable Energy',
+    'Media & Entertainment',
+    'Food & Agriculture',
+    'Automotive & EV',
+    'Logistics & Freight',
+    'Fashion & Apparel',
+  ];
+
+  static const List<String> _commonGoals = [
+    'Joint Ventures',
+    'Co-Marketing & Cross Promotion',
+    'Product Integration',
+    'Knowledge Sharing',
+    'Research & Development',
+    'Community Building',
+    'Channel Partnerships',
+    'Speaking Opportunities',
+    'Investor Pitching',
+  ];
 
   const EditProfileProfessionalGoalsSection({
     super.key,
@@ -69,14 +144,14 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionHeader('Professional Goals & Expertise', Iconsax.medal_star),
-        SizedBox(height: 16.0),
+        const SizedBox(height: 16.0),
         CustomTextField(
           controller: superpowerController,
           label: 'Superpower',
           hint: 'What is your unique skill?',
           prefixIcon: const Icon(Iconsax.flash, size: 20),
         ),
-        SizedBox(height: 16.0),
+        const SizedBox(height: 16.0),
         CustomTextField(
           controller: productsServicesOfferedController,
           label: 'Products/Services Offered',
@@ -84,29 +159,69 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
           maxLines: 3,
           prefixIcon: const Icon(Iconsax.box, size: 20),
         ),
-        SizedBox(height: 24.0),
-        
-        _buildListSection(context, 'I Can Help With', iCanHelpWith, onAddHelp, onRemoveHelp, Iconsax.user_tick),
-        SizedBox(height: 16.0),
-        _buildListSection(context, 'I Am Looking For', iAmLookingFor, onAddLookingFor, onRemoveLookingFor, Iconsax.search_status),
-        SizedBox(height: 16.0),
-        _buildListSection(context, 'Business Keywords', businessKeywords, onAddKeyword, onRemoveKeyword, Iconsax.tag),
-        SizedBox(height: 16.0),
-        _buildListSection(context, 'Industries of Interest', industriesOfInterest, onAddIndustry, onRemoveIndustry, Iconsax.hierarchy),
-        SizedBox(height: 16.0),
-        _buildListSection(context, 'Collaboration Goals', collaborationGoals, onAddGoal, onRemoveGoal, Iconsax.judge),
-        
-        SizedBox(height: 24.0),
+        const SizedBox(height: 24.0),
+
+        _buildListSection(
+          context,
+          'I Can Help With',
+          iCanHelpWith,
+          _commonHelpWith,
+          onAddHelp,
+          onRemoveHelp,
+          Iconsax.user_tick,
+        ),
+        const SizedBox(height: 16.0),
+        _buildListSection(
+          context,
+          'I Am Looking For',
+          iAmLookingFor,
+          _commonLookingFor,
+          onAddLookingFor,
+          onRemoveLookingFor,
+          Iconsax.search_status,
+        ),
+        const SizedBox(height: 16.0),
+        _buildListSection(
+          context,
+          'Business Keywords',
+          businessKeywords,
+          _commonKeywords,
+          onAddKeyword,
+          onRemoveKeyword,
+          Iconsax.tag,
+        ),
+        const SizedBox(height: 16.0),
+        _buildListSection(
+          context,
+          'Industries of Interest',
+          industriesOfInterest,
+          _commonIndustries,
+          onAddIndustry,
+          onRemoveIndustry,
+          Iconsax.hierarchy,
+        ),
+        const SizedBox(height: 16.0),
+        _buildListSection(
+          context,
+          'Collaboration Goals',
+          collaborationGoals,
+          _commonGoals,
+          onAddGoal,
+          onRemoveGoal,
+          Iconsax.judge,
+        ),
+
+        const SizedBox(height: 24.0),
         _buildSectionHeader('Preferences', Iconsax.setting_4),
-        SizedBox(height: 12.0),
+        const SizedBox(height: 12.0),
         CustomTextField(
           controller: preferredMeetingFormatController,
           label: 'Preferred Meeting Format',
           hint: 'e.g. In-person, Video Call',
           prefixIcon: const Icon(Iconsax.video_vertical, size: 20),
         ),
-        SizedBox(height: 16.0),
-        
+        const SizedBox(height: 16.0),
+
         _buildSwitchTile('Willing to Mentor', willingToMentor, onWillingToMentorChanged, Iconsax.teacher),
         _buildSwitchTile('Open to Cross-City Collaboration', openToCrossCityCollaboration, onOpenToCrossCityChanged, Iconsax.map),
         _buildSwitchTile('Open to Speaking at Events', openToSpeakingAtEvents, onOpenToSpeakingChanged, Iconsax.microphone),
@@ -118,14 +233,14 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     return Row(
       children: [
         Container(
-          padding: EdgeInsets.all(8.0),
+          padding: const EdgeInsets.all(8.0),
           decoration: BoxDecoration(
             color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8.0),
           ),
           child: Icon(icon, color: AppColor.buttonbackgroundcolor, size: 24.0),
         ),
-        SizedBox(width: 12.0),
+        const SizedBox(width: 12.0),
         Expanded(
           child: Text(
             title,
@@ -140,6 +255,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     BuildContext context,
     String title,
     List<String> items,
+    List<String> suggestions,
     Function(String) onAdd,
     Function(int) onRemove,
     IconData icon,
@@ -154,7 +270,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(icon, color: AppColor.buttonbackgroundcolor, size: 20.0),
-                  SizedBox(width: 8.0),
+                  const SizedBox(width: 8.0),
                   Expanded(
                     child: Text(title, style: AppTypography.titleSmall.medium),
                   ),
@@ -162,14 +278,21 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
               ),
             ),
             IconButton(
-              onPressed: () => _showAddDialog(context, title, onAdd),
+              onPressed: () => _showBottomSheetOverlay(
+                context,
+                title: title,
+                suggestions: suggestions,
+                existingItems: items,
+                onAdd: onAdd,
+                onRemove: onRemove,
+              ),
               icon: Icon(Iconsax.add_circle, color: AppColor.buttonbackgroundcolor, size: 24.0),
             ),
           ],
         ),
         if (items.isEmpty)
           Padding(
-            padding: EdgeInsets.only(left: 4.0),
+            padding: const EdgeInsets.only(left: 4.0),
             child: Text('None added yet', style: AppTypography.body.withColor(Colors.grey)),
           )
         else
@@ -180,7 +303,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
               return Chip(
                 label: Text(entry.value, style: AppTypography.body.withSize(11.0)),
                 onDeleted: () => onRemove(entry.key),
-                deleteIcon: Icon(Icons.close, size: 18.0),
+                deleteIcon: const Icon(Icons.close, size: 18.0),
                 backgroundColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
                 side: BorderSide.none,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
@@ -191,29 +314,24 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     );
   }
 
-  void _showAddDialog(BuildContext context, String title, Function(String) onAdd) {
-    final controller = TextEditingController();
-    showDialog(
+  void _showBottomSheetOverlay(
+    BuildContext context, {
+    required String title,
+    required List<String> suggestions,
+    required List<String> existingItems,
+    required Function(String) onAdd,
+    required Function(int) onRemove,
+  }) {
+    showModalBottomSheet(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Add $title'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(hintText: 'Enter item name'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              if (controller.text.isNotEmpty) {
-                onAdd(controller.text.trim());
-                Navigator.pop(context);
-              }
-            },
-            child: Text('Add'),
-          ),
-        ],
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => SkillsInterestsOverlay(
+        title: 'Manage $title',
+        suggestions: suggestions,
+        existingItems: existingItems,
+        onAdd: onAdd,
+        onRemove: onRemove,
       ),
     );
   }
@@ -223,7 +341,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
       title: Row(
         children: [
           Icon(icon, size: 22.0, color: Colors.grey),
-          SizedBox(width: 12.0),
+          const SizedBox(width: 12.0),
           Expanded(
             child: Text(title, style: AppTypography.body),
           ),

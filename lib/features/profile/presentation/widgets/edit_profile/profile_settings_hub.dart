@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/profile_settings_tile.dart';
-import 'package:unity/features/profile/presentation/widgets/edit_profile/profile_strength_card.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
@@ -44,12 +44,10 @@ class ProfileSettingsHub extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileStrengthCard(
+        ProfileCompletionBanner(
           completionPercentage: pct,
-          personalPct: personalPct,
-          businessPct: businessPct,
-          interestsPct: interestsPct,
-          privacyPct: privacyPct,
+          scaleFor: (v) => v,
+          onCompletePressed: onOpenPersonalDetails,
         ),
         const SizedBox(height: 16.0),
         _profileSectionTitle('My Profile'),
@@ -60,14 +58,12 @@ class ProfileSettingsHub extends StatelessWidget {
               icon: Iconsax.user_edit,
               label: 'My Identity',
               showImportantBadge: false,
-              completionPercentage: personalPct,
               onTap: onOpenPersonalDetails,
             ),
             ProfileSettingsTile(
               icon: Iconsax.briefcase,
               label: ' Business Info',
               showImportantBadge: false,
-              completionPercentage: businessPct,
               onTap: onOpenWorkDetails,
             ),
           ],
@@ -79,14 +75,12 @@ class ProfileSettingsHub extends StatelessWidget {
               icon: Iconsax.diamonds,
               label: 'My Preferences',
               showImportantBadge: false,
-              completionPercentage: interestsPct,
               onTap: onOpenManageInterests,
             ),
             ProfileSettingsTile(
               icon: Iconsax.eye_slash,
               label: ' Social Links',
               showImportantBadge: false,
-              completionPercentage: privacyPct,
               onTap: onOpenManagePrivacy,
             ),
           ],

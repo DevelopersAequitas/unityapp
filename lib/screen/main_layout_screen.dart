@@ -43,7 +43,6 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 
 import 'package:unity/services/event_bus_service.dart'; 
-import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_dialog.dart';
  
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
@@ -52,20 +51,10 @@ import 'package:unity/services/permission_flow_service.dart';
 import 'package:unity/services/contacts_service.dart'; 
 import 'package:unity/services/notification_navigation_service.dart';
 import 'package:unity/widgets/update_dialogs.dart';
-import 'package:unity/services/version_check_service.dart';
 import 'package:unity/services/app_update_manager.dart';
-
-
-/// Set to `true` to show the welcome creative dialog on every app
-/// restart (debug/testing only). Set to `false` for production.
-const bool _kDebugShowWelcomeCreative = false;
 
 /// Set to `true` to force show the premium update dialog on app start for testing.
 const bool _kDebugForceUpdateDialog = false;
-
-/// Set to `true` to force the 'Charter Investor' theme/tier for testing
-/// the welcome creative visuals.
-const bool _kDebugForceCharteredTier = false;
 
 /// Set to `true` to always show the event popup on every app start,
 /// ignoring the SharedPreferences "already seen" flag (debug/testing only).
@@ -268,8 +257,8 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       // Logic for future events can go here
     });
 
-    // Debug: show welcome creative dialog with real profile data
-    _showWelcomeDialogWhenProfileReady();
+    // Debug: show welcome creative dialog with real profile data (Disabled as per user request)
+    // _showWelcomeDialogWhenProfileReady();
 
     // Check for profile completion and force navigation if needed
     _checkProfileCompletion();
@@ -406,109 +395,11 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   /// Waits for [ProfileBloc] to emit [ProfileSuccess], then shows the
   /// welcome creative dialog with the real user's data.
-  void _showWelcomeDialogWhenProfileReady() {
-    // Listen for profile loaded state
-    final currentState = _profileBloc.state;
-
-    // If profile is already loaded, show immediately if permission flow is not active
-    if (currentState is ProfileSuccess && !_hasShownWelcomeDialog) {
-      _triggerWelcomeDialogIfReady();
-      return;
-    }
-
-    // Otherwise listen for the first ProfileSuccess emission
-    late StreamSubscription<ProfileState> sub;
-    sub = _profileBloc.stream.listen((state) {
-      if (state is ProfileSuccess && !_hasShownWelcomeDialog && mounted) {
-        if (!_isPermissionFlowActive) {
-          _hasShownWelcomeDialog = true;
-          _showWelcomeDialogFromProfile(state.profile);
-          sub.cancel();
-        } else {
-          // Cancel sub because onboarding flow completion will trigger it later
-          sub.cancel();
-        }
-      }
-    });
-  }
-
   void _showWelcomeDialogFromProfile(
     dynamic profile, // ProfileEntity
-  ) async {
-    final status = profile.membershipStatus;
-
-    // 1. Filter: Don't show anything for free or trial users (unless debug is enabled)
-    if (!_kDebugShowWelcomeCreative && (status == null ||
-        status.toLowerCase().contains('free') ||
-        status.toLowerCase().contains('trial'))) {
-      return;
-    }
-
-    final tier = _mapMembershipTier(status);
-    final name = profile.fullName ?? '';
-    final designation = profile.designation ?? '';
-    final company = profile.companyName ?? '';
-    final avatar = profile.avatar;
-    final companyCategory =
-        profile.category ?? profile.businessSubCategory ?? '';
-
-    // 2. Persistance: Check if we've already shown the creative for this specific status
-    final prefs = await SharedPreferences.getInstance();
-    final storageKey =
-        'welcome_creative_shown_${status.toLowerCase().replaceAll(' ', '_')}';
-    final hasBeenShown = prefs.getBool(storageKey) ?? false;
-
-    // 3. Logic: Show if it's the first time OR if the debug flag is enabled
-    if (!hasBeenShown || _kDebugShowWelcomeCreative) {
-      // Mark as shown immediately (or after delay, but best to mark now to avoid race)
-      if (!hasBeenShown && !_kDebugShowWelcomeCreative) {
-        await prefs.setBool(storageKey, true);
-      }
-
-      // Wait for 3 seconds after profile/home is ready
-      await Future.delayed(const Duration(seconds: 3));
-
-      if (!mounted) return;
-
-      WelcomeCreativeDialog.show(
-        context,
-        memberName: name,
-        membershipTier: tier,
-        designation: designation,
-        companyName: company,
-        avatarUrl: avatar,
-        companyCategory: companyCategory,
-      );
-    }
-  }
-
-  /// Maps API `membership_status` to a user-friendly tier label.
-  String _mapMembershipTier(String? status) {
-    // Debug Override: Force Chartered visuals for testing
-    if (_kDebugForceCharteredTier) return 'Charter Investor';
-
-    if (status == null) return 'Unity Peer';
-
-    final lowerStatus = status.toLowerCase().trim();
-
-    // Specific API tags requested
-    if (lowerStatus == 'only unity peer') return 'Only Unity Peer';
-    if (lowerStatus == 'charter investor') return 'Charter Investor';
-
-    // Backups / Mapping
-    switch (lowerStatus) {
-      case 'chartered_peer':
-      case 'chartered':
-        return 'Chartered Peer';
-      case 'unity_peer':
-        return 'Unity Peer';
-      case 'free_peer':
-      case 'free_trial_peer':
-        return 'Free Peer';
-      default:
-        // Fallback: return the status text as is if not caught by free check
-        return status;
-    }
+  ) {
+    // Disabled welcome dialog on app start per user request
+    return;
   }
 
   @override

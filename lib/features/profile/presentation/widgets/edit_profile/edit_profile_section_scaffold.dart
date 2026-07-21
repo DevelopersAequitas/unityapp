@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
+import 'package:unity/theme/color/app_color.dart';
+
 BoxDecoration get profileSettingsGradientDecoration => const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFEDE8F5), Color(0xFFF7F2FB), Color(0xFFFFF8F1)],
-        stops: [0.0, 0.42, 1.0],
-      ),
+      gradient: AppColor.screenGradient,
     );
 
 class EditProfileSectionScaffold extends StatelessWidget {

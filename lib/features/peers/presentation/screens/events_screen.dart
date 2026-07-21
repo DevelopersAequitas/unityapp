@@ -15,6 +15,8 @@ import 'package:unity/models/event_model.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_state.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:unity/services/auth_storage.dart';
 
 // Split widgets
 import 'package:unity/features/peers/presentation/widgets/events/event_loading_skeleton.dart';
@@ -721,8 +723,22 @@ class _EventsScreenState extends State<EventsScreen> {
     );
   }
 
-  void _handleRegistrationTap(EventModel event, bool isCirclePeer) {
-    final isCrossCircle = event.circle != null && !isCirclePeer;
+  void _handleRegistrationTap(EventModel event, bool isCirclePeer) async {
+    final profileState = context.read<ProfileBloc>().state;
+    bool hasAnyCircle = false;
+    ProfileEntity? profile;
+    if (profileState is ProfileSuccess) {
+      profile = profileState.profile;
+      hasAnyCircle = profile.joinedCircles.isNotEmpty;
+    }
+
+    // Condition: If user has not joined any circle, register user as a visitor directly!
+    if (!hasAnyCircle) {
+      _showVisitorRegistrationDialog(event, profile);
+      return;
+    }
+
+    final isCrossCircle = hasAnyCircle && event.circle != null && !isCirclePeer;
 
     if (!isCrossCircle &&
         !event.canRegister &&
@@ -807,6 +823,145 @@ class _EventsScreenState extends State<EventsScreen> {
               child: const Text(
                 'Confirm',
                 style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showVisitorRegistrationDialog(EventModel event, ProfileEntity? profile) async {
+    final String initialName = profile?.fullName.isNotEmpty == true
+        ? profile!.fullName
+        : '${profile?.firstName ?? ''} ${profile?.lastName ?? ''}'.trim();
+    String initialEmail = profile?.email ?? '';
+    if (initialEmail.isEmpty) {
+      initialEmail = (await AuthStorage().getUserEmail()) ?? '';
+    }
+    final String initialPhone = profile?.phone ?? '';
+    final String initialCompany = profile?.companyName ?? '';
+    final String initialCity = profile?.city ?? profile?.location ?? '';
+
+    final nameController = TextEditingController(text: initialName);
+    final emailController = TextEditingController(text: initialEmail);
+    final phoneController = TextEditingController(text: initialPhone);
+    final companyController = TextEditingController(text: initialCompany);
+    final cityController = TextEditingController(text: initialCity);
+    final formKey = GlobalKey<FormState>();
+
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            'Register as Visitor',
+            style: TextStyle(fontWeight: FontWeight.bold, color: AppColor.primary),
+          ),
+          content: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Registering for "${event.title}" as a Guest/Visitor.',
+                    style: const TextStyle(fontSize: 13, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name *',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Name is required' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: emailController,
+                    decoration: const InputDecoration(
+                      labelText: 'Email Address *',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Email is required' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: phoneController,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone Number *',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Phone is required' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: companyController,
+                    decoration: const InputDecoration(
+                      labelText: 'Company Name',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: cityController,
+                    decoration: const InputDecoration(
+                      labelText: 'City *',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'City is required' : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  final visitorData = {
+                    'visitor_name': nameController.text.trim(),
+                    'visitor_email': emailController.text.trim(),
+                    'visitor_phone': phoneController.text.trim(),
+                    'visitor_company': companyController.text.trim(),
+                    'visitor_city': cityController.text.trim(),
+                  };
+                  Navigator.pop(dialogContext);
+                  context.read<EventBloc>().add(
+                    RegisterForEventEvent(
+                      occurrenceId: event.occurrenceId,
+                      eventId: event.eventId,
+                      isVisitor: true,
+                      visitorData: visitorData,
+                    ),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'Register Now',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
               ),
             ),
           ],

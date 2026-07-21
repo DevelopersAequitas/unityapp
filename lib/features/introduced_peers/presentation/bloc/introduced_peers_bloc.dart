@@ -22,13 +22,26 @@ class IntroducedPeersBloc
     on<FetchIntroducedPeersData>(_onFetchIntroducedPeersData);
     on<SubmitIntroducePeerEvent>(_onSubmitIntroducePeer);
     on<SearchIntroducedPeersEvent>(_onSearchIntroducedPeers);
+    on<ResetSubmissionStateEvent>(_onResetSubmissionState);
+  }
+
+  void _onResetSubmissionState(
+    ResetSubmissionStateEvent event,
+    Emitter<IntroducedPeersState> emit,
+  ) {
+    emit(state.copyWith(resetSubmissionState: true));
   }
 
   Future<void> _onFetchIntroducedPeersData(
     FetchIntroducedPeersData event,
     Emitter<IntroducedPeersState> emit,
   ) async {
-    emit(state.copyWith(status: IntroducedPeersStatus.loading));
+    emit(
+      state.copyWith(
+        status: IntroducedPeersStatus.loading,
+        resetSubmissionState: true,
+      ),
+    );
 
     try {
       final peersResults = await Future.wait([

@@ -351,7 +351,7 @@ class ProfileHeader extends StatelessWidget {
                     completionPercentage: completionPercentage,
                     medalRank: medalRank,
                     size: avatarSize,
-                    // showRing: false,
+                    showOnlineStatus: false,
                   ),
                 ),
               ),

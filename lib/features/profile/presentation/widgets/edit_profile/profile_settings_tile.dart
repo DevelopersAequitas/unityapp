@@ -71,32 +71,6 @@ class ProfileSettingsTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8.0),
               ],
-              if (completionPercentage != null) ...[
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 30,
-                      height: 30,
-                      child: CircularProgressIndicator(
-                        value: completionPercentage! / 100.0,
-                        backgroundColor: AppColor.divider.withValues(alpha: 0.15),
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
-                        strokeWidth: 3.0,
-                      ),
-                    ),
-                    Text(
-                      '${completionPercentage!}%',
-                      style: AppTypography.caption.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 8,
-                        color: AppColor.textHeading,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 10.0),
-              ],
               Icon(
                 Iconsax.arrow_right_3,
                 size: 18,
