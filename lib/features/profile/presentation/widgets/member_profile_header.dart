@@ -273,6 +273,16 @@ class MemberProfileHeader extends StatelessWidget {
                               textColor: const Color(0xFF6D44D6),
                               scaleFor: scaleFor,
                             ),
+                          if (member.lifeImpactedCount > 0 ||
+                              member.badges > 0 ||
+                              (member.category?.toLowerCase().contains('influencer') ?? false))
+                            _buildPill(
+                              icon: Icons.star_rounded,
+                              label: 'Influencers',
+                              backgroundColor: const Color(0xFFFFF7ED),
+                              textColor: const Color(0xFFEA580C),
+                              scaleFor: scaleFor,
+                            ),
                         ],
                       ),
 

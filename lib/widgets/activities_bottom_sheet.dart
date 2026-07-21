@@ -22,6 +22,7 @@ import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coin_milestones_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/features/vyapaar_jagat/presentation/screens/vyapaar_jagat_story_screen.dart';
+import 'package:unity/features/introduced_peers/presentation/screens/introduced_peers_screen.dart';
 // consolidated to CollaborationsHubScreen
 
 /// Shows a bottom sheet with all key activities.
@@ -349,6 +350,14 @@ List<_ActivityDefinition> _activities = [
     screen: VyapaarJagatStoryScreen(),
     refreshCoins: false,
   ),
+  _ActivityDefinition(
+    icon: Iconsax.people,
+    title: 'Introduced Peers',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: const IntroducedPeersScreen(),
+    refreshCoins: false,
+    isLockable: false,
+  ),
 ];
 
 List<_ActivityDefinition> _impactActivities = [
@@ -384,14 +393,6 @@ List<_ActivityDefinition> _impactActivities = [
     refreshCoins: false,
     isLockable: false,
   ),
-  _ActivityDefinition(
-    icon: Iconsax.share,
-    title: 'My Referrals',
-    gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: ReferralsScreen(),
-    refreshCoins: true,
-    isLockable: false,
-  ),
 ];
 
 class _ActivityCard extends StatelessWidget {
@@ -425,6 +426,31 @@ class _ActivityCard extends StatelessWidget {
     final effectiveIcon = isLocked ? Icons.lock_outline_rounded : icon;
     final titleColor = isLocked ? AppColor.textSecondary : AppColor.secondary;
 
+    final iconBoxSize = scaleFor(52);
+
+    Widget iconBox = Container(
+      width: iconBoxSize,
+      height: iconBoxSize,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: containerColor,
+        borderRadius: BorderRadius.circular(scaleFor(14)),
+      ),
+      child: isLocked
+          ? Icon(
+              Icons.lock_outline_rounded,
+              color: AppColor.textTertiary,
+              size: scaleFor(24),
+            )
+          : assetIconPath != null
+          ? OverflowBox(
+              maxWidth: iconBoxSize * 1.3,
+              maxHeight: iconBoxSize * 1.3,
+              child: Image.asset(assetIconPath!, fit: BoxFit.contain),
+            )
+          : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
+    );
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -439,28 +465,7 @@ class _ActivityCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             SizedBox(height: scaleFor(6)),
-            Container(
-              width: scaleFor(52),
-              height: scaleFor(52),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: containerColor,
-                borderRadius: BorderRadius.circular(scaleFor(14)),
-              ),
-              child: isLocked
-                  ? Icon(
-                      Icons.lock_outline_rounded,
-                      color: AppColor.textTertiary,
-                      size: scaleFor(24),
-                    )
-                  : assetIconPath != null
-                  ? OverflowBox(
-                      maxWidth: scaleFor(52) * 1.3,
-                      maxHeight: scaleFor(52) * 1.3,
-                      child: Image.asset(assetIconPath!, fit: BoxFit.contain),
-                    )
-                  : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
-            ),
+            iconBox,
             SizedBox(height: scaleFor(8)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4.0),

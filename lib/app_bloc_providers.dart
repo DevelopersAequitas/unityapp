@@ -40,6 +40,16 @@ import 'package:unity/features/voice_input/data/services/speech_recognition_serv
 import 'package:unity/features/voice_input/data/services/permission_service_impl.dart';
 import 'package:unity/features/voice_input/data/repositories/voice_repository_impl.dart';
 
+// Introduced Peers Feature
+import 'package:unity/features/introduced_peers/data/datasources/introduced_peers_remote_data_source.dart';
+import 'package:unity/features/introduced_peers/data/repositories_impl/introduced_peers_repository_impl.dart';
+import 'package:unity/features/introduced_peers/domain/usecases/get_introduced_peers_usecase.dart';
+import 'package:unity/features/introduced_peers/domain/usecases/get_my_introducer_usecase.dart';
+import 'package:unity/features/introduced_peers/domain/usecases/get_top_introducers_usecase.dart';
+import 'package:unity/features/introduced_peers/domain/usecases/introduce_peer_usecase.dart';
+import 'package:unity/features/introduced_peers/presentation/bloc/introduced_peers_bloc.dart';
+import 'package:unity/features/introduced_peers/presentation/bloc/introduced_peers_event.dart';
+
 
 import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
 
@@ -453,5 +463,18 @@ List<BlocProvider> get appBlocProviders => [
       permissionService: PermissionServiceImpl(),
       voiceRepository: VoiceRepositoryImpl(),
     ),
+  ),
+  BlocProvider<IntroducedPeersBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = IntroducedPeersRemoteDataSourceImpl(apiService: apiService);
+      final repository = IntroducedPeersRepositoryImpl(remoteDataSource: dataSource);
+      return IntroducedPeersBloc(
+        getIntroducedPeersUseCase: GetIntroducedPeersUseCase(repository),
+        getMyIntroducerUseCase: GetMyIntroducerUseCase(repository),
+        getTopIntroducersUseCase: GetTopIntroducersUseCase(repository),
+        introducePeerUseCase: IntroducePeerUseCase(repository),
+      )..add(const FetchIntroducedPeersData());
+    },
   ),
 ];

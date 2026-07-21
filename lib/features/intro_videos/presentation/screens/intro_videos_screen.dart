@@ -8,7 +8,6 @@ import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';

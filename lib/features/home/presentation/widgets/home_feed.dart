@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
