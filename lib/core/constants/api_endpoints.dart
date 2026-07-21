@@ -99,6 +99,7 @@ class ApiEndpoints {
 
   // Vyapaar Jagat Story
   static const String storySubmission = '/story-submission';
+  static const String storyStatus = '/story/status';
 
   // Support endpoints
   static const String support = '/support';
