@@ -53,6 +53,7 @@ import 'package:unity/services/contacts_service.dart';
 import 'package:unity/services/notification_navigation_service.dart';
 import 'package:unity/widgets/update_dialogs.dart';
 import 'package:unity/services/version_check_service.dart';
+import 'package:unity/services/app_update_manager.dart';
 
 
 /// Set to `true` to show the welcome creative dialog on every app
@@ -397,16 +398,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     }
 
     try {
-      final updateInfo = await VersionCheckService.getUpdateInfo();
-      if (updateInfo != null && updateInfo.isForceUpdateRequired && mounted) {
-        await UpdateDialogs.showForceUpdateDialog(
-          context,
-          title: 'Update Required',
-          message: 'For a better, faster, and more secure experience, install the latest version.',
-          appStoreUrl: updateInfo.appStoreUrl,
-          playStoreUrl: updateInfo.playStoreUrl,
-        );
-      }
+      await AppUpdateManager.checkAndProcessUpdates(context);
     } catch (e) {
       debugPrint('[MainLayoutScreen] _checkForForceUpdateOnHome error: $e');
     }

@@ -22,6 +22,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _chatAlerts = true;
   bool _mobileNumberPrivacy = false;
   bool _emailIdPrivacy = false;
+  bool _autoUpdateApp = true;
+  bool _allowUpdatesAnyNetwork = false;
+  bool _notifyUpdateAvailable = true;
   bool _loading = true;
 
   @override
@@ -41,6 +44,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _mobileNumberPrivacy =
         await SettingsPreferencesService.getMobileNumberPrivacy();
     _emailIdPrivacy = await SettingsPreferencesService.getEmailIdPrivacy();
+    _autoUpdateApp = await SettingsPreferencesService.getAutoUpdateApp();
+    _allowUpdatesAnyNetwork =
+        await SettingsPreferencesService.getAllowUpdatesOverAnyNetwork();
+    _notifyUpdateAvailable =
+        await SettingsPreferencesService.getNotifyUpdateAvailable();
     if (mounted) setState(() => _loading = false);
   }
 
@@ -117,12 +125,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
                     _divider(),
-                    _buildSettingSwitch('Hide email ID from others', _emailIdPrivacy, (
-                      v,
-                    ) async {
-                      setState(() => _emailIdPrivacy = v);
-                      await SettingsPreferencesService.setEmailIdPrivacy(v);
-                    }),
+                    _buildSettingSwitch(
+                      'Hide email ID from others',
+                      _emailIdPrivacy,
+                      (v) async {
+                        setState(() => _emailIdPrivacy = v);
+                        await SettingsPreferencesService.setEmailIdPrivacy(v);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _buildSectionCard(
+                  title: 'APP UPDATE SETTINGS',
+                  children: [
+                    _buildSettingSwitch(
+                      'Auto-update Unity App',
+                      _autoUpdateApp,
+                      (v) async {
+                        setState(() {
+                          _autoUpdateApp = v;
+                          if (!v) {
+                            _allowUpdatesAnyNetwork = false;
+                          }
+                        });
+                        await SettingsPreferencesService.setAutoUpdateApp(v);
+                        if (!v) {
+                          await SettingsPreferencesService.setAllowUpdatesOverAnyNetwork(
+                            false,
+                          );
+                        }
+                      },
+                      subtitle: 'Automatically download app updates.',
+                    ),
+                    _divider(),
+                    _buildSettingSwitch(
+                      'Allow updates over any network',
+                      _autoUpdateApp ? _allowUpdatesAnyNetwork : false,
+                      _autoUpdateApp
+                          ? (v) async {
+                              setState(() => _allowUpdatesAnyNetwork = v);
+                              await SettingsPreferencesService
+                                  .setAllowUpdatesOverAnyNetwork(v);
+                            }
+                          : null,
+                      subtitle:
+                          'Download updates using mobile data when Wi-Fi is not available.',
+                    ),
+                    _divider(),
+                    _buildSettingSwitch(
+                      'Unity update available',
+                      _notifyUpdateAvailable,
+                      (v) async {
+                        setState(() => _notifyUpdateAvailable = v);
+                        await SettingsPreferencesService.setNotifyUpdateAvailable(
+                          v,
+                        );
+                      },
+                      subtitle: 'Get notified when updates are available.',
+                    ),
                   ],
                 ),
               ],
@@ -187,21 +248,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildSettingSwitch(
     String label,
     bool value,
-    ValueChanged<bool> onChanged,
-  ) {
+    ValueChanged<bool>? onChanged, {
+    String? subtitle,
+  }) {
+    final bool isEnabled = onChanged != null;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColor.textPrimary,
-                fontWeight: FontWeight.w500,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: isEnabled
+                        ? AppColor.textPrimary
+                        : AppColor.textSecondary.withValues(alpha: 0.5),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: isEnabled
+                          ? AppColor.textSecondary
+                          : AppColor.textSecondary.withValues(alpha: 0.5),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
+          const SizedBox(width: 8),
           Switch(
             value: value,
             onChanged: onChanged,
