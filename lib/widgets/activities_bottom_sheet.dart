@@ -52,7 +52,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
       }
 
       final isFree = AccessControlService.isFreePeer;
-      final allowedTitles = {'Referral', 'Testimonial'};
+      final allowedTitles = <String>{};
 
       Future<void> onActivityTap(_ActivityDefinition activity) async {
         await AccessControlService.refreshFromServerIfPossible();
