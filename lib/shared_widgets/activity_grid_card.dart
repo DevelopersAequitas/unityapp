@@ -9,6 +9,7 @@ class ActivityGridCard extends StatelessWidget {
   final VoidCallback onTap;
   final String? assetIconPath;
   final bool locked;
+  final int? badgeCount;
 
   const ActivityGridCard({
     super.key,
@@ -18,6 +19,7 @@ class ActivityGridCard extends StatelessWidget {
     required this.onTap,
     this.assetIconPath,
     this.locked = false,
+    this.badgeCount,
   });
 
   @override
@@ -34,6 +36,75 @@ class ActivityGridCard extends StatelessWidget {
 
     final iconBoxSize = scaleFor(52);
 
+    Widget iconBox = Container(
+      width: iconBoxSize,
+      height: iconBoxSize,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: containerColor,
+        borderRadius: BorderRadius.circular(scaleFor(14)),
+      ),
+      child: locked
+          ? Icon(
+              Icons.lock_outline_rounded,
+              color: AppColor.textTertiary,
+              size: scaleFor(24),
+            )
+          : assetIconPath != null
+          ? OverflowBox(
+              maxWidth: iconBoxSize * 1.3,
+              maxHeight: iconBoxSize * 1.3,
+              child: Image.asset(assetIconPath!, fit: BoxFit.contain),
+            )
+          : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
+    );
+
+    if (badgeCount != null && badgeCount! > 0) {
+      iconBox = SizedBox(
+        width: iconBoxSize,
+        height: iconBoxSize,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            iconBox,
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.white, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                constraints: const BoxConstraints(
+                  minWidth: 18,
+                  minHeight: 18,
+                ),
+                child: Text(
+                  badgeCount! > 99 ? '99+' : '$badgeCount',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: scaleFor(10),
+                    fontWeight: FontWeight.bold,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -48,28 +119,7 @@ class ActivityGridCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             SizedBox(height: scaleFor(6)),
-            Container(
-              width: iconBoxSize,
-              height: iconBoxSize,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: containerColor,
-                borderRadius: BorderRadius.circular(scaleFor(14)),
-              ),
-              child: locked
-                  ? Icon(
-                      Icons.lock_outline_rounded,
-                      color: AppColor.textTertiary,
-                      size: scaleFor(24),
-                    )
-                  : assetIconPath != null
-                  ? OverflowBox(
-                      maxWidth: iconBoxSize * 1.3,
-                      maxHeight: iconBoxSize * 1.3,
-                      child: Image.asset(assetIconPath!, fit: BoxFit.contain),
-                    )
-                  : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
-            ),
+            iconBox,
             SizedBox(height: scaleFor(8)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4.0),

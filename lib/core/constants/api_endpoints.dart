@@ -100,6 +100,7 @@ class ApiEndpoints {
 
   // Vyapaar Jagat Story
   static const String storySubmission = '/story-submission';
+  static const String storyStatus = '/story/status';
 
   // Support endpoints
   static const String support = '/support';
@@ -161,4 +162,14 @@ class ApiEndpoints {
 
   // App Config
   static const String appConfig = '/app/config';
+
+  // Introduced Peers & Introducers
+  static const String introducedPeers = '/profile/introduced-peers';
+  static const String introducer = '/profile/introducer';
+  static const String topIntroducers = '/members/top-introducers';
+  static const String introductionRequests = '/introduction-requests';
+
+  // Coin Milestones
+  static String latestMilestone(String userId) => '/users/$userId/milestone/latest';
+  static String milestoneHistory(String userId) => '/users/$userId/milestone/history';
 }

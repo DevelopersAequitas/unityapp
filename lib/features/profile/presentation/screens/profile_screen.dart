@@ -10,6 +10,7 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
 import 'package:unity/features/profile/presentation/screens/activity_summary_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
+import 'package:unity/features/profile/presentation/widgets/member_profile_influencer_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/post_service.dart';
@@ -30,13 +31,13 @@ import 'package:unity/features/profile/presentation/screens/followers_list_scree
 import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
+import 'package:unity/features/milestones/presentation/screens/coin_milestones_screen.dart';
 
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
-import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
@@ -52,7 +53,6 @@ import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/media_url_utils.dart';
-
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -628,7 +628,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 );
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const LifeImpactHistoryScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const LifeImpactHistoryScreen(),
+                  ),
                 );
               },
               onCoinsTap: () {
@@ -638,7 +640,23 @@ class _ProfileScreenState extends State<ProfileScreen>
                 );
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const CoinsScreen()),
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        CoinMilestonesScreen(userId: profile.id),
+                  ),
+                );
+              },
+              onBadgesTap: () {
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'badges_button',
+                  screenName: 'ProfileScreen',
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        CoinMilestonesScreen(userId: profile.id),
+                  ),
                 );
               },
               onP2pMeetingsTap: () {
@@ -648,7 +666,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 );
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const P2PMeetingsScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const P2PMeetingsScreen(),
+                  ),
                 );
               },
               onReferralsTap: () {
@@ -658,7 +678,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 );
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const ReferralsScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const ReferralsScreen(),
+                  ),
                 );
               },
               onBusinessDealsTap: () {
@@ -668,7 +690,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 );
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const BusinessDealsScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const BusinessDealsScreen(),
+                  ),
                 );
               },
               onTestimonialsTap: () {
@@ -678,7 +702,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 );
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const TestimonialsScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const TestimonialsScreen(),
+                  ),
                 );
               },
               onAvatarTap: () {
@@ -700,6 +726,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 }
               },
             ),
+            MemberProfileInfluencerSection(member: profile),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: _kHorizontalPadding,
@@ -914,7 +941,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                     },
                     onShare: () async {
                       try {
-                        final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
+                        final shareLink =
+                            'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
                         final shareText = displayPost.content.isNotEmpty
                             ? '${displayPost.content}\n\n$shareLink'
                             : 'Check out this post from ${displayPost.userName}:\n$shareLink';
@@ -932,14 +960,20 @@ class _ProfileScreenState extends State<ProfileScreen>
                     onBlock: () {},
                     onDelete: widget.isOwnProfile
                         ? () async {
-                            final result = await _postService.deletePost(post.id);
+                            final result = await _postService.deletePost(
+                              post.id,
+                            );
                             if (result['success'] == true) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Post deleted successfully')),
+                                  const SnackBar(
+                                    content: Text('Post deleted successfully'),
+                                  ),
                                 );
                                 context.read<ProfileBloc>().add(
-                                  LoadProfileEvent(isOwnProfile: widget.userId == null),
+                                  LoadProfileEvent(
+                                    isOwnProfile: widget.userId == null,
+                                  ),
                                 );
                                 if (widget.isOwnProfile) {
                                   _fetchCreatives();
@@ -948,7 +982,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                             } else {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(result['message'] ?? 'Failed to delete post')),
+                                  SnackBar(
+                                    content: Text(
+                                      result['message'] ??
+                                          'Failed to delete post',
+                                    ),
+                                  ),
                                 );
                               }
                             }
@@ -1051,27 +1090,41 @@ class _ProfileScreenState extends State<ProfileScreen>
               leading: Icon(Icons.link, color: AppColor.primary, size: 24),
               title: Text(
                 'Share Profile Link',
-                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                style: AppTypography.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              subtitle: const Text('Share the web link to open directly in app'),
+              subtitle: const Text(
+                'Share the web link to open directly in app',
+              ),
               onTap: () {
                 Navigator.pop(context);
-                final shareUrl = 'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
+                final shareUrl =
+                    'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
                 SharePlus.instance.share(
                   ShareParams(
-                    text: 'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
+                    text:
+                        'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
                   ),
                 );
               },
             ),
             const Divider(),
             ListTile(
-              leading: Icon(Icons.image_outlined, color: AppColor.primary, size: 24),
+              leading: Icon(
+                Icons.image_outlined,
+                color: AppColor.primary,
+                size: 24,
+              ),
               title: Text(
                 'Share Digital ID Card',
-                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                style: AppTypography.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              subtitle: const Text('Generate and share a digital business card image'),
+              subtitle: const Text(
+                'Generate and share a digital business card image',
+              ),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(

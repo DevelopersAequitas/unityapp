@@ -159,13 +159,13 @@ class MenuScreen extends StatelessWidget {
                         onTap: () =>
                             _navigate(context, const CollaborationsHubScreen(initialTabIndex: 2)),
                       ),
-                      if (kDebugMode)
-                        MenuItemTile(
-                          icon: Iconsax.code,
-                          title: 'Debug Notifications',
-                          onTap: () =>
-                              _navigate(context, const DebugNotificationsScreen()),
-                        ),
+                      // if (kDebugMode)
+                      //   MenuItemTile(
+                      //     icon: Iconsax.code,
+                      //     title: 'Debug Notifications',
+                      //     onTap: () =>
+                      //         _navigate(context, const DebugNotificationsScreen()),
+                      //   ),
                       MenuItemTile(
                         icon: Iconsax.logout,
                         title: 'Logout',

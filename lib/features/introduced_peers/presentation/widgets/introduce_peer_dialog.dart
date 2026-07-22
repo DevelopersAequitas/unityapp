@@ -1,0 +1,431 @@
+import 'dart:convert';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/services/auth_storage.dart';
+import 'package:unity/features/introduced_peers/presentation/bloc/introduced_peers_bloc.dart';
+import 'package:unity/features/introduced_peers/presentation/bloc/introduced_peers_event.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/peer_details_tile.dart';
+
+class IntroducePeerDialog extends StatefulWidget {
+  const IntroducePeerDialog({super.key});
+
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BlocProvider.value(
+        value: context.read<IntroducedPeersBloc>(),
+        child: const IntroducePeerDialog(),
+      ),
+    );
+  }
+
+  @override
+  State<IntroducePeerDialog> createState() => _IntroducePeerDialogState();
+}
+
+class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
+  final TextEditingController _searchController = TextEditingController();
+  final ApiService _apiService = ApiService();
+  final AuthStorage _authStorage = AuthStorage();
+
+  List<Map<String, dynamic>> _members = [];
+  int _currentPage = 1;
+  bool _isLoadingInitial = true;
+  bool _isFetchingMore = false;
+  bool _hasMore = true;
+  Timer? _debounceTimer;
+  String? _currentUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrentUserId();
+    _searchController.addListener(_onSearchChanged);
+    _fetchPage(refresh: true);
+  }
+
+  Future<void> _loadCurrentUserId() async {
+    final id = await _authStorage.getUserId();
+    if (mounted && id != null) {
+      setState(() {
+        _currentUserId = id.toString();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    _debounceTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged() {
+    if (mounted) setState(() {});
+    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      _fetchPage(refresh: true);
+    });
+  }
+
+  List<Map<String, dynamic>> _extractMembersList(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      if (data.containsKey('data')) {
+        final d = data['data'];
+        if (d is Map<String, dynamic> &&
+            d.containsKey('items') &&
+            d['items'] is List) {
+          return List<Map<String, dynamic>>.from(d['items']);
+        } else if (d is List) {
+          return List<Map<String, dynamic>>.from(d);
+        }
+      }
+      if (data.containsKey('items') && data['items'] is List) {
+        return List<Map<String, dynamic>>.from(data['items']);
+      }
+    } else if (data is List) {
+      return List<Map<String, dynamic>>.from(data);
+    }
+    return [];
+  }
+
+  Future<void> _fetchPage({bool refresh = false}) async {
+    if (_isFetchingMore && !refresh) return;
+    if (!refresh && !_hasMore) return;
+
+    if (refresh) {
+      setState(() {
+        _currentPage = 1;
+        _hasMore = true;
+        _isLoadingInitial = true;
+        _isFetchingMore = false;
+        _members = [];
+      });
+    } else {
+      setState(() {
+        _isFetchingMore = true;
+      });
+    }
+
+    try {
+      final query = _searchController.text.trim();
+      final endpoint =
+          '/members/limited?page=$_currentPage&per_page=20&search=${Uri.encodeComponent(query)}';
+      final response = await _apiService.get(endpoint, requiresAuth: true);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final rawItems = _extractMembersList(data);
+
+        if (mounted) {
+          setState(() {
+            _members.addAll(rawItems);
+            _currentPage++;
+            if (rawItems.length < 20) {
+              _hasMore = false;
+            }
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _hasMore = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _hasMore = false;
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingInitial = false;
+          _isFetchingMore = false;
+        });
+      }
+    }
+  }
+
+  void _selectAndSubmitPeer(String peerId) {
+    if (peerId.trim().isEmpty) return;
+    context.read<IntroducedPeersBloc>().add(
+      SubmitIntroducePeerEvent(peerId: peerId.trim()),
+    );
+    Navigator.of(context).pop();
+  }
+
+  String _getProp(Map<String, dynamic> m, String prop) {
+    final user = (m['user'] is Map) ? m['user'] as Map<String, dynamic> : null;
+    if (prop == 'id') {
+      return (user?['id'] ?? m['user_id'] ?? m['id'] ?? '').toString();
+    }
+    if (prop == 'name') {
+      return (user?['name'] ??
+              user?['display_name'] ??
+              user?['full_name'] ??
+              m['name'] ??
+              m['display_name'] ??
+              m['full_name'] ??
+              'Peer Member')
+          .toString();
+    }
+    if (prop == 'photo') {
+      return (user?['profile_photo_url'] ??
+              user?['avatar'] ??
+              m['profile_photo_url'] ??
+              m['avatar'] ??
+              '')
+          .toString();
+    }
+    if (prop == 'company') {
+      return (user?['company_name'] ??
+              user?['company'] ??
+              m['company_name'] ??
+              m['company'] ??
+              '')
+          .toString();
+    }
+    if (prop == 'designation') {
+      return (user?['designation'] ??
+              user?['position'] ??
+              m['designation'] ??
+              m['position'] ??
+              '')
+          .toString();
+    }
+    if (prop == 'city') {
+      final cityVal = user?['city'] ?? m['city'];
+      if (cityVal is Map) return (cityVal['name'] ?? '').toString();
+      return (cityVal ?? '').toString();
+    }
+    if (prop == 'impact') {
+      final val =
+          user?['life_impacted_count'] ??
+          user?['total_life_impact'] ??
+          m['life_impacted_count'] ??
+          m['total_life_impact'];
+      return val != null ? val.toString() : '';
+    }
+    if (prop == 'coins') {
+      final val =
+          user?['coins_balance'] ??
+          user?['coins'] ??
+          m['coins_balance'] ??
+          m['coins'];
+      return val != null ? val.toString() : '';
+    }
+    return '';
+  }
+
+  List<Map<String, dynamic>> get _displayList {
+    final listWithoutSelf = _members.where((m) {
+      if (_currentUserId == null || _currentUserId!.isEmpty) return true;
+      final peerId = _getProp(m, 'id');
+      final userMap =
+          (m['user'] is Map) ? m['user'] as Map<String, dynamic> : null;
+      final userId = (userMap?['id'] ?? m['user_id'])?.toString();
+
+      return peerId != _currentUserId && userId != _currentUserId;
+    }).toList();
+
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return listWithoutSelf;
+
+    final filtered = listWithoutSelf.where((m) {
+      final name = _getProp(m, 'name').toLowerCase();
+      final company = _getProp(m, 'company').toLowerCase();
+      final designation = _getProp(m, 'designation').toLowerCase();
+      final city = _getProp(m, 'city').toLowerCase();
+      return name.contains(query) ||
+          company.contains(query) ||
+          designation.contains(query) ||
+          city.contains(query);
+    }).toList();
+
+    return filtered;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final displayList = _displayList;
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.85,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 12.0),
+          Center(
+            child: Container(
+              width: 40.0,
+              height: 4.0,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2.0),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16.0),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Introduce a Peer',
+                      style: AppTypography.headingMedium.copyWith(
+                        color: AppColor.textPrimary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Select a member from the network to introduce.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12.0),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (_) => _onSearchChanged(),
+                  decoration: InputDecoration(
+                    hintText: 'Search by Name, Company, City...',
+                    prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, color: Colors.grey),
+                            onPressed: () {
+                              _searchController.clear();
+                              _fetchPage(refresh: true);
+                            },
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: AppColor.backgroundLight,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.0),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12.0),
+          Expanded(
+            child: _isLoadingInitial
+                ? const Center(child: CircularProgressIndicator())
+                : displayList.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.person_search_outlined,
+                          size: 48,
+                          color: Colors.grey,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No members found',
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: AppColor.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : NotificationListener<ScrollNotification>(
+                    onNotification: (ScrollNotification scrollInfo) {
+                      if (scrollInfo.metrics.pixels >=
+                          scrollInfo.metrics.maxScrollExtent - 200) {
+                        _fetchPage();
+                      }
+                      return false;
+                    },
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20.0,
+                        vertical: 8.0,
+                      ),
+                      itemCount: displayList.length + (_isFetchingMore ? 1 : 0),
+                      separatorBuilder: (context, index) =>
+                          const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        if (index >= displayList.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16.0),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final member = displayList[index];
+                        final peerId = _getProp(member, 'id');
+
+                        return PeerDetailsTile(
+                          member: member,
+                          action: ElevatedButton(
+                            onPressed: () => _selectAndSubmitPeer(peerId),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColor.primary,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: const Text(
+                              'Introduce',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          onTap: () => _selectAndSubmitPeer(peerId),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+          // Padding(
+          //   padding: const EdgeInsets.all(12.0),
+          //   child: TextButton.icon(
+          //     onPressed: () => _showManualIdDialog(context),
+          //     icon: const Icon(Icons.edit_note_rounded, size: 20),
+          //     label: const Text('Enter Peer ID Manually'),
+          //   ),
+          // ),
+        ],
+      ),
+    );
+  }
+}

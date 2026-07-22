@@ -87,7 +87,7 @@ class EventCTAButton extends StatelessWidget {
         event.userRegistration?.status == 'requested' ||
         event.userRegistration?.status == 'pending' ||
         event.userRegistration?.status == 'pending_approval';
-    final isCrossCircle = event.circle != null && !isCirclePeer;
+    final isCrossCircle = hasAnyCircle && event.circle != null && !isCirclePeer;
 
     if (isCrossCircle) {
       if (isRegistered) {

@@ -44,10 +44,11 @@ class EditProfileSkillsInterestsSection extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => SkillsInterestsOverlay(
-        title: isSkills ? 'Add Skill' : 'Add Interest',
+        title: isSkills ? 'Manage Skills' : 'Manage Interests',
         suggestions: isSkills ? _commonSkills : _commonInterests,
         existingItems: isSkills ? skills : interests,
         onAdd: isSkills ? onAddSkill : onAddInterest,
+        onRemove: isSkills ? onRemoveSkill : onRemoveInterest,
       ),
     );
   }

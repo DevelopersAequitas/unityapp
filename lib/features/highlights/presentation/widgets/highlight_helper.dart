@@ -43,6 +43,7 @@ class GridItemDefinition {
   final VoidCallback onTap;
   final String? assetIconPath;
   final bool locked;
+  final int? badgeCount;
 
   const GridItemDefinition({
     required this.icon,
@@ -50,6 +51,7 @@ class GridItemDefinition {
     required this.onTap,
     this.assetIconPath,
     this.locked = false,
+    this.badgeCount,
   });
 }
 
@@ -67,6 +69,7 @@ class HighlightHelper {
     required VoidCallback openLeadership,
     required Function(String) launchUrl,
     required ProfileEntity? profile,
+    int? meetingRequestsCount,
     bool includeLogout = true,
   }) {
     Future<void> navigate(Widget screen, {bool refreshCoins = false}) async {
@@ -342,11 +345,11 @@ class HighlightHelper {
             onTap: () =>
                 navigate(const CollaborationsHubScreen(initialTabIndex: 2)),
           ),
-          GridItemDefinition(
-            icon: Iconsax.share,
-            title: 'My Referrals',
-            onTap: () => navigate(const ReferralsScreen(), refreshCoins: true),
-          ),
+          // GridItemDefinition(
+          //   icon: Iconsax.share,
+          //   title: 'My Referrals',
+          //   onTap: () => navigate(const ReferralsScreen(), refreshCoins: true),
+          // ),
         ],
       ),
       GridSectionDefinition(
@@ -375,6 +378,7 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.calendar_1,
             title: 'Meeting Schedule',
+            badgeCount: meetingRequestsCount,
             onTap: () => navigate(const MeetingScheduleScreen()),
           ),
           GridItemDefinition(

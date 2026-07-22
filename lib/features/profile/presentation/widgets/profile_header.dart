@@ -35,6 +35,7 @@ class ProfileHeader extends StatelessWidget {
   final VoidCallback? onConnectionsTap;
   final VoidCallback? onLivesImpactTap;
   final VoidCallback? onCoinsTap;
+  final VoidCallback? onBadgesTap;
   final VoidCallback? onP2pMeetingsTap;
   final VoidCallback? onReferralsTap;
   final VoidCallback? onBusinessDealsTap;
@@ -82,6 +83,7 @@ class ProfileHeader extends StatelessWidget {
     this.onConnectionsTap,
     this.onLivesImpactTap,
     this.onCoinsTap,
+    this.onBadgesTap,
     this.onP2pMeetingsTap,
     this.onReferralsTap,
     this.onBusinessDealsTap,
@@ -288,6 +290,14 @@ class ProfileHeader extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _buildStatItem(
+                            'My Badges',
+                            NumberFormat.compact().format(badges),
+                            onBadgesTap,
+                          ),
+                        ),
+                        _buildStatDivider(),
+                        Expanded(
+                          child: _buildStatItem(
                             'P2P Meetings',
                             NumberFormat.compact().format(p2pMeetings),
                             onP2pMeetingsTap,
@@ -307,14 +317,6 @@ class ProfileHeader extends StatelessWidget {
                             'Business Deals',
                             NumberFormat.compact().format(businessDeals),
                             onBusinessDealsTap,
-                          ),
-                        ),
-                        _buildStatDivider(),
-                        Expanded(
-                          child: _buildStatItem(
-                            'Testimonials',
-                            NumberFormat.compact().format(testimonials),
-                            onTestimonialsTap,
                           ),
                         ),
                       ],
@@ -349,7 +351,7 @@ class ProfileHeader extends StatelessWidget {
                     completionPercentage: completionPercentage,
                     medalRank: medalRank,
                     size: avatarSize,
-                    // showRing: false,
+                    showOnlineStatus: false,
                   ),
                 ),
               ),

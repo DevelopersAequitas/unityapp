@@ -5,7 +5,6 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/connection_service.dart';
-import 'package:unity/services/impact_service.dart';
 import 'package:unity/services/p2p_meeting_service.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
@@ -16,7 +15,6 @@ class HomeRepositoryImpl implements HomeRepository {
   final P2PMeetingService _meetingService = P2PMeetingService();
   final ChatService _chatService = ChatService();
   final CircleService _circleService = CircleService();
-  final ImpactService _impactService = ImpactService();
   final ProfileService _profileService = ProfileService();
 
   @override
@@ -146,71 +144,5 @@ class HomeRepositoryImpl implements HomeRepository {
       debugPrint('Error fetching impact count: $e');
       return 0;
     }
-  }
-
-  (int total, bool hadExplicitTotal) _parseTotalLifeImpactedFromHistory(dynamic decoded) {
-    final fromKey = _deepReadTotalLifeImpacted(decoded);
-    if (fromKey != null) return (fromKey, true);
-    final sum = _sumImpactValuesUnderItemsTrees(decoded);
-    return (sum, false);
-  }
-
-  int? _deepReadTotalLifeImpacted(dynamic decoded) {
-    int? walk(dynamic node) {
-      final m = _jsonObjectToStringKeyMap(node);
-      if (m == null) return null;
-      if (m.containsKey('total_life_impacted')) {
-        final n = _readIntLoose(m['total_life_impacted']);
-        if (n != null) return n;
-      }
-      for (final v in m.values) {
-        if (v is Map) {
-          final n = walk(v);
-          if (n != null) return n;
-        } else if (v is List) {
-          for (final e in v) {
-            final n = walk(e);
-            if (n != null) return n;
-          }
-        }
-      }
-      return null;
-    }
-    return walk(decoded);
-  }
-
-  int _sumImpactValuesUnderItemsTrees(dynamic decoded) {
-    var sum = 0;
-    void walk(dynamic node) {
-      final m = _jsonObjectToStringKeyMap(node);
-      if (m != null) {
-        if (m.containsKey('impact_value')) {
-          sum += _readIntLoose(m['impact_value']) ?? 0;
-        }
-        for (final v in m.values) {
-          if (v is Map || v is List) walk(v);
-        }
-      } else if (node is List) {
-        for (final e in node) {
-          walk(e);
-        }
-      }
-    }
-    walk(decoded);
-    return sum;
-  }
-
-  Map<String, dynamic>? _jsonObjectToStringKeyMap(dynamic value) {
-    if (value is Map<String, dynamic>) return value;
-    if (value is Map) {
-      return value.map((dynamic k, dynamic v) => MapEntry(k.toString(), v));
-    }
-    return null;
-  }
-
-  int? _readIntLoose(dynamic v) {
-    if (v == null) return null;
-    if (v is num) return v.toInt();
-    return int.tryParse(v.toString());
   }
 }
