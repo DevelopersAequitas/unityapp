@@ -130,16 +130,25 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
         return;
       }
 
-      final Map<String, dynamic> result = event.isCrossCircle
-          ? await _eventService.requestRegistrationForEvent(
-              resolvedEventId,
-              event.occurrenceId,
-              requestReason: event.requestReason,
-            )
-          : await _eventService.registerForEvent(
-              resolvedEventId,
-              event.occurrenceId,
-            );
+      final Map<String, dynamic> result;
+      if (event.isVisitor && event.visitorData != null) {
+        result = await _eventService.registerPublicVisitorForEvent(
+          eventId: resolvedEventId,
+          occurrenceId: event.occurrenceId,
+          visitorData: event.visitorData!,
+        );
+      } else if (event.isCrossCircle) {
+        result = await _eventService.requestRegistrationForEvent(
+          resolvedEventId,
+          event.occurrenceId,
+          requestReason: event.requestReason,
+        );
+      } else {
+        result = await _eventService.registerForEvent(
+          resolvedEventId,
+          event.occurrenceId,
+        );
+      }
 
       if (result['success'] == true) {
         final registrationData =

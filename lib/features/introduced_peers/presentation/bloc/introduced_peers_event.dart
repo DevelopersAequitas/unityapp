@@ -33,3 +33,10 @@ class SearchIntroducedPeersEvent extends IntroducedPeersEvent {
   @override
   List<Object?> get props => [query];
 }
+
+class ResetSubmissionStateEvent extends IntroducedPeersEvent {
+  const ResetSubmissionStateEvent();
+
+  @override
+  List<Object?> get props => [];
+}

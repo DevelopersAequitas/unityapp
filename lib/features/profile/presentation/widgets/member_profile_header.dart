@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -40,6 +41,45 @@ class MemberProfileHeader extends StatelessWidget {
     this.onBookmarkTap,
   });
 
+  void _showVideoDialog(BuildContext context, String videoUrl, double Function(double) scaleFor) {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: EdgeInsets.all(scaleFor(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(scaleFor(16)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: const Text(
+                'Intro Video',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+            Flexible(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(scaleFor(12)),
+                child: OptimizedVideoPlayer(
+                  videoUrl: videoUrl,
+                  autoPlay: true,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final double w = MediaQuery.sizeOf(context).width;
@@ -47,6 +87,15 @@ class MemberProfileHeader extends StatelessWidget {
 
     final coverImageUrl = MediaUrlUtils.resolveMediaUrl(member.coverPhotoId);
     final hasCoverImage = coverImageUrl.isNotEmpty;
+
+    final videoMedia = member.media.firstWhere(
+      (m) => m.type == 'video',
+      orElse: () => const ProfileMediaEntity(id: '', url: '', type: 'video'),
+    );
+    final videoUrl = videoMedia.url.isNotEmpty
+        ? videoMedia.url
+        : (member.introVideoUrl ?? '');
+    final hasVideo = videoUrl.isNotEmpty;
 
     final coverHeight = scaleFor(132);
     final avatarRadius = scaleFor(46);
@@ -144,7 +193,7 @@ class MemberProfileHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Row (Avatar overlapping & Connection Status Chip & Bookmark Option)
+                // Top Row (Avatar overlapping & Connection Status Chip & Video & Bookmark)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,27 +209,85 @@ class MemberProfileHeader extends StatelessWidget {
                           userName: member.fullName,
                           size: avatarRadius * 2,
                           showRank: false,
+                          showOnlineStatus: false,
                         ),
                       ),
                     ),
 
-                    // Connection Chip & Bookmark button (Top-right of card)
+                    // Top-right Header Actions (Intro Video, Connection Chip, Bookmark button)
                     Padding(
-                      padding: EdgeInsets.only(top: scaleFor(14)),
-                      child: Row(
+                      padding: EdgeInsets.only(top: scaleFor(10)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _buildConnectionChip(status, scaleFor),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (hasVideo) ...[
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => _showVideoDialog(context, videoUrl, scaleFor),
+                                    borderRadius: BorderRadius.circular(scaleFor(16)),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: scaleFor(10),
+                                        vertical: scaleFor(5),
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            AppColor.primary,
+                                            AppColor.primaryDark,
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(scaleFor(16)),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColor.primary.withValues(alpha: 0.3),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.play_circle_fill,
+                                            color: Colors.white,
+                                            size: scaleFor(15),
+                                          ),
+                                          SizedBox(width: scaleFor(4)),
+                                          Text(
+                                            'Intro Video',
+                                            style: AppTypography.label.copyWith(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: scaleFor(11),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: scaleFor(6)),
+                              ],
+                              _buildConnectionChip(status, scaleFor),
+                            ],
+                          ),
                           if (onBookmarkTap != null) ...[
-                            SizedBox(width: scaleFor(8)),
+                            SizedBox(height: scaleFor(6)),
                             Material(
                               color: Colors.transparent,
                               child: InkWell(
                                 onTap: onBookmarkTap,
                                 borderRadius: BorderRadius.circular(100),
                                 child: Container(
-                                  width: scaleFor(30),
-                                  height: scaleFor(30),
+                                  width: scaleFor(28),
+                                  height: scaleFor(28),
                                   decoration: BoxDecoration(
                                     color: isBookmarked ? AppColor.primary.withValues(alpha: 0.1) : Colors.grey.shade100,
                                     shape: BoxShape.circle,
@@ -191,7 +298,7 @@ class MemberProfileHeader extends StatelessWidget {
                                   ),
                                   child: Icon(
                                     isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                                    size: scaleFor(16),
+                                    size: scaleFor(15),
                                     color: isBookmarked ? AppColor.primary : Colors.grey.shade600,
                                   ),
                                 ),

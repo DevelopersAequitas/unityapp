@@ -109,6 +109,11 @@ class ProfileEntity {
   final int creativesCount;
   final String? category;
   final bool isBookmark;
+  final String? introducerId;
+  final String? introducerName;
+  final String? introducerAvatar;
+  final String? introducerDesignation;
+  final String? introducerCompany;
 
   ProfileEntity({
     required this.id,
@@ -205,6 +210,11 @@ class ProfileEntity {
     this.creativesCount = 0,
     this.category,
     this.isBookmark = false,
+    this.introducerId,
+    this.introducerName,
+    this.introducerAvatar,
+    this.introducerDesignation,
+    this.introducerCompany,
   });
 
   bool get isComplete {

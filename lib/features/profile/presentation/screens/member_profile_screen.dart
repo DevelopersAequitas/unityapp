@@ -9,9 +9,9 @@ import 'package:unity/features/profile/presentation/widgets/member_profile_heade
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
+import 'package:unity/features/profile/presentation/widgets/member_profile_influencer_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_about_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_contact_section.dart';
-import 'package:unity/features/profile/presentation/widgets/member_profile_intro_video.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_experience.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_expertise_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_business_section.dart';
@@ -42,7 +42,6 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/member_model.dart';
-
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -105,12 +104,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     final peersState = context.read<PeersBloc>().state;
     bool isBookmarkedLocally = false;
     if (peersState is PeersLoaded) {
-      isBookmarkedLocally = peersState.bookmarkedPeers.any((m) => m.id == widget.memberId);
+      isBookmarkedLocally = peersState.bookmarkedPeers.any(
+        (m) => m.id == widget.memberId,
+      );
     } else {
       isBookmarkedLocally = member.isBookmark;
     }
     final currentBookmarkStatus = _localIsBookmarked ?? isBookmarkedLocally;
-    
+
     setState(() {
       _localIsBookmarked = !currentBookmarkStatus;
       _isBookmarkProcessing = true;
@@ -204,7 +205,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     if (currentUserId != null && widget.memberId == currentUserId) {
       if (debugLogRedirection) {
-        debugPrint('[MemberProfileScreen] Own profile navigation detected! Redirecting widget.memberId (${widget.memberId}) to own ProfileScreen.');
+        debugPrint(
+          '[MemberProfileScreen] Own profile navigation detected! Redirecting widget.memberId (${widget.memberId}) to own ProfileScreen.',
+        );
       }
       return const ProfileScreen(isOwnProfile: true);
     }
@@ -262,9 +265,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             }
 
             return Container(
-              decoration: BoxDecoration(
-                gradient: AppColor.screenGradient,
-              ),
+              decoration: BoxDecoration(gradient: AppColor.screenGradient),
               child: Scaffold(
                 backgroundColor: Colors.transparent,
                 extendBodyBehindAppBar: false,
@@ -346,7 +347,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       final peersState = context.read<PeersBloc>().state;
       bool isBookmarkedLocally = false;
       if (peersState is PeersLoaded) {
-        isBookmarkedLocally = peersState.bookmarkedPeers.any((m) => m.id == widget.memberId);
+        isBookmarkedLocally = peersState.bookmarkedPeers.any(
+          (m) => m.id == widget.memberId,
+        );
       } else {
         isBookmarkedLocally = member.isBookmark;
       }
@@ -406,8 +409,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               onMessage: () => _handleMessage(context, member),
             ),
 
-            // Intro Video (if exists)
-            MemberProfileIntroVideo(member: member, scaleFor: scaleFor),
+            // Influencer / Introduced By Section (if present)
+            MemberProfileInfluencerSection(member: member),
+
+            // // Intro Video (if exists)
+            //   (member: member, scaleFor: scaleFor),
 
             // About/Bio Card
             MemberProfileAboutSection(member: member),
@@ -496,7 +502,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     },
                     onShare: () async {
                       try {
-                        final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
+                        final shareLink =
+                            'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
                         final shareText = displayPost.content.isNotEmpty
                             ? '${displayPost.content}\n\n$shareLink'
                             : 'Check out this post from ${displayPost.userName}:\n$shareLink';
@@ -799,27 +806,41 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               leading: Icon(Icons.link, color: AppColor.primary, size: 24),
               title: Text(
                 'Share Profile Link',
-                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                style: AppTypography.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              subtitle: const Text('Share the web link to open directly in app'),
+              subtitle: const Text(
+                'Share the web link to open directly in app',
+              ),
               onTap: () {
                 Navigator.pop(context);
-                final shareUrl = 'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
+                final shareUrl =
+                    'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
                 SharePlus.instance.share(
                   ShareParams(
-                    text: 'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
+                    text:
+                        'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
                   ),
                 );
               },
             ),
             const Divider(),
             ListTile(
-              leading: Icon(Icons.image_outlined, color: AppColor.primary, size: 24),
+              leading: Icon(
+                Icons.image_outlined,
+                color: AppColor.primary,
+                size: 24,
+              ),
               title: Text(
                 'Share Digital ID Card',
-                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                style: AppTypography.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              subtitle: const Text('Generate and share a digital business card image'),
+              subtitle: const Text(
+                'Generate and share a digital business card image',
+              ),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -944,9 +965,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     ProfileEntity member,
   ) async {
     final nextFollowStatus = !member.isFollowing;
-    debugPrint('DEBUG: _handleFollowAction called. member.isFollowing = ${member.isFollowing}, nextFollowStatus = $nextFollowStatus');
+    debugPrint(
+      'DEBUG: _handleFollowAction called. member.isFollowing = ${member.isFollowing}, nextFollowStatus = $nextFollowStatus',
+    );
     final bloc = context.read<ProfileBloc>();
-    debugPrint('DEBUG: _handleFollowAction resolving ProfileBloc: ${bloc.hashCode}');
+    debugPrint(
+      'DEBUG: _handleFollowAction resolving ProfileBloc: ${bloc.hashCode}',
+    );
     bloc.add(ToggleFollowEvent(widget.memberId));
     context.read<PeersBloc>().add(
       SyncPeerStatusLocally(

@@ -484,6 +484,9 @@ extension TextStyleExtension on TextStyle {
 
   // Overflow handling
   TextStyle get ellipsis => copyWith(overflow: TextOverflow.ellipsis);
+
+  // Font style shortcuts
+  TextStyle get italic => copyWith(fontStyle: FontStyle.italic);
 }
 
 /// Responsive typography helper class

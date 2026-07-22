@@ -135,12 +135,55 @@ class EventService {
     }
   }
 
+  /// Registers a normal peer / visitor (user not joined to any circle) for an event
+  /// using `POST /public/events/{event_id}/occurrences/{occurrence_id}/register`.
+  Future<Map<String, dynamic>> registerPublicVisitorForEvent({
+    required String eventId,
+    required String occurrenceId,
+    required Map<String, dynamic> visitorData,
+  }) async {
+    try {
+      final response = await _apiService.post(
+        '/public/events/$eventId/occurrences/$occurrenceId/register',
+        body: {
+          'visitor_name': visitorData['visitor_name'] ?? '',
+          'visitor_email': visitorData['visitor_email'] ?? '',
+          'visitor_phone': visitorData['visitor_phone'] ?? '',
+          'visitor_company': visitorData['visitor_company'] ?? '',
+          'visitor_city': visitorData['visitor_city'] ?? '',
+        },
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        return decoded;
+      } else {
+        final errorMsg = _apiService.extractErrorMessage(response);
+        return {'success': false, 'message': errorMsg};
+      }
+    } catch (e) {
+      debugPrint('EventService registerPublicVisitorForEvent error: $e');
+      return {
+        'success': false,
+        'message': 'Failed to submit visitor event registration. Please try again.',
+      };
+    }
+  }
+
   /// Registers the user as a visitor/unity peer for an event.
-  /// Standardized to call the proper register endpoint: `/events/{event_id}/occurrences/{occurrence_id}/register`.
   Future<Map<String, dynamic>> registerAsVisitorUser(
     String eventId,
-    String occurrenceId,
-  ) async {
+    String occurrenceId, {
+    Map<String, dynamic>? visitorData,
+  }) async {
+    if (visitorData != null && visitorData.isNotEmpty) {
+      return registerPublicVisitorForEvent(
+        eventId: eventId,
+        occurrenceId: occurrenceId,
+        visitorData: visitorData,
+      );
+    }
     return registerForEvent(eventId, occurrenceId);
   }
 

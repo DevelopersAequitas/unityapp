@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/features/impact/data/models/impact_member_model.dart';
 import 'package:unity/features/impact/data/models/impact_history_model.dart';
 import 'package:unity/features/impact/data/models/impact_script_model.dart';
+import 'package:unity/features/impact/data/models/last_month_activity_model.dart';
 import 'package:unity/features/impact/data/models/my_impacts_response_model.dart';
 import 'package:unity/services/api_service.dart';
 
@@ -10,6 +12,7 @@ abstract class ImpactRemoteDataSource {
   Future<List<ImpactMemberModel>> getImpactLeaderboard();
   Future<List<ImpactHistoryModel>> getImpactHistory();
   Future<ImpactScriptModel> getMonthlyImpactScript();
+  Future<LastMonthActivityModel> getLastMonthActivity();
   Future<List<String>> fetchImpactActions();
   Future<MyImpactsResponseModel> fetchMyImpacts({required int page});
   Future<Map<String, dynamic>> submitImpact({
@@ -59,6 +62,26 @@ class ImpactRemoteDataSourceImpl implements ImpactRemoteDataSource {
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
       return ImpactScriptModel.fromJson(decoded);
+    } else {
+      throw Exception(apiService.extractErrorMessage(response));
+    }
+  }
+
+  @override
+  Future<LastMonthActivityModel> getLastMonthActivity() async {
+    final response = await apiService.get(
+      ApiEndpoints.lastMonthActivity,
+      requiresAuth: true,
+    );
+    
+    print('****************************************************');
+    print('[LAST MONTH ACTIVITY API] Status Code: ${response.statusCode}');
+    print('[LAST MONTH ACTIVITY API] Response Body:\n${response.body}');
+    print('****************************************************');
+    
+    if (response.statusCode == 200) {
+      final decoded = jsonDecode(response.body);
+      return LastMonthActivityModel.fromJson(decoded);
     } else {
       throw Exception(apiService.extractErrorMessage(response));
     }

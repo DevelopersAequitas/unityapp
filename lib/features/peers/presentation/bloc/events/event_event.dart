@@ -21,12 +21,16 @@ class RegisterForEventEvent extends EventBlocEvent {
   final String? eventId;
   final bool isCrossCircle;
   final String? requestReason;
+  final bool isVisitor;
+  final Map<String, dynamic>? visitorData;
 
   const RegisterForEventEvent({
     required this.occurrenceId,
     this.eventId,
     this.isCrossCircle = false,
     this.requestReason,
+    this.isVisitor = false,
+    this.visitorData,
   });
 
   @override
@@ -35,5 +39,7 @@ class RegisterForEventEvent extends EventBlocEvent {
     eventId,
     isCrossCircle,
     requestReason,
+    isVisitor,
+    visitorData,
   ];
 }

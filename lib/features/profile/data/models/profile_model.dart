@@ -97,6 +97,11 @@ class ProfileModel extends ProfileEntity {
     super.creativesCount = 0,
     super.category,
     super.isBookmark = false,
+    super.introducerId,
+    super.introducerName,
+    super.introducerAvatar,
+    super.introducerDesignation,
+    super.introducerCompany,
   });
 
   static int _deepFindIntKey(Map data, List<String> substrings) {
@@ -357,6 +362,40 @@ class ProfileModel extends ProfileEntity {
           .toList();
     }
 
+    final introducerRaw = profileData['introduced_by_user'] ??
+        profileData['introducer'] ??
+        profileData['influencer'] ??
+        profileData['introduced_by'];
+
+    String? introducerId;
+    String? introducerName;
+    String? introducerAvatar;
+    String? introducerDesignation;
+    String? introducerCompany;
+
+    if (introducerRaw is Map) {
+      final introducerMap = Map<String, dynamic>.from(introducerRaw);
+      introducerId = (introducerMap['id'] ?? introducerMap['user_id'])?.toString();
+      final u = introducerMap['user'] is Map
+          ? Map<String, dynamic>.from(introducerMap['user'])
+          : introducerMap;
+      introducerName = (u['display_name'] ??
+              u['name'] ??
+              u['full_name'] ??
+              '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}')
+          .toString()
+          .trim();
+      if (introducerName.isEmpty) introducerName = 'Influencer';
+      introducerAvatar =
+          (u['profile_photo_url'] ?? u['avatar'] ?? u['profile_photo'])
+              ?.toString();
+      introducerDesignation = u['designation']?.toString();
+      introducerCompany =
+          (u['company_name'] ?? u['company'])?.toString();
+    } else if (introducerRaw is String && introducerRaw.isNotEmpty) {
+      introducerName = introducerRaw;
+    }
+
     return ProfileModel(
       id: profileData['id']?.toString() ?? '1',
       fullName:
@@ -524,6 +563,11 @@ class ProfileModel extends ProfileEntity {
       media: media,
       category: categoryName ?? profileData['category']?.toString(),
       isBookmark: profileData['is_bookmark'] == true || profileData['is_bookmarked'] == true,
+      introducerId: introducerId,
+      introducerName: introducerName,
+      introducerAvatar: introducerAvatar,
+      introducerDesignation: introducerDesignation,
+      introducerCompany: introducerCompany,
     );
   }
 

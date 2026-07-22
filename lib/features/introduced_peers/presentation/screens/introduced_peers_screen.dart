@@ -6,14 +6,58 @@ import 'package:unity/features/introduced_peers/presentation/bloc/introduced_pee
 import 'package:unity/features/introduced_peers/presentation/widgets/introduce_peer_dialog.dart';
 import 'package:unity/features/introduced_peers/presentation/widgets/introduced_peer_card.dart';
 import 'package:unity/features/introduced_peers/presentation/widgets/top_introducer_card.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/services/auth_storage.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 
-class IntroducedPeersScreen extends StatelessWidget {
+class IntroducedPeersScreen extends StatefulWidget {
   const IntroducedPeersScreen({super.key});
+
+  @override
+  State<IntroducedPeersScreen> createState() => _IntroducedPeersScreenState();
+}
+
+class _IntroducedPeersScreenState extends State<IntroducedPeersScreen> {
+  String? _currentUserId;
+  final AuthStorage _authStorage = AuthStorage();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrentUserId();
+  }
+
+  Future<void> _loadCurrentUserId() async {
+    final id = await _authStorage.getUserId();
+    if (mounted && id != null) {
+      setState(() {
+        _currentUserId = id.toString();
+      });
+    }
+  }
+
+  void _navigateToProfile(String memberId) {
+    final id = memberId.trim();
+    if (id.isEmpty) return;
+    if (_currentUserId != null && id == _currentUserId) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ProfileScreen()),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MemberProfileScreen(memberId: id),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +93,18 @@ class IntroducedPeersScreen extends StatelessWidget {
                 context,
                 state.submissionSuccessMessage!,
               );
+              context
+                  .read<IntroducedPeersBloc>()
+                  .add(const ResetSubmissionStateEvent());
             } else if (state.submissionStatus == SubmissionStatus.failure &&
                 state.submissionError != null) {
               AppSnackBar.showError(
                 context,
                 state.submissionError!,
               );
+              context
+                  .read<IntroducedPeersBloc>()
+                  .add(const ResetSubmissionStateEvent());
             }
           },
           builder: (context, state) {
@@ -75,8 +125,14 @@ class IntroducedPeersScreen extends StatelessWidget {
 
             return TabBarView(
               children: [
-                _MyIntroducedTab(state: state),
-                _TopLeaderboardTab(state: state),
+                _MyIntroducedTab(
+                  state: state,
+                  onMemberTap: _navigateToProfile,
+                ),
+                _TopLeaderboardTab(
+                  state: state,
+                  onMemberTap: _navigateToProfile,
+                ),
               ],
             );
           },
@@ -86,7 +142,7 @@ class IntroducedPeersScreen extends StatelessWidget {
           backgroundColor: AppColor.primary,
           icon: const Icon(Icons.person_add_rounded, color: Colors.white),
           label: Text(
-            'Introduce Peer',
+            'Refer More',
             style: AppTypography.button.copyWith(color: Colors.white),
           ),
         ),
@@ -97,8 +153,12 @@ class IntroducedPeersScreen extends StatelessWidget {
 
 class _MyIntroducedTab extends StatelessWidget {
   final IntroducedPeersState state;
+  final ValueChanged<String> onMemberTap;
 
-  const _MyIntroducedTab({required this.state});
+  const _MyIntroducedTab({
+    required this.state,
+    required this.onMemberTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +214,11 @@ class _MyIntroducedTab extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 80.0),
                     itemCount: list.length,
                     itemBuilder: (context, index) {
-                      return IntroducedPeerCard(peer: list[index]);
+                      final item = list[index];
+                      return IntroducedPeerCard(
+                        peer: item,
+                        onTap: () => onMemberTap(item.id),
+                      );
                     },
                   ),
           ),
@@ -166,8 +230,12 @@ class _MyIntroducedTab extends StatelessWidget {
 
 class _TopLeaderboardTab extends StatelessWidget {
   final IntroducedPeersState state;
+  final ValueChanged<String> onMemberTap;
 
-  const _TopLeaderboardTab({required this.state});
+  const _TopLeaderboardTab({
+    required this.state,
+    required this.onMemberTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +265,11 @@ class _TopLeaderboardTab extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8.0, bottom: 80.0),
               itemCount: list.length,
               itemBuilder: (context, index) {
-                return TopIntroducerCard(item: list[index]);
+                final item = list[index];
+                return TopIntroducerCard(
+                  item: item,
+                  onTap: () => onMemberTap(item.id),
+                );
               },
             ),
     );

@@ -53,19 +53,25 @@ class IntroducedPeersState extends Equatable {
     String? errorMessage,
     String? submissionError,
     String? submissionSuccessMessage,
+    bool resetSubmissionState = false,
   }) {
     return IntroducedPeersState(
       status: status ?? this.status,
-      submissionStatus: submissionStatus ?? this.submissionStatus,
+      submissionStatus: resetSubmissionState
+          ? SubmissionStatus.initial
+          : (submissionStatus ?? this.submissionStatus),
       introducedPeers: introducedPeers ?? this.introducedPeers,
       myIntroducer:
           clearIntroducer ? null : (myIntroducer ?? this.myIntroducer),
       topIntroducers: topIntroducers ?? this.topIntroducers,
       searchQuery: searchQuery ?? this.searchQuery,
       errorMessage: errorMessage ?? this.errorMessage,
-      submissionError: submissionError ?? this.submissionError,
-      submissionSuccessMessage:
-          submissionSuccessMessage ?? this.submissionSuccessMessage,
+      submissionError: resetSubmissionState
+          ? null
+          : (submissionError ?? this.submissionError),
+      submissionSuccessMessage: resetSubmissionState
+          ? null
+          : (submissionSuccessMessage ?? this.submissionSuccessMessage),
     );
   }
 
