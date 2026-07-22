@@ -14,6 +14,7 @@ import 'package:unity/features/menu/presentation/widgets/menu_item_tile.dart';
 import 'package:unity/features/menu/presentation/widgets/menu_social_section.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/impact/presentation/screens/last_month_activity_screen.dart';
 import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
 import 'package:unity/features/feedback/presentation/screens/feedback_screen.dart';
@@ -121,6 +122,11 @@ class MenuScreen extends StatelessWidget {
                             },
                           );
                         },
+                      ),
+                      MenuItemTile(
+                        icon: Iconsax.activity,
+                        title: 'Last Month Activity',
+                        onTap: () => _navigate(context, const LastMonthActivityScreen()),
                       ),
                       MenuItemTile(
                         icon: Iconsax.star,

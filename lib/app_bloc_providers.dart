@@ -122,6 +122,7 @@ import 'package:unity/features/impact/domain/usecases/submit_impact_usecase.dart
 import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_history_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/gratitude_script_bloc.dart';
+import 'package:unity/features/impact/presentation/bloc/last_month_activity_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/my_impacts_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/my_impacts_event.dart';
 
@@ -370,6 +371,14 @@ List<BlocProvider> get appBlocProviders => [
       final dataSource = ImpactRemoteDataSourceImpl(apiService);
       final repository = ImpactRepositoryImpl(dataSource);
       return GratitudeScriptBloc(impactRepository: repository);
+    },
+  ),
+  BlocProvider<LastMonthActivityBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = ImpactRemoteDataSourceImpl(apiService);
+      final repository = ImpactRepositoryImpl(dataSource);
+      return LastMonthActivityBloc(impactRepository: repository);
     },
   ),
   BlocProvider<MyImpactsBloc>(

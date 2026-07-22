@@ -250,7 +250,7 @@ class ProfileHeader extends StatelessWidget {
                           child: _buildStatItem(
                             'Lives Impact',
                             NumberFormat.compact().format(lifeImpactedCount),
-                            null,
+                            onLivesImpactTap,
                           ),
                         ),
                         _buildStatDivider(),
@@ -276,7 +276,7 @@ class ProfileHeader extends StatelessWidget {
                           child: _buildStatItem(
                             'Coins',
                             NumberFormat.compact().format(coinsBalance),
-                            null,
+                            onCoinsTap,
                           ),
                         ),
                       ],
@@ -290,7 +290,7 @@ class ProfileHeader extends StatelessWidget {
                           child: _buildStatItem(
                             'P2P Meetings',
                             NumberFormat.compact().format(p2pMeetings),
-                            null,
+                            onP2pMeetingsTap,
                           ),
                         ),
                         _buildStatDivider(),
@@ -298,7 +298,7 @@ class ProfileHeader extends StatelessWidget {
                           child: _buildStatItem(
                             'Referrals',
                             NumberFormat.compact().format(referrals),
-                            null,
+                            onReferralsTap,
                           ),
                         ),
                         _buildStatDivider(),
@@ -306,7 +306,7 @@ class ProfileHeader extends StatelessWidget {
                           child: _buildStatItem(
                             'Business Deals',
                             NumberFormat.compact().format(businessDeals),
-                            null,
+                            onBusinessDealsTap,
                           ),
                         ),
                         _buildStatDivider(),
@@ -314,7 +314,7 @@ class ProfileHeader extends StatelessWidget {
                           child: _buildStatItem(
                             'Testimonials',
                             NumberFormat.compact().format(testimonials),
-                            null,
+                            onTestimonialsTap,
                           ),
                         ),
                       ],

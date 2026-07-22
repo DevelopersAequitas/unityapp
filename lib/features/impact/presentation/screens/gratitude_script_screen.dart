@@ -330,7 +330,7 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
                       fontSize: 15,
                       fontWeight: pw.FontWeight.bold,
                       color: PdfColors.indigo900,
-                      fontStyle: pw.FontStyle.italic,
+                      font: italicFont,
                     ),
                   ),
                   pw.SizedBox(height: 12),
