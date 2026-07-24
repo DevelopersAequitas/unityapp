@@ -351,8 +351,8 @@ List<_ActivityDefinition> _activities = [
     refreshCoins: false,
   ),
   _ActivityDefinition(
-    icon: Iconsax.people,
-    title: 'Introduced Peers',
+    icon: Iconsax.crown,
+    title: 'Community Builders',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: const IntroducedPeersScreen(),
     refreshCoins: false,

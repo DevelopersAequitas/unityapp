@@ -32,6 +32,8 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/milestones/presentation/screens/coin_milestones_screen.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_certificate_row.dart';
+import 'package:unity/features/profile/presentation/screens/global_peer_certificate_screen.dart';
 
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
@@ -502,6 +504,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               companyName: profile.companyName,
               completionPercentage: profile.completionPercentage,
               medalRank: profile.medalRank,
+              isVerifiedPeer: profile.isVerifiedPeer,
               posts:
                   mediaPosts.length +
                   (widget.isOwnProfile ? _creatives.length : 0),
@@ -759,6 +762,27 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ? () => _showSubscriptionPlans(context)
                         : null,
                   ),
+                  if (widget.isOwnProfile &&
+                      (profile.membershipStatus?.toLowerCase() == 'member' ||
+                          profile.membershipStatus?.toLowerCase() == 'active' ||
+                          (profile.membershipEndsAt != null &&
+                              profile.membershipEndsAt!.isAfter(DateTime.now())))) ...[
+                    SizedBox(height: _scaleFor(16)),
+                    ProfileCertificateRow(
+                      profile: profile,
+                      scaleFor: _scaleFor,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => GlobalPeerCertificateScreen(
+                              profile: profile,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                   if (widget.isOwnProfile) ...[
                     SizedBox(height: _scaleFor(16)),
                     ProfileReferralSection(

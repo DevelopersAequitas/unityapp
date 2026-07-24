@@ -256,6 +256,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       introVideoId: profileData['intro_video_id']?.toString(),
       introVideoUrl: profileData['intro_video_url']?.toString(),
       lifeImpactedCount: lifeImpactedCount,
+      isVerifiedPeer: profileData['is_verified_peer'] == true || profileData['is_verified'] == true,
     );
   }
 

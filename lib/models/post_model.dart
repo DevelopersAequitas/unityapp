@@ -183,6 +183,7 @@ class PostModel {
   final String? medalRank;
   final List<String> tags;
   final AcceptedBy? acceptedBy;
+  final bool isVerifiedPeer;
 
   final double? mediaWidth;
   final double? mediaHeight;
@@ -207,6 +208,7 @@ class PostModel {
     this.mediaHeight,
     this.tags = const [],
     this.acceptedBy,
+    this.isVerifiedPeer = false,
   });
 
   double get aspectRatio {
@@ -333,9 +335,28 @@ class PostModel {
         ? json['comments_count']
         : (int.tryParse(json['comments_count']?.toString() ?? '0') ?? 0);
 
-    // Parse is_liked_by_me or liked_by_me (API may use either field)
-    final isLiked =
-        json['is_liked_by_me'] == true || json['liked_by_me'] == true;
+    // Parse is_liked_by_me or liked_by_me
+    final isLiked = json['is_liked_by_me'] == true || json['liked_by_me'] == true;
+
+    // Parse is_verified_peer
+    final isVerifiedPeer = json['is_verified_peer'] == true ||
+        author['is_verified_peer'] == true ||
+        authorFields['is_verified_peer'] == true ||
+        json['is_verified'] == true ||
+        author['is_verified'] == true ||
+        authorFields['is_verified'] == true ||
+        json['has_certificate'] == true ||
+        author['has_certificate'] == true ||
+        authorFields['has_certificate'] == true ||
+        json['is_verified_peer_member'] == true ||
+        author['is_verified_peer_member'] == true ||
+        authorFields['is_verified_peer_member'] == true ||
+        json['has_global_peer_certificate'] == true ||
+        author['has_global_peer_certificate'] == true ||
+        authorFields['has_global_peer_certificate'] == true ||
+        json['is_verified_member'] == true ||
+        author['is_verified_member'] == true ||
+        authorFields['is_verified_member'] == true;
 
     return PostModel(
       id: json['id']?.toString() ?? '',
@@ -350,7 +371,7 @@ class PostModel {
       likes: likesCount,
       comments: commentsCount,
       isLiked: isLiked,
-      commentList: const [],
+      commentList: const [],  
       medalRank: medalRank,
       mediaWidth: mediaWidth,
       mediaHeight: mediaHeight,
@@ -362,6 +383,7 @@ class PostModel {
               json['accepted_by'] is Map<String, dynamic>
           ? AcceptedBy.fromJson(json['accepted_by'] as Map<String, dynamic>)
           : null,
+      isVerifiedPeer: isVerifiedPeer,
     );
   }
 
@@ -383,6 +405,7 @@ class PostModel {
     String? medalRank,
     List<String>? tags,
     AcceptedBy? acceptedBy,
+    bool? isVerifiedPeer,
   }) {
     return PostModel(
       id: id ?? this.id,
@@ -402,6 +425,7 @@ class PostModel {
       medalRank: medalRank ?? this.medalRank,
       tags: tags ?? this.tags,
       acceptedBy: acceptedBy ?? this.acceptedBy,
+      isVerifiedPeer: isVerifiedPeer ?? this.isVerifiedPeer,
     );
   }
 

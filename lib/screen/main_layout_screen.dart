@@ -9,6 +9,7 @@ import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/event_popup_bottom_sheet.dart';
 import 'package:unity/widgets/home_drawer.dart';
+import 'package:unity/features/ads/data/repositories_impl/ads_repository_impl.dart';
 
 import 'package:shared_preferences/shared_preferences.dart'; 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -137,14 +138,48 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       // Check if popup is expired
       if (_isPopupExpired(popup)) return;
 
-      // Ignore alreadySeen check to allow looping
-      // final prefs = await SharedPreferences.getInstance();
-      // final alreadySeen = prefs.getBool(popup.seenKey) ?? false;
-      // if (alreadySeen) return;
-
       _showEventPopupIfReady(popup);
     } catch (e) {
       debugPrint('[MainLayoutScreen] _handleEventPopup error: $e');
+    }
+  }
+
+  Future<void> _checkAndShowAdPopup() async {
+    debugPrint('[MainLayoutScreen] Checking for fallback Ad Popups...');
+    try {
+      final ads = await AdsRepositoryImpl().getAds();
+      if (!mounted) return;
+      if (ads.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        final lastAdIndex = prefs.getInt('ad_popup_cycle_index') ?? -1;
+        final int nextAdIndex = ((lastAdIndex + 1) % ads.length).toInt();
+        await prefs.setInt('ad_popup_cycle_index', nextAdIndex);
+
+        final ad = ads[nextAdIndex];
+        final adPopup = EventPopupModel(
+          eventId: ad.id,
+          eventName: ad.title,
+          circleName: 'Sponsored',
+          eventType: 'Ad',
+          circleId: '',
+          imageUrl: ad.imageUrl,
+          showPopup: true,
+          realtimePopup: false,
+          popupTitle: ad.title.isNotEmpty ? ad.title : 'Sponsored Announcement',
+          popupMessage: ad.description,
+          popupActionUrl: ad.actionUrl,
+          popupVersion: 1,
+          alreadySeen: false,
+          updatedAt: DateTime.now(),
+        );
+
+        debugPrint('[MainLayoutScreen] Displaying Ad Popup index $nextAdIndex: ${ad.title}');
+        if (mounted) {
+          _showEventPopupIfReady(adPopup);
+        }
+      }
+    } catch (e) {
+      debugPrint('[MainLayoutScreen] Error fetching fallback ad popups: $e');
     }
   }
 
@@ -188,9 +223,11 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
           if (mounted) {
             _showEventPopupIfReady(popupToShow);
           }
+        } else {
+          await _checkAndShowAdPopup();
         }
       } else {
-        debugPrint('[MainLayoutScreen] Event popups count was 0 or null');
+        await _checkAndShowAdPopup();
       }
     });
 

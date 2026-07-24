@@ -11,6 +11,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/notification_navigation_service.dart';
 import 'package:unity/services/event_bus_service.dart';
+import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -384,10 +385,28 @@ class PushNotificationService {
     // These are only delivered when the app is in the foreground. For actual UI
     // notifications, you would typically integrate `flutter_local_notifications`
     // and show a local notification here. For now, we only log the payload.
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       final notification = message.notification;
       final title = notification?.title ?? message.data['title']?.toString();
       final body = notification?.body ?? message.data['body']?.toString();
+      final type = (message.data['type'] ?? '').toString().toLowerCase();
+
+      // Check user preferences for specific alert types before displaying
+      if (type.contains('chat') || type.contains('message')) {
+        final chatAlerts = await SettingsPreferencesService.getChatAlerts();
+        if (!chatAlerts) return;
+      } else if (type.contains('requirement')) {
+        final reqAlerts =
+            await SettingsPreferencesService.getRequirementAlerts();
+        if (!reqAlerts) return;
+      } else if (type.contains('timeline') || type.contains('post')) {
+        final timelineAlerts =
+            await SettingsPreferencesService.getTimelineAlerts();
+        if (!timelineAlerts) return;
+      }
+
+      final playSound =
+          await SettingsPreferencesService.getNotificationSound();
 
       debugPrint(
         '[FCM] Foreground message received. '
@@ -396,7 +415,6 @@ class PushNotificationService {
 
       // Show Real System Notification (Local)
       if (title != null && body != null) {
-        
         final AndroidNotificationDetails androidDetails =
             AndroidNotificationDetails(
           'high_importance_channel',
@@ -405,16 +423,16 @@ class PushNotificationService {
           importance: Importance.max,
           priority: Priority.high,
           showWhen: true,
-          enableVibration: true,
-          playSound: true,
+          enableVibration: playSound,
+          playSound: playSound,
           ticker: title,
         );
 
-        const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+        final DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: true,
-          presentSound: true,
-          sound: 'default',
+          presentSound: playSound,
+          sound: playSound ? 'default' : null,
           badgeNumber: 1,
         );
 
@@ -436,8 +454,6 @@ class PushNotificationService {
       }
 
       // Emit event for real-time count updates
-      final type = (message.data['type'] ?? '').toString().toLowerCase();
-      
       if (type.contains('chat') || type.contains('message')) {
         EventBusService.instance.emit(AppEvent(AppEventType.newChat));
       } else if (type.contains('meeting') || type.contains('p2p')) {

@@ -79,13 +79,56 @@ class PostCardHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              resolvedName.toUpperCase(),
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: AppColor.headingtext,
-              ),
-              overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    resolvedName.toUpperCase(),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: AppColor.headingtext,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (post.isVerifiedPeer) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColor.infoLight,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: AppColor.info.withValues(alpha: 0.3),
+                        width: 0.5,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.verified,
+                          size: 11,
+                          color: AppColor.info,
+                        ),
+                        const SizedBox(width: 2.5),
+                        Text(
+                          'VERIFIED',
+                          style: TextStyle(
+                            color: AppColor.info,
+                            fontSize: 7.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
             const SizedBox(height: 2),
             Text(

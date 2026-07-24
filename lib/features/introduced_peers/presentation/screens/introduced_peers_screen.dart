@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/introduced_peers/presentation/bloc/introduced_peers_bloc.dart';
 import 'package:unity/features/introduced_peers/presentation/bloc/introduced_peers_event.dart';
 import 'package:unity/features/introduced_peers/presentation/bloc/introduced_peers_state.dart';
-import 'package:unity/features/introduced_peers/presentation/widgets/introduce_peer_dialog.dart';
 import 'package:unity/features/introduced_peers/presentation/widgets/introduced_peer_card.dart';
 import 'package:unity/features/introduced_peers/presentation/widgets/top_introducer_card.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -79,73 +79,76 @@ class _IntroducedPeersScreenState extends State<IntroducedPeersScreen> {
             indicatorColor: AppColor.primary,
             labelStyle: AppTypography.tabLabelSelected,
             unselectedLabelStyle: AppTypography.tabLabel,
-            tabs: const [
-              Tab(text: 'My Introductions'),
-              Tab(text: 'Top Influencers'),
-            ],
-          ),
+          tabs: const [
+            Tab(text: 'Community Builders'),
+            Tab(text: 'My Invites'),
+          ],
         ),
-        body: BlocConsumer<IntroducedPeersBloc, IntroducedPeersState>(
-          listener: (context, state) {
-            if (state.submissionStatus == SubmissionStatus.success &&
-                state.submissionSuccessMessage != null) {
-              AppSnackBar.showSuccess(
-                context,
-                state.submissionSuccessMessage!,
-              );
-              context
-                  .read<IntroducedPeersBloc>()
-                  .add(const ResetSubmissionStateEvent());
-            } else if (state.submissionStatus == SubmissionStatus.failure &&
-                state.submissionError != null) {
-              AppSnackBar.showError(
-                context,
-                state.submissionError!,
-              );
-              context
-                  .read<IntroducedPeersBloc>()
-                  .add(const ResetSubmissionStateEvent());
-            }
-          },
-          builder: (context, state) {
-            if (state.status == IntroducedPeersStatus.loading &&
-                state.introducedPeers.isEmpty) {
-              return const _LoadingView();
-            }
-
-            if (state.status == IntroducedPeersStatus.failure &&
-                state.introducedPeers.isEmpty) {
-              return _ErrorView(
-                message: state.errorMessage ?? 'Failed to load data',
-                onRetry: () => context.read<IntroducedPeersBloc>().add(
-                      const FetchIntroducedPeersData(forceRefresh: true),
-                    ),
-              );
-            }
-
-            return TabBarView(
-              children: [
-                _MyIntroducedTab(
-                  state: state,
-                  onMemberTap: _navigateToProfile,
-                ),
-                _TopLeaderboardTab(
-                  state: state,
-                  onMemberTap: _navigateToProfile,
-                ),
-              ],
+      ),
+      body: BlocConsumer<IntroducedPeersBloc, IntroducedPeersState>(
+        listener: (context, state) {
+          if (state.submissionStatus == SubmissionStatus.success &&
+              state.submissionSuccessMessage != null) {
+            AppSnackBar.showSuccess(
+              context,
+              state.submissionSuccessMessage!,
             );
+            context
+                .read<IntroducedPeersBloc>()
+                .add(const ResetSubmissionStateEvent());
+          } else if (state.submissionStatus == SubmissionStatus.failure &&
+              state.submissionError != null) {
+            AppSnackBar.showError(
+              context,
+              state.submissionError!,
+            );
+            context
+                .read<IntroducedPeersBloc>()
+                .add(const ResetSubmissionStateEvent());
+          }
+        },
+        builder: (context, state) {
+          if (state.status == IntroducedPeersStatus.loading &&
+              state.introducedPeers.isEmpty) {
+            return const _LoadingView();
+          }
+
+          if (state.status == IntroducedPeersStatus.failure &&
+              state.introducedPeers.isEmpty) {
+            return _ErrorView(
+              message: state.errorMessage ?? 'Failed to load data',
+              onRetry: () => context.read<IntroducedPeersBloc>().add(
+                    const FetchIntroducedPeersData(forceRefresh: true),
+                  ),
+            );
+          }
+
+          return TabBarView(
+            children: [
+              _TopLeaderboardTab(
+                state: state,
+                onMemberTap: _navigateToProfile,
+              ),
+              _MyIntroducedTab(
+                state: state,
+                onMemberTap: _navigateToProfile,
+              ),
+            ],
+          );
           },
         ),
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => IntroducePeerDialog.show(context),
-          backgroundColor: AppColor.primary,
-          icon: const Icon(Icons.person_add_rounded, color: Colors.white),
-          label: Text(
-            'Refer More',
-            style: AppTypography.button.copyWith(color: Colors.white),
-          ),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MyNetworkScreen()),
         ),
+        backgroundColor: AppColor.primary,
+        icon: const Icon(Icons.person_add_rounded, color: Colors.white),
+        label: Text(
+          'Invite More',
+          style: AppTypography.button.copyWith(color: Colors.white),
+        ),
+      ),
       ),
     );
   }

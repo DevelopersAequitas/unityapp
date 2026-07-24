@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:unity/models/event_popup_model.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
-import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -138,7 +137,6 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
     final mediaQuery = MediaQuery.of(context);
     final popup = widget.popup;
     final formattedTime = _formatEventDateTime(popup.startDatetime);
-    final resolvedImageUrl = MediaUrlUtils.resolveMediaUrl(popup.imageUrl);
 
     return Container(
       width: double.infinity,
@@ -219,85 +217,103 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                       ),
                     ),
 
-                    // Center Image Mockup Card with Confetti
-                    Center(
-                      child: SizedBox(
-                        width: 280,
-                        height: 210,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          alignment: Alignment.center,
-                          children: [
-                            // Confetti particles radiating
-                            ..._confettiList.map((confetti) {
-                              final currentDist =
-                                  confetti.distance * _scaleAnimation.value;
-                              final radX =
-                                  140.0 +
-                                  math.cos(confetti.angle) * currentDist;
-                              final radY =
-                                  105.0 +
-                                  math.sin(confetti.angle) * currentDist;
+                    // Center Image Mockup Card with Confetti (Only rendered if image exists)
+                    if (popup.imageUrl != null &&
+                        popup.imageUrl!.trim().isNotEmpty &&
+                        popup.imageUrl!.trim().startsWith('http')) ...[
+                      Center(
+                        child: SizedBox(
+                          width: 280,
+                          height: 210,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.center,
+                            children: [
+                              // Confetti particles radiating
+                              ..._confettiList.map((confetti) {
+                                final currentDist =
+                                    confetti.distance * _scaleAnimation.value;
+                                final radX =
+                                    140.0 +
+                                    math.cos(confetti.angle) * currentDist;
+                                final radY =
+                                    105.0 +
+                                    math.sin(confetti.angle) * currentDist;
 
-                              return Positioned(
-                                left: radX,
-                                top: radY,
-                                child: Opacity(
-                                  opacity: _opacityAnimation.value,
-                                  child: Transform.rotate(
-                                    angle:
-                                        confetti.rotationSpeed *
-                                        _animController.value *
-                                        2 *
-                                        math.pi,
-                                    child: Container(
-                                      width: confetti.size,
-                                      height: confetti.size,
-                                      decoration: BoxDecoration(
-                                        color: confetti.color,
-                                        shape: confetti.isCircle
-                                            ? BoxShape.circle
-                                            : BoxShape.rectangle,
-                                        borderRadius: confetti.isCircle
-                                            ? null
-                                            : BorderRadius.circular(1.5),
+                                return Positioned(
+                                  left: radX,
+                                  top: radY,
+                                  child: Opacity(
+                                    opacity: _opacityAnimation.value,
+                                    child: Transform.rotate(
+                                      angle:
+                                          confetti.rotationSpeed *
+                                          _animController.value *
+                                          2 *
+                                          math.pi,
+                                      child: Container(
+                                        width: confetti.size,
+                                        height: confetti.size,
+                                        decoration: BoxDecoration(
+                                          color: confetti.color,
+                                          shape: confetti.isCircle
+                                              ? BoxShape.circle
+                                              : BoxShape.rectangle,
+                                          borderRadius: confetti.isCircle
+                                              ? null
+                                              : BorderRadius.circular(1.5),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              );
-                            }),
+                                );
+                              }),
 
-                            // White Mockup Card (Presents Event Image)
-                            ScaleTransition(
-                              scale: _scaleAnimation,
-                              child: Container(
-                                width: 240,
-                                height: 135,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(24),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.35,
+                              // White Mockup Card (Presents Event Image)
+                              ScaleTransition(
+                                scale: _scaleAnimation,
+                                child: Container(
+                                  width: 240,
+                                  height: 135,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(24),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                        blurRadius: 28,
+                                        offset: const Offset(0, 12),
                                       ),
-                                      blurRadius: 28,
-                                      offset: const Offset(0, 12),
+                                    ],
+                                  ),
+                                  padding: const EdgeInsets.all(8),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: CachedNetworkImage(
+                                      imageUrl: popup.imageUrl!.trim(),
+                                      fit: BoxFit.cover,
+                                      placeholder: (context, url) => Container(
+                                        color: Colors.grey.shade100,
+                                        child: Center(
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: AppColor.primary,
+                                          ),
+                                        ),
+                                      ),
+                                      errorWidget: (context, url, error) =>
+                                          const SizedBox.shrink(),
                                     ),
-                                  ],
-                                ),
-                                padding: const EdgeInsets.all(8),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: _buildEventImage(resolvedImageUrl),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
 
                     const SizedBox(height: 12),
 
@@ -422,51 +438,6 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildEventImage(String resolvedUrl) {
-    final hasImg = resolvedUrl.isNotEmpty && resolvedUrl.startsWith('http');
-
-    if (hasImg) {
-      return CachedNetworkImage(
-        imageUrl: resolvedUrl,
-        fit: BoxFit.cover,
-        placeholder: (context, url) => Container(
-          color: Colors.grey.shade100,
-          child: Center(
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: AppColor.primary,
-            ),
-          ),
-        ),
-        errorWidget: (context, url, error) => _buildPlaceholderGraphic(),
-      );
-    } else {
-      return _buildPlaceholderGraphic();
-    }
-  }
-
-  Widget _buildPlaceholderGraphic() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColor.primaryUltraLight,
-            AppColor.primary.withValues(alpha: 0.15),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Center(
-        child: Icon(
-          Icons.event_available_rounded,
-          color: AppColor.primary,
-          size: 56,
-        ),
       ),
     );
   }

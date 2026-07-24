@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/widgets/app_block_dialog.dart';
 
 /// ApiService - Centralized API service with automatic token injection
 /// 
@@ -44,6 +45,7 @@ class ApiService {
   Future<http.Response> get(
     String endpoint, {
     bool requiresAuth = true,
+    bool suppressDialog = false,
   }) async {
     try {
       final uri = endpoint.startsWith('http')
@@ -60,13 +62,20 @@ class ApiService {
       
       // Check for authentication errors
       if (isAuthenticationError(response)) {
-        // Clear token if authentication failed
-        await _authStorage.clearToken();
+        await _handleAuthError(response, suppressDialog: suppressDialog);
       }
       
       return response;
     } catch (e) {
       throw _handleException(e);
+    }
+  }
+
+  Future<void> _handleAuthError(http.Response response, {bool suppressDialog = false}) async {
+    final token = await _authStorage.getToken();
+    await _authStorage.clearToken();
+    if (token != null && token.isNotEmpty && !suppressDialog) {
+      AppBlockDialog.showSessionExpiredDialogIfNeeded();
     }
   }
 
@@ -102,8 +111,7 @@ class ApiService {
       
       // Check for authentication errors (only for authenticated endpoints)
       if (requiresAuth && isAuthenticationError(response)) {
-        // Clear token if authentication failed
-        await _authStorage.clearToken();
+        await _handleAuthError(response);
       }
       
       return response;
@@ -136,8 +144,7 @@ class ApiService {
       
       // Check for authentication errors
       if (isAuthenticationError(response)) {
-        // Clear token if authentication failed
-        await _authStorage.clearToken();
+        await _handleAuthError(response);
       }
       
       return response;
@@ -170,8 +177,7 @@ class ApiService {
       
       // Check for authentication errors
       if (isAuthenticationError(response)) {
-        // Clear token if authentication failed
-        await _authStorage.clearToken();
+        await _handleAuthError(response);
       }
       
       return response;
@@ -200,8 +206,7 @@ class ApiService {
       
       // Check for authentication errors
       if (isAuthenticationError(response)) {
-        // Clear token if authentication failed
-        await _authStorage.clearToken();
+        await _handleAuthError(response);
       }
       
       return response;

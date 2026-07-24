@@ -104,15 +104,21 @@ class AuthStorage {
     }
   }
 
-  /// Clears token from BOTH storages
+  /// Clears token from BOTH storages completely
   Future<void> clearToken() async {
-    await _secureStorage.delete(key: _tokenKey);
+    try {
+      await _secureStorage.delete(key: _tokenKey);
+      await _secureStorage.deleteAll();
+    } catch (_) {}
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
+    await prefs.remove(_userIdKey);
+    await prefs.remove(_userEmailKey);
     await prefs.remove('locally_followed_ids');
     await prefs.remove('locally_unfollowed_ids');
     await prefs.setBool(_isLoggedInKey, false);
-    await prefs.remove(_userEmailKey);
+    await prefs.reload();
   }
 
   /// Checks if user is logged in

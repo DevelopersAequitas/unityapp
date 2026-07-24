@@ -109,6 +109,7 @@ class ProfileEntity {
   final int creativesCount;
   final String? category;
   final bool isBookmark;
+  final bool isVerifiedPeer;
   final String? introducerId;
   final String? introducerName;
   final String? introducerAvatar;
@@ -210,6 +211,7 @@ class ProfileEntity {
     this.creativesCount = 0,
     this.category,
     this.isBookmark = false,
+    this.isVerifiedPeer = false,
     this.introducerId,
     this.introducerName,
     this.introducerAvatar,
@@ -358,6 +360,7 @@ class ProfileEntity {
     int? creativesCount,
     String? category,
     bool? isBookmark,
+    bool? isVerifiedPeer,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -456,6 +459,7 @@ class ProfileEntity {
       creativesCount: creativesCount ?? this.creativesCount,
       category: category ?? this.category,
       isBookmark: isBookmark ?? this.isBookmark,
+      isVerifiedPeer: isVerifiedPeer ?? this.isVerifiedPeer,
     );
   }
 }

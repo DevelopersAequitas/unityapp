@@ -63,14 +63,17 @@ class ProfileService {
       final savedUserId = await _authStorage.getUserId();
 
       if (savedUserId != null && savedUserId.isNotEmpty && savedUserId != '1') {
-        // Fetch basic profile and member details in parallel
+        // Fetch basic profile, member details and certificate status in parallel
         final results = await Future.wait([
           _apiService.get('/profile', requiresAuth: true),
           _apiService.get('/members/$savedUserId', requiresAuth: true),
+          _apiService.get(ApiEndpoints.myGlobalPeerCertificate, requiresAuth: true)
+              .catchError((_) => http.Response('{}', 404)),
         ]);
 
         final profileResponse = results[0];
         final memberResponse = results[1];
+        final certResponse = results[2];
 
         if (profileResponse.statusCode == 200 ||
             profileResponse.statusCode == 201) {
@@ -98,6 +101,15 @@ class ProfileService {
                 }
               });
             }
+          }
+
+          if (certResponse.statusCode == 200 || certResponse.statusCode == 201) {
+            try {
+              final certPayload = jsonDecode(certResponse.body);
+              if (certPayload is Map<String, dynamic>) {
+                profileData['is_verified_peer'] = certPayload['is_verified_peer'] == true;
+              }
+            } catch (_) {}
           }
 
           return {
@@ -136,10 +148,15 @@ class ProfileService {
           if (userId != null && userId.isNotEmpty && userId != '1') {
             await _authStorage.saveUserId(userId);
             try {
-              final memberResponse = await _apiService.get(
-                '/members/$userId',
-                requiresAuth: true,
-              );
+              // Fetch member details and certificate status in parallel
+              final enrichResults = await Future.wait([
+                _apiService.get('/members/$userId', requiresAuth: true),
+                _apiService.get(ApiEndpoints.myGlobalPeerCertificate, requiresAuth: true)
+                    .catchError((_) => http.Response('{}', 404)),
+              ]);
+
+              final memberResponse = enrichResults[0];
+              final certResponse = enrichResults[1];
 
               if (memberResponse.statusCode == 200 ||
                   memberResponse.statusCode == 201) {
@@ -153,6 +170,13 @@ class ProfileService {
                       profileData[key] = value;
                     }
                   });
+                }
+              }
+
+              if (certResponse.statusCode == 200 || certResponse.statusCode == 201) {
+                final certPayload = jsonDecode(certResponse.body);
+                if (certPayload is Map<String, dynamic>) {
+                  profileData['is_verified_peer'] = certPayload['is_verified_peer'] == true;
                 }
               }
             } catch (e) {
@@ -1071,6 +1095,68 @@ class ProfileService {
           'success': true,
           'data': data,
           'message': 'Followers fetched successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  /// Fetches the current user's Global Peer Certificate.
+  /// 
+  /// API Endpoint: GET http://peersunity.com/api/v1/my/global-peer-certificate
+  Future<Map<String, dynamic>> getMyGlobalPeerCertificate() async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.myGlobalPeerCertificate,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        return {
+          'success': true,
+          'data': decoded,
+          'message': 'Certificate fetched successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  /// Regenerates the current user's Global Peer Certificate.
+  /// 
+  /// API Endpoint: POST http://peersunity.com/api/v1/my/global-peer-certificate/regenerate
+  Future<Map<String, dynamic>> regenerateMyGlobalPeerCertificate() async {
+    try {
+      final response = await _apiService.post(
+        ApiEndpoints.regenerateGlobalPeerCertificate,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        return {
+          'success': true,
+          'data': decoded,
+          'message': 'Certificate regenerated successfully',
         };
       }
 

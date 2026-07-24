@@ -19,8 +19,8 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
     FetchEventsEvent event,
     Emitter<EventBlocState> emit,
   ) async {
-    // If not loaded yet, or it is a forced refresh, show the loading indicator
-    if (state is! EventLoaded || event.forceRefresh) {
+    // Only show full-screen loading indicator if not loaded yet
+    if (state is! EventLoaded) {
       emit(EventLoading());
     }
 
@@ -29,13 +29,23 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
       if (result['success'] == true) {
         List<EventModel> events = result['events'] as List<EventModel>;
 
-        // Fetch my registration requests
+        // 1. Fetch user's confirmed/paid registrations
+        List<dynamic> myRegItems = [];
+        try {
+          final myRegResult = await _eventService.fetchMyRegistrations();
+          if (myRegResult['success'] == true && myRegResult['data'] != null) {
+            final data = myRegResult['data'] as Map<String, dynamic>;
+            myRegItems = data['items'] as List<dynamic>? ?? [];
+          }
+        } catch (e) {
+          debugPrint('Error fetching my registrations: $e');
+        }
+
+        // 2. Fetch my registration requests
         List<dynamic> requestItems = [];
         try {
-          final requestsResult = await _eventService
-              .fetchMyRegistrationRequests();
-          if (requestsResult['success'] == true &&
-              requestsResult['data'] != null) {
+          final requestsResult = await _eventService.fetchMyRegistrationRequests();
+          if (requestsResult['success'] == true && requestsResult['data'] != null) {
             final data = requestsResult['data'] as Map<String, dynamic>;
             requestItems = data['items'] as List<dynamic>? ?? [];
           }
@@ -43,10 +53,11 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
           debugPrint('Error fetching my registration requests: $e');
         }
 
-        // Merge request status into events
-        if (requestItems.isNotEmpty) {
+        // Merge confirmed registrations & request status into events
+        if (myRegItems.isNotEmpty || requestItems.isNotEmpty) {
           events = events.map((e) {
-            final match = requestItems.firstWhere(
+            // Check myRegItems first (takes highest precedence for confirmed payment/registration)
+            final regMatch = myRegItems.firstWhere(
               (req) =>
                   req is Map<String, dynamic> &&
                   (req['occurrence_id']?.toString() == e.occurrenceId ||
@@ -54,38 +65,135 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
               orElse: () => null,
             );
 
-            if (match != null && match is Map<String, dynamic>) {
-              final status = match['status']?.toString();
-              final registrationId = match['registration_id']?.toString();
+            if (regMatch != null && regMatch is Map<String, dynamic>) {
+              final parsedReg = UserRegistrationInfo.fromJson(regMatch);
+              final st = parsedReg.status?.toLowerCase() ?? '';
+              final pst = parsedReg.paymentStatus?.toLowerCase() ?? '';
+              final isConfirmed = parsedReg.isRegistered ||
+                  st == 'registered' ||
+                  st == 'confirmed' ||
+                  st == 'completed' ||
+                  pst == 'paid' ||
+                  pst == 'completed' ||
+                  pst == 'success';
 
-              if (e.userRegistration == null ||
-                  e.userRegistration!.status == null ||
-                  e.userRegistration!.status!.isEmpty) {
+              return e.copyWith(
+                userRegistration: UserRegistrationInfo(
+                  isRegistered: isConfirmed,
+                  registrationId:
+                      parsedReg.registrationId ?? e.userRegistration?.registrationId,
+                  status: isConfirmed ? (parsedReg.status ?? 'registered') : parsedReg.status,
+                  paymentStatus:
+                      isConfirmed ? (parsedReg.paymentStatus ?? 'paid') : parsedReg.paymentStatus,
+                  checkoutUrl: parsedReg.checkoutUrl ?? e.userRegistration?.checkoutUrl,
+                  qrCodeUrl: parsedReg.qrCodeUrl ?? e.userRegistration?.qrCodeUrl,
+                ),
+              );
+            }
+
+            // Check requestItems second
+            final reqMatch = requestItems.firstWhere(
+              (req) =>
+                  req is Map<String, dynamic> &&
+                  (req['occurrence_id']?.toString() == e.occurrenceId ||
+                      req['event_id']?.toString() == e.eventId),
+              orElse: () => null,
+            );
+
+            if (reqMatch != null && reqMatch is Map<String, dynamic>) {
+              final status = reqMatch['status']?.toString();
+              final paymentStatus = reqMatch['payment_status']?.toString();
+              final registrationId = reqMatch['registration_id']?.toString();
+              final checkoutUrl =
+                  reqMatch['checkout_url']?.toString() ??
+                  reqMatch['payment_url']?.toString();
+              final qrCodeUrl = reqMatch['qr_code_url']?.toString();
+
+              final stLower = status?.toLowerCase() ?? '';
+              final pstLower = paymentStatus?.toLowerCase() ?? '';
+              final isConfirmed = stLower == 'registered' ||
+                  stLower == 'confirmed' ||
+                  stLower == 'completed' ||
+                  pstLower == 'paid' ||
+                  pstLower == 'completed' ||
+                  pstLower == 'success';
+
+              if (e.userRegistration == null) {
                 return e.copyWith(
                   userRegistration: UserRegistrationInfo(
-                    isRegistered: false,
+                    isRegistered: isConfirmed,
                     registrationId: registrationId,
-                    status: status,
-                    paymentStatus: 'pending',
+                    status: status ?? (isConfirmed ? 'registered' : 'pending'),
+                    paymentStatus:
+                        paymentStatus ?? (isConfirmed ? 'paid' : 'pending'),
+                    checkoutUrl: checkoutUrl,
+                    qrCodeUrl: qrCodeUrl,
                   ),
                 );
               } else {
                 return e.copyWith(
                   userRegistration: UserRegistrationInfo(
-                    isRegistered: e.userRegistration!.isRegistered,
+                    isRegistered:
+                        isConfirmed || e.userRegistration!.isRegistered,
                     registrationId:
                         e.userRegistration!.registrationId ?? registrationId,
-                    status: status ?? e.userRegistration!.status,
-                    paymentStatus: e.userRegistration!.paymentStatus,
-                    checkoutUrl: e.userRegistration!.checkoutUrl,
-                    qrCodeUrl: e.userRegistration!.qrCodeUrl,
+                    status: isConfirmed
+                        ? 'registered'
+                        : (status ?? e.userRegistration!.status),
+                    paymentStatus: isConfirmed
+                        ? 'paid'
+                        : (paymentStatus ?? e.userRegistration!.paymentStatus),
+                    checkoutUrl:
+                        checkoutUrl ?? e.userRegistration!.checkoutUrl,
+                    qrCodeUrl:
+                        qrCodeUrl ?? e.userRegistration!.qrCodeUrl,
                   ),
                 );
               }
             }
+
             return e;
           }).toList();
         }
+
+        // 3. For any events with a registrationId that are still pending, verify latest payment status directly
+        List<EventModel> updatedEvents = [];
+        for (var e in events) {
+          final regId = e.userRegistration?.registrationId;
+          if (regId != null && regId.isNotEmpty) {
+            final st = e.userRegistration?.status?.toLowerCase() ?? '';
+            final pst = e.userRegistration?.paymentStatus?.toLowerCase() ?? '';
+            if (st != 'registered' && pst != 'paid') {
+              try {
+                final statusResult = await _eventService.checkPaymentStatus(regId);
+                if (statusResult['success'] == true && statusResult['data'] != null) {
+                  final data = statusResult['data'] as Map<String, dynamic>;
+                  final parsedReg = UserRegistrationInfo.fromJson(data);
+                  if (parsedReg.isRegistered ||
+                      parsedReg.status?.toLowerCase() == 'registered' ||
+                      parsedReg.paymentStatus?.toLowerCase() == 'paid') {
+                    e = e.copyWith(
+                      userRegistration: UserRegistrationInfo(
+                        isRegistered: true,
+                        registrationId: regId,
+                        status: parsedReg.status ?? 'registered',
+                        paymentStatus: parsedReg.paymentStatus ?? 'paid',
+                        checkoutUrl: parsedReg.checkoutUrl ?? e.userRegistration?.checkoutUrl,
+                        qrCodeUrl: parsedReg.qrCodeUrl ?? e.userRegistration?.qrCodeUrl,
+                        qrCodeSvg: parsedReg.qrCodeSvg ?? e.userRegistration?.qrCodeSvg,
+                        qrToken: parsedReg.qrToken ?? e.userRegistration?.qrToken,
+                      ),
+                    );
+                  }
+                }
+              } catch (err) {
+                debugPrint('Error checking individual payment status for $regId: $err');
+              }
+            }
+          }
+          updatedEvents.add(e);
+        }
+        events = updatedEvents;
 
         emit(EventLoaded(events: events));
       } else {
@@ -158,22 +266,76 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
             registrationData is Map<String, dynamic>) {
           checkoutUrl =
               registrationData['checkout_url']?.toString() ??
-              registrationData['payment_url']?.toString();
+              registrationData['payment_url']?.toString() ??
+              registrationData['visitor_registration_form_url']?.toString() ??
+              registrationData['form_url']?.toString();
         }
 
-        // Optimistically update the registration status of the target event in our list
+        // Fetch fresh myRegistrations & myRegistrationRequests to guarantee immediate accurate status
+        List<dynamic> myRegItems = [];
+        List<dynamic> requestItems = [];
+        try {
+          final regRes = await _eventService.fetchMyRegistrations();
+          if (regRes['success'] == true && regRes['data'] != null) {
+            myRegItems = (regRes['data'] as Map<String, dynamic>)['items'] as List<dynamic>? ?? [];
+          }
+        } catch (_) {}
+
+        try {
+          final reqRes = await _eventService.fetchMyRegistrationRequests();
+          if (reqRes['success'] == true && reqRes['data'] != null) {
+            requestItems = (reqRes['data'] as Map<String, dynamic>)['items'] as List<dynamic>? ?? [];
+          }
+        } catch (_) {}
+
+        // Update the target event registration status directly
         final updatedEvents = currentState.events.map((e) {
-          if (e.occurrenceId == event.occurrenceId) {
+          if (e.occurrenceId == event.occurrenceId || e.eventId == resolvedEventId) {
             UserRegistrationInfo? newUserReg;
 
             if (registrationData != null &&
                 registrationData is Map<String, dynamic>) {
               newUserReg = UserRegistrationInfo.fromJson(registrationData);
-            } else {
+            }
+
+            // Check myRegItems first
+            final regMatch = myRegItems.firstWhere(
+              (r) =>
+                  r is Map<String, dynamic> &&
+                  (r['occurrence_id']?.toString() == e.occurrenceId ||
+                      r['event_id']?.toString() == e.eventId),
+              orElse: () => null,
+            );
+            if (regMatch != null && regMatch is Map<String, dynamic>) {
+              newUserReg = UserRegistrationInfo.fromJson(regMatch);
+            }
+
+            // Check requestItems second
+            final reqMatch = requestItems.firstWhere(
+              (r) =>
+                  r is Map<String, dynamic> &&
+                  (r['occurrence_id']?.toString() == e.occurrenceId ||
+                      r['event_id']?.toString() == e.eventId),
+              orElse: () => null,
+            );
+            if (reqMatch != null && reqMatch is Map<String, dynamic>) {
+              final reqReg = UserRegistrationInfo.fromJson(reqMatch);
+              newUserReg = UserRegistrationInfo(
+                isRegistered: reqReg.isRegistered || (newUserReg?.isRegistered ?? false),
+                registrationId: reqReg.registrationId ?? newUserReg?.registrationId,
+                status: reqReg.status ?? newUserReg?.status ?? (event.isCrossCircle ? 'requested' : 'registered'),
+                paymentStatus: reqReg.paymentStatus ?? newUserReg?.paymentStatus ?? (e.isPaid ? 'pending' : 'completed'),
+                checkoutUrl: reqReg.checkoutUrl ?? newUserReg?.checkoutUrl ?? checkoutUrl,
+                qrCodeUrl: reqReg.qrCodeUrl ?? newUserReg?.qrCodeUrl,
+              );
+            }
+
+            if (newUserReg == null || (newUserReg.status == null && newUserReg.paymentStatus == null)) {
               newUserReg = UserRegistrationInfo(
                 isRegistered: event.isCrossCircle ? false : true,
-                status: event.isCrossCircle ? 'pending' : 'registered',
+                status: event.isCrossCircle ? 'requested' : 'registered',
                 paymentStatus: e.isPaid ? 'pending' : 'completed',
+                checkoutUrl: checkoutUrl,
               );
             }
 

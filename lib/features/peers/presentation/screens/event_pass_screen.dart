@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:unity/models/event_model.dart';
 import 'package:unity/services/event_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -253,14 +254,17 @@ class _EventPassScreenState extends State<EventPassScreen> with WidgetsBindingOb
         combined['payment_status'] = paymentStatusData['payment_status'] ?? combined['payment_status'];
         combined['qr_code_url'] = paymentStatusData['qr_code_url'] ?? combined['qr_code_url'];
         combined['registration_id'] = paymentStatusData['registration_id'] ?? combined['registration_id'];
+        combined['qr_code_svg'] = paymentStatusData['qr_code_svg'] ?? combined['qr_code_svg'];
+        combined['qr_token'] = paymentStatusData['qr_token'] ?? combined['qr_token'];
       }
 
       final effectiveQrUrl = combined['qr_code_url']?.toString() ??
           widget.event.userRegistration?.qrCodeUrl ??
           '';
 
-      String? svgString;
-      if (effectiveQrUrl.isNotEmpty &&
+      String? svgString = combined['qr_code_svg']?.toString();
+      if ((svgString == null || svgString.isEmpty) &&
+          effectiveQrUrl.isNotEmpty &&
           effectiveQrUrl.toLowerCase().contains('.svg')) {
         try {
           final response = await http.get(Uri.parse(effectiveQrUrl));
@@ -835,32 +839,19 @@ class _EventPassScreenState extends State<EventPassScreen> with WidgetsBindingOb
   }
 
   Widget _buildQRCodeWidget(String url, String fallbackRegistrationId) {
+    debugPrint(
+      '[EventPassScreen] _buildQRCodeWidget -> url: "$url", fallbackRegistrationId: "$fallbackRegistrationId"',
+    );
+
     if (_svgContent != null && _svgContent!.isNotEmpty) {
       return SvgPicture.string(_svgContent!, width: 200, height: 200);
     }
 
-    if (url.isEmpty) {
-      return const SizedBox(
-        width: 200,
-        height: 200,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.qr_code, color: Color(0xFF94A3B8), size: 48),
-              SizedBox(height: 8),
-              Text(
-                'No QR Code Available',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final effectiveData = url.isNotEmpty ? url : fallbackRegistrationId;
 
-    if (url.toLowerCase().contains('.svg')) {
+    if (url.isNotEmpty &&
+        url.toLowerCase().contains('.svg') &&
+        url.startsWith('http')) {
       return SvgPicture.network(
         url,
         width: 200,
@@ -875,19 +866,54 @@ class _EventPassScreenState extends State<EventPassScreen> with WidgetsBindingOb
       );
     }
 
-    return CachedNetworkImage(
-      imageUrl: url,
-      width: 200,
-      height: 200,
-      placeholder: (context, url) => const SizedBox(
+    if (url.isNotEmpty && url.startsWith('http')) {
+      return CachedNetworkImage(
+        imageUrl: url,
         width: 200,
         height: 200,
-        child: Center(
-          child: CircularProgressIndicator(color: Color(0xFF00C590)),
+        placeholder: (context, url) => const SizedBox(
+          width: 200,
+          height: 200,
+          child: Center(
+            child: CircularProgressIndicator(color: Color(0xFF00C590)),
+          ),
         ),
+        errorWidget: (context, errorUrl, error) {
+          debugPrint(
+            '[EventPassScreen] CachedNetworkImage error: $error. Falling back to vector QrImageView for data: $effectiveData',
+          );
+          return QrImageView(
+            data: effectiveData.isNotEmpty ? effectiveData : 'PG-EVENT-PASS',
+            version: QrVersions.auto,
+            size: 200.0,
+            backgroundColor: Colors.white,
+            eyeStyle: const QrEyeStyle(
+              eyeShape: QrEyeShape.square,
+              color: Color(0xFF00C590),
+            ),
+            dataModuleStyle: const QrDataModuleStyle(
+              dataModuleShape: QrDataModuleShape.square,
+              color: Color(0xFF0F172A),
+            ),
+          );
+        },
+      );
+    }
+
+    // Direct local high-res vector QR code generation via qr_flutter
+    return QrImageView(
+      data: effectiveData.isNotEmpty ? effectiveData : 'PG-EVENT-PASS',
+      version: QrVersions.auto,
+      size: 200.0,
+      backgroundColor: Colors.white,
+      eyeStyle: const QrEyeStyle(
+        eyeShape: QrEyeShape.square,
+        color: Color(0xFF00C590),
       ),
-      errorWidget: (context, url, error) =>
-          const Icon(Icons.qr_code_2, size: 200, color: Color(0xFF00C590)),
+      dataModuleStyle: const QrDataModuleStyle(
+        dataModuleShape: QrDataModuleShape.square,
+        color: Color(0xFF0F172A),
+      ),
     );
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
@@ -42,7 +43,7 @@ class EventsScreen extends StatefulWidget {
   State<EventsScreen> createState() => _EventsScreenState();
 }
 
-class _EventsScreenState extends State<EventsScreen> {
+class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
   String _selectedCategory = 'All';
@@ -57,25 +58,65 @@ class _EventsScreenState extends State<EventsScreen> {
 
   String? _activeFilterCircleId;
   String? _activeFilterCircleName;
+  Timer? _autoRefreshTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _activeFilterCircleId = widget.filterCircleId;
     _activeFilterCircleName = widget.filterCircleName;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: true));
+      }
+    });
+    _startAutoRefreshTimer();
+  }
+
+  void _startAutoRefreshTimer() {
+    _autoRefreshTimer?.cancel();
+    // Periodically fetch events silently every 5 seconds for real-time status updates without flickering
+    _autoRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) {
+        context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: false));
+      }
+    });
   }
 
   @override
   void dispose() {
+    _autoRefreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      debugPrint('[EventsScreen] App resumed from background/browser -> Auto-refreshing events silently in background');
+      context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: false));
+    }
+  }
+
   Future<void> _openUrl(String urlString) async {
+    debugPrint('[EventsScreen] Launching URL: $urlString');
     final Uri url = Uri.parse(urlString);
     try {
       if (await canLaunchUrl(url)) {
         await launchUrl(url, mode: LaunchMode.externalApplication);
+        // Fast real-time polling every 3s after opening payment URL
+        int pollCount = 0;
+        Timer.periodic(const Duration(seconds: 3), (timer) {
+          pollCount++;
+          if (!mounted || pollCount > 10) {
+            timer.cancel();
+            return;
+          }
+          debugPrint('[EventsScreen] Post-payment poll #$pollCount');
+          context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: false));
+        });
       } else {
         if (mounted) {
           AppSnackBar.showError(context, 'Could not open link: $urlString');
@@ -678,7 +719,11 @@ class _EventsScreenState extends State<EventsScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => EventPassScreen(event: event)),
-    );
+    ).then((_) {
+      if (mounted) {
+        context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: true));
+      }
+    });
   }
 
   Widget _buildErrorState(String message) {

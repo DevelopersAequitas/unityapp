@@ -10,8 +10,6 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:unity/widgets/city_search_bottom_sheet.dart';
-import 'package:unity/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 
 class HomeConnectionsSection extends StatelessWidget {
@@ -244,124 +242,12 @@ class HomeConnectionsSection extends StatelessWidget {
   }
 
   void _openAddCityFlow(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => CitySearchBottomSheet(
-        onCitySelected: (city, countryName) {
-          _navigateToEditProfileWithCity(
-            context,
-            city.name,
-            city.stateCode,
-            countryName,
-          );
-        },
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ProfileScreen(isOwnProfile: true),
       ),
     );
-  }
-
-  void _navigateToEditProfileWithCity(
-    BuildContext context,
-    String cityName,
-    String stateCode,
-    String countryName,
-  ) {
-    final profileState = context.read<ProfileBloc>().state;
-    if (profileState is ProfileSuccess) {
-      final p = profileState.profile;
-      final userProfile = UserProfile(
-        id: p.id,
-        fullName: p.fullName,
-        username: p.username,
-        bio: p.bio,
-        avatar: p.avatar,
-        location: cityName,
-        posts: p.posts,
-        connections: p.connections,
-        badges: p.badges,
-        firstName: p.firstName,
-        lastName: p.lastName,
-        companyName: p.companyName,
-        designation: p.designation,
-        businessType: p.businessType,
-        about: p.about,
-        gender: p.gender,
-        dob: p.dob,
-        experienceYears: p.experienceYears,
-        experienceSummary: p.experienceSummary,
-        city: cityName,
-        state: stateCode,
-        country: countryName,
-        preferredLanguage: p.preferredLanguage,
-        skills: p.skills,
-        interests: p.interests,
-        socialLinks: p.socialLinks != null
-            ? SocialLinks(
-                linkedin: p.socialLinks!.linkedin,
-                facebook: p.socialLinks!.facebook,
-                instagram: p.socialLinks!.instagram,
-                website: p.socialLinks!.website,
-              )
-            : null,
-        profilePhotoId: p.profilePhotoId,
-        coverPhotoId: p.coverPhotoId,
-        introVideoId: p.introVideoId,
-        businessSubCategory: p.businessSubCategory,
-        businessCategoryId: p.businessCategoryId,
-        companyType: p.companyType,
-        yearOfEstablishment: p.yearOfEstablishment,
-        annualRevenueRange: p.annualRevenueRange,
-        numberOfEmployees: p.numberOfEmployees,
-        gstNumber: p.gstNumber,
-        businessWebsite: p.businessWebsite,
-        superpower: p.superpower,
-        iCanHelpWith: p.iCanHelpWith,
-        iAmLookingFor: p.iAmLookingFor,
-        businessKeywords: p.businessKeywords,
-        productsServicesOffered: p.productsServicesOffered,
-        secondaryMobile: p.secondaryMobile,
-        linkedinProfile: p.linkedinProfile,
-        instagramHandle: p.instagramHandle,
-        twitterHandle: p.twitterHandle,
-        facebookProfile: p.facebookProfile,
-        youtubeChannel: p.youtubeChannel,
-        otherWebsite: p.otherWebsite,
-        contactVisibility: p.contactVisibility,
-        businessAddress: p.businessAddress,
-        businessCity: p.businessCity,
-        businessState: p.businessState,
-        businessPincode: p.businessPincode,
-        businessCountry: p.businessCountry,
-        googleMapsLatitude: p.googleMapsLatitude,
-        googleMapsLongitude: p.googleMapsLongitude,
-        industriesOfInterest: p.industriesOfInterest,
-        collaborationGoals: p.collaborationGoals,
-        preferredMeetingFormat: p.preferredMeetingFormat,
-        willingToMentor: p.willingToMentor,
-        openToCrossCityCollaboration: p.openToCrossCityCollaboration,
-        openToSpeakingAtEvents: p.openToSpeakingAtEvents,
-        media: p.media,
-        timezone: p.timezone,
-      );
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => EditProfileScreen(
-            profile: userProfile,
-            initialSection: 0,
-          ),
-        ),
-      );
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const ProfileScreen(isOwnProfile: true),
-        ),
-      );
-    }
   }
 
   Widget _buildConnectionCard(

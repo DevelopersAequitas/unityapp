@@ -9,6 +9,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/screen/my_network_screen.dart';
+import 'package:unity/features/introduced_peers/presentation/screens/introduced_peers_screen.dart';
 import 'package:unity/screen/tutorials_screen.dart';
 import 'package:unity/features/impact/presentation/screens/gratitude_script_screen.dart';
 import 'package:unity/features/impact/presentation/screens/last_month_activity_screen.dart';
@@ -112,13 +113,18 @@ class HighlightHelper {
         title: 'Highlights',
         items: [
           GridItemDefinition(
+            icon: Iconsax.crown,
+            title: 'Community Builders',
+            onTap: () => navigate(const IntroducedPeersScreen()),
+          ),
+          GridItemDefinition(
             icon: Iconsax.calendar_2,
             title: 'Events',
             onTap: () => navigate(const EventsScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.people,
-            title: 'Reafer A Friend',
+            title: 'Invite Friends',
             onTap: () => navigate(const MyNetworkScreen()),
           ),
           GridItemDefinition(

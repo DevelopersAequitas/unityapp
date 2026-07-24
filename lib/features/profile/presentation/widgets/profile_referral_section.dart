@@ -22,7 +22,7 @@ class ProfileReferralSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Section header
-        _buildSectionHeader('Invite & Earn', context),
+        _buildSectionHeader('Invite Friends', context),
         SizedBox(height: scaleFor(10)),
         // Card
         Container(
@@ -56,7 +56,7 @@ class ProfileReferralSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Refer Code',
+                          'Invite Code',
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColor.textHeading,
                             fontWeight: FontWeight.w700,
@@ -139,7 +139,7 @@ class ProfileReferralSection extends StatelessWidget {
                     if (referralCode != null) {
                       Clipboard.setData(ClipboardData(text: referralCode!));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Referral code copied!')),
+                        const SnackBar(content: Text('Invite code copied!')),
                       );
                     }
                   }),
@@ -211,7 +211,7 @@ class ProfileReferralSection extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                'Manage',
+                'Invite Rewards',
                 style: TextStyle(
                   color: AppColor.primary,
                   fontSize: scaleFor(12),

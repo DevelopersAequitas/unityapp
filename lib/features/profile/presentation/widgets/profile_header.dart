@@ -46,6 +46,7 @@ class ProfileHeader extends StatelessWidget {
   final String? country;
   final String? timezone;
   final String? membershipStatus;
+  final bool isVerifiedPeer;
 
   const ProfileHeader({
     super.key,
@@ -89,6 +90,7 @@ class ProfileHeader extends StatelessWidget {
     this.onBusinessDealsTap,
     this.onTestimonialsTap,
     this.membershipStatus,
+    this.isVerifiedPeer = false,
   });
 
   double get _coverBandHeight => scaleFor(130);
@@ -212,16 +214,59 @@ class ProfileHeader extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Name
-                        Text(
-                          fullName.toUpperCase(),
-                          style: AppTypography.headingMedium.copyWith(
-                            fontSize: scaleFor(18),
-                            fontWeight: FontWeight.w500,
-                            color: AppColor.textHeading,
-                            letterSpacing: 1.1,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                fullName.toUpperCase(),
+                                style: AppTypography.headingMedium.copyWith(
+                                  fontSize: scaleFor(18),
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColor.textHeading,
+                                  letterSpacing: 1.1,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (isVerifiedPeer) ...[
+                              SizedBox(width: scaleFor(6)),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: scaleFor(6),
+                                  vertical: scaleFor(2),
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColor.infoLight,
+                                  borderRadius: BorderRadius.circular(scaleFor(4)),
+                                  border: Border.all(
+                                    color: AppColor.info.withValues(alpha: 0.3),
+                                    width: 0.5,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.verified,
+                                      size: scaleFor(12),
+                                      color: AppColor.info,
+                                    ),
+                                    SizedBox(width: scaleFor(3)),
+                                    Text(
+                                      'VERIFIED',
+                                      style: TextStyle(
+                                        color: AppColor.info,
+                                        fontSize: scaleFor(8),
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         // Role at Company
                         if (designation != null || companyName != null)

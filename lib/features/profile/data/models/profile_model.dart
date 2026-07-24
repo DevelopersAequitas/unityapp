@@ -97,6 +97,7 @@ class ProfileModel extends ProfileEntity {
     super.creativesCount = 0,
     super.category,
     super.isBookmark = false,
+    super.isVerifiedPeer = false,
     super.introducerId,
     super.introducerName,
     super.introducerAvatar,
@@ -563,6 +564,10 @@ class ProfileModel extends ProfileEntity {
       media: media,
       category: categoryName ?? profileData['category']?.toString(),
       isBookmark: profileData['is_bookmark'] == true || profileData['is_bookmarked'] == true,
+      isVerifiedPeer: profileData['is_verified_peer'] == true ||
+          profileData['is_verified'] == true ||
+          json['is_verified_peer'] == true ||
+          json['is_verified'] == true,
       introducerId: introducerId,
       introducerName: introducerName,
       introducerAvatar: introducerAvatar,

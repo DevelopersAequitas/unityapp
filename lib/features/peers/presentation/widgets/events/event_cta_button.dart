@@ -31,7 +31,7 @@ class EventCTAButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final isEnded = now.isAfter(event.endAt.toLocal());
-    
+
     if (isEnded) {
       return ElevatedButton(
         onPressed: null,
@@ -77,99 +77,66 @@ class EventCTAButton extends StatelessWidget {
       );
     }
 
-    final hasCheckoutUrl =
-        event.userRegistration?.checkoutUrl != null &&
-        event.userRegistration!.checkoutUrl!.isNotEmpty;
-    final isPendingPayment =
-        event.userRegistration?.status == 'pending_payment' ||
-        event.userRegistration?.paymentStatus == 'pending';
-    final isRequested =
-        event.userRegistration?.status == 'requested' ||
-        event.userRegistration?.status == 'pending' ||
-        event.userRegistration?.status == 'pending_approval';
+    final reg = event.userRegistration;
+    final status = reg?.status?.toLowerCase() ?? '';
+    final paymentStatus = reg?.paymentStatus?.toLowerCase() ?? '';
+
+    // Determine checkout URL
+    final checkoutUrl = (reg?.checkoutUrl != null && reg!.checkoutUrl!.isNotEmpty)
+        ? reg.checkoutUrl
+        : (event.zohoFormUrl != null && event.zohoFormUrl!.isNotEmpty)
+            ? event.zohoFormUrl
+            : (event.visitorRegistrationUrl != null && event.visitorRegistrationUrl!.isNotEmpty)
+                ? event.visitorRegistrationUrl
+                : null;
+
+    final hasCheckoutUrl = checkoutUrl != null && checkoutUrl.isNotEmpty;
+
+    final isPaidOrConfirmed = isRegistered ||
+        reg?.isRegistered == true ||
+        status == 'registered' ||
+        status == 'confirmed' ||
+        status == 'completed' ||
+        paymentStatus == 'paid' ||
+        paymentStatus == 'completed' ||
+        paymentStatus == 'success' ||
+        paymentStatus == 'successful';
+
+    // Check payment pending condition (ONLY IF NOT ALREADY PAID OR CONFIRMED)
+    final isPendingPayment = !isPaidOrConfirmed &&
+        (status == 'pending_payment' ||
+            status == 'payment_pending' ||
+            paymentStatus == 'pending' ||
+            paymentStatus == 'unpaid') &&
+        hasCheckoutUrl;
+
+    // Check request pending condition
+    final isRequested = !isPaidOrConfirmed &&
+        (status == 'requested' ||
+            status == 'pending' ||
+            status == 'pending_approval');
+
+    // Check approved condition
+    final isApproved = !isPaidOrConfirmed && status == 'approved';
+
+    // Check user fully registered/confirmed condition
+    final isFullyRegistered = isPaidOrConfirmed;
+
     final isCrossCircle = hasAnyCircle && event.circle != null && !isCirclePeer;
 
-    if (isCrossCircle) {
-      if (isRegistered) {
-        if (isLive && event.onlineMeetingUrl != null) {
-          return ElevatedButton.icon(
-            onPressed: () => onOpenUrl(event.onlineMeetingUrl!),
-            icon: const Icon(Icons.sensors, color: Colors.white, size: 18),
-            label: const Text(
-              'Join Now — Live',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF2E93),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              elevation: 0,
-            ),
-          );
-        }
+    debugPrint(
+      '[EventCTAButton] Title: "${event.title}", Status: "$status", PaymentStatus: "$paymentStatus", '
+      'isPendingPayment: $isPendingPayment, isRequested: $isRequested, isFullyRegistered: $isFullyRegistered, '
+      'CheckoutUrl: "$checkoutUrl", MeetingUrl: "${event.onlineMeetingUrl}"',
+    );
 
-        if (event.qrCheckinEnabled) {
-          return ElevatedButton.icon(
-            onPressed: onShowQRCodeTap,
-            icon: const Icon(Icons.qr_code, color: Colors.white, size: 18),
-            label: const Text(
-              'View QR Code',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6366F1),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              elevation: 0,
-            ),
-          );
-        } else {
-          return ElevatedButton.icon(
-            onPressed: null,
-            icon: const Icon(
-              Icons.check_circle_outline,
-              color: Colors.white,
-              size: 18,
-            ),
-            label: const Text(
-              'Registered',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF10B981),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              elevation: 0,
-            ),
-          );
-        }
-      }
-
-    if (isPendingPayment && (hasCheckoutUrl || event.zohoFormUrl != null)) {
+    // PRIORITY 1: Payment Pending (HIGHEST PRIORITY)
+    if (isPendingPayment) {
       return ElevatedButton.icon(
-        onPressed: () => onOpenUrl(
-          hasCheckoutUrl
-              ? event.userRegistration!.checkoutUrl!
-              : event.zohoFormUrl!,
-        ),
+        onPressed: () {
+          debugPrint('[EventCTAButton] Opening Payment URL: $checkoutUrl');
+          onOpenUrl(checkoutUrl);
+        },
         icon: const Icon(Icons.payment, color: Colors.white, size: 18),
         label: const Text(
           'Complete Payment',
@@ -190,6 +157,7 @@ class EventCTAButton extends StatelessWidget {
       );
     }
 
+    // PRIORITY 2: Request Pending Approval
     if (isRequested) {
       return ElevatedButton.icon(
         onPressed: null,
@@ -217,7 +185,33 @@ class EventCTAButton extends StatelessWidget {
       );
     }
 
-    if (event.userRegistration?.status == 'approved') {
+    // PRIORITY 3: Admin Approved -> Register / Pay
+    if (isApproved) {
+      if (hasCheckoutUrl) {
+        return ElevatedButton.icon(
+          onPressed: () {
+            debugPrint('[EventCTAButton] Opening Approved Payment URL: $checkoutUrl');
+            onOpenUrl(checkoutUrl);
+          },
+          icon: const Icon(Icons.payment, color: Colors.white, size: 18),
+          label: const Text(
+            'Complete Payment',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFF59E0B),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            elevation: 0,
+          ),
+        );
+      }
       return ElevatedButton.icon(
         onPressed: onRegisterTap,
         icon: const Icon(Icons.app_registration, color: Colors.white, size: 18),
@@ -240,142 +234,14 @@ class EventCTAButton extends StatelessWidget {
       );
     }
 
-    return ElevatedButton.icon(
-      onPressed: onRegisterTap,
-      icon: const Icon(Icons.bookmark_add_outlined, color: Colors.white, size: 18),
-      label: const Text(
-        'Book Seat',
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 15,
-        ),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF6366F1),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        elevation: 0,
-      ),
-    );
-  }
-
-  if (isRequested) {
-    return ElevatedButton.icon(
-      onPressed: null,
-      icon: const Icon(
-        Icons.hourglass_empty,
-        color: Colors.white70,
-        size: 18,
-      ),
-      label: const Text(
-        'Pending',
-        style: TextStyle(
-          color: Colors.white70,
-          fontWeight: FontWeight.bold,
-          fontSize: 15,
-        ),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF64748B),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        elevation: 0,
-      ),
-    );
-  }
-
-    // 1. Circle Member Flow (User is a member of the event's circle)
-    if (isCirclePeer) {
-      if (isRegistered) {
+    // PRIORITY 4: Fully Registered / Confirmed Attendance
+    if (isFullyRegistered) {
+      if (isLive && event.onlineMeetingUrl != null && event.onlineMeetingUrl!.isNotEmpty) {
         return ElevatedButton.icon(
-          onPressed: onShowQRCodeTap,
-          icon: const Icon(
-            Icons.check_circle_outline,
-            color: Colors.white,
-            size: 20,
-          ),
-          label: const Text(
-            'View QR Code',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF00B574),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            elevation: 0,
-          ),
-        );
-      } else {
-        return Row(
-          children: [
-            Expanded(
-              flex: 5,
-              child: ElevatedButton(
-                onPressed: onRegisterTap,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00B574),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  "I'm Attending",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 4,
-              child: ElevatedButton(
-                onPressed: onCancelAttendanceTap,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF1F5F9),
-                  foregroundColor: const Color(0xFF334155),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 0,
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                child: const Text(
-                  "Can't Make It",
-                  style: TextStyle(
-                    color: Color(0xFF334155),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      }
-    }
-
-    // 2. Non-Member / Visitor / Guest Flow
-    if (isRegistered) {
-      if (isLive && event.onlineMeetingUrl != null) {
-        return ElevatedButton.icon(
-          onPressed: () => onOpenUrl(event.onlineMeetingUrl!),
+          onPressed: () {
+            debugPrint('[EventCTAButton] Opening Online Meeting URL: ${event.onlineMeetingUrl}');
+            onOpenUrl(event.onlineMeetingUrl!);
+          },
           icon: const Icon(Icons.sensors, color: Colors.white, size: 18),
           label: const Text(
             'Join Now — Live',
@@ -387,33 +253,6 @@ class EventCTAButton extends StatelessWidget {
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFFF2E93),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            elevation: 0,
-          ),
-        );
-      }
-
-      if (isPendingPayment && (hasCheckoutUrl || event.zohoFormUrl != null)) {
-        return ElevatedButton.icon(
-          onPressed: () => onOpenUrl(
-            hasCheckoutUrl
-                ? event.userRegistration!.checkoutUrl!
-                : event.zohoFormUrl!,
-          ),
-          icon: const Icon(Icons.payment, color: Colors.white, size: 18),
-          label: const Text(
-            'Complete Payment',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFF59E0B),
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -472,75 +311,87 @@ class EventCTAButton extends StatelessWidget {
       }
     }
 
-    if (isLive && event.onlineMeetingUrl != null) {
-      return ElevatedButton.icon(
-        onPressed: () => onOpenUrl(event.onlineMeetingUrl!),
-        icon: const Icon(Icons.sensors, color: Colors.white, size: 18),
-        label: const Text(
-          'Join Now — Live',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
+    // PRIORITY 5: Circle Peer (Member of this event's circle)
+    if (isCirclePeer) {
+      return Row(
+        children: [
+          Expanded(
+            flex: 5,
+            child: ElevatedButton(
+              onPressed: onRegisterTap,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF00B574),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                "I'm Attending",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+            ),
           ),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFFF2E93),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 4,
+            child: ElevatedButton(
+              onPressed: onCancelAttendanceTap,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFF1F5F9),
+                foregroundColor: const Color(0xFF334155),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 0,
+                side: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              child: const Text(
+                "Can't Make It",
+                style: TextStyle(
+                  color: Color(0xFF334155),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+            ),
           ),
-          elevation: 0,
-        ),
+        ],
       );
     }
 
-    if (event.availableSeats != null &&
-        event.availableSeats! > 0 &&
-        hasAnyCircle) {
-      return ElevatedButton(
-        onPressed: onRegisterTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF6366F1),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
+    // PRIORITY 6: Cross Circle or General Visitor / Peer (Default Booking)
+    return ElevatedButton.icon(
+      onPressed: onRegisterTap,
+      icon: Icon(
+        isCrossCircle ? Icons.bookmark_add_outlined : Icons.how_to_reg,
+        color: Colors.white,
+        size: 18,
+      ),
+      label: Text(
+        event.isPaid
+            ? 'Book Seat · ₹${event.ticketPrice}'
+            : 'Register · Free',
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 15,
         ),
-        child: Text(
-          event.isPaid
-              ? 'Book Seat · ₹${event.ticketPrice} · ${event.availableSeats} Left'
-              : 'Register · Free · ${event.availableSeats} Seats Left',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
-          ),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF6366F1),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
         ),
-      );
-    } else {
-      return ElevatedButton(
-        onPressed: onRegisterTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF6366F1),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
-        ),
-        child: Text(
-          event.isPaid
-              ? 'Book Seat · ₹${event.ticketPrice}'
-              : 'Register · Free',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
-          ),
-        ),
-      );
-    }
+        elevation: 0,
+      ),
+    );
   }
 }

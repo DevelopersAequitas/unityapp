@@ -74,10 +74,10 @@ class ImpactRemoteDataSourceImpl implements ImpactRemoteDataSource {
       requiresAuth: true,
     );
     
-    print('****************************************************');
-    print('[LAST MONTH ACTIVITY API] Status Code: ${response.statusCode}');
-    print('[LAST MONTH ACTIVITY API] Response Body:\n${response.body}');
-    print('****************************************************');
+    debugPrint('****************************************************');
+    debugPrint('[LAST MONTH ACTIVITY API] Status Code: ${response.statusCode}');
+    debugPrint('[LAST MONTH ACTIVITY API] Response Body:\n${response.body}');
+    debugPrint('****************************************************');
     
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);

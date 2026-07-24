@@ -32,30 +32,25 @@ class EventDetailsHeader extends StatelessWidget {
             ),
           ),
         ),
-        AspectRatio(
-          aspectRatio: 1.8,
-          child: CachedNetworkImage(
-            imageUrl: event.resolvedImageUrl,
-            fit: BoxFit.cover,
-            placeholder: (context, url) => Container(
-              color: const Color(0xFFF8FAFF),
-              child: const Center(
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Color(0xFF4F46E5),
+        if (event.hasImage) ...[
+          AspectRatio(
+            aspectRatio: 1.8,
+            child: CachedNetworkImage(
+              imageUrl: event.resolvedImageUrl,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => Container(
+                color: const Color(0xFFF8FAFF),
+                child: const Center(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Color(0xFF4F46E5),
+                  ),
                 ),
               ),
-            ),
-            errorWidget: (context, url, error) => Container(
-              color: const Color(0xFFEEF2FF),
-              child: const Icon(
-                Iconsax.image,
-                color: Color(0xFF6366F1),
-                size: 48,
-              ),
+              errorWidget: (context, url, error) => const SizedBox.shrink(),
             ),
           ),
-        ),
+        ],
         Padding(
           padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 20.0),
           child: Column(

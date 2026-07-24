@@ -130,7 +130,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: SharedAppBar(title: Text('My Network'), canShowBack: true),
+      appBar: SharedAppBar(title: const Text('Invite Rewards'), canShowBack: true),
       body: _buildBody(),
     );
   }
@@ -154,7 +154,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
           SizedBox(height: 16.0),
           _buildStatsGrid(),
           SizedBox(height: 24.0),
-          Text('Referred Friends', style: AppTypography.titleSmall.semiBold),
+          Text('Invited Friends', style: AppTypography.titleSmall.semiBold),
           SizedBox(height: 12.0),
           if ((_cachedMembers ?? []).isEmpty)
             _buildEmptyNetworkState()
@@ -189,7 +189,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
       child: Column(
         children: [
           Text(
-            'Your Refer Code',
+            'Your Invite Code',
             style: AppTypography.labelSmall.withColor(
               Colors.white.withValues(alpha: 0.9),
             ),
@@ -208,7 +208,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
                   if (_cachedCode != null) {
                     Clipboard.setData(ClipboardData(text: _cachedCode!));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Code copied to clipboard')),
+                      const SnackBar(content: Text('Invite code copied to clipboard')),
                     );
                   }
                 },
@@ -233,7 +233,7 @@ See you there''',
               },
               icon: const Icon(Icons.share, color: Colors.white, size: 18),
               label: Text(
-                'Share Referral Link',
+                'Share Invite Link',
                 style: AppTypography.button.withColor(Colors.white),
               ),
             ),
@@ -253,7 +253,7 @@ See you there''',
       childAspectRatio: 1.8,
       children: [
         _buildStatCard(
-          'Total Referrals',
+          'Total Invites',
           _cachedStats?.totalReferrals.toString() ?? '0',
           Icons.group_add_outlined,
         ),

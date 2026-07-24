@@ -73,21 +73,16 @@ class EventModel {
   });
 
   String get resolvedImageUrl {
-    if (bannerUrl != null && bannerUrl!.isNotEmpty) {
-      return bannerUrl!;
+    if (bannerUrl != null && bannerUrl!.trim().isNotEmpty) {
+      return bannerUrl!.trim();
     }
-    final titleLower = title.toLowerCase();
-    if (titleLower.contains('meeting') || titleLower.contains('circle') || eventType == 'circle_meeting') {
-      return 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800';
-    } else if (titleLower.contains('gala') || titleLower.contains('dinner') || titleLower.contains('celebration')) {
-      return 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=800';
-    } else if (titleLower.contains('summit') || titleLower.contains('conference') || titleLower.contains('seminar')) {
-      return 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800';
-    } else if (titleLower.contains('tech') || titleLower.contains('hackathon') || titleLower.contains('ai') || titleLower.contains('web3')) {
-      return 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800';
-    }
-    return 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800';
+    return '';
   }
+
+  bool get hasImage =>
+      bannerUrl != null &&
+      bannerUrl!.trim().isNotEmpty &&
+      bannerUrl!.trim().startsWith('http');
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
     DateTime parseDate(dynamic value) {
@@ -370,6 +365,8 @@ class UserRegistrationInfo {
   final String? razorpayOrderId;
   final String? checkoutUrl;
   final String? qrCodeUrl;
+  final String? qrCodeSvg;
+  final String? qrToken;
 
   UserRegistrationInfo({
     required this.isRegistered,
@@ -381,20 +378,45 @@ class UserRegistrationInfo {
     this.razorpayOrderId,
     this.checkoutUrl,
     this.qrCodeUrl,
+    this.qrCodeSvg,
+    this.qrToken,
   });
 
   factory UserRegistrationInfo.fromJson(Map<String, dynamic> json) {
+    final status = json['status']?.toString();
+    final paymentStatus = json['payment_status']?.toString() ??
+        json['zoho_payment_status']?.toString();
+    final stLower = status?.toLowerCase() ?? '';
+    final pstLower = paymentStatus?.toLowerCase() ?? '';
+
+    final isReg = json['is_registered'] == true ||
+        json['is_registered']?.toString() == '1' ||
+        stLower == 'registered' ||
+        stLower == 'confirmed' ||
+        stLower == 'completed' ||
+        pstLower == 'paid' ||
+        pstLower == 'completed' ||
+        pstLower == 'success';
+
     return UserRegistrationInfo(
-      isRegistered: json['is_registered'] == true || 
-                    json['is_registered']?.toString() == '1',
-      registrationId: json['registration_id']?.toString(),
-      status: json['status']?.toString(),
+      isRegistered: isReg,
+      registrationId: json['registration_id']?.toString() ?? json['id']?.toString(),
+      status: status ?? (isReg ? 'registered' : (pstLower == 'pending' ? 'pending_payment' : 'requested')),
       checkinStatus: json['checkin_status']?.toString(),
       paymentGateway: json['payment_gateway']?.toString(),
-      paymentStatus: json['payment_status']?.toString(),
+      paymentStatus: paymentStatus ?? (isReg ? 'paid' : 'pending'),
       razorpayOrderId: json['razorpay_order_id']?.toString(),
-      checkoutUrl: json['checkout_url']?.toString() ?? json['payment_url']?.toString(),
+      checkoutUrl: json['checkout_url']?.toString() ??
+          json['payment_url']?.toString() ??
+          json['visitor_registration_form_url']?.toString() ??
+          json['form_url']?.toString() ??
+          json['visitor_registration_url']?.toString() ??
+          json['zoho_form_url']?.toString() ??
+          json['registration_url']?.toString() ??
+          json['url']?.toString(),
       qrCodeUrl: json['qr_code_url']?.toString(),
+      qrCodeSvg: json['qr_code_svg']?.toString(),
+      qrToken: json['qr_token']?.toString(),
     );
   }
 
@@ -409,6 +431,8 @@ class UserRegistrationInfo {
       'razorpay_order_id': razorpayOrderId,
       'checkout_url': checkoutUrl,
       'qr_code_url': qrCodeUrl,
+      'qr_code_svg': qrCodeSvg,
+      'qr_token': qrToken,
     };
   }
 }

@@ -3,6 +3,9 @@ import 'package:iconsax/iconsax.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:unity/models/event_model.dart';
 import 'package:unity/features/peers/presentation/screens/event_details_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/events/event_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
 import 'event_cta_button.dart';
 
 class EventCard extends StatelessWidget {
@@ -83,33 +86,28 @@ class EventCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            child: AspectRatio(
-              aspectRatio: 1.8,
-              child: CachedNetworkImage(
-                imageUrl: event.resolvedImageUrl,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  color: const Color(0xFFF8FAFF),
-                  child: const Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Color(0xFF4F46E5),
+          if (event.hasImage) ...[
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              child: AspectRatio(
+                aspectRatio: 1.8,
+                child: CachedNetworkImage(
+                  imageUrl: event.resolvedImageUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => Container(
+                    color: const Color(0xFFF8FAFF),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Color(0xFF4F46E5),
+                      ),
                     ),
                   ),
-                ),
-                errorWidget: (context, url, error) => Container(
-                  color: const Color(0xFFEEF2FF),
-                  child: const Icon(
-                    Iconsax.image,
-                    color: Color(0xFF6366F1),
-                    size: 40,
-                  ),
+                  errorWidget: (context, url, error) => const SizedBox.shrink(),
                 ),
               ),
             ),
-          ),
+          ],
           InkWell(
             onTap: () {
               Navigator.push(
@@ -125,7 +123,13 @@ class EventCard extends StatelessWidget {
                     onOpenUrl: onOpenUrl,
                   ),
                 ),
-              );
+              ).then((_) {
+                if (context.mounted) {
+                  context.read<EventBloc>().add(
+                    const FetchEventsEvent(forceRefresh: true),
+                  );
+                }
+              });
             },
             borderRadius: const BorderRadius.vertical(
               bottom: Radius.circular(24),

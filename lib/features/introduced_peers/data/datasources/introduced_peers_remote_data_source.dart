@@ -7,6 +7,7 @@ import 'package:unity/services/api_service.dart';
 
 abstract class IntroducedPeersRemoteDataSource {
   Future<List<IntroducedPeerModel>> getIntroducedPeers();
+  Future<Map<String, dynamic>> getMemberIntroducedPeers(String memberId);
   Future<IntroducerModel?> getMyIntroducer();
   Future<List<TopIntroducerModel>> getTopIntroducers();
   Future<IntroducedPeerModel> introducePeer(String peerId);
@@ -18,6 +19,33 @@ class IntroducedPeersRemoteDataSourceImpl
 
   IntroducedPeersRemoteDataSourceImpl({ApiService? apiService})
       : _apiService = apiService ?? ApiService();
+
+  @override
+  Future<Map<String, dynamic>> getMemberIntroducedPeers(String memberId) async {
+    final response = await _apiService.get(
+      ApiEndpoints.memberIntroducedPeers(memberId),
+      requiresAuth: true,
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final jsonBody = jsonDecode(response.body);
+      if (jsonBody is Map<String, dynamic> && jsonBody['data'] != null) {
+        final data = jsonBody['data'] as Map<String, dynamic>;
+        final count = (data['introduced_peers_count'] as num?)?.toInt() ?? 0;
+        final list = (data['introduced_peers'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map((item) => IntroducedPeerModel.fromJson(item))
+            .toList();
+        return {
+          'count': count,
+          'peers': list,
+        };
+      }
+      return {'count': 0, 'peers': <IntroducedPeerModel>[]};
+    } else {
+      throw Exception('Failed to fetch member introduced peers (${response.statusCode})');
+    }
+  }
 
   @override
   Future<List<IntroducedPeerModel>> getIntroducedPeers() async {

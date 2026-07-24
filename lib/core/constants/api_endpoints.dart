@@ -168,8 +168,13 @@ class ApiEndpoints {
   static const String introducer = '/profile/introducer';
   static const String topIntroducers = '/members/top-introducers';
   static const String introductionRequests = '/introduction-requests';
+  static String memberIntroducedPeers(String memberId) => '/members/$memberId/introduced-peers';
 
   // Coin Milestones
   static String latestMilestone(String userId) => '/users/$userId/milestone/latest';
   static String milestoneHistory(String userId) => '/users/$userId/milestone/history';
+
+  // Global Peer Certificate
+  static const String myGlobalPeerCertificate = '/my/global-peer-certificate';
+  static const String regenerateGlobalPeerCertificate = '/my/global-peer-certificate/regenerate';
 }

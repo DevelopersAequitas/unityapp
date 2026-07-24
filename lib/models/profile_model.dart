@@ -101,6 +101,7 @@ class UserProfile {
 
   /// From API `referral_code`.
   final String? referralCode;
+  final bool isVerifiedPeer;
 
   UserProfile({
     required this.id,
@@ -179,6 +180,7 @@ class UserProfile {
     this.media = const [],
     this.coinsBalance = 0,
     this.lifeImpactedCount = 0,
+    this.isVerifiedPeer = false,
   });
 
   // Check if profile is complete
@@ -309,6 +311,7 @@ class UserProfile {
     List<ProfileMediaEntity>? media,
     int? coinsBalance,
     int? lifeImpactedCount,
+    bool? isVerifiedPeer,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -390,6 +393,7 @@ class UserProfile {
       media: media ?? this.media,
       coinsBalance: coinsBalance ?? this.coinsBalance,
       lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
+      isVerifiedPeer: isVerifiedPeer ?? this.isVerifiedPeer,
     );
   }
 }

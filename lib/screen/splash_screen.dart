@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'dart:io';
+import 'dart:convert';
 import 'package:unity/services/app_config_service.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/widgets/app_block_dialog.dart';
 
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
@@ -91,6 +94,19 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       if (hasValidToken) {
+        final tokenVerification = await _verifyBearerToken(token);
+        if (!mounted) return;
+
+        if (tokenVerification.isExpired) {
+          await AppBlockDialog.show(
+            context,
+            title: 'Logged In On Another Device',
+            message: tokenVerification.message ??
+                'You have logged in on another device. Please log in again to continue.',
+          );
+          return;
+        }
+
         _updateTimezoneInBackground();
         context.read<AuthBloc>().add(AuthLoggedIn(token));
         Navigator.of(context).pushAndRemoveUntil(
@@ -126,6 +142,38 @@ class _SplashScreenState extends State<SplashScreen> {
           (Route<dynamic> route) => false,
         );
       }
+    }
+  }
+
+  Future<({bool isExpired, String? message})> _verifyBearerToken(String token) async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get(
+        '/profile',
+        requiresAuth: true,
+        suppressDialog: true,
+      );
+
+      if (response.statusCode == 401) {
+        await _authStorage.clearToken();
+        String? serverMsg;
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map<String, dynamic>) {
+            serverMsg = data['message']?.toString() ?? data['error']?.toString();
+          }
+        } catch (_) {}
+
+        return (
+          isExpired: true,
+          message: serverMsg ??
+              'You have logged in on another device. Please log in again to continue.'
+        );
+      }
+      return (isExpired: false, message: null);
+    } catch (e) {
+      debugPrint('[SplashScreen] Bearer token verification network exception: $e');
+      return (isExpired: false, message: null);
     }
   }
 
