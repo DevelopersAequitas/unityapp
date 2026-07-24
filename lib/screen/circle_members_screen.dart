@@ -11,6 +11,8 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/connection_service.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class CircleMembersScreen extends StatefulWidget {
   final CircleModel circle;
@@ -278,6 +280,13 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                           child: InkWell(
                             onTap: () async {
                               try {
+                                await AccessControlService.refreshFromServerIfPossible();
+                                if (AccessControlService.isFreePeer) {
+                                  if (context.mounted) {
+                                    showSubscriptionBottomSheet(context);
+                                  }
+                                  return;
+                                }
                                 await _connectionService.sendConnectionRequest(
                                   member.id,
                                 );
