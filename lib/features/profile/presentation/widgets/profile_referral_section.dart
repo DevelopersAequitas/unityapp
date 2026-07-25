@@ -211,7 +211,7 @@ class ProfileReferralSection extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                'Invite Rewards',
+                'Community Rewards',
                 style: TextStyle(
                   color: AppColor.primary,
                   fontSize: scaleFor(12),

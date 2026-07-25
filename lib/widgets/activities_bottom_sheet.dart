@@ -352,7 +352,7 @@ List<_ActivityDefinition> _activities = [
   ),
   _ActivityDefinition(
     icon: Iconsax.crown,
-    title: 'Community Builders',
+    title: 'Top Community Builders',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: const IntroducedPeersScreen(),
     refreshCoins: false,

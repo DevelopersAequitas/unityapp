@@ -114,7 +114,7 @@ class HighlightHelper {
         items: [
           GridItemDefinition(
             icon: Iconsax.crown,
-            title: 'Community Builders',
+            title: 'Top Community Builders',
             onTap: () => navigate(const IntroducedPeersScreen()),
           ),
           GridItemDefinition(

@@ -80,7 +80,7 @@ class _IntroducedPeersScreenState extends State<IntroducedPeersScreen> {
             labelStyle: AppTypography.tabLabelSelected,
             unselectedLabelStyle: AppTypography.tabLabel,
           tabs: const [
-            Tab(text: 'Community Builders'),
+            Tab(text: 'Top Community Builders'),
             Tab(text: 'My Invites'),
           ],
         ),
