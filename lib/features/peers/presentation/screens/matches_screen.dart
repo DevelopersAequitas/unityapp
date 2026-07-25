@@ -28,6 +28,7 @@ class MatchesScreen extends StatefulWidget {
 class _MatchesScreenState extends State<MatchesScreen> {
   final AppinioSwiperController _swiperController = AppinioSwiperController();
   bool _showTutorial = false;
+  int _currentIndex = 0;
 
   // Debug flag to test/preview the tutorial overlay.
   // Set to true to force show on every screen load, false for standard persistence.
@@ -36,17 +37,23 @@ class _MatchesScreenState extends State<MatchesScreen> {
   @override
   void initState() {
     super.initState();
+    _currentIndex = 0;
     _checkTutorial();
 
-    // Auto-load peers data if state is initial or error state (e.g. from app launch)
+    // Auto-load peers data on screen entry to ensure we have fresh data
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        final peersBloc = context.read<PeersBloc>();
-        if (peersBloc.state is PeersInitial || peersBloc.state is PeersError) {
-          peersBloc.add(const LoadPeersData(forceRefresh: true));
-        }
+        context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true));
       }
     });
+  }
+
+  @override
+  void dispose() {
+    try {
+      ScaffoldMessenger.of(context).clearSnackBars();
+    } catch (_) {}
+    super.dispose();
   }
 
   Future<void> _checkTutorial() async {
@@ -173,7 +180,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     }
                     return m.id != currentId;
                   }).toList();
-                  if (matches.isEmpty || _isFinished) {
+                  if (matches.isEmpty) {
                     return _buildEmptyState();
                   }
 
@@ -192,6 +199,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                               child: AppinioSwiper(
                                 controller: _swiperController,
                                 cardCount: matches.length,
+                                loop: true,
                                 backgroundCardCount: 3,
                                 backgroundCardScale: 0.9,
                                 swipeOptions: const SwipeOptions.only(
@@ -201,12 +209,13 @@ class _MatchesScreenState extends State<MatchesScreen> {
                                   down: false,
                                 ),
                                 cardBuilder: (context, index) {
-                                  return _buildMatchCard(matches[index]);
+                                  return _buildMatchCard(matches[index % matches.length]);
                                 },
                                 onSwipeEnd:
                                     (previousIndex, targetIndex, activity) {
+                                      _currentIndex = targetIndex;
                                       if (activity is Swipe) {
-                                        final member = matches[previousIndex];
+                                        final member = matches[previousIndex % matches.length];
                                         if (activity.direction ==
                                             AxisDirection.right) {
                                           _onAccept(member.id);
@@ -216,11 +225,6 @@ class _MatchesScreenState extends State<MatchesScreen> {
                                         }
                                       }
                                     },
-                                onEnd: () {
-                                  setState(() {
-                                    _isFinished = true;
-                                  });
-                                },
                               ),
                             ),
                           ),
@@ -242,7 +246,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
     );
   }
 
-  bool _isFinished = false;
+
 
   Widget _buildEmptyState() {
     return Center(
@@ -280,6 +284,25 @@ class _MatchesScreenState extends State<MatchesScreen> {
       return;
     }
     if (!mounted) return;
+
+    final peersState = context.read<PeersBloc>().state;
+    bool alreadySent = false;
+    if (peersState is PeersLoaded) {
+      alreadySent = peersState.sentRequests.any((r) => r.memberId == memberId);
+    }
+
+    if (alreadySent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Connection request already sent!'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColor.primary,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+      return;
+    }
+
     context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
     context.read<PeersBloc>().add(
       SyncPeerStatusLocally(memberId: memberId, status: 'pending'),
@@ -306,6 +329,11 @@ class _MatchesScreenState extends State<MatchesScreen> {
 
   Widget _buildMatchCard(MemberListItem member) {
     final int matchPercentage = member.profileMatch?.percentage ?? 0;
+    final peersState = context.read<PeersBloc>().state;
+    bool isPending = false;
+    if (peersState is PeersLoaded) {
+      isPending = peersState.sentRequests.any((r) => r.memberId == member.id);
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -390,6 +418,46 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     ),
                   ),
                 ),
+                if (isPending)
+                  Positioned(
+                    top: 16,
+                    left: 16,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColor.primary,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.check_circle_outline,
+                            color: Colors.white,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Request Sent',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -584,7 +652,28 @@ class _MatchesScreenState extends State<MatchesScreen> {
           icon: Iconsax.user_add,
           backgroundColor: const Color(0xFF1B3F9E), // vibrant deep blue
           iconColor: Colors.white,
-          onTap: () => _swiperController.swipeRight(),
+          onTap: () {
+            if (_currentIndex < matches.length) {
+              final member = matches[_currentIndex];
+              final peersState = context.read<PeersBloc>().state;
+              bool alreadySent = false;
+              if (peersState is PeersLoaded) {
+                alreadySent = peersState.sentRequests.any((r) => r.memberId == member.id);
+              }
+              if (alreadySent) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Connection request already sent!'),
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: AppColor.primary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                );
+                return;
+              }
+            }
+            _swiperController.swipeRight();
+          },
         ),
       ],
     );

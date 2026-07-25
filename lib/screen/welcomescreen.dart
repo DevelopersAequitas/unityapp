@@ -44,7 +44,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 15),
                     Text(
-                      AppConfigService.instance.translate('welcome_title', "Welcome to the world's first Community of Collaboration"),
+                      AppConfigService.instance.translate('welcome_title', "Welcome to Peers Global"),
                       textAlign: TextAlign.center,
                       style: AppTypography.headingLarge.copyWith(
                         fontWeight: FontWeight.bold,
@@ -53,7 +53,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      AppConfigService.instance.translate('welcome_subtitle', "Peers Global builds ecosystems where collaboration, trust, and growth thrive"),
+                      AppConfigService.instance.translate('welcome_subtitle', "World's First Community of Collaboration"),
                       textAlign: TextAlign.center,
                       style: AppTypography.body.withColor(
                         AppColor.textSecondary,
@@ -106,7 +106,7 @@ class WelcomeScreen extends StatelessWidget {
                           );
                         },
                         child: Text(
-                          "Register Now",
+                          AppConfigService.instance.translate('join_now', 'Join Now'),
                           style: AppTypography.button.withColor(
                             AppColor.primary,
                           ),

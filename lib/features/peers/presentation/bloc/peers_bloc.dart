@@ -430,16 +430,20 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final mergedFollowedIds = Set<String>.from(followedIds);
 
       final existingConnectionIds = connections.map((c) => c.id).toSet();
-      final incomingRequests = (results[2] as List)
-          .cast<ConnectionRequestModel>();
+      final incomingRequestsRaw = (results[2] as List).cast<ConnectionRequestModel>();
+      final incomingRequests = <ConnectionRequestModel>[];
+      final seenIncomingMemberIds = <String>{};
+      for (final req in incomingRequestsRaw) {
+        if (seenIncomingMemberIds.add(req.memberId)) {
+          incomingRequests.add(req);
+        }
+      }
       final incomingIds = incomingRequests.map((r) => r.memberId).toSet();
-      final sentIds = sentRequests.map((r) => r.memberId).toSet();
 
       final excludedIds = {
         ?currentUserId,
         ...existingConnectionIds,
         ...incomingIds,
-        ...sentIds,
         ...blocked,
       };
 
@@ -472,7 +476,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         PeersLoaded(
           discoverMembers: discoverMembers,
           connections: connections,
-          incomingRequests: (results[2] as List).cast<ConnectionRequestModel>(),
+          incomingRequests: incomingRequests,
           sentRequests: sentRequests,
           matches: matches,
           blockedUserIds: blocked,
@@ -536,7 +540,6 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final existingIds = {
         ...currentState.connections.map((c) => c.id),
         ...currentState.incomingRequests.map((r) => r.memberId),
-        ...currentState.sentRequests.map((r) => r.memberId),
         ...currentState.blockedUserIds,
       };
 
