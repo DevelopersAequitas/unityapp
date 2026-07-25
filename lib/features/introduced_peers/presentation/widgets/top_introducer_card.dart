@@ -197,7 +197,7 @@ class TopIntroducerCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Referrals',
+                        'Invites',
                         style: AppTypography.caption.copyWith(
                           color: AppColor.primary,
                           fontSize: 10.0,
