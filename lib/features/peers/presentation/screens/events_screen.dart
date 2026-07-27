@@ -18,6 +18,8 @@ import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_state.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 // Split widgets
 import 'package:unity/features/peers/presentation/widgets/events/event_loading_skeleton.dart';
@@ -403,7 +405,11 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
       listener: (context, state) {
         if (state is EventLoaded) {
           if (state.registrationSuccessMessage != null) {
-            AppSnackBar.showSuccess(context, state.registrationSuccessMessage!);
+            if (AccessControlService.isFreePeer) {
+              Navigator.push(context, SubscriptionScreen.route());
+            } else {
+              AppSnackBar.showSuccess(context, state.registrationSuccessMessage!);
+            }
           } else if (state.registrationErrorMessage != null) {
             AppSnackBar.showError(context, state.registrationErrorMessage!);
           }

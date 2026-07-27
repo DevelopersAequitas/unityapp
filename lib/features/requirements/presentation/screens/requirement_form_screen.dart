@@ -12,6 +12,8 @@ import '../bloc/requirement_state.dart';
 import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class RequirementFormScreen extends StatefulWidget {
   const RequirementFormScreen({super.key});
@@ -191,10 +193,15 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         body: BlocConsumer<RequirementBloc, RequirementState>(
           listener: (context, state) {
             if (state is RequirementSuccess) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(state.message)));
-              Navigator.pop(context, true);
+              if (AccessControlService.isFreePeer) {
+                Navigator.pop(context, true);
+                Navigator.push(context, SubscriptionScreen.route());
+              } else {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(state.message)));
+                Navigator.pop(context, true);
+              }
             } else if (state is RequirementError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(

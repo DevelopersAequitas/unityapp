@@ -8,7 +8,7 @@ import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -691,8 +691,50 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             ),
             // Tab Content
             Expanded(
-              child: TabBarView(
-                controller: _tabController,
+              child: AccessControlService.isFreePeer
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.lock_outline_rounded,
+                              size: 64,
+                              color: AppColor.primary,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Premium Feature',
+                              style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Upgrade to premium to view business deals.',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                            ),
+                            const SizedBox(height: 24),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColor.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () {
+                                Navigator.push(context, SubscriptionScreen.route());
+                              },
+                              child: const Text('Upgrade Now'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : TabBarView(
+                      controller: _tabController,
                 children: [
                   // Given Deals Tab (Tab 0)
                   Builder(
@@ -834,14 +876,6 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () async {
-            // For free_peer users, block opening the Business Deal form.
-            await AccessControlService.refreshFromServerIfPossible();
-            if (!context.mounted) return;
-            if (AccessControlService.isFreePeer) {
-              showSubscriptionBottomSheet(context);
-              return;
-            }
-
             await Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const DealFormScreen()),

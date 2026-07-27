@@ -15,8 +15,6 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/api_service.dart';
-import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/notification_payload_models.dart';
@@ -624,13 +622,6 @@ class _JoinCircleListState extends State<JoinCircleList> {
     CircleCategoryModel category,
     List<CircleEntity> allCircles,
   ) async {
-    await AccessControlService.refreshFromServerIfPossible();
-    if (AccessControlService.isFreePeer) {
-      if (context.mounted) {
-        await showSubscriptionBottomSheet(context);
-      }
-      return;
-    }
     if (!context.mounted) return;
 
     // Find a matching circle ID, or fall back to the first circle in allCircles, or a default string.

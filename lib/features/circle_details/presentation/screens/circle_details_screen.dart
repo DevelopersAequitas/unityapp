@@ -7,8 +7,6 @@ import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.da
 import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
 import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
 import 'package:unity/shared_widgets/marquee_text.dart';
-import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
 
@@ -243,13 +241,6 @@ class CircleDetailsScreen extends StatelessWidget {
     BuildContext context,
     CircleDetailsEntity circle,
   ) async {
-    await AccessControlService.refreshFromServerIfPossible();
-    if (AccessControlService.isFreePeer) {
-      if (context.mounted) {
-        await showSubscriptionBottomSheet(context);
-      }
-      return;
-    }
     if (!context.mounted) return;
     final result = await showDialog<bool>(
       context: context,

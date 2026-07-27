@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
@@ -13,7 +14,6 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class FollowersListScreen extends StatefulWidget {
   final String userId;
@@ -137,17 +137,15 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                           },
                           onConnectTap: () async {
                             await AccessControlService.refreshFromServerIfPossible();
-                            if (AccessControlService.isFreePeer) {
-                              if (context.mounted) {
-                                await showSubscriptionBottomSheet(context);
-                              }
-                              return;
-                            }
+                            final bool isFree = AccessControlService.isFreePeer;
                             if (!context.mounted) return;
                             context.read<PeersBloc>().add(
                               SyncPeerStatusLocally(memberId: user.id, status: 'pending'),
                             );
                             context.read<ProfileBloc>().add(ConnectUserEvent(user.id));
+                            if (isFree) {
+                              Navigator.of(context).push(SubscriptionScreen.route());
+                            }
                           },
                           onTap: () {
                             String? currentUserId;

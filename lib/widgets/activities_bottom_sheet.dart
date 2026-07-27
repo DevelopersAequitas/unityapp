@@ -278,6 +278,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: ReferralsScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.briefcase,
@@ -285,6 +286,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: BusinessDealsScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.profile_2user,
@@ -292,6 +294,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: P2PMeetingsScreen(),
     refreshCoins: false,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.like_dislike,
@@ -299,6 +302,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: TestimonialsScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.message_add,
@@ -306,6 +310,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: MyRequirementsScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.refresh,
@@ -313,6 +318,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: CollaborationsHubScreen(initialTabIndex: 1),
     refreshCoins: false,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.message_question,
@@ -320,6 +326,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: AskFormScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.profile_add,
@@ -327,6 +334,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: RegisterVisitorFormScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.activity,

@@ -16,6 +16,8 @@ import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import '../bloc/meeting_bloc.dart';
 import '../bloc/meeting_event.dart';
 import '../bloc/meeting_state.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class ScheduleMeetingFormScreen extends StatefulWidget {
   /// Optionally pre-fill a peer (e.g. when navigated from a profile page)
@@ -211,11 +213,16 @@ class _ScheduleMeetingFormScreenState
     return BlocListener<MeetingBloc, MeetingState>(
       listener: (context, state) {
         if (state.successMessage == 'Meeting request sent successfully') {
-          AppSnackBar.showSuccess(
-            context,
-            'Meeting scheduled successfully!',
-          );
-          Navigator.pop(context, true);
+          if (AccessControlService.isFreePeer) {
+            Navigator.pop(context, true);
+            Navigator.push(context, SubscriptionScreen.route());
+          } else {
+            AppSnackBar.showSuccess(
+              context,
+              'Meeting scheduled successfully!',
+            );
+            Navigator.pop(context, true);
+          }
         } else if (state.error != null && !state.isSentLoading) {
           AppSnackBar.showError(context, state.error!);
         }

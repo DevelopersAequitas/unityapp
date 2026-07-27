@@ -9,6 +9,8 @@ import '../features/meetings/presentation/bloc/meeting_event.dart';
 import '../features/meetings/presentation/bloc/meeting_state.dart';
 
 import 'package:unity/widgets/city_search_bottom_sheet.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class ScheduleMeetingDialog extends StatefulWidget {
   final String peerId;
@@ -119,7 +121,12 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
           if (state.successMessage == 'Meeting request sent successfully') {
             setState(() => _isSubmitting = false);
             widget.onMeetingScheduled?.call();
-            Navigator.pop(context, true);
+            if (AccessControlService.isFreePeer) {
+              Navigator.pop(context, true);
+              Navigator.push(context, SubscriptionScreen.route());
+            } else {
+              Navigator.pop(context, true);
+            }
           } else if (state.error != null && state.isSentLoading == false) {
             setState(() => _isSubmitting = false);
             ScaffoldMessenger.of(context).showSnackBar(
