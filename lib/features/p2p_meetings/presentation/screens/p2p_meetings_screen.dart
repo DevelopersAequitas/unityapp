@@ -13,8 +13,7 @@ import '../bloc/p2p_meeting_event.dart';
 import '../bloc/p2p_meeting_state.dart';
 import '../widgets/p2p_meeting_card.dart';
 import 'peer_meeting_form_screen.dart';
-import 'package:unity/services/access_control_service.dart';
-import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+
 
 class P2PMeetingsScreen extends StatefulWidget {
   const P2PMeetingsScreen({super.key});
@@ -161,55 +160,13 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             icon: const Icon(Icons.add, color: Colors.white),
             label: Text('Add P2P Meeting', style: AppTypography.button),
           ),
-          body: AccessControlService.isFreePeer
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.lock_outline_rounded,
-                          size: 64,
-                          color: AppColor.primary,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Premium Feature',
-                          style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Upgrade to premium to view P2P meetings.',
-                          textAlign: TextAlign.center,
-                          style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-                        ),
-                        const SizedBox(height: 24),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColor.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.push(context, SubscriptionScreen.route());
-                          },
-                          child: const Text('Upgrade Now'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildMeetingsList(isInitiated: true),
-                    _buildMeetingsList(isInitiated: false),
-                  ],
-                ),
+          body: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildMeetingsList(isInitiated: true),
+                  _buildMeetingsList(isInitiated: false),
+                ],
+              ),
         );
       },
     );

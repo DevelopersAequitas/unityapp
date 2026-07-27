@@ -269,6 +269,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
       return;
     }
 
+    if (AccessControlService.isFreePeer) {
+      Navigator.pop(context, true);
+      Navigator.push(context, SubscriptionScreen.route());
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _isUploadingCreative = true;

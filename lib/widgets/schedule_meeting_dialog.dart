@@ -93,6 +93,12 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
       return;
     }
 
+    if (AccessControlService.isFreePeer) {
+      Navigator.pop(context, true);
+      Navigator.push(context, SubscriptionScreen.route());
+      return;
+    }
+
     final scheduledDateTime = DateTime(
       _selectedDate!.year,
       _selectedDate!.month,

@@ -163,6 +163,12 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
+    if (AccessControlService.isFreePeer) {
+      Navigator.pop(context, true);
+      Navigator.push(context, SubscriptionScreen.route());
+      return;
+    }
+
     context.read<RequirementBloc>().add(
       CreateRequirementEvent(
         subject: _subjectController.text.trim(),

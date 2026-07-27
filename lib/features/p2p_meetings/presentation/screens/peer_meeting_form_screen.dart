@@ -580,6 +580,12 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       return;
     }
 
+    if (AccessControlService.isFreePeer) {
+      Navigator.pop(context);
+      Navigator.push(context, SubscriptionScreen.route());
+      return;
+    }
+
     FirebaseAnalyticsService.logButtonPress(
       buttonId: 'submit_peer_meeting',
       screenName: 'PeerMeetingFormScreen',
