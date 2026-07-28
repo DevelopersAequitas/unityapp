@@ -7,6 +7,8 @@ class RegisterParams {
   final String businessName;
   final String cityId;
   final String cityOfResidence;
+  final String state;
+  final String country;
   final String mainBusinessCategoryId;
   final String businessCategoryId;
   final String referredByUserId;
@@ -21,6 +23,8 @@ class RegisterParams {
     required this.businessName,
     this.cityId = "",
     required this.cityOfResidence,
+    this.state = "",
+    this.country = "",
     required this.mainBusinessCategoryId,
     required this.businessCategoryId,
     this.referredByUserId = "",
@@ -36,6 +40,8 @@ class RegisterParams {
       phone: '',
       businessName: '',
       cityOfResidence: '',
+      state: '',
+      country: '',
       mainBusinessCategoryId: '',
       businessCategoryId: '',
     );
@@ -50,6 +56,8 @@ class RegisterParams {
     String? businessName,
     String? cityId,
     String? cityOfResidence,
+    String? state,
+    String? country,
     String? mainBusinessCategoryId,
     String? businessCategoryId,
     String? referredByUserId,
@@ -64,6 +72,8 @@ class RegisterParams {
       businessName: businessName ?? this.businessName,
       cityId: cityId ?? this.cityId,
       cityOfResidence: cityOfResidence ?? this.cityOfResidence,
+      state: state ?? this.state,
+      country: country ?? this.country,
       mainBusinessCategoryId: mainBusinessCategoryId ?? this.mainBusinessCategoryId,
       businessCategoryId: businessCategoryId ?? this.businessCategoryId,
       referredByUserId: referredByUserId ?? this.referredByUserId,

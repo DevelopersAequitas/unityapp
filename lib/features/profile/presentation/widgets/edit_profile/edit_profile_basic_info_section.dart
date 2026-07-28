@@ -156,7 +156,13 @@ class EditProfileBasicInfoSection extends StatelessWidget {
   Widget _buildGenderOption(String label, String value) {
     final isSelected = selectedGender == value;
     return GestureDetector(
-      onTap: () => onGenderChanged(value),
+      onTap: () {
+        if (isSelected) {
+          onGenderChanged('');
+        } else {
+          onGenderChanged(value);
+        }
+      },
       child: Container(
         margin: EdgeInsets.only(bottom: 8.0),
         padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),

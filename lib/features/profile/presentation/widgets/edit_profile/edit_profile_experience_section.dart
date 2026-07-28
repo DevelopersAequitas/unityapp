@@ -11,6 +11,10 @@ class EditProfileExperienceSection extends StatelessWidget {
   final TextEditingController summaryController;
   final DateTime? selectedDate;
   final VoidCallback onSelectDate;
+  final VoidCallback? onClearDate;
+  final DateTime? selectedAnniversaryDate;
+  final VoidCallback? onSelectAnniversaryDate;
+  final VoidCallback? onClearAnniversaryDate;
 
   const EditProfileExperienceSection({
     super.key,
@@ -18,6 +22,10 @@ class EditProfileExperienceSection extends StatelessWidget {
     required this.summaryController,
     this.selectedDate,
     required this.onSelectDate,
+    this.onClearDate,
+    this.selectedAnniversaryDate,
+    this.onSelectAnniversaryDate,
+    this.onClearAnniversaryDate,
   });
 
   @override
@@ -103,11 +111,92 @@ class EditProfileExperienceSection extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          if (selectedDate != null && onClearDate != null)
+                            GestureDetector(
+                              onTap: onClearDate,
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4.0),
+                                child: Icon(
+                                  Icons.close,
+                                  color: Colors.grey.shade600,
+                                  size: 16,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
                   ),
                 ],
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 16.0),
+        // Anniversary Date row
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Anniversary Date',
+              style: AppTypography.inputLabel.withColor(
+                Colors.grey.shade700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: onSelectAnniversaryDate,
+              child: Container(
+                height: 52,
+                padding: EdgeInsets.symmetric(horizontal: 6.0),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: Colors.grey.shade300,
+                    width: 1.5,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  color: Colors.white,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Iconsax.calendar_1,
+                      color: Colors.grey.shade600,
+                      size: 18,
+                    ),
+                    SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        selectedAnniversaryDate != null
+                            ? DateFormat('dd MMM yyyy')
+                                .format(selectedAnniversaryDate!)
+                            : 'Select Anniversary',
+                        style: AppTypography.body.withColor(
+                          selectedAnniversaryDate != null
+                              ? Colors.black87
+                              : Colors.grey.shade400,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (selectedAnniversaryDate != null &&
+                        onClearAnniversaryDate != null)
+                      GestureDetector(
+                        onTap: onClearAnniversaryDate,
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 4.0),
+                          child: Icon(
+                            Icons.close,
+                            color: Colors.grey.shade600,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

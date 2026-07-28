@@ -93,7 +93,7 @@ class ProfileHeader extends StatelessWidget {
     this.isVerifiedPeer = false,
   });
 
-  double get _coverBandHeight => scaleFor(130);
+  double get _coverBandHeight => scaleFor(165);
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +116,7 @@ class ProfileHeader extends StatelessWidget {
                 margin: EdgeInsets.symmetric(horizontal: horizontalPadding),
                 padding: EdgeInsets.fromLTRB(
                   scaleFor(16),
-                  scaleFor(16),
+                  scaleFor(10),
                   scaleFor(16),
                   scaleFor(16),
                 ),
@@ -207,7 +207,7 @@ class ProfileHeader extends StatelessWidget {
                           ],
                         ),
                       ),
-                    SizedBox(height: scaleFor(0)),
+                    SizedBox(height: scaleFor(10)),
 
                     // ── Identity ──────────────────────────────────
                     Column(
@@ -238,7 +238,9 @@ class ProfileHeader extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: AppColor.infoLight,
-                                  borderRadius: BorderRadius.circular(scaleFor(4)),
+                                  borderRadius: BorderRadius.circular(
+                                    scaleFor(4),
+                                  ),
                                   border: Border.all(
                                     color: AppColor.info.withValues(alpha: 0.3),
                                     width: 0.5,
@@ -373,7 +375,7 @@ class ProfileHeader extends StatelessWidget {
 
             // ── Avatar — overlaps cover and headcard ────────────
             Positioned(
-              top: _coverBandHeight - avatarSize / 2.0,
+              top: _coverBandHeight - avatarSize / 2.0 - scaleFor(12),
               left: horizontalPadding + scaleFor(24),
               child: GestureDetector(
                 onTap: onAvatarTap,

@@ -5,7 +5,7 @@ enum Product { peers, greenpreneur }
 
 class AppEnvironment {
   static Product get product {
-    if (appFlavor == 'peers') {
+    if (appFlavor != null && appFlavor!.toLowerCase().contains('peers')) {
       return Product.peers;
     }
     return Product.greenpreneur;

@@ -97,7 +97,7 @@ class MemberProfileHeader extends StatelessWidget {
         : (member.introVideoUrl ?? '');
     final hasVideo = videoUrl.isNotEmpty;
 
-    final coverHeight = scaleFor(132);
+    final coverHeight = scaleFor(165);
     final avatarRadius = scaleFor(46);
 
     final status = member.connectionStatus?.toLowerCase() ?? 'none';
@@ -313,7 +313,7 @@ class MemberProfileHeader extends StatelessWidget {
 
                 // Name & Role Details
                 Transform.translate(
-                  offset: Offset(0, -scaleFor(20)),
+                  offset: Offset(0, -scaleFor(4)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

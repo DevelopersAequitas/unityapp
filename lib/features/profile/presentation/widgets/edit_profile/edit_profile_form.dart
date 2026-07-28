@@ -110,6 +110,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
   String? _preferredLanguage;
   String? _contactVisibility;
   DateTime? _selectedDate;
+  DateTime? _selectedAnniversaryDate;
 
   // Toggles
   bool _willingToMentor = false;
@@ -169,85 +170,131 @@ class _EditProfileFormState extends State<EditProfileForm> {
         _mainCategories = mainCategories;
       });
 
-      // Try matching initial main category by name
-      final initialMainName = widget.profile.businessType?.trim().toLowerCase();
-      if (initialMainName != null && initialMainName.isNotEmpty) {
-        final matchedMain = mainCategories.firstWhere(
-          (c) => c.name.trim().toLowerCase() == initialMainName,
-          orElse: () => CategoryModel(id: -1, name: ''),
+      String normalize(String s) {
+        return s
+            .replaceAll('&amp;', '&')
+            .replaceAll(' and ', ' & ')
+            .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
+            .toLowerCase();
+      }
+
+      // Step 1: Match main category by ID
+      CategoryModel? matchedMain;
+      final initialMainIdStr = widget.profile.mainBusinessCategoryId;
+      if (initialMainIdStr != null && initialMainIdStr.isNotEmpty) {
+        final initialMainId = int.tryParse(initialMainIdStr);
+        if (initialMainId != null) {
+          matchedMain = mainCategories.firstWhere(
+            (c) => c.id == initialMainId,
+            orElse: () => CategoryModel(id: -1, name: ''),
+          );
+        }
+      }
+
+      // Step 2: Match main category by normalized name
+      if (matchedMain == null || matchedMain.id == -1) {
+        final initialMainName = widget.profile.businessType?.trim();
+        if (initialMainName != null && initialMainName.isNotEmpty) {
+          final normMain = normalize(initialMainName);
+          matchedMain = mainCategories.firstWhere(
+            (c) => normalize(c.name) == normMain,
+            orElse: () => CategoryModel(id: -1, name: ''),
+          );
+        }
+      }
+
+      // Step 3: Reverse Subcategory Lookup if main is still not matched
+      if (matchedMain == null || matchedMain.id == -1) {
+        final initialSubIdStr = widget.profile.businessCategoryId;
+        final initialSubName = widget.profile.businessSubCategory?.trim();
+        final initialSubId =
+            initialSubIdStr != null ? int.tryParse(initialSubIdStr) : null;
+        final normSub =
+            initialSubName != null ? normalize(initialSubName) : null;
+
+        if (initialSubId != null || normSub != null) {
+          for (final mainCat in mainCategories) {
+            final subResult =
+                await registerBloc.getSubCategoriesUseCase(mainCat.id);
+            if (!mounted) return;
+            if (subResult.isSuccess && subResult.successData != null) {
+              final subs = subResult.successData!;
+              final foundSub = subs.firstWhere(
+                (s) =>
+                    (initialSubId != null && s.id == initialSubId) ||
+                    (normSub != null && normalize(s.name) == normSub),
+                orElse: () => CategoryModel(id: -1, name: ''),
+              );
+              if (foundSub.id != -1) {
+                matchedMain = mainCat;
+                setState(() {
+                  _selectedMainCategory = mainCat;
+                  _businessTypeController.text = mainCat.name;
+                  _level4Categories = subs;
+                  _selectedLevel4Category = foundSub;
+                  _businessSubCategoryController.text = foundSub.name;
+                });
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // If matched in Step 1 or Step 2, load subcategories now
+      if (matchedMain != null &&
+          matchedMain.id != -1 &&
+          _selectedLevel4Category == null) {
+        final mainCat = matchedMain;
+        setState(() {
+          _selectedMainCategory = mainCat;
+          _businessTypeController.text = mainCat.name;
+        });
+
+        // Now load level 4 (subcategories) for this matched main category
+        setState(() {
+          _isLoadingLevel4 = true;
+        });
+        final subResult = await registerBloc.getSubCategoriesUseCase(
+          mainCat.id,
         );
-        if (matchedMain.id != -1) {
+        if (!mounted) return;
+
+        if (subResult.isSuccess && subResult.successData != null) {
           setState(() {
-            _selectedMainCategory = matchedMain;
-            _businessTypeController.text = matchedMain.name;
+            _level4Categories = subResult.successData!;
+            _isLoadingLevel4 = false;
           });
 
-          // Now load level 4 (subcategories) for this matched main category
-          setState(() {
-            _isLoadingLevel4 = true;
-          });
-          final subResult = await registerBloc.getSubCategoriesUseCase(
-            matchedMain.id,
-          );
-          if (!mounted) return;
+          // Try matching initial subcategory
+          final initialSubIdStr = widget.profile.businessCategoryId;
+          final initialSubName = widget.profile.businessSubCategory?.trim();
+          final initialSubId =
+              initialSubIdStr != null ? int.tryParse(initialSubIdStr) : null;
+          final normSub =
+              initialSubName != null ? normalize(initialSubName) : null;
 
-          debugPrint(
-            "DEBUG: _loadInitialCategories subResult.isSuccess = ${subResult.isSuccess}",
-          );
-          if (!subResult.isSuccess) {
-            debugPrint(
-              "DEBUG: _loadInitialCategories subResult error = ${subResult.errorFailure}",
-            );
-          } else {
-            debugPrint(
-              "DEBUG: _loadInitialCategories subResult length = ${subResult.successData?.length}",
+          CategoryModel? matchedSub;
+          if (initialSubId != null || normSub != null) {
+            matchedSub = _level4Categories.firstWhere(
+              (c) =>
+                  (initialSubId != null && c.id == initialSubId) ||
+                  (normSub != null && normalize(c.name) == normSub),
+              orElse: () => CategoryModel(id: -1, name: ''),
             );
           }
 
-          if (subResult.isSuccess && subResult.successData != null) {
+          if (matchedSub != null && matchedSub.id != -1) {
+            final sub = matchedSub;
             setState(() {
-              _level4Categories = subResult.successData!;
-              _isLoadingLevel4 = false;
-            });
-
-            // Try matching initial subcategory
-            final initialSubIdStr = widget.profile.businessCategoryId;
-            final initialSubName = widget.profile.businessSubCategory
-                ?.trim()
-                .toLowerCase();
-
-            CategoryModel? matchedSub;
-            if (initialSubIdStr != null && initialSubIdStr.isNotEmpty) {
-              final initialSubId = int.tryParse(initialSubIdStr);
-              if (initialSubId != null) {
-                matchedSub = _level4Categories.firstWhere(
-                  (c) => c.id == initialSubId,
-                  orElse: () => CategoryModel(id: -1, name: ''),
-                );
-              }
-            }
-
-            if (matchedSub == null || matchedSub.id == -1) {
-              if (initialSubName != null && initialSubName.isNotEmpty) {
-                matchedSub = _level4Categories.firstWhere(
-                  (c) => c.name.trim().toLowerCase() == initialSubName,
-                  orElse: () => CategoryModel(id: -1, name: ''),
-                );
-              }
-            }
-
-            if (matchedSub != null && matchedSub.id != -1) {
-              final sub = matchedSub;
-              setState(() {
-                _selectedLevel4Category = sub;
-                _businessSubCategoryController.text = sub.name;
-              });
-            }
-          } else {
-            setState(() {
-              _isLoadingLevel4 = false;
+              _selectedLevel4Category = sub;
+              _businessSubCategoryController.text = sub.name;
             });
           }
+        } else {
+          setState(() {
+            _isLoadingLevel4 = false;
+          });
         }
       }
     }
@@ -431,10 +478,27 @@ class _EditProfileFormState extends State<EditProfileForm> {
     _preferredLanguage = p.preferredLanguage;
     _contactVisibility = p.contactVisibility;
     _selectedDate = p.dob;
+    _selectedAnniversaryDate = p.anniversaryDate;
 
     _willingToMentor = p.willingToMentor;
     _openToCrossCityCollaboration = p.openToCrossCityCollaboration;
     _openToSpeakingAtEvents = p.openToSpeakingAtEvents;
+
+    debugPrint('''
+-----------------------------------------------------------
+[EditProfileForm] Initialized Fields with Profile Data:
+ID: ${p.id}
+Name: ${p.fullName} (${p.firstName} ${p.lastName})
+Email: ${p.email} | Phone: ${p.phone}
+Company: ${p.companyName} | Designation: ${p.designation}
+Business Type (Main Category): ${p.businessType}
+Main Business Category ID: ${p.mainBusinessCategoryId}
+Business Category ID: ${p.businessCategoryId}
+Business Sub Category: ${p.businessSubCategory}
+Location: ${p.city}, ${p.state}, ${p.country}
+DOB: ${p.dob} | Gender: ${p.gender}
+-----------------------------------------------------------
+''');
 
     _profilePhotoId = p.profilePhotoId;
     _coverPhotoId = p.coverPhotoId;
@@ -568,6 +632,24 @@ class _EditProfileFormState extends State<EditProfileForm> {
     }
     AuthStorage().saveUserPhone(phoneToSubmit);
 
+    debugPrint('''
+-----------------------------------------------------------
+[EditProfileForm] Submitting Updated Profile:
+First Name: ${_firstNameController.text.trim()}
+Last Name: ${_lastNameController.text.trim()}
+Company Name: ${_companyNameController.text.trim()}
+Designation: ${_designationController.text.trim()}
+Phone: $phoneToSubmit
+City: ${_cityController.text.trim()}
+State: ${_stateController.text.trim()}
+Country: ${_countryController.text.trim()}
+Selected Main Category: ${_selectedMainCategory?.name} (ID: ${_selectedMainCategory?.id})
+Selected Sub Category: ${_selectedLevel4Category?.name} (ID: ${_selectedLevel4Category?.id})
+Selected Gender: $_selectedGender
+Selected DOB: $_selectedDate
+-----------------------------------------------------------
+''');
+
     context.read<EditProfileBloc>().add(
       SubmitProfileEvent(
         firstName: _firstNameController.text.trim(),
@@ -575,8 +657,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
         companyName: _companyNameController.text.trim(),
         designation: _designationController.text.trim(),
         about: _aboutController.text.trim(),
-        gender: _selectedGender ?? '',
-        dob: _selectedDate ?? DateTime.now(),
+        gender: _selectedGender,
+        dob: _selectedDate,
+        anniversaryDate: _selectedAnniversaryDate,
         experienceYears: int.tryParse(_experienceYearsController.text) ?? 0,
         experienceSummary: _experienceSummaryController.text.trim(),
         city: _cityController.text.trim(),
@@ -824,7 +907,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
                               }),
                               selectedGender: _selectedGender,
                               onGenderChanged: (v) => setStateRoute(() {
-                                setState(() => _selectedGender = v);
+                                setState(
+                                  () =>
+                                      _selectedGender = v.isEmpty ? null : v,
+                                );
                               }),
                             ),
                             const SizedBox(height: 32.0),
@@ -836,6 +922,21 @@ class _EditProfileFormState extends State<EditProfileForm> {
                                   _selectDate(context).then((_) {
                                     setStateRoute(() {});
                                   }),
+                              onClearDate: () => setStateRoute(() {
+                                setState(() {
+                                  _selectedDate = null;
+                                });
+                              }),
+                              selectedAnniversaryDate: _selectedAnniversaryDate,
+                              onSelectAnniversaryDate: () =>
+                                  _selectAnniversaryDate(context).then((_) {
+                                    setStateRoute(() {});
+                                  }),
+                              onClearAnniversaryDate: () => setStateRoute(() {
+                                setState(() {
+                                  _selectedAnniversaryDate = null;
+                                });
+                              }),
                             ),
                             const SizedBox(height: 32.0),
                             EditProfileIntroVideoSection(
@@ -1293,6 +1394,24 @@ class _EditProfileFormState extends State<EditProfileForm> {
       ),
     );
     if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  Future<void> _selectAnniversaryDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedAnniversaryDate ?? DateTime(2000),
+      firstDate: DateTime(1950),
+      lastDate: DateTime.now(),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: ColorScheme.light(
+            primary: AppColor.buttonbackgroundcolor,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) setState(() => _selectedAnniversaryDate = picked);
   }
 
   @override

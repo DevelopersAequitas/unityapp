@@ -233,25 +233,27 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             Navigator.pop(context);
           }
           if (state is ProfileSuccess) {
+            final p = state.profile;
             final visibility =
-                state.profile.contactVisibility?.toLowerCase() ?? 'everyone';
+                p.contactVisibility?.toLowerCase() ?? 'everyone';
             final status =
-                state.profile.connectionStatus?.toLowerCase() ?? 'none';
-            debugPrint(
-              '\x1B[35m==================================================\x1B[0m',
-            );
-            debugPrint(
-              '\x1B[33m[Peer-Profile] Opening Peer Profile: ${state.profile.fullName}\x1B[0m',
-            );
-            debugPrint(
-              '\x1B[36m[Peer-Profile] Contact Visibility Status: $visibility\x1B[0m',
-            );
-            debugPrint(
-              '\x1B[32m[Peer-Profile] Peer Connection Status: $status\x1B[0m',
-            );
-            debugPrint(
-              '\x1B[35m==================================================\x1B[0m',
-            );
+                p.connectionStatus?.toLowerCase() ?? 'none';
+            debugPrint('''
+-----------------------------------------------------------
+[MemberProfileScreen] Loaded Member Profile (${widget.memberId}):
+ID: ${p.id}
+Name: ${p.fullName} (${p.firstName} ${p.lastName})
+Email: ${p.email} | Phone: ${p.phone}
+Company: ${p.companyName} | Designation: ${p.designation}
+Business Type (Main Category): ${p.businessType}
+Main Business Category ID: ${p.mainBusinessCategoryId}
+Business Category ID: ${p.businessCategoryId}
+Business Sub Category: ${p.businessSubCategory}
+Location: ${p.city}, ${p.state}, ${p.country}
+DOB: ${p.dob} | Gender: ${p.gender}
+Visibility: $visibility | Connection Status: $status
+-----------------------------------------------------------
+''');
           }
         },
         child: BlocBuilder<ProfileBloc, ProfileState>(

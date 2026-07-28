@@ -61,7 +61,7 @@ class ApiService {
           .timeout(const Duration(seconds: 15));
       
       // Check for authentication errors
-      if (isAuthenticationError(response)) {
+      if (isAuthenticationError(response, endpoint: endpoint)) {
         await _handleAuthError(response, suppressDialog: suppressDialog);
       }
       
@@ -110,7 +110,7 @@ class ApiService {
       ).timeout(const Duration(seconds: 15));
       
       // Check for authentication errors (only for authenticated endpoints)
-      if (requiresAuth && isAuthenticationError(response)) {
+      if (requiresAuth && isAuthenticationError(response, endpoint: endpoint)) {
         await _handleAuthError(response);
       }
       
@@ -143,7 +143,7 @@ class ApiService {
       ).timeout(const Duration(seconds: 15));
       
       // Check for authentication errors
-      if (isAuthenticationError(response)) {
+      if (isAuthenticationError(response, endpoint: endpoint)) {
         await _handleAuthError(response);
       }
       
@@ -176,7 +176,7 @@ class ApiService {
       ).timeout(const Duration(seconds: 15));
       
       // Check for authentication errors
-      if (isAuthenticationError(response)) {
+      if (isAuthenticationError(response, endpoint: endpoint)) {
         await _handleAuthError(response);
       }
       
@@ -205,7 +205,7 @@ class ApiService {
           .timeout(const Duration(seconds: 15));
       
       // Check for authentication errors
-      if (isAuthenticationError(response)) {
+      if (isAuthenticationError(response, endpoint: endpoint)) {
         await _handleAuthError(response);
       }
       
@@ -375,17 +375,18 @@ class ApiService {
   /// Validates response and checks for authentication errors
   /// 
   /// Returns true if response indicates authentication failure
-  bool isAuthenticationError(http.Response response) {
+  bool isAuthenticationError(http.Response response, {String? endpoint}) {
     // Check status code
     // 401: Unauthorized (token expired or invalid) -> Clear token
-    // 403: Forbidden (user doesn't have permission for this specific resource) -> Do NOT clear token
     if (response.statusCode == 401) {
       return true;
     }
     
-    // We no longer return true for arbitrary HTML responses, 
-    // as they could be 500/404 errors that shouldn't log the user out.
-    // The statusCode check above is the definitive source for auth errors.
+    // If the backend returns 404 for the /profile endpoint, 
+    // the user's account has likely been deleted or is fully invalid.
+    if (response.statusCode == 404 && endpoint != null && endpoint.endsWith('/profile')) {
+      return true;
+    }
     
     return false;
   }

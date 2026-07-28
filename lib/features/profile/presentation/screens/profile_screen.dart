@@ -244,8 +244,26 @@ class _ProfileScreenState extends State<ProfileScreen>
     return BlocBuilder<ProfileBloc, ProfileState>(
       builder: (context, currentState) {
         bool isIncomplete = false;
-        if (widget.isOwnProfile && currentState is ProfileSuccess) {
-          isIncomplete = !currentState.profile.isComplete;
+        if (currentState is ProfileSuccess) {
+          final p = currentState.profile;
+          if (widget.isOwnProfile) {
+            isIncomplete = !p.isComplete;
+          }
+          debugPrint('''
+-----------------------------------------------------------
+[ProfileScreen] Loaded Profile Data:
+ID: ${p.id}
+Name: ${p.fullName} (${p.firstName} ${p.lastName})
+Email: ${p.email} | Phone: ${p.phone}
+Company: ${p.companyName} | Designation: ${p.designation}
+Business Type (Main Category): ${p.businessType}
+Main Business Category ID: ${p.mainBusinessCategoryId}
+Business Category ID: ${p.businessCategoryId}
+Business Sub Category: ${p.businessSubCategory}
+Location: ${p.city}, ${p.state}, ${p.country}
+DOB: ${p.dob} | Gender: ${p.gender}
+-----------------------------------------------------------
+''');
         }
 
         return PopScope(
@@ -1182,79 +1200,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       context,
       MaterialPageRoute(
         builder: (context) => EditProfileScreen(
-          profile: UserProfile(
-            id: profile.id,
-            fullName: profile.fullName,
-            username: profile.username,
-            bio: profile.bio,
-            avatar: profile.avatar,
-            location: profile.location,
-            posts: profile.posts,
-            connections: profile.connections,
-            badges: profile.badges,
-            firstName: profile.firstName,
-            lastName: profile.lastName,
-            companyName: profile.companyName,
-            designation: profile.designation,
-            businessType: profile.businessType,
-            about: profile.about,
-            gender: profile.gender,
-            dob: profile.dob,
-            experienceYears: profile.experienceYears,
-            experienceSummary: profile.experienceSummary,
-            city: profile.city,
-            state: profile.state,
-            country: profile.country,
-            preferredLanguage: profile.preferredLanguage,
-            timezone: profile.timezone,
-            businessLogoId: profile.businessLogoId,
-            businessCategoryId: profile.businessCategoryId,
-            businessSubCategory: profile.businessSubCategory,
-            companyType: profile.companyType,
-            yearOfEstablishment: profile.yearOfEstablishment,
-            annualRevenueRange: profile.annualRevenueRange,
-            numberOfEmployees: profile.numberOfEmployees,
-            gstNumber: profile.gstNumber,
-            businessWebsite: profile.businessWebsite,
-            superpower: profile.superpower,
-            iCanHelpWith: profile.iCanHelpWith,
-            iAmLookingFor: profile.iAmLookingFor,
-            businessKeywords: profile.businessKeywords,
-            productsServicesOffered: profile.productsServicesOffered,
-            secondaryMobile: profile.secondaryMobile,
-            linkedinProfile: profile.linkedinProfile,
-            instagramHandle: profile.instagramHandle,
-            twitterHandle: profile.twitterHandle,
-            facebookProfile: profile.facebookProfile,
-            youtubeChannel: profile.youtubeChannel,
-            otherWebsite: profile.otherWebsite,
-            contactVisibility: profile.contactVisibility,
-            businessAddress: profile.businessAddress,
-            businessCity: profile.businessCity,
-            businessState: profile.businessState,
-            businessPincode: profile.businessPincode,
-            businessCountry: profile.businessCountry,
-            googleMapsLatitude: profile.googleMapsLatitude,
-            googleMapsLongitude: profile.googleMapsLongitude,
-            industriesOfInterest: profile.industriesOfInterest,
-            collaborationGoals: profile.collaborationGoals,
-            preferredMeetingFormat: profile.preferredMeetingFormat,
-            willingToMentor: profile.willingToMentor,
-            openToCrossCityCollaboration: profile.openToCrossCityCollaboration,
-            openToSpeakingAtEvents: profile.openToSpeakingAtEvents,
-            skills: profile.skills,
-            interests: profile.interests,
-            socialLinks: profile.socialLinks != null
-                ? SocialLinks(
-                    linkedin: profile.socialLinks!.linkedin,
-                    facebook: profile.socialLinks!.facebook,
-                    instagram: profile.socialLinks!.instagram,
-                    website: profile.socialLinks!.website,
-                  )
-                : null,
-            profilePhotoId: profile.profilePhotoId,
-            coverPhotoId: profile.coverPhotoId,
-          ),
+          profile: UserProfile.fromEntity(profile),
           initialSection: initialSection,
         ),
       ),

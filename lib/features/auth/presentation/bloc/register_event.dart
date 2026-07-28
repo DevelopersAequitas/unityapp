@@ -14,6 +14,8 @@ class UpdatePersonalInfo extends RegisterEvent {
   final String email;
   final String phone;
   final String cityOfResidence;
+  final String state;
+  final String country;
   final File? profileImageFile;
 
   const UpdatePersonalInfo({
@@ -22,11 +24,22 @@ class UpdatePersonalInfo extends RegisterEvent {
     required this.email,
     required this.phone,
     required this.cityOfResidence,
+    this.state = '',
+    this.country = '',
     this.profileImageFile,
   });
 
   @override
-  List<Object?> get props => [firstName, lastName, email, phone, cityOfResidence, profileImageFile];
+  List<Object?> get props => [
+        firstName,
+        lastName,
+        email,
+        phone,
+        cityOfResidence,
+        state,
+        country,
+        profileImageFile,
+      ];
 }
 
 class UpdateBusinessInfo extends RegisterEvent {

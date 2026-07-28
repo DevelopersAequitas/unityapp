@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/update_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/upload_profile_file_usecase.dart';
@@ -20,8 +21,9 @@ class SubmitProfileEvent extends EditProfileEvent {
   final String companyName;
   final String designation;
   final String about;
-  final String gender;
-  final DateTime dob;
+  final String? gender;
+  final DateTime? dob;
+  final DateTime? anniversaryDate;
   final int experienceYears;
   final String experienceSummary;
   final String? city;
@@ -84,8 +86,9 @@ class SubmitProfileEvent extends EditProfileEvent {
     required this.companyName,
     required this.designation,
     required this.about,
-    required this.gender,
-    required this.dob,
+    this.gender,
+    this.dob,
+    this.anniversaryDate,
     required this.experienceYears,
     required this.experienceSummary,
     this.city,
@@ -143,7 +146,7 @@ class SubmitProfileEvent extends EditProfileEvent {
 
   @override
   List<Object?> get props => [
-    firstName, lastName, companyName, designation, about, gender, dob,
+    firstName, lastName, companyName, designation, about, gender, dob, anniversaryDate,
     experienceYears, experienceSummary, city, phone, skills, interests,
     linkedin, facebook, instagram, website, profilePhotoId, coverPhotoId,
     businessType, state, country, preferredLanguage, businessSubCategory,
@@ -278,68 +281,119 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
   ) async {
     emit(EditProfileSubmitting());
     try {
-      await updateProfileUseCase(
-        firstName: event.firstName,
-        lastName: event.lastName,
-        companyName: event.companyName,
-        designation: event.designation,
-        about: event.about,
-        gender: event.gender,
-        dob: event.dob,
-        experienceYears: event.experienceYears,
-        experienceSummary: event.experienceSummary,
-        city: event.city,
-        phone: event.phone,
-        skills: event.skills,
-        interests: event.interests,
-        linkedin: event.linkedin,
-        facebook: event.facebook,
-        instagram: event.instagram,
-        website: event.website,
-        profilePhotoId: _sanitizeId(event.profilePhotoId),
-        coverPhotoId: _sanitizeId(event.coverPhotoId),
-        introVideoId: _sanitizeId(event.introVideoId),
-        businessType: event.businessType,
-        state: event.state,
-        country: event.country,
-        preferredLanguage: event.preferredLanguage,
-        businessSubCategory: event.businessSubCategory,
-        mainBusinessCategoryId: event.mainBusinessCategoryId,
-        businessCategoryId: event.businessCategoryId,
-        companyType: event.companyType,
-        yearOfEstablishment: event.yearOfEstablishment,
-        annualRevenueRange: event.annualRevenueRange,
-        numberOfEmployees: event.numberOfEmployees,
-        gstNumber: event.gstNumber,
-        businessWebsite: event.businessWebsite,
-        superpower: event.superpower,
-        iCanHelpWith: event.iCanHelpWith,
-        iAmLookingFor: event.iAmLookingFor,
-        businessKeywords: event.businessKeywords,
-        productsServicesOffered: event.productsServicesOffered,
-        secondaryMobile: event.secondaryMobile,
-        linkedinProfile: event.linkedinProfile,
-        instagramHandle: event.instagramHandle,
-        twitterHandle: event.twitterHandle,
-        facebookProfile: event.facebookProfile,
-        youtubeChannel: event.youtubeChannel,
-        otherWebsite: event.otherWebsite,
-        contactVisibility: event.contactVisibility,
-        businessAddress: event.businessAddress,
-        businessCity: event.businessCity,
-        businessState: event.businessState,
-        businessPincode: event.businessPincode,
-        businessCountry: event.businessCountry,
-        googleMapsLatitude: event.googleMapsLatitude,
-        googleMapsLongitude: event.googleMapsLongitude,
-        industriesOfInterest: event.industriesOfInterest,
-        collaborationGoals: event.collaborationGoals,
-        preferredMeetingFormat: event.preferredMeetingFormat,
-        willingToMentor: event.willingToMentor,
-        openToCrossCityCollaboration: event.openToCrossCityCollaboration,
-        openToSpeakingAtEvents: event.openToSpeakingAtEvents,
-        media: event.media,
-      );
+      final payload = {
+        'first_name': event.firstName,
+        'last_name': event.lastName,
+        'company_name': event.companyName,
+        'designation': event.designation,
+        'about': event.about,
+        if (event.gender != null && event.gender!.isNotEmpty)
+          'gender': event.gender,
+        if (event.dob != null)
+          'dob': DateFormat('yyyy-MM-dd').format(event.dob!),
+        if (event.anniversaryDate != null)
+          'anniversary_date': DateFormat('yyyy-MM-dd').format(event.anniversaryDate!),
+        'experience_years': event.experienceYears,
+        'experience_summary': event.experienceSummary,
+        if (event.city != null && event.city!.isNotEmpty) 'city': event.city,
+        if (event.phone != null && event.phone!.isNotEmpty)
+          'phone': event.phone,
+        if (event.state != null && event.state!.isNotEmpty)
+          'state': event.state,
+        if (event.country != null && event.country!.isNotEmpty)
+          'country': event.country,
+        if (event.preferredLanguage != null &&
+            event.preferredLanguage!.isNotEmpty)
+          'preferred_language': event.preferredLanguage,
+        if (event.mainBusinessCategoryId != null &&
+            event.mainBusinessCategoryId!.isNotEmpty)
+          'main_business_category_id': event.mainBusinessCategoryId,
+        if (event.businessCategoryId != null &&
+            event.businessCategoryId!.isNotEmpty)
+          'business_category_id': event.businessCategoryId,
+        if (event.businessSubCategory != null &&
+            event.businessSubCategory!.isNotEmpty)
+          'business_sub_category': event.businessSubCategory,
+        if (event.businessType != null && event.businessType!.isNotEmpty)
+          'business_type': event.businessType,
+        if (event.companyType != null && event.companyType!.isNotEmpty)
+          'company_type': event.companyType,
+        if (event.yearOfEstablishment != null)
+          'year_of_establishment': event.yearOfEstablishment,
+        if (event.annualRevenueRange != null &&
+            event.annualRevenueRange!.isNotEmpty)
+          'annual_revenue_range': event.annualRevenueRange,
+        if (event.numberOfEmployees != null &&
+            event.numberOfEmployees!.isNotEmpty)
+          'number_of_employees': event.numberOfEmployees,
+        if (event.gstNumber != null && event.gstNumber!.isNotEmpty)
+          'gst_number': event.gstNumber,
+        if (event.businessWebsite != null &&
+            event.businessWebsite!.isNotEmpty)
+          'business_website': event.businessWebsite,
+        if (event.superpower != null && event.superpower!.isNotEmpty)
+          'superpower': event.superpower,
+        'i_can_help_with': event.iCanHelpWith,
+        'i_am_looking_for': event.iAmLookingFor,
+        'business_keywords': event.businessKeywords,
+        if (event.productsServicesOffered != null)
+          'products_services_offered': event.productsServicesOffered,
+        if (event.secondaryMobile != null)
+          'secondary_mobile': event.secondaryMobile,
+        if (event.linkedinProfile != null)
+          'linkedin_profile': event.linkedinProfile,
+        if (event.instagramHandle != null)
+          'instagram_handle': event.instagramHandle,
+        if (event.twitterHandle != null) 'twitter_handle': event.twitterHandle,
+        if (event.facebookProfile != null)
+          'facebook_profile': event.facebookProfile,
+        if (event.youtubeChannel != null)
+          'youtube_channel': event.youtubeChannel,
+        if (event.otherWebsite != null) 'other_website': event.otherWebsite,
+        if (event.contactVisibility != null)
+          'contact_visibility': event.contactVisibility,
+        if (event.businessAddress != null)
+          'business_address': event.businessAddress,
+        if (event.businessCity != null) 'business_city': event.businessCity,
+        if (event.businessState != null) 'business_state': event.businessState,
+        if (event.businessPincode != null)
+          'business_pincode': event.businessPincode,
+        if (event.businessCountry != null)
+          'business_country': event.businessCountry,
+        if (event.googleMapsLatitude != null)
+          'google_maps_latitude': event.googleMapsLatitude,
+        if (event.googleMapsLongitude != null)
+          'google_maps_longitude': event.googleMapsLongitude,
+        'industries_of_interest': event.industriesOfInterest,
+        'collaborationGoals': event.collaborationGoals,
+        if (event.preferredMeetingFormat != null)
+          'preferred_meeting_format': event.preferredMeetingFormat,
+        'willing_to_mentor': event.willingToMentor,
+        'open_to_cross_city_collaboration': event.openToCrossCityCollaboration,
+        'open_to_speaking_at_events': event.openToSpeakingAtEvents,
+        'skills': event.skills,
+        'interests': event.interests,
+        'social_links': {
+          if (event.linkedin != null && event.linkedin!.isNotEmpty)
+            'linkedin': event.linkedin,
+          if (event.facebook != null && event.facebook!.isNotEmpty)
+            'facebook': event.facebook,
+          if (event.instagram != null && event.instagram!.isNotEmpty)
+            'instagram': event.instagram,
+          if (event.website != null && event.website!.isNotEmpty)
+            'website': event.website,
+        },
+        if (event.media != null)
+          'media': event.media!.map((m) => m.toJson()).toList(),
+        if (event.profilePhotoId != null && event.profilePhotoId!.isNotEmpty)
+          'profile_photo_id': _sanitizeId(event.profilePhotoId),
+        if (event.coverPhotoId != null && event.coverPhotoId!.isNotEmpty)
+          'cover_photo_id': _sanitizeId(event.coverPhotoId),
+        if (event.introVideoId != null && event.introVideoId!.isNotEmpty)
+          'intro_video_id': _sanitizeId(event.introVideoId),
+      };
+
+      await updateProfileUseCase(data: payload);
       debugPrint('✅ Profile updated successfully');
       emit(const EditProfileSuccess('Profile updated successfully!'));
     } catch (e) {

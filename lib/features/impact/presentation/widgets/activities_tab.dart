@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/members_cache_service.dart';
@@ -162,36 +161,6 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
     final m = date.month.toString().padLeft(2, '0');
     final y = date.year.toString().padLeft(4, '0');
     return '$d/$m/$y';
-  }
-
-  String _safeMemberPhotoUrl(Map<String, dynamic> member) {
-    String? url = member['profile_photo_url']?.toString();
-    url = url?.trim();
-    if (url != null && url.isNotEmpty) {
-      if (url.startsWith('http://') || url.startsWith('https://')) return url;
-      return '${ApiEndpoints.baseUrl}/files/$url';
-    }
-
-    final alt = member['profile_photo']?.toString().trim();
-    if (alt != null && alt.isNotEmpty) {
-      if (alt.startsWith('http://') || alt.startsWith('https://')) return alt;
-      return '${ApiEndpoints.baseUrl}/files/$alt';
-    }
-
-    return '';
-  }
-
-  String _initialsFor(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.trim().isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.characters.take(1).toString();
-    return (parts[0].characters.take(1).toString() +
-            parts[1].characters.take(1).toString())
-        .toUpperCase();
   }
 
   void _submit() {

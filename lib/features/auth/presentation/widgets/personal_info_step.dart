@@ -31,6 +31,10 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
   bool _showImageError = false;
   String _selectedCountryCode = '+91';
 
+  String _selectedCityName = '';
+  String _selectedState = '';
+  String _selectedCountry = '';
+
   @override
   void initState() {
     super.initState();
@@ -52,7 +56,15 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
     }
     _phoneController = TextEditingController(text: initialPhone);
 
-    _cityController = TextEditingController(text: params.cityOfResidence);
+    _selectedCityName = params.cityOfResidence;
+    _selectedState = params.state;
+    _selectedCountry = params.country;
+    String initialCityDisplay = params.cityOfResidence;
+    if (params.state.isNotEmpty && params.country.isNotEmpty) {
+      initialCityDisplay =
+          '${params.cityOfResidence}, ${params.state}, ${params.country}';
+    }
+    _cityController = TextEditingController(text: initialCityDisplay);
     _selectedImage = registerState.profileImageFile;
   }
 
@@ -70,15 +82,19 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
         builder: (context) => CitySearchBottomSheet(
           onCitySelected: (city, countryName) {
             setState(() {
-              _cityController.text = '${city.name}, $countryName';
+              _selectedCityName = city.name;
+              _selectedState = city.stateCode;
+              _selectedCountry =
+                  city.countryCode.isNotEmpty ? city.countryCode : countryName;
+              _cityController.text = city.stateCode.isNotEmpty
+                  ? '${city.name}, ${city.stateCode}, $countryName'
+                  : '${city.name}, $countryName';
             });
           },
         ),
       );
     }
   }
-
-
 
   @override
   void dispose() {
@@ -181,7 +197,11 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
           lastName: _lastNameController.text.trim(),
           email: _emailController.text.trim(),
           phone: combinedPhone,
-          cityOfResidence: _cityController.text.trim(),
+          cityOfResidence: _selectedCityName.isNotEmpty
+              ? _selectedCityName
+              : _cityController.text.trim(),
+          state: _selectedState,
+          country: _selectedCountry,
           profileImageFile: _selectedImage,
         ),
       );

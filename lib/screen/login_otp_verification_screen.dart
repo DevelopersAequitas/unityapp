@@ -55,36 +55,28 @@ class _LoginOtpVerificationScreenState
       Future.delayed(const Duration(milliseconds: 300), () {
         if (mounted) {
           _otpFocusNodes[0].requestFocus();
+          _otpControllers[0].selection = TextSelection.fromPosition(
+            const TextPosition(offset: 1),
+          );
         }
       });
     });
 
-    // Add listeners to controllers
+    // Add listeners to focus nodes to select all / place cursor before space
     for (int i = 0; i < 4; i++) {
-      _otpControllers[i].addListener(() {
-        _handleOtpChange(i);
-      });
-      // Rebuild when focus changes so border / color updates correctly
+      _otpControllers[i].text = ' '; // Initialize with space placeholder
       _otpFocusNodes[i].addListener(() {
         if (mounted) {
+          if (_otpFocusNodes[i].hasFocus) {
+            if (_otpControllers[i].text == ' ') {
+              _otpControllers[i].selection = TextSelection.fromPosition(
+                const TextPosition(offset: 1),
+              );
+            }
+          }
           setState(() {});
         }
       });
-      // Handle backspace on empty field to focus and clear previous box
-      _otpFocusNodes[i].onKeyEvent = (FocusNode node, KeyEvent event) {
-        if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace) {
-          if (_otpControllers[i].text.isEmpty && i > 0) {
-            _otpFocusNodes[i - 1].requestFocus();
-            _otpControllers[i - 1].clear();
-            _otpValues[i - 1] = '';
-            if (mounted) {
-              setState(() {});
-            }
-            return KeyEventResult.handled;
-          }
-        }
-        return KeyEventResult.ignored;
-      };
     }
   }
 
@@ -99,40 +91,7 @@ class _LoginOtpVerificationScreenState
     super.dispose();
   }
 
-  /// Handles OTP input changes with auto-focus movement
-  void _handleOtpChange(int index) {
-    setState(() {
-      String value = _otpControllers[index].text;
 
-      // Allow only single digit
-      if (value.length > 1) {
-        _otpControllers[index].text = value.substring(0, 1);
-        value = value.substring(0, 1);
-      }
-
-      // Update OTP values
-      String oldValue = _otpValues[index];
-      _otpValues[index] = value;
-
-      // Move to next box if digit entered (always advance, even when replacing existing digit)
-      if (value.isNotEmpty && index < 3) {
-        // Small delay to ensure value is set
-        Future.microtask(() {
-          _otpFocusNodes[index + 1].requestFocus();
-        });
-      }
-
-      // If backspace on empty box, move to previous
-      if (value.isEmpty && oldValue.isNotEmpty && index > 0) {
-        Future.microtask(() {
-          _otpFocusNodes[index - 1].requestFocus();
-        });
-      }
-
-      // Trigger form validation
-      _formKey.currentState?.validate();
-    });
-  }
 
   /// Validates complete OTP
   String? _validateOtp() {
@@ -183,9 +142,9 @@ class _LoginOtpVerificationScreenState
 
   /// Handles resend OTP
   void _handleResendOtp() {
-    // Clear all OTP fields
+    // Clear all OTP fields (reset to space placeholder)
     for (int i = 0; i < 4; i++) {
-      _otpControllers[i].clear();
+      _otpControllers[i].text = ' ';
       _otpValues[i] = '';
     }
     // Focus first box
@@ -257,7 +216,6 @@ class _LoginOtpVerificationScreenState
             cursorRadius: const Radius.circular(1),
             textAlign: TextAlign.center,
             textAlignVertical: TextAlignVertical.center,
-            maxLength: 1,
             showCursor: true,
             style: AppTypography.headingLarge.withColor(Colors.black87),
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -273,17 +231,74 @@ class _LoginOtpVerificationScreenState
               isDense: true,
             ),
             onChanged: (value) {
-              // Handle paste or multiple characters
               if (value.length > 1) {
-                _handlePaste(value, index);
+                if (value.trim().length > 1) {
+                  _handlePaste(value, index);
+                  return;
+                }
               }
+              
+              if (value.isEmpty) {
+                // Backspace pressed
+                final bool wasEmptyBefore = _otpValues[index].isEmpty;
+                _otpValues[index] = '';
+                _otpControllers[index].text = ' ';
+                _otpControllers[index].selection = TextSelection.fromPosition(
+                  const TextPosition(offset: 1),
+                );
+                
+                if (wasEmptyBefore && index > 0) {
+                  _otpFocusNodes[index - 1].requestFocus();
+                  _otpControllers[index - 1].text = ' ';
+                  _otpValues[index - 1] = '';
+                  _otpControllers[index - 1].selection = TextSelection.fromPosition(
+                    const TextPosition(offset: 1),
+                  );
+                }
+                
+                // Trigger validation
+                _formKey.currentState?.validate();
+                setState(() {});
+                return;
+              }
+
+              // Extract digit
+              final digit = value.replaceAll(RegExp(r'[^0-9]'), '');
+              if (digit.isNotEmpty) {
+                final String singleDigit = digit.substring(digit.length - 1);
+                _otpValues[index] = singleDigit;
+                _otpControllers[index].text = singleDigit;
+                _otpControllers[index].selection = TextSelection.fromPosition(
+                  TextPosition(offset: singleDigit.length),
+                );
+                
+                // Move to next box
+                if (index < 3) {
+                  _otpFocusNodes[index + 1].requestFocus();
+                }
+              } else {
+                _otpControllers[index].text = ' ';
+                _otpValues[index] = '';
+                _otpControllers[index].selection = TextSelection.fromPosition(
+                  const TextPosition(offset: 1),
+                );
+              }
+              
+              // Trigger validation
+              _formKey.currentState?.validate();
+              setState(() {});
             },
             onTap: () {
-              // Select all when tapped
-              _otpControllers[index].selection = TextSelection(
-                baseOffset: 0,
-                extentOffset: _otpControllers[index].text.length,
-              );
+              if (_otpControllers[index].text == ' ') {
+                _otpControllers[index].selection = TextSelection.fromPosition(
+                  const TextPosition(offset: 1),
+                );
+              } else {
+                _otpControllers[index].selection = TextSelection(
+                  baseOffset: 0,
+                  extentOffset: _otpControllers[index].text.length,
+                );
+              }
             },
           ),
         ),
@@ -396,9 +411,9 @@ class _LoginOtpVerificationScreenState
             ),
           );
 
-          // Clear OTP fields on error
+          // Clear OTP fields on error (reset to space placeholder)
           for (int i = 0; i < 4; i++) {
-            _otpControllers[i].clear();
+            _otpControllers[i].text = ' ';
             _otpValues[i] = '';
           }
           _otpFocusNodes[0].requestFocus();

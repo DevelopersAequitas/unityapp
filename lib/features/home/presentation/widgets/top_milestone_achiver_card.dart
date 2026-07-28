@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:unity/features/leaderboard/domain/entities/leaderboard_member.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -60,10 +61,7 @@ class TopMilestoneAchiverCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(
-            color: AppColor.borderLight,
-            width: 1.0,
-          ),
+          border: Border.all(color: AppColor.borderLight, width: 1.0),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -136,7 +134,9 @@ class TopMilestoneAchiverCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                member.companyName ?? member.cityName ?? 'Global Member',
+                                member.companyName ??
+                                    member.cityName ??
+                                    'Global Member',
                                 style: AppTypography.bodySmall.copyWith(
                                   color: AppColor.textSecondary,
                                   fontSize: 11.5,
@@ -191,11 +191,7 @@ class TopMilestoneAchiverCard extends StatelessWidget {
                             color: medalColor.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
-                            medalIcon,
-                            size: 26,
-                            color: medalColor,
-                          ),
+                          child: Icon(medalIcon, size: 26, color: medalColor),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -203,7 +199,8 @@ class TopMilestoneAchiverCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                member.coinMilestoneTitle?.toUpperCase() ?? 'NEW MILESTONE UNLOCKED',
+                                member.coinMilestoneTitle?.toUpperCase() ??
+                                    'NEW MILESTONE UNLOCKED',
                                 style: TextStyle(
                                   color: AppColor.textHeading,
                                   fontWeight: FontWeight.w800,
@@ -213,7 +210,8 @@ class TopMilestoneAchiverCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                member.coinMilestoneMeaning ?? 'Achieved coin milestone rank successfully!',
+                                member.coinMilestoneMeaning ??
+                                    'Achieved coin milestone rank successfully!',
                                 style: TextStyle(
                                   color: AppColor.textSecondary,
                                   fontWeight: FontWeight.w500,
@@ -242,18 +240,25 @@ class TopMilestoneAchiverCard extends StatelessWidget {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
-                                    Icons.monetization_on,
-                                    size: 16,
-                                    color: Colors.amber.shade700,
+                                  Image.asset(
+                                    'assets/coin.png',
+                                    width: 26,
+                                    height: 26,
+                                    fit: BoxFit.contain,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    '${member.coinsBalance}',
-                                    style: TextStyle(
-                                      color: AppColor.textHeading,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14.5,
+                                  Flexible(
+                                    child: Text(
+                                      NumberFormat.compact().format(
+                                        member.coinsBalance,
+                                      ),
+                                      style: TextStyle(
+                                        color: AppColor.textHeading,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14.5,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
                                     ),
                                   ),
                                 ],
@@ -285,17 +290,23 @@ class TopMilestoneAchiverCard extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(
-                                    Icons.favorite,
+                                    Icons.person,
                                     size: 16,
-                                    color: AppColor.success,
+                                    color: AppColor.primary,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    '${member.lifeImpactedCount}',
-                                    style: TextStyle(
-                                      color: AppColor.textHeading,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14.5,
+                                  Flexible(
+                                    child: Text(
+                                      NumberFormat.compact().format(
+                                        member.lifeImpactedCount,
+                                      ),
+                                      style: TextStyle(
+                                        color: AppColor.textHeading,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14.5,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
                                     ),
                                   ),
                                 ],

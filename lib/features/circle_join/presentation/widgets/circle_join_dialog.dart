@@ -190,8 +190,8 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
       ),
       child: Row(
         children: [
-          Icon(Icons.verified_rounded, size: 18, color: AppColor.primary),
-          const SizedBox(width: 12),
+          // Icon(Icons.verified_rounded, size: 18, color: AppColor.primary),
+          // const SizedBox(width: 12),
           Expanded(
             child: Text(
               state.selectedSector?.name ?? state.circleBaseCategory!,

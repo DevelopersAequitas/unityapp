@@ -4,9 +4,12 @@ import 'package:unity/utils/membership_api_dates.dart';
 class ProfileModel extends ProfileEntity {
   ProfileModel({
     required super.id,
+    super.peerId,
+    super.publicProfileSlug,
     required super.fullName,
     required super.username,
     required super.bio,
+    super.longBioHtml,
     required super.avatar,
     super.location,
     super.website,
@@ -23,6 +26,7 @@ class ProfileModel extends ProfileEntity {
     super.about,
     super.gender,
     super.dob,
+    super.anniversaryDate,
     super.experienceYears,
     super.experienceSummary,
     super.city,
@@ -31,6 +35,7 @@ class ProfileModel extends ProfileEntity {
     super.preferredLanguage,
     super.timezone,
     super.businessLogoId,
+    super.mainBusinessCategoryId,
     super.businessCategoryId,
     super.businessSubCategory,
     super.companyType,
@@ -73,8 +78,10 @@ class ProfileModel extends ProfileEntity {
     super.introVideoId,
     super.introVideoUrl,
     super.membershipStatus,
+    super.membershipStatusLabel,
     super.membershipStartsAt,
     super.membershipEndsAt,
+    super.membershipExpiry,
     super.medalRank,
     super.referralCode,
     super.joinedCircles = const [],
@@ -98,6 +105,14 @@ class ProfileModel extends ProfileEntity {
     super.category,
     super.isBookmark = false,
     super.isVerifiedPeer = false,
+    super.isSponsoredMember = false,
+    super.pincode,
+    super.storyLink,
+    super.title,
+    super.meaningAndVibe,
+    super.contributionAwardName,
+    super.contributionRecognition,
+    super.communityDirectoryListing,
     super.introducerId,
     super.introducerName,
     super.introducerAvatar,
@@ -148,6 +163,12 @@ class ProfileModel extends ProfileEntity {
         profileData['birth_date'];
     if (dobRaw != null) {
       dob = DateTime.tryParse(dobRaw.toString());
+    }
+
+    DateTime? anniversaryDate;
+    final anniversaryRaw = profileData['anniversary_date'];
+    if (anniversaryRaw != null) {
+      anniversaryDate = DateTime.tryParse(anniversaryRaw.toString());
     }
 
     int? experienceYears;
@@ -397,8 +418,42 @@ class ProfileModel extends ProfileEntity {
       introducerName = introducerRaw;
     }
 
+    String? cityParsed = (profileData['city'] is Map
+            ? profileData['city']['name']?.toString()
+            : profileData['city']?.toString()) ??
+        (profileData['city_of_residence'] is Map
+            ? profileData['city_of_residence']['name']?.toString()
+            : profileData['city_of_residence']?.toString());
+
+    String? stateParsed = profileData['state'] is Map
+        ? profileData['state']['name']?.toString()
+        : profileData['state']?.toString();
+
+    String? countryParsed = profileData['country'] is Map
+        ? profileData['country']['name']?.toString()
+        : profileData['country']?.toString();
+
+    if (cityParsed != null && cityParsed.contains(',')) {
+      final parts = cityParsed
+          .split(',')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (parts.isNotEmpty) {
+        cityParsed = parts[0];
+        if (stateParsed == null || stateParsed.isEmpty) {
+          if (parts.length >= 3) stateParsed = parts[1];
+        }
+        if (countryParsed == null || countryParsed.isEmpty) {
+          if (parts.length >= 2) countryParsed = parts.last;
+        }
+      }
+    }
+
     return ProfileModel(
       id: profileData['id']?.toString() ?? '1',
+      peerId: profileData['peer_id']?.toString(),
+      publicProfileSlug: profileData['public_profile_slug']?.toString(),
       fullName:
           profileData['display_name']?.toString() ??
           profileData['name']?.toString() ??
@@ -408,6 +463,7 @@ class ProfileModel extends ProfileEntity {
               .trim(),
       username: profileData['username']?.toString() ?? '@user',
       bio: bio,
+      longBioHtml: profileData['long_bio_html']?.toString(),
       avatar: _extractProfilePhotoUrl(profileData),
       location: locationStr,
       website: profileData['website']?.toString(),
@@ -429,34 +485,38 @@ class ProfileModel extends ProfileEntity {
       lastName: profileData['last_name']?.toString(),
       companyName: profileData['company_name']?.toString(),
       designation: profileData['designation']?.toString(),
-      businessType: profileData['business_type']?.toString(),
+      businessType: profileData['business_type']?.toString() ??
+          (profileData['main_business_category'] is Map
+              ? profileData['main_business_category']['name']?.toString()
+              : profileData['main_business_category']?.toString()),
       about: (profileData['about'] ?? profileData['bio'])?.toString() ?? bio,
       gender: profileData['gender']?.toString(),
       dob: dob,
+      anniversaryDate: anniversaryDate,
       experienceYears: experienceYears,
       experienceSummary: experienceSummary,
-      city: profileData['city'] is Map
-          ? profileData['city']['name']?.toString()
-          : profileData['city']?.toString(),
-      state: profileData['state'] is Map
-          ? profileData['state']['name']?.toString()
-          : profileData['state']?.toString(),
-      country: profileData['country'] is Map
-          ? profileData['country']['name']?.toString()
-          : profileData['country']?.toString(),
+      city: cityParsed,
+      state: stateParsed,
+      country: countryParsed,
       preferredLanguage: profileData['preferred_language']?.toString(),
       timezone: profileData['timezone']?.toString(),
 
       businessLogoId: profileData['business_logo_id']?.toString(),
+      mainBusinessCategoryId:
+          profileData['main_business_category_id']?.toString(),
       businessCategoryId: profileData['business_category_id']?.toString(),
-      businessSubCategory: profileData['business_sub_category']?.toString(),
+      businessSubCategory: profileData['business_sub_category']?.toString() ??
+          (profileData['business_category'] is Map
+              ? profileData['business_category']['name']?.toString()
+              : profileData['business_category']?.toString()),
       companyType: profileData['company_type']?.toString(),
       yearOfEstablishment: profileData['year_of_establishment'] is int
           ? profileData['year_of_establishment']
           : int.tryParse(
               profileData['year_of_establishment']?.toString() ?? '',
             ),
-      annualRevenueRange: profileData['annual_revenue_range']?.toString(),
+      annualRevenueRange: profileData['annual_revenue_range']?.toString() ??
+          profileData['turnover_range']?.toString(),
       numberOfEmployees: profileData['number_of_employees']?.toString(),
       gstNumber: profileData['gst_number']?.toString(),
       businessWebsite: profileData['business_website']?.toString(),
@@ -511,12 +571,16 @@ class ProfileModel extends ProfileEntity {
       interests: interests,
       socialLinks: socialLinks,
       membershipStatus: profileData['membership_status']?.toString(),
+      membershipStatusLabel: profileData['membership_status_label']?.toString(),
       membershipStartsAt: profileData['membership_starts_at'] != null
           ? DateTime.tryParse(profileData['membership_starts_at'].toString())
           : membershipDateFromProfileMap(forDates, isEnd: false),
       membershipEndsAt: profileData['membership_ends_at'] != null
           ? DateTime.tryParse(profileData['membership_ends_at'].toString())
           : membershipDateFromProfileMap(forDates, isEnd: true),
+      membershipExpiry: profileData['membership_expiry'] != null
+          ? DateTime.tryParse(profileData['membership_expiry'].toString())
+          : null,
       medalRank:
           profileData['medal_rank']?.toString() ??
           profileData['rank']?.toString() ??
@@ -568,6 +632,15 @@ class ProfileModel extends ProfileEntity {
           profileData['is_verified'] == true ||
           json['is_verified_peer'] == true ||
           json['is_verified'] == true,
+      isSponsoredMember: profileData['is_sponsored_member'] == true ||
+          profileData['is_sponsored_member'] == 1,
+      pincode: profileData['pincode']?.toString(),
+      storyLink: profileData['story_link']?.toString(),
+      title: profileData['title']?.toString(),
+      meaningAndVibe: profileData['meaning_and_vibe']?.toString(),
+      contributionAwardName: profileData['contribution_award_name']?.toString(),
+      contributionRecognition: profileData['contribution_recognition']?.toString(),
+      communityDirectoryListing: profileData['community_directory_listing']?.toString(),
       introducerId: introducerId,
       introducerName: introducerName,
       introducerAvatar: introducerAvatar,

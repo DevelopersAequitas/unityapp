@@ -23,6 +23,7 @@ class UserProfile {
   final String? about;
   final String? gender;
   final DateTime? dob;
+  final DateTime? anniversaryDate;
   final int? experienceYears;
   final String? experienceSummary;
   final String? city;
@@ -33,6 +34,7 @@ class UserProfile {
 
   // Business details
   final String? businessLogoId;
+  final String? mainBusinessCategoryId;
   final String? businessCategoryId;
   final String? businessSubCategory;
   final String? companyType;
@@ -102,6 +104,8 @@ class UserProfile {
   /// From API `referral_code`.
   final String? referralCode;
   final bool isVerifiedPeer;
+  final String? email;
+  final String? phone;
 
   UserProfile({
     required this.id,
@@ -111,6 +115,8 @@ class UserProfile {
     required this.avatar,
     this.location,
     this.website,
+    this.email,
+    this.phone,
     required this.posts,
     required this.connections,
     required this.badges,
@@ -123,6 +129,7 @@ class UserProfile {
     this.about,
     this.gender,
     this.dob,
+    this.anniversaryDate,
     this.experienceYears,
     this.experienceSummary,
     this.city,
@@ -131,6 +138,7 @@ class UserProfile {
     this.preferredLanguage,
     this.timezone,
     this.businessLogoId,
+    this.mainBusinessCategoryId,
     this.businessCategoryId,
     this.businessSubCategory,
     this.companyType,
@@ -183,57 +191,183 @@ class UserProfile {
     this.isVerifiedPeer = false,
   });
 
-  // Check if profile is complete
-  // bool get isComplete {
-  //   return completionPercentage >= 100;
-  // }
+  factory UserProfile.fromEntity(ProfileEntity entity) {
+    return UserProfile(
+      id: entity.id,
+      fullName: entity.fullName,
+      username: entity.username,
+      bio: entity.bio,
+      avatar: entity.avatar,
+      location: entity.location,
+      website: entity.website,
+      email: entity.email,
+      phone: entity.phone,
+      posts: entity.posts,
+      connections: entity.connections,
+      badges: entity.badges,
+      isOwnProfile: entity.isOwnProfile,
+      firstName: entity.firstName,
+      lastName: entity.lastName,
+      companyName: entity.companyName,
+      designation: entity.designation,
+      businessType: entity.businessType,
+      about: entity.about,
+      gender: entity.gender,
+      dob: entity.dob,
+      anniversaryDate: entity.anniversaryDate,
+      experienceYears: entity.experienceYears,
+      experienceSummary: entity.experienceSummary,
+      city: entity.city,
+      state: entity.state,
+      country: entity.country,
+      preferredLanguage: entity.preferredLanguage,
+      timezone: entity.timezone,
+      businessLogoId: entity.businessLogoId,
+      mainBusinessCategoryId: entity.mainBusinessCategoryId,
+      businessCategoryId: entity.businessCategoryId,
+      businessSubCategory: entity.businessSubCategory,
+      companyType: entity.companyType,
+      yearOfEstablishment: entity.yearOfEstablishment,
+      annualRevenueRange: entity.annualRevenueRange,
+      numberOfEmployees: entity.numberOfEmployees,
+      gstNumber: entity.gstNumber,
+      businessWebsite: entity.businessWebsite,
+      superpower: entity.superpower,
+      iCanHelpWith: entity.iCanHelpWith,
+      iAmLookingFor: entity.iAmLookingFor,
+      businessKeywords: entity.businessKeywords,
+      productsServicesOffered: entity.productsServicesOffered,
+      secondaryMobile: entity.secondaryMobile,
+      linkedinProfile: entity.linkedinProfile,
+      instagramHandle: entity.instagramHandle,
+      twitterHandle: entity.twitterHandle,
+      facebookProfile: entity.facebookProfile,
+      youtubeChannel: entity.youtubeChannel,
+      otherWebsite: entity.otherWebsite,
+      contactVisibility: entity.contactVisibility,
+      businessAddress: entity.businessAddress,
+      businessCity: entity.businessCity,
+      businessState: entity.businessState,
+      businessPincode: entity.businessPincode,
+      businessCountry: entity.businessCountry,
+      googleMapsLatitude: entity.googleMapsLatitude,
+      googleMapsLongitude: entity.googleMapsLongitude,
+      industriesOfInterest: entity.industriesOfInterest,
+      collaborationGoals: entity.collaborationGoals,
+      preferredMeetingFormat: entity.preferredMeetingFormat,
+      willingToMentor: entity.willingToMentor,
+      openToCrossCityCollaboration: entity.openToCrossCityCollaboration,
+      openToSpeakingAtEvents: entity.openToSpeakingAtEvents,
+      skills: entity.skills,
+      interests: entity.interests,
+      profilePhotoId: entity.profilePhotoId,
+      coverPhotoId: entity.coverPhotoId,
+      introVideoId: entity.introVideoId,
+      introVideoUrl: entity.introVideoUrl,
+      membershipStatus: entity.membershipStatus,
+      membershipStartsAt: entity.membershipStartsAt,
+      membershipEndsAt: entity.membershipEndsAt,
+      medalRank: entity.medalRank,
+      referralCode: entity.referralCode,
+      media: entity.media,
+      coinsBalance: entity.coinsBalance,
+      lifeImpactedCount: entity.lifeImpactedCount,
+      isVerifiedPeer: entity.isVerifiedPeer,
+    );
+  }
 
-  // Calculate profile completion percentage
+  // Check if profile is complete
+  bool get isComplete => completionPercentage >= 100;
+
+  // Calculate profile completion percentage (matches profile_entity.dart + edit_profile_form.dart)
   int get completionPercentage {
-    // 1. Personal completion
+    // 1. Personal completion (14 fields)
     int personalCompleted = 0;
-    const int personalTotal = 9;
+    const int personalTotal = 14;
     if (firstName != null && firstName!.isNotEmpty) personalCompleted++;
     if (lastName != null && lastName!.isNotEmpty) personalCompleted++;
     if (companyName != null && companyName!.isNotEmpty) personalCompleted++;
     if (designation != null && designation!.isNotEmpty) personalCompleted++;
     if (about != null && about!.isNotEmpty) personalCompleted++;
+    if (city != null && city!.isNotEmpty) personalCompleted++;
+    if (state != null && state!.isNotEmpty) personalCompleted++;
+    if (country != null && country!.isNotEmpty) personalCompleted++;
+    if (phone != null && phone!.isNotEmpty) personalCompleted++;
     if (gender != null) personalCompleted++;
-    if (dob != null) personalCompleted++;
     if (experienceYears != null) personalCompleted++;
-    if (experienceSummary != null && experienceSummary!.isNotEmpty) {
+    if (experienceSummary != null && experienceSummary!.isNotEmpty)
       personalCompleted++;
-    }
+    if (dob != null) personalCompleted++;
+    if (introVideoId != null) personalCompleted++;
     final double personalPct = (personalCompleted / personalTotal) * 100;
 
-    // 2. Business completion
+    // 2. Business completion (19 fields)
     int businessCompleted = 0;
-    const int businessTotal = 5;
+    const int businessTotal = 19;
     if (businessType != null && businessType!.isNotEmpty) businessCompleted++;
+    if (businessSubCategory != null && businessSubCategory!.isNotEmpty)
+      businessCompleted++;
+    if (companyType != null && companyType!.isNotEmpty) businessCompleted++;
     if (yearOfEstablishment != null) businessCompleted++;
-    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty) {
+    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty)
       businessCompleted++;
-    }
+    if (numberOfEmployees != null && numberOfEmployees!.isNotEmpty)
+      businessCompleted++;
+    if (gstNumber != null && gstNumber!.isNotEmpty) businessCompleted++;
+    if (businessWebsite != null && businessWebsite!.isNotEmpty)
+      businessCompleted++;
+    if (businessAddress != null && businessAddress!.isNotEmpty)
+      businessCompleted++;
+    if (businessPincode != null && businessPincode!.isNotEmpty)
+      businessCompleted++;
+    if (secondaryMobile != null && secondaryMobile!.isNotEmpty)
+      businessCompleted++;
     if (superpower != null && superpower!.isNotEmpty) businessCompleted++;
-    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty) {
+    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty)
       businessCompleted++;
-    }
+    if (preferredMeetingFormat != null && preferredMeetingFormat!.isNotEmpty)
+      businessCompleted++;
+    if (iCanHelpWith.isNotEmpty) businessCompleted++;
+    if (iAmLookingFor.isNotEmpty) businessCompleted++;
+    if (businessKeywords.isNotEmpty) businessCompleted++;
+    if (industriesOfInterest.isNotEmpty) businessCompleted++;
+    if (collaborationGoals.isNotEmpty) businessCompleted++;
     final double businessPct = (businessCompleted / businessTotal) * 100;
 
-    // 3. Interests completion
-    final double interestsPct = (skills.isNotEmpty || interests.isNotEmpty)
+    // 3. Interests completion (2 fields)
+    int interestsCompleted = 0;
+    if (skills.isNotEmpty) interestsCompleted++;
+    if (interests.isNotEmpty) interestsCompleted++;
+    final double interestsPct = (interestsCompleted / 2) * 100;
+
+    // 4. Social links completion (6 fields)
+    int socialCompleted = 0;
+    if (linkedinProfile != null && linkedinProfile!.isNotEmpty)
+      socialCompleted++;
+    if (facebookProfile != null && facebookProfile!.isNotEmpty)
+      socialCompleted++;
+    if (instagramHandle != null && instagramHandle!.isNotEmpty)
+      socialCompleted++;
+    if (twitterHandle != null && twitterHandle!.isNotEmpty) socialCompleted++;
+    if (youtubeChannel != null && youtubeChannel!.isNotEmpty) socialCompleted++;
+    if (otherWebsite != null && otherWebsite!.isNotEmpty) socialCompleted++;
+    final double socialPct = (socialCompleted / 6) * 100;
+
+    // 5. Privacy / contact visibility
+    final double privacyPct =
+        (contactVisibility != null && contactVisibility!.isNotEmpty)
         ? 100.0
         : 0.0;
 
-    // 4. Privacy completion
-    final double privacyPct = (contactVisibility != null) ? 100.0 : 0.0;
-
-    return ((personalPct + businessPct + interestsPct + privacyPct) / 4)
+    return ((personalPct +
+                businessPct +
+                interestsPct +
+                socialPct +
+                privacyPct) /
+            5)
         .round()
         .clamp(0, 100);
   }
-
-  String? get phone => null;
 
   UserProfile copyWith({
     String? id,
@@ -243,6 +377,8 @@ class UserProfile {
     String? avatar,
     String? location,
     String? website,
+    String? email,
+    String? phone,
     int? posts,
     int? connections,
     int? badges,
@@ -255,6 +391,7 @@ class UserProfile {
     String? about,
     String? gender,
     DateTime? dob,
+    DateTime? anniversaryDate,
     int? experienceYears,
     String? experienceSummary,
     String? city,
@@ -262,6 +399,7 @@ class UserProfile {
     String? country,
     String? preferredLanguage,
     String? businessLogoId,
+    String? mainBusinessCategoryId,
     String? businessCategoryId,
     String? businessSubCategory,
     String? companyType,
@@ -321,6 +459,8 @@ class UserProfile {
       avatar: avatar ?? this.avatar,
       location: location ?? this.location,
       website: website ?? this.website,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
       posts: posts ?? this.posts,
       connections: connections ?? this.connections,
       badges: badges ?? this.badges,
@@ -333,6 +473,7 @@ class UserProfile {
       about: about ?? this.about,
       gender: gender ?? this.gender,
       dob: dob ?? this.dob,
+      anniversaryDate: anniversaryDate ?? this.anniversaryDate,
       experienceYears: experienceYears ?? this.experienceYears,
       experienceSummary: experienceSummary ?? this.experienceSummary,
       city: city ?? this.city,
@@ -340,6 +481,8 @@ class UserProfile {
       country: country ?? this.country,
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
       businessLogoId: businessLogoId ?? this.businessLogoId,
+      mainBusinessCategoryId:
+          mainBusinessCategoryId ?? this.mainBusinessCategoryId,
       businessCategoryId: businessCategoryId ?? this.businessCategoryId,
       businessSubCategory: businessSubCategory ?? this.businessSubCategory,
       companyType: companyType ?? this.companyType,

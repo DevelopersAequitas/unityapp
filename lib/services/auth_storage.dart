@@ -1,5 +1,9 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/services/database_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
 
 /// AuthStorage - Manages authentication tokens with persistence across app updates
 ///
@@ -130,8 +134,33 @@ class AuthStorage {
     await prefs.remove(_userEmailKey);
     await prefs.remove('locally_followed_ids');
     await prefs.remove('locally_unfollowed_ids');
+    await prefs.remove('referral_code');
+    await prefs.remove('cached_my_connections');
+    await prefs.remove('cached_connection_requests');
+    await prefs.remove('cached_chats');
+    await prefs.remove('current_user_id');
+    await prefs.remove('current_user_display_name');
+    await prefs.remove('current_user_avatar_url');
+    await prefs.remove('current_user_profile');
+    await prefs.remove('locally_bookmarked_peers_data');
     await prefs.setBool(_isLoggedInKey, false);
     await prefs.reload();
+    
+    // Clear the local SQLite cache to ensure no stale data across logins
+    try {
+      await DatabaseService.instance.clear();
+    } catch (_) {}
+
+    // Invalidate and delete FCM token on logout to prevent old user notifications
+    try {
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (_) {}
+
+    // Clear in-memory caches to prevent old user data leaks
+    try {
+      MembersCacheService.instance.clear();
+      ProfileRemoteDataSourceImpl.clearCache();
+    } catch (_) {}
   }
 
   /// Checks if user is logged in

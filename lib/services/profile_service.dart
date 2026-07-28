@@ -6,7 +6,6 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:intl/intl.dart';
 
 /// ProfileService - Handles profile-related API calls
 ///
@@ -50,7 +49,6 @@ class ProfileService {
   /// Expected data fields: display_name, designation, company_name, short_bio
   Future<Map<String, dynamic>> getProfile() async {
     try {
-      // Get token to verify user is authenticated
       final token = await _authStorage.getToken();
       if (token == null || token.isEmpty) {
         return {
@@ -59,147 +57,57 @@ class ProfileService {
         };
       }
 
-      // Try to get saved user ID to run requests in parallel
-      final savedUserId = await _authStorage.getUserId();
+      final profileResponse = await _apiService.get(
+        '/profile',
+        requiresAuth: true,
+      );
 
-      if (savedUserId != null && savedUserId.isNotEmpty && savedUserId != '1') {
-        // Fetch basic profile, member details and certificate status in parallel
-        final results = await Future.wait([
-          _apiService.get('/profile', requiresAuth: true),
-          _apiService.get('/members/$savedUserId', requiresAuth: true),
-          _apiService.get(ApiEndpoints.myGlobalPeerCertificate, requiresAuth: true)
-              .catchError((_) => http.Response('{}', 404)),
-        ]);
-
-        final profileResponse = results[0];
-        final memberResponse = results[1];
-        final certResponse = results[2];
-
-        if (profileResponse.statusCode == 200 ||
-            profileResponse.statusCode == 201) {
-          final profilePayload = jsonDecode(profileResponse.body);
-          Map<String, dynamic> profileData = {};
-          if (profilePayload is Map<String, dynamic>) {
-            if (profilePayload.containsKey('data')) {
-              profileData = profilePayload['data'] is Map<String, dynamic>
-                  ? profilePayload['data'] as Map<String, dynamic>
-                  : profilePayload;
-            } else {
-              profileData = profilePayload;
-            }
+      if (profileResponse.statusCode == 200 ||
+          profileResponse.statusCode == 201) {
+        debugPrint('DEBUG [/profile] RAW RESPONSE: ${profileResponse.body}');
+        final profilePayload = jsonDecode(profileResponse.body);
+        Map<String, dynamic> profileData = {};
+        if (profilePayload is Map<String, dynamic>) {
+          if (profilePayload.containsKey('data') &&
+              profilePayload['data'] is Map<String, dynamic>) {
+            profileData =
+                Map<String, dynamic>.from(profilePayload['data'] as Map);
+          } else {
+            profileData = Map<String, dynamic>.from(profilePayload);
           }
-
-          if (memberResponse.statusCode == 200 ||
-              memberResponse.statusCode == 201) {
-            final memberPayload = jsonDecode(memberResponse.body);
-            if (memberPayload is Map<String, dynamic> &&
-                memberPayload.containsKey('data')) {
-              final memberData = memberPayload['data'] as Map<String, dynamic>;
-              memberData.forEach((key, value) {
-                if (value != null) {
-                  profileData[key] = value;
-                }
-              });
-            }
-          }
-
-          if (certResponse.statusCode == 200 || certResponse.statusCode == 201) {
-            try {
-              final certPayload = jsonDecode(certResponse.body);
-              if (certPayload is Map<String, dynamic>) {
-                profileData['is_verified_peer'] = certPayload['is_verified_peer'] == true;
-              }
-            } catch (_) {}
-          }
-
-          return {
-            'success': true,
-            'data': profileData,
-            'message': 'Profile fetched successfully',
-          };
-        } else {
-          return {
-            'success': false,
-            'message': _apiService.extractErrorMessage(profileResponse),
-          };
         }
+
+        // Fetch peer certificate status safely
+        try {
+          final certResponse = await _apiService.get(
+            ApiEndpoints.myGlobalPeerCertificate,
+            requiresAuth: true,
+          );
+          if (certResponse.statusCode == 200 ||
+              certResponse.statusCode == 201) {
+            final certPayload = jsonDecode(certResponse.body);
+            if (certPayload is Map<String, dynamic>) {
+              profileData['is_verified_peer'] =
+                  certPayload['is_verified_peer'] == true;
+            }
+          }
+        } catch (_) {}
+
+        return {
+          'success': true,
+          'data': profileData,
+          'message': 'Profile fetched successfully',
+        };
       } else {
-        // Fallback: Fetch sequentially if userId is not in AuthStorage yet
-        final profileResponse = await _apiService.get(
-          '/profile',
-          requiresAuth: true,
-        );
-
-        if (profileResponse.statusCode == 200 ||
-            profileResponse.statusCode == 201) {
-          final profilePayload = jsonDecode(profileResponse.body);
-          Map<String, dynamic> profileData = {};
-          if (profilePayload is Map<String, dynamic>) {
-            if (profilePayload.containsKey('data')) {
-              profileData = profilePayload['data'] is Map<String, dynamic>
-                  ? profilePayload['data'] as Map<String, dynamic>
-                  : profilePayload;
-            } else {
-              profileData = profilePayload;
-            }
-          }
-
-          final userId = profileData['id']?.toString();
-          if (userId != null && userId.isNotEmpty && userId != '1') {
-            await _authStorage.saveUserId(userId);
-            try {
-              // Fetch member details and certificate status in parallel
-              final enrichResults = await Future.wait([
-                _apiService.get('/members/$userId', requiresAuth: true),
-                _apiService.get(ApiEndpoints.myGlobalPeerCertificate, requiresAuth: true)
-                    .catchError((_) => http.Response('{}', 404)),
-              ]);
-
-              final memberResponse = enrichResults[0];
-              final certResponse = enrichResults[1];
-
-              if (memberResponse.statusCode == 200 ||
-                  memberResponse.statusCode == 201) {
-                final memberPayload = jsonDecode(memberResponse.body);
-                if (memberPayload is Map<String, dynamic> &&
-                    memberPayload.containsKey('data')) {
-                  final memberData =
-                      memberPayload['data'] as Map<String, dynamic>;
-                  memberData.forEach((key, value) {
-                    if (value != null) {
-                      profileData[key] = value;
-                    }
-                  });
-                }
-              }
-
-              if (certResponse.statusCode == 200 || certResponse.statusCode == 201) {
-                final certPayload = jsonDecode(certResponse.body);
-                if (certPayload is Map<String, dynamic>) {
-                  profileData['is_verified_peer'] = certPayload['is_verified_peer'] == true;
-                }
-              }
-            } catch (e) {
-              debugPrint('Enriched profile fetch failed: $e');
-            }
-          }
-
-          return {
-            'success': true,
-            'data': profileData,
-            'message': 'Profile fetched successfully',
-          };
-        } else {
-          return {
-            'success': false,
-            'message': _apiService.extractErrorMessage(profileResponse),
-          };
-        }
+        return {
+          'success': false,
+          'message': _apiService.extractErrorMessage(profileResponse),
+        };
       }
     } catch (e) {
       return {
         'success': false,
-        'message': 'Network error. Please check your connection.',
+        'message': 'Failed to fetch profile: ${e.toString()}',
       };
     }
   }
@@ -218,72 +126,10 @@ class ProfileService {
   ///
   /// Returns: Map with 'success' boolean and 'message' string
   Future<Map<String, dynamic>> updateProfile({
-    required String firstName,
-    required String lastName,
-    required String companyName,
-    required String designation,
-    required String about,
-    required String gender,
-    required DateTime dob,
-    required int experienceYears,
-    required String experienceSummary,
-    String? city,
-    String? phone,
-    required List<String> skills,
-    required List<String> interests,
-    String? linkedin,
-    String? facebook,
-    String? instagram,
-    String? website,
-    String? profilePhotoId,
-    String? coverPhotoId,
-    String? introVideoId,
-
-    // New fields
-    String? businessType,
-    String? state,
-    String? country,
-    String? preferredLanguage,
-    String? businessSubCategory,
-    String? mainBusinessCategoryId,
-    String? businessCategoryId,
-    String? companyType,
-    int? yearOfEstablishment,
-    String? annualRevenueRange,
-    String? numberOfEmployees,
-    String? gstNumber,
-    String? businessWebsite,
-    String? superpower,
-    List<String>? iCanHelpWith,
-    List<String>? iAmLookingFor,
-    List<String>? businessKeywords,
-    String? productsServicesOffered,
-    String? secondaryMobile,
-    String? linkedinProfile,
-    String? instagramHandle,
-    String? twitterHandle,
-    String? facebookProfile,
-    String? youtubeChannel,
-    String? otherWebsite,
-    String? contactVisibility,
-    String? businessAddress,
-    String? businessCity,
-    String? businessState,
-    String? businessPincode,
-    String? businessCountry,
-    double? googleMapsLatitude,
-    double? googleMapsLongitude,
-    List<String>? industriesOfInterest,
-    List<String>? collaborationGoals,
-    String? preferredMeetingFormat,
-    bool? willingToMentor,
-    bool? openToCrossCityCollaboration,
-    bool? openToSpeakingAtEvents,
-    List<ProfileMediaEntity>? media,
-    String? timezone,
+    ProfileEntity? profile,
+    Map<String, dynamic>? data,
   }) async {
     try {
-      // Get token to verify user is authenticated
       final token = await _authStorage.getToken();
       if (token == null || token.isEmpty) {
         return {
@@ -292,101 +138,20 @@ class ProfileService {
         };
       }
 
-      // Prepare request body
-      final body = {
-        'first_name': firstName,
-        'last_name': lastName,
-        'company_name': companyName,
-        'designation': designation,
-        'about': about,
-        'gender': gender,
-        'dob': DateFormat('yyyy-MM-dd').format(dob),
-        'experience_years': experienceYears,
-        'experience_summary': experienceSummary,
-        if (city != null && city.isNotEmpty) 'city': city,
-        'phone': phone ?? '',
-        if (state != null && state.isNotEmpty) 'state': state,
-        if (country != null && country.isNotEmpty) 'country': country,
-        if (preferredLanguage != null && preferredLanguage.isNotEmpty)
-          'preferred_language': preferredLanguage,
+      final Map<String, dynamic> body =
+          profile?.toUpdatePayload() ?? data ?? <String, dynamic>{};
 
-        'business_type': businessType,
-        'business_sub_category': businessSubCategory,
-        if (mainBusinessCategoryId != null && mainBusinessCategoryId.isNotEmpty)
-          'main_business_category_id': mainBusinessCategoryId,
-        if (businessCategoryId != null && businessCategoryId.isNotEmpty)
-          'business_category_id': businessCategoryId,
-        'company_type': companyType,
-        'year_of_establishment': yearOfEstablishment,
-        'annual_revenue_range': annualRevenueRange,
-        'number_of_employees': numberOfEmployees,
-        'gst_number': gstNumber,
-        'business_website': businessWebsite,
-
-        'superpower': superpower,
-        'i_can_help_with': iCanHelpWith,
-        'i_am_looking_for': iAmLookingFor,
-        'business_keywords': businessKeywords,
-        'products_services_offered': productsServicesOffered,
-        'secondary_mobile': secondaryMobile,
-
-        'linkedin_profile': linkedinProfile,
-        'instagram_handle': instagramHandle,
-        'twitter_handle': twitterHandle,
-        'facebook_profile': facebookProfile,
-        'youtube_channel': youtubeChannel,
-        'other_website': otherWebsite,
-        'contact_visibility': contactVisibility,
-
-        'business_address': businessAddress,
-        'business_city': businessCity,
-        'business_state': businessState,
-        'business_pincode': businessPincode,
-        'business_country': businessCountry,
-        'google_maps_latitude': googleMapsLatitude,
-        'google_maps_longitude': googleMapsLongitude,
-
-        'industries_of_interest': industriesOfInterest,
-        'collaboration_goals': collaborationGoals,
-        'preferred_meeting_format': preferredMeetingFormat,
-        'willing_to_mentor': willingToMentor,
-        'open_to_cross_city_collaboration': openToCrossCityCollaboration,
-        'open_to_speaking_at_events': openToSpeakingAtEvents,
-
-        'skills': skills,
-        'interests': interests,
-        'social_links': {
-          if (linkedin != null && linkedin.isNotEmpty) 'linkedin': linkedin,
-          if (facebook != null && facebook.isNotEmpty) 'facebook': facebook,
-          if (instagram != null && instagram.isNotEmpty) 'instagram': instagram,
-          if (website != null && website.isNotEmpty) 'website': website,
-        },
-        if (media != null) 'media': media.map((m) => m.toJson()).toList(),
-        // Add profile photo ID if provided
-        if (profilePhotoId != null && profilePhotoId.isNotEmpty)
-          'profile_photo_id': profilePhotoId,
-        // Add cover photo ID if provided
-        if (coverPhotoId != null && coverPhotoId.isNotEmpty)
-          'cover_photo_id': coverPhotoId,
-        // Add intro video ID if provided
-        if (introVideoId != null && introVideoId.isNotEmpty)
-          'intro_video_id': introVideoId,
-        'timezone': timezone,
-      };
-
-      // Make PUT request to http://peersunity.com/api/v1/profile
-      // Token is automatically included via ApiService when requiresAuth: true
       final response = await _apiService.put(
         '/profile',
         body: body,
-        requiresAuth: true, // Uses current user's token from AuthStorage
+        requiresAuth: true,
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
+        final responseData = jsonDecode(response.body);
         return {
           'success': true,
-          'data': data,
+          'data': responseData,
           'message': 'Profile updated successfully',
         };
       } else {
@@ -398,7 +163,7 @@ class ProfileService {
     } catch (e) {
       return {
         'success': false,
-        'message': 'Network error. Please check your connection.',
+        'message': 'Failed to update profile: ${e.toString()}',
       };
     }
   }

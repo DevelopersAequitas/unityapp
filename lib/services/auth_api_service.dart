@@ -146,6 +146,12 @@ class AuthApiService {
           ? {'email': trimmedEmail}
           : {'phone': trimmedPhone};
 
+      final resolvedUrl = '${AppEnvironment.baseUrl}/auth/request-otp';
+      debugPrint('[AuthApiService] REQUEST OTP:');
+      debugPrint('  - URL: $resolvedUrl');
+      debugPrint('  - Method: POST');
+      debugPrint('  - Body: $body');
+
       // Call request OTP API endpoint: /auth/request-otp
       // Full URL: https://peersunity.com/api/v1/auth/request-otp
       final response = await _apiService.post(
@@ -153,6 +159,10 @@ class AuthApiService {
         body: body,
         requiresAuth: false, // OTP request doesn't require auth
       );
+
+      debugPrint('[AuthApiService] REQUEST OTP RESPONSE:');
+      debugPrint('  - Status Code: ${response.statusCode}');
+      debugPrint('  - Body: ${response.body}');
 
       // Check if request was successful
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -164,6 +174,7 @@ class AuthApiService {
           'message': 'OTP sent successfully',
         };
       } else {
+        debugPrint('[AuthApiService] REQUEST OTP FAILED (Status: ${response.statusCode})');
         // Handle error response
         final errorMessage = _apiService.extractErrorMessage(response);
         // Check if error is related to OTP
@@ -237,11 +248,21 @@ class AuthApiService {
         verifyBody['email'] = trimmedEmail;
       }
 
+      final resolvedUrl = '${AppEnvironment.baseUrl}/auth/verify-otp';
+      debugPrint('[AuthApiService] VERIFY OTP:');
+      debugPrint('  - URL: $resolvedUrl');
+      debugPrint('  - Method: POST');
+      debugPrint('  - Body: $verifyBody');
+
       final response = await _apiService.post(
         '/auth/verify-otp',
         body: verifyBody,
         requiresAuth: false, // OTP verification doesn't require auth
       );
+
+      debugPrint('[AuthApiService] VERIFY OTP RESPONSE:');
+      debugPrint('  - Status Code: ${response.statusCode}');
+      debugPrint('  - Body: ${response.body}');
 
       // Check if request was successful
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -328,6 +349,7 @@ class AuthApiService {
 
         return {'success': true, 'data': data, 'message': 'Login successful'};
       } else {
+        debugPrint('[AuthApiService] VERIFY OTP FAILED (Status: ${response.statusCode})');
         // Handle error response
         final errorMessage = _apiService.extractErrorMessage(response);
         // Check if error is related to OTP
@@ -402,6 +424,17 @@ class AuthApiService {
     required String deviceName,
   }) async {
     try {
+      final body = {
+        'email': email.trim().toLowerCase(),
+        'password': '***', // mask password
+        'device_name': deviceName,
+      };
+      final resolvedUrl = '${AppEnvironment.baseUrl}/auth/login';
+      debugPrint('[AuthApiService] LOGIN WITH PASSWORD:');
+      debugPrint('  - URL: $resolvedUrl');
+      debugPrint('  - Method: POST');
+      debugPrint('  - Body: $body');
+
       final response = await _apiService.post(
         '/auth/login',
         body: {
@@ -411,6 +444,10 @@ class AuthApiService {
         },
         requiresAuth: false,
       );
+
+      debugPrint('[AuthApiService] LOGIN WITH PASSWORD RESPONSE:');
+      debugPrint('  - Status Code: ${response.statusCode}');
+      debugPrint('  - Body: ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);

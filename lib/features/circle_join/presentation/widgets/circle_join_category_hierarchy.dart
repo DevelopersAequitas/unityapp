@@ -167,7 +167,14 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
           value: value != null && items.any((item) => item.id == value.id)
               ? items.firstWhere((item) => item.id == value.id)
               : null,
-          items: items.map((s) => _menuItem(s)).toList(),
+          items: items
+              .fold<Map<int, CircleCategoryEntity>>({}, (map, item) {
+                map.putIfAbsent(item.id, () => item);
+                return map;
+              })
+              .values
+              .map((s) => _menuItem(s))
+              .toList(),
           onChanged: isLocked ? null : onChanged,
           style: AppTypography.body.copyWith(
             color: isLocked ? AppColor.textPrimary : null,

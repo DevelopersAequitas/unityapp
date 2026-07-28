@@ -39,6 +39,8 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       email: event.email,
       phone: event.phone,
       cityOfResidence: event.cityOfResidence,
+      state: event.state,
+      country: event.country,
     );
     emit(state.copyWith(
       params: updatedParams,
@@ -83,18 +85,25 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
             final fileId = uploadResult['file_id'] as String?;
             if (fileId != null && fileId.isNotEmpty) {
               await profileService.updateProfile(
-                firstName: state.params.firstName,
-                lastName: state.params.lastName,
-                companyName: state.params.businessName,
-                designation: '',
-                about: '',
-                gender: 'other',
-                dob: DateTime(1990, 1, 1),
-                experienceYears: 0,
-                experienceSummary: '',
-                skills: [],
-                interests: [],
-                profilePhotoId: fileId,
+                data: {
+                  'first_name': state.params.firstName,
+                  'last_name': state.params.lastName,
+                  'company_name': state.params.businessName,
+                  if (state.params.cityOfResidence.isNotEmpty)
+                    'city': state.params.cityOfResidence,
+                  if (state.params.state.isNotEmpty)
+                    'state': state.params.state,
+                  if (state.params.country.isNotEmpty)
+                    'country': state.params.country,
+                  if (state.params.phone.isNotEmpty)
+                    'phone': state.params.phone,
+                  if (state.params.mainBusinessCategoryId.isNotEmpty)
+                    'main_business_category_id':
+                        state.params.mainBusinessCategoryId,
+                  if (state.params.businessCategoryId.isNotEmpty)
+                    'business_category_id': state.params.businessCategoryId,
+                  'profile_photo_id': fileId,
+                },
               );
             }
           }

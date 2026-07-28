@@ -29,7 +29,6 @@ import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart'; 
 
 import 'package:unity/features/circles/presentation/screens/circles_screen.dart';
 import 'package:unity/features/circles/presentation/bloc/circles_bloc.dart';
@@ -297,9 +296,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     // Debug: show welcome creative dialog with real profile data (Disabled as per user request)
     // _showWelcomeDialogWhenProfileReady();
 
-    // Check for profile completion and force navigation if needed
-    _checkProfileCompletion();
-
     // Explicitly trigger profile load to ensure we get the membership status immediately
     _profileBloc.add(const LoadProfileEvent(isOwnProfile: true));
 
@@ -347,33 +343,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
       // Trigger the premium force update check after app loads on home tab
       _checkForForceUpdateOnHome();
-    });
-  }
-
-  /// Checks if the profile is complete and forces navigation to [ProfileScreen] if not.
-  void _checkProfileCompletion() {
-    late StreamSubscription<ProfileState> sub;
-    sub = _profileBloc.stream.listen((state) {
-      if (state is ProfileSuccess && mounted) {
-        if (!state.profile.isComplete) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ProfileScreen(isOwnProfile: true),
-                ),
-              ).then((result) {
-                // If they came back without completing (result != true),
-                // we might want to re-trigger the check or allow it based on user requirement.
-                // The requirement says "from dialog it will go as well", so we just push again
-                // if they didn't complete and they are on a screen that requires it.
-              });
-            }
-          });
-        }
-        sub.cancel();
-      }
     });
   }
 
