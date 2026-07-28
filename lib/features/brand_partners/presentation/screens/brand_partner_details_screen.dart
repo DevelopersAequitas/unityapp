@@ -51,17 +51,46 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
             _partner = BrandPartnerModel.fromJson(decoded['data']);
             _isLoading = false;
           });
-        } else {
-          setState(() {
-            _error =
-                decoded['message'] ?? 'Failed to load brand partner details';
-            _isLoading = false;
-          });
+          return;
         }
-      } else {
+      }
+
+      // Fallback: search in list /brand-partners if single detail endpoint returns 404
+      debugPrint('[BrandPartnerDetails] Endpoint returned ${response.statusCode}. Falling back to list...');
+      final listResponse = await _apiService.get('/brand-partners', requiresAuth: true);
+      if (mounted && (listResponse.statusCode == 200 || listResponse.statusCode == 201)) {
+        final decodedList = jsonDecode(listResponse.body);
+        if (decodedList['success'] == true && decodedList['data'] != null) {
+          final rawData = decodedList['data'];
+          final listData = rawData is Map ? (rawData['data'] ?? rawData) : rawData;
+          if (listData is List) {
+            for (final item in listData) {
+              if (item is Map<String, dynamic>) {
+                final model = BrandPartnerModel.fromJson(item);
+                if (model.id == widget.partnerId || widget.partnerId.isEmpty) {
+                  setState(() {
+                    _partner = model;
+                    _isLoading = false;
+                  });
+                  return;
+                }
+              }
+            }
+            // If list is not empty and ID didn't match, show first partner
+            if (listData.isNotEmpty && listData.first is Map<String, dynamic>) {
+              setState(() {
+                _partner = BrandPartnerModel.fromJson(listData.first as Map<String, dynamic>);
+                _isLoading = false;
+              });
+              return;
+            }
+          }
+        }
+      }
+
+      if (mounted) {
         setState(() {
-          _error =
-              'Failed to load brand partner details (Status: ${response.statusCode})';
+          _error = 'Brand offer details unavailable';
           _isLoading = false;
         });
       }

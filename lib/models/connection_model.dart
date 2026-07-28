@@ -37,6 +37,14 @@ class ConnectionRequestModel {
   final String? city;
   final String memberId; // ID of the requester
   final ProfileMatchModel? profileMatch;
+  final String? designation;
+  final String? category;
+  final int? lifeImpactedCount;
+
+  String? get companyName => company;
+  String? get cityName => city;
+  String? get displayName => name;
+  String? get profilePhotoUrl => avatar;
 
   ConnectionRequestModel({
     required this.id,
@@ -49,6 +57,9 @@ class ConnectionRequestModel {
     this.company,
     this.city,
     this.profileMatch,
+    this.designation,
+    this.category,
+    this.lifeImpactedCount,
   });
 }
 

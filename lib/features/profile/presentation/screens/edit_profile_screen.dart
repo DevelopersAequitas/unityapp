@@ -38,26 +38,19 @@ class EditProfileScreen extends StatelessWidget {
         downloadImageUseCase: DownloadImageUseCase(repository),
       ),
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        appBar: const SharedAppBar(titleText: 'Profile Settings'),
         body: Container(
           width: double.infinity,
           height: double.infinity,
           decoration: _profileSettingsGradientDecoration,
           child: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SharedAppBar(titleText: 'Profile Settings'),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 32.0),
-                    child: EditProfileForm(
-                      profile: profile,
-                      initialSection: initialSection,
-                    ),
-                  ),
-                ),
-              ],
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 32.0),
+              child: EditProfileForm(
+                profile: profile,
+                initialSection: initialSection,
+              ),
             ),
           ),
         ),

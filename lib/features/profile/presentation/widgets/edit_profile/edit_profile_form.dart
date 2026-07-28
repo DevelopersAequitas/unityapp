@@ -619,7 +619,8 @@ DOB: ${p.dob} | Gender: ${p.gender}
   }
 
   void _submit() {
-    if (_formKey.currentState != null && !_formKey.currentState!.validate()) return;
+    if (_formKey.currentState != null && !_formKey.currentState!.validate())
+      return;
 
     final rawPhone = _phoneController.text.trim();
     String phoneToSubmit = '';
@@ -779,7 +780,9 @@ Selected DOB: $_selectedDate
     if (years != null) completed++;
     if (_experienceSummaryController.text.trim().isNotEmpty) completed++;
     if (_selectedDate != null) completed++;
-    if (_introVideoId != null || (_media.isNotEmpty && _media.any((m) => m.type == 'video'))) completed++;
+    if (_introVideoId != null ||
+        (_media.isNotEmpty && _media.any((m) => m.type == 'video')))
+      completed++;
     return ((completed / total) * 100).round().clamp(0, 100);
   }
 
@@ -829,7 +832,9 @@ Selected DOB: $_selectedDate
   }
 
   int _contactVisibilityPercentage() {
-    return (_contactVisibility != null && _contactVisibility!.isNotEmpty) ? 100 : 0;
+    return (_contactVisibility != null && _contactVisibility!.isNotEmpty)
+        ? 100
+        : 0;
   }
 
   int _profileCompletionPercentage() {
@@ -1161,7 +1166,7 @@ Selected DOB: $_selectedDate
         builder: (ctx) => BlocProvider.value(
           value: bloc,
           child: EditProfileSectionScaffold(
-            title: 'Manage Privacy',
+            title: 'Social Links',
             bottomBar: _buildBottomBar(),
             child: StatefulBuilder(
               builder: (context, setStateRoute) {
@@ -1245,7 +1250,10 @@ Selected DOB: $_selectedDate
                         children: options.map((option) {
                           return RadioListTile<String>(
                             value: option['value']!,
-                            title: Text(option['label']!, style: AppTypography.body),
+                            title: Text(
+                              option['label']!,
+                              style: AppTypography.body,
+                            ),
                             contentPadding: EdgeInsets.zero,
                             activeColor: AppColor.buttonbackgroundcolor,
                           );

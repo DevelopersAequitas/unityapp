@@ -15,14 +15,29 @@ class SubmittedImpactModel extends SubmittedImpact {
   });
 
   factory SubmittedImpactModel.fromJson(Map<String, dynamic> json) {
-    final impactedPeer = json['impacted_peer'] as Map<String, dynamic>? ?? const {};
-    final name = (impactedPeer['display_name']?.toString().trim() ??
-                  json['impacted_peer_name']?.toString().trim() ??
-                  '').trim();
+    final impactedPeer = json['impacted_peer'] as Map<String, dynamic>? ??
+        json['affected_user'] as Map<String, dynamic>? ??
+        const {};
+
+    final affectedDisplayName = impactedPeer['display_name']?.toString().trim();
+    final affectedFullName =
+        '${impactedPeer['first_name'] ?? ''} ${impactedPeer['last_name'] ?? ''}'.trim();
+
+    final name = (affectedDisplayName != null && affectedDisplayName.isNotEmpty)
+        ? affectedDisplayName
+        : (affectedFullName.isNotEmpty
+            ? affectedFullName
+            : (json['impacted_peer_name']?.toString().trim().isNotEmpty == true
+                ? json['impacted_peer_name'].toString().trim()
+                : (json['title']?.toString().trim().isNotEmpty == true
+                    ? json['title'].toString().trim()
+                    : (json['action_label']?.toString().trim().isNotEmpty == true
+                        ? json['action_label'].toString().trim()
+                        : 'Peer'))));
 
     String photoUrl = '';
-    String? rawUrl = impactedPeer['profile_photo_url']?.toString() ?? 
-                     impactedPeer['profile_photo']?.toString();
+    String? rawUrl = impactedPeer['profile_photo_url']?.toString() ??
+        impactedPeer['profile_photo']?.toString();
     rawUrl = rawUrl?.trim();
     if (rawUrl != null && rawUrl.isNotEmpty) {
       if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
@@ -32,16 +47,48 @@ class SubmittedImpactModel extends SubmittedImpact {
       }
     }
 
+    final action = (json['action_label']?.toString().trim().isNotEmpty == true)
+        ? json['action_label'].toString().trim()
+        : (json['action']?.toString().trim().isNotEmpty == true
+            ? json['action'].toString().trim()
+            : (json['activity_type']?.toString().trim().isNotEmpty == true
+                ? json['activity_type'].toString().trim()
+                : ''));
+
+    final status = (json['status']?.toString().trim().isNotEmpty == true)
+        ? json['status'].toString().trim()
+        : 'Approved';
+
+    final story = (json['description']?.toString().trim().isNotEmpty == true)
+        ? json['description'].toString().trim()
+        : (json['story_to_share']?.toString().trim().isNotEmpty == true
+            ? json['story_to_share'].toString().trim()
+            : (json['remarks']?.toString().trim().isNotEmpty == true
+                ? json['remarks'].toString().trim()
+                : (json['activity_details'] is Map &&
+                        json['activity_details']['comment']?.toString().trim().isNotEmpty == true
+                    ? json['activity_details']['comment'].toString().trim()
+                    : '')));
+
+    final rawDateStr = json['created_at']?.toString() ??
+        json['date']?.toString() ??
+        (json['activity_details'] is Map ? json['activity_details']['deal_date']?.toString() : null);
+
+    final peerId = json['impacted_peer_id']?.toString() ??
+        impactedPeer['id']?.toString() ??
+        (json['activity_details'] is Map ? json['activity_details']['to_user_id']?.toString() : null) ??
+        '';
+
     return SubmittedImpactModel(
       id: json['id']?.toString() ?? '',
-      date: json['date'] != null ? DateTime.tryParse(json['date'].toString()) : null,
-      action: json['action']?.toString() ?? '',
-      status: json['status']?.toString() ?? 'pending',
-      impactedPeerId: json['impacted_peer_id']?.toString() ?? '',
-      impactedPeerName: name.isEmpty ? 'Peer' : name,
+      date: rawDateStr != null ? DateTime.tryParse(rawDateStr) : null,
+      action: action,
+      status: status,
+      impactedPeerId: peerId,
+      impactedPeerName: name,
       impactedPeerPhoto: photoUrl,
-      storyToShare: json['story_to_share']?.toString() ?? '',
-      additionalRemarks: json['additional_remarks']?.toString() ?? '',
+      storyToShare: story,
+      additionalRemarks: json['additional_remarks']?.toString() ?? json['remarks']?.toString() ?? '',
     );
   }
 }

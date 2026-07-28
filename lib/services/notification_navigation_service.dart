@@ -51,8 +51,16 @@ import 'package:unity/screen/industry_insights_screen.dart';
 import 'package:unity/screen/newsletter_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/features/circles/presentation/screens/circle_categories_screen.dart';
+import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
+import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
 import 'package:unity/features/impact/presentation/screens/active_impact_cycle_screen.dart';
+import 'package:unity/features/brand_partners/presentation/screens/brand_partner_details_screen.dart';
+import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
+import 'package:unity/services/post_service.dart';
+import 'package:unity/models/post_model.dart';
 import 'package:unity/models/notification_payload_models.dart';
+import 'package:unity/models/circle_model.dart';
+import 'package:unity/screen/circle_group_chat_screen.dart';
 
 /// Handles FCM notification taps by navigating to the appropriate screen.
 ///
@@ -129,8 +137,13 @@ class NotificationNavigationService {
 
   /// Public method to handle navigation based on a data map.
   /// Useful for in-app notification taps.
-  void handleNotificationData(Map<String, dynamic> data) {
-    _processData(data);
+  /// Public method to handle navigation based on a data map.
+  /// Useful for in-app notification taps.
+  void handleNotificationData(
+    Map<String, dynamic> data, {
+    bool isFromNotificationScreen = false,
+  }) {
+    _processData(data, isFromNotificationScreen: isFromNotificationScreen);
   }
 
   /// Determines the notification type from the FCM data payload and navigates
@@ -139,14 +152,25 @@ class NotificationNavigationService {
     _processData(message.data);
   }
 
-  void _processData(Map<String, dynamic> data) {
+  void _processData(
+    Map<String, dynamic> data, {
+    bool isFromNotificationScreen = false,
+  }) {
     debugPrint('[FCM-Nav] Processing notification data: $data');
 
-    Map<String, dynamic> payload = data;
+    // Build a unified payload map combining top-level keys AND nested 'data' keys
+    final Map<String, dynamic> mergedPayload = Map<String, dynamic>.from(data);
     if (data['data'] is Map) {
-      payload = Map<String, dynamic>.from(data['data'] as Map);
-      debugPrint('[FCM-Nav] Unpacked nested data map: $payload');
+      final nestedData = Map<String, dynamic>.from(data['data'] as Map);
+      nestedData.forEach((key, val) {
+        if (!mergedPayload.containsKey(key) ||
+            mergedPayload[key] == null ||
+            mergedPayload[key].toString().isEmpty) {
+          mergedPayload[key] = val;
+        }
+      });
     }
+    final payload = mergedPayload;
 
     if (!_isAppReadyForNavigation) {
       debugPrint(
@@ -164,7 +188,11 @@ class NotificationNavigationService {
       Future.delayed(const Duration(milliseconds: 500), () {
         final retryNavigator = rootNavigatorKey.currentState;
         if (retryNavigator != null) {
-          _processDataWithNavigator(retryNavigator, payload);
+          _processDataWithNavigator(
+            retryNavigator,
+            payload,
+            isFromNotificationScreen: isFromNotificationScreen,
+          );
         } else {
           debugPrint('[FCM-Nav] ❌ Navigator still not available after retry.');
         }
@@ -172,18 +200,19 @@ class NotificationNavigationService {
       return;
     }
 
-    _processDataWithNavigator(navigator, payload);
+    _processDataWithNavigator(
+      navigator,
+      payload,
+      isFromNotificationScreen: isFromNotificationScreen,
+    );
   }
 
   void _processDataWithNavigator(
     NavigatorState navigator,
-    Map<String, dynamic> data,
-  ) async {
+    Map<String, dynamic> payload, {
+    bool isFromNotificationScreen = false,
+  }) async {
     try {
-      Map<String, dynamic> payload = data;
-      if (data['data'] is Map) {
-        payload = Map<String, dynamic>.from(data['data'] as Map);
-      }
       // Guard: Ensure user is logged in
       final token = await AuthStorage().getToken();
       final isLoggedIn =
@@ -195,22 +224,52 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- 1. Route based on explicit navigation_screen path ---
-      final rawScreen = (payload['navigation_screen'] ?? '').toString().trim();
+      // --- 1. Route based on explicit navigation_screen / screen / route / page / destination path ---
+      final rawScreen = (payload['navigation_screen'] ??
+              payload['screen'] ??
+              payload['route'] ??
+              payload['target'] ??
+              payload['screen_name'] ??
+              payload['page'] ??
+              payload['destination'] ??
+              '')
+          .toString()
+          .trim();
       if (rawScreen.isNotEmpty) {
         final cleanScreen = rawScreen.startsWith('/')
             ? rawScreen
             : '/$rawScreen';
         debugPrint('[FCM-Nav] Found navigation_screen path: $cleanScreen');
 
-        if (await _handleNavigationScreenRoute(navigator, cleanScreen, payload)) {
+        if (await _handleNavigationScreenRoute(
+          navigator,
+          cleanScreen,
+          payload,
+        )) {
           return;
         }
       }
 
-      // --- 2. Fallback to existing keyword-based mapping ---
-      // The backend typically sends one or more of these keys:
-      //   type, notification_type, activity_type, notifiable_type
+      // --- 1b. External Link / Direct URL launch if provided ---
+      final directUrl = (payload['url'] ??
+              payload['web_url'] ??
+              payload['link'] ??
+              payload['redirect_url'] ??
+              payload['action_url'] ??
+              '')
+          .toString()
+          .trim();
+      if (directUrl.isNotEmpty &&
+          (directUrl.startsWith('http://') || directUrl.startsWith('https://'))) {
+        final uri = Uri.tryParse(directUrl);
+        if (uri != null) {
+          debugPrint('[FCM-Nav] Launching external link URL: $directUrl');
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+          return;
+        }
+      }
+
+      // --- 2. Fallback to keyword-based mapping ---
       final type = (payload['type'] ?? '').toString().toLowerCase();
       final notificationType = (payload['notification_type'] ?? '')
           .toString()
@@ -221,10 +280,15 @@ class NotificationNavigationService {
       final notifiableType = (payload['notifiable_type'] ?? '')
           .toString()
           .toLowerCase();
+      final action = (payload['action'] ?? '').toString().toLowerCase();
+      final entityType = (payload['entity_type'] ?? '')
+          .toString()
+          .toLowerCase();
+      final category = (payload['category'] ?? '').toString().toLowerCase();
 
       debugPrint(
-        '[FCM-Nav] Falling back to keyword matching - type: $type, notificationType: $notificationType, '
-        'activityType: $activityType, notifiableType: $notifiableType',
+        '[FCM-Nav] Keyword matching - type: $type, notificationType: $notificationType, '
+        'activityType: $activityType, notifiableType: $notifiableType, action: $action, entityType: $entityType',
       );
 
       // Helper to check if any field contains a keyword.
@@ -232,18 +296,26 @@ class NotificationNavigationService {
           type.contains(keyword) ||
           notificationType.contains(keyword) ||
           activityType.contains(keyword) ||
-          notifiableType.contains(keyword);
+          notifiableType.contains(keyword) ||
+          action.contains(keyword) ||
+          entityType.contains(keyword) ||
+          category.contains(keyword);
 
       // --- Chat / Message ---
       if (anyContains('message') || anyContains('chat')) {
-        _navigateToChat(navigator, data);
+        _navigateToChat(navigator, payload);
         return;
       }
 
-      // --- Connection ---
-      if (anyContains('connection')) {
+      // --- Connection / Follow / Peer / Recommendation ---
+      if (anyContains('connection') ||
+          anyContains('follow') ||
+          anyContains('peer') ||
+          anyContains('recommend')) {
         navigator.push(
-          MaterialPageRoute(builder: (_) => const MyPeersScreen()),
+          MaterialPageRoute(
+            builder: (_) => const MyPeersScreen(),
+          ),
         );
         return;
       }
@@ -256,18 +328,15 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- Circle ---
-      if (anyContains('circle')) {
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => const CircleJoinRequestsScreen(initialTab: 1),
-          ),
-        );
+      // --- Circle / Trending Circle (Opens JoinCircleList) ---
+      if (anyContains('circle') || anyContains('trending')) {
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
         return;
       }
 
       // --- Business Deal ---
-      if (anyContains('business_deal')) {
+      if (anyContains('business_deal') || anyContains('deal')) {
         navigator.push(
           MaterialPageRoute(
             builder: (_) => const BusinessDealsScreen(initialTab: 1),
@@ -292,11 +361,26 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- Requirement ---
+      // --- Requirement (Redirects to Specific Requirement Detail Screen or MyRequirementsScreen) ---
       if (anyContains('requirement')) {
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const MyRequirementsScreen()),
-        );
+        final reqId = payload['requirement_id']?.toString() ??
+            payload['entity_id']?.toString() ??
+            payload['target_id']?.toString() ??
+            payload['item_id']?.toString() ??
+            payload['model_id']?.toString() ??
+            payload['id']?.toString();
+
+        if (reqId != null && reqId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => RequirementDetailScreen(requirementId: reqId),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const MyRequirementsScreen()),
+          );
+        }
         return;
       }
 
@@ -310,15 +394,90 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- Fallback: open the general Notifications screen ---
+      // --- Events ---
+      if (anyContains('event')) {
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const EventsScreen()),
+        );
+        return;
+      }
+
+      // --- Leaderboard ---
+      if (anyContains('leaderboard')) {
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
+        );
+        return;
+      }
+
+      // --- Wallet / Coins ---
+      if (anyContains('wallet') ||
+          anyContains('coin') ||
+          anyContains('reward')) {
+        navigator.push(MaterialPageRoute(builder: (_) => const CoinsScreen()));
+        return;
+      }
+
+      // --- Post / Feed / Highlights ---
+      if (anyContains('post') ||
+          anyContains('feed') ||
+          anyContains('highlight')) {
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(0);
+        return;
+      }
+
+      // --- Brand Partner / Offers ---
+      if (anyContains('brand') || anyContains('offer')) {
+        final partnerId = payload['partner_id']?.toString() ??
+            payload['brand_partner_id']?.toString() ??
+            payload['id']?.toString();
+        if (partnerId != null && partnerId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => BrandPartnerDetailsScreen(partnerId: partnerId),
+            ),
+          );
+        } else {
+          navigator.popUntil((r) => r.isFirst);
+          AppNavigationService.instance.switchTab(0);
+        }
+        return;
+      }
+
+      // --- Membership / Expiry Reminders ---
+      if (anyContains('membership') ||
+          anyContains('expire') ||
+          anyContains('expiry')) {
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const ProfileScreen(isOwnProfile: true),
+          ),
+        );
+        return;
+      }
+
+      // --- Fallback handling ---
       debugPrint(
-        '[FCM-Nav] Unknown notification type. Opening Notifications screen. '
-        'type=$type, notification_type=$notificationType, '
-        'activity_type=$activityType',
+        '[FCM-Nav] Unmapped notification type. type=$type, notification_type=$notificationType, activity_type=$activityType',
       );
-      navigator.push(
-        MaterialPageRoute(builder: (_) => const NotificationScreen()),
-      );
+
+      if (isFromNotificationScreen) {
+        if (navigator.context.mounted) {
+          ScaffoldMessenger.of(navigator.context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not open details for this notification'),
+            ),
+          );
+        }
+      } else {
+        navigator.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'NotificationScreen'),
+            builder: (_) => const NotificationScreen(),
+          ),
+        );
+      }
     } catch (e, st) {
       debugPrint('[FCM-Nav] Error in _processDataWithNavigator: $e\n$st');
     }
@@ -341,6 +500,14 @@ class NotificationNavigationService {
         navigator.push(
           MaterialPageRoute(builder: (_) => const MatchesScreen()),
         );
+        return true;
+
+      case '/trending-circle':
+      case '/join-circle':
+      case '/circle-join':
+      case '/explore-circles':
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
         return true;
 
       case '/circle-details':
@@ -464,10 +631,14 @@ class NotificationNavigationService {
         return true;
 
       case '/leader-profile':
+      case '/member-profile':
+      case '/user-profile':
+      case '/profile':
         final leaderId =
             data['leader_id']?.toString() ??
             data['member_id']?.toString() ??
             data['user_id']?.toString() ??
+            data['author_id']?.toString() ??
             data['id']?.toString();
         if (leaderId != null && leaderId.isNotEmpty) {
           final authStorage = AuthStorage();
@@ -487,12 +658,106 @@ class NotificationNavigationService {
           }
         } else {
           debugPrint(
-            '[FCM-Nav] Missing leader/member identifier for /leader-profile, showing notifications.',
+            '[FCM-Nav] Missing leader/member identifier for profile route, opening profile screen.',
           );
           navigator.push(
-            MaterialPageRoute(builder: (_) => const NotificationScreen()),
+            MaterialPageRoute(
+              builder: (_) => const ProfileScreen(isOwnProfile: true),
+            ),
           );
         }
+        return true;
+
+      case '/brand-partner':
+      case '/brand-partner-details':
+      case '/brand-partner-offer':
+        final partnerId =
+            data['partner_id']?.toString() ??
+            data['brand_partner_id']?.toString() ??
+            data['id']?.toString();
+        if (partnerId != null && partnerId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => BrandPartnerDetailsScreen(partnerId: partnerId),
+            ),
+          );
+        } else {
+          navigator.popUntil((r) => r.isFirst);
+          AppNavigationService.instance.switchTab(0);
+        }
+        return true;
+
+      case '/requirement-details':
+      case '/requirement-detail':
+      case '/requirements':
+      case '/my-requirements':
+      case '/requirement':
+        final reqId = data['requirement_id']?.toString() ??
+            data['entity_id']?.toString() ??
+            data['target_id']?.toString() ??
+            data['item_id']?.toString() ??
+            data['id']?.toString();
+
+        if (reqId != null && reqId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => RequirementDetailScreen(requirementId: reqId),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const MyRequirementsScreen()),
+          );
+        }
+        return true;
+
+      case '/post':
+      case '/post-detail':
+      case '/post-details':
+        final postId = data['post_id']?.toString() ?? data['id']?.toString();
+        final memberId = data['user_id']?.toString() ??
+            data['member_id']?.toString() ??
+            data['author_id']?.toString();
+
+        if (postId != null && postId.isNotEmpty) {
+          showDialog(
+            context: navigator.context,
+            barrierDismissible: false,
+            builder: (_) => const Center(child: CircularProgressIndicator()),
+          );
+          try {
+            final result = await PostService().fetchPostById(postId);
+            if (navigator.context.mounted) {
+              Navigator.pop(navigator.context); // close loader
+            }
+            if (result['success'] == true && result['post'] != null) {
+              final post = result['post'] as PostModel;
+              navigator.push(
+                MaterialPageRoute(
+                  builder: (_) => PostDetailScreen(post: post),
+                ),
+              );
+              return true;
+            }
+          } catch (e) {
+            debugPrint('[FCM-Nav] Error fetching post $postId: $e');
+            if (navigator.context.mounted) {
+              Navigator.pop(navigator.context); // close loader
+            }
+          }
+        }
+
+        if (memberId != null && memberId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: memberId),
+            ),
+          );
+          return true;
+        }
+
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(0);
         return true;
 
       case '/deals':
@@ -564,6 +829,34 @@ class NotificationNavigationService {
     NavigatorState navigator,
     Map<String, dynamic> data,
   ) async {
+    final circleId = data['circle_id']?.toString() ??
+        (data['data'] is Map ? data['data']['circle_id']?.toString() : null);
+    if (circleId != null && circleId.isNotEmpty) {
+      final circleName = data['circle_name']?.toString() ??
+          (data['data'] is Map ? data['data']['circle_name']?.toString() : null) ??
+          'Circle';
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => CircleGroupChatScreen(
+            circle: CircleModel(
+              id: circleId,
+              name: circleName,
+              tagline: '',
+              bannerColor: '',
+              icon: '',
+              memberCount: 0,
+              activityFrequency: '',
+              description: '',
+              activities: const [],
+              members: const [],
+              leaders: const [],
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
     final chatId = data['chat_id']?.toString();
     final senderId =
         data['sender_id']?.toString() ?? data['user_id']?.toString();
@@ -572,9 +865,15 @@ class NotificationNavigationService {
       debugPrint(
         '[FCM-Nav] No chat_id or sender_id found, opening Notifications.',
       );
-      navigator.push(
-        MaterialPageRoute(builder: (_) => const NotificationScreen()),
-      );
+      final currentRoute = ModalRoute.of(navigator.context);
+      if (currentRoute?.settings.name != 'NotificationScreen') {
+        navigator.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'NotificationScreen'),
+            builder: (_) => const NotificationScreen(),
+          ),
+        );
+      }
       return;
     }
 
@@ -604,15 +903,27 @@ class NotificationNavigationService {
         );
       } else {
         debugPrint('[FCM-Nav] Could not resolve chat, opening Notifications.');
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const NotificationScreen()),
-        );
+        final currentRoute = ModalRoute.of(navigator.context);
+        if (currentRoute?.settings.name != 'NotificationScreen') {
+          navigator.push(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: 'NotificationScreen'),
+              builder: (_) => const NotificationScreen(),
+            ),
+          );
+        }
       }
     } catch (e) {
       debugPrint('[FCM-Nav] Error navigating to chat: $e');
-      navigator.push(
-        MaterialPageRoute(builder: (_) => const NotificationScreen()),
-      );
+      final currentRoute = ModalRoute.of(navigator.context);
+      if (currentRoute?.settings.name != 'NotificationScreen') {
+        navigator.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'NotificationScreen'),
+            builder: (_) => const NotificationScreen(),
+          ),
+        );
+      }
     }
   }
 

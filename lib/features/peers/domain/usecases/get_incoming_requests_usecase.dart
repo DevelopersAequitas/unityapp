@@ -16,6 +16,12 @@ class GetIncomingRequestsUseCase {
         timestamp: req.createdAt,
         memberId: req.requester.id,
         medalRank: req.requester.medalRank,
+        company: req.requester.companyName,
+        city: req.requester.city,
+        profileMatch: req.profileMatch,
+        designation: req.requester.designation,
+        category: req.requester.category,
+        lifeImpactedCount: req.requester.lifeImpactedCount,
       );
     }).toList();
   }

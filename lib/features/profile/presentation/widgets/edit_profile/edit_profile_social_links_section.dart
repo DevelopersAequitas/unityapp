@@ -4,7 +4,6 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
 
-
 class EditProfileSocialLinksSection extends StatelessWidget {
   final TextEditingController linkedinController;
   final TextEditingController facebookController;
@@ -29,18 +28,18 @@ class EditProfileSocialLinksSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
-              Iconsax.link,
-              color: AppColor.buttonbackgroundcolor,
-              size: 22.0,
-            ),
+            // Icon(
+            //   Iconsax.link,
+            //   color: AppColor.buttonbackgroundcolor,
+            //   size: 22.0,
+            // ),
             SizedBox(width: 8.0),
-            Text(
-              'Social Links & Privacy',
-              style: AppTypography.titleSmall.medium.withColor(
-                AppColor.headingtext,
-              ),
-            ),
+            // Text(
+            //   'Social Links',
+            //   style: AppTypography.titleSmall.medium.withColor(
+            //     AppColor.headingtext,
+            //   ),
+            // ),
           ],
         ),
         SizedBox(height: 16.0),
@@ -90,4 +89,3 @@ class EditProfileSocialLinksSection extends StatelessWidget {
     );
   }
 }
-

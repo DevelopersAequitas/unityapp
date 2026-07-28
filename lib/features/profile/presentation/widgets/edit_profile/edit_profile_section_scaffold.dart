@@ -23,16 +23,16 @@ class EditProfileSectionScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      appBar: SharedAppBar(titleText: title),
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: profileSettingsGradientDecoration,
         child: SafeArea(
+          top: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SharedAppBar(titleText: title),
               Expanded(child: child),
               bottomBar,
             ],

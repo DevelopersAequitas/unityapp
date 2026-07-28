@@ -19,6 +19,7 @@ import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
+import 'package:unity/services/notification_navigation_service.dart';
 import '../bloc/notification_bloc.dart';
 import '../bloc/notification_event.dart';
 import '../bloc/notification_state.dart';
@@ -43,29 +44,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   Future<void> _openTarget(NotificationItem item) async {
-    final itemType = item.type;
-    final payload = item.payload;
-    final data = payload['data'] is Map<String, dynamic>
-        ? payload['data']
-        : <String, dynamic>{};
-
-    final activityType =
-        (data['activity_type']?.toString() ??
-                payload['activity_type']?.toString() ??
-                '')
-            .trim()
-            .toLowerCase();
-    final notificationType = (payload['notification_type']?.toString() ?? '')
-        .trim()
-        .toLowerCase();
-    final notifiableType = (payload['notifiable_type']?.toString() ?? '')
-        .trim()
-        .toLowerCase();
-    final itemTypeLower = itemType.toLowerCase();
-
     // Mark as read immediately when opened
     if (item.isMessage) {
-      final chatId = payload['chat_id']?.toString();
+      final chatId = item.payload['chat_id']?.toString() ??
+          (item.payload['data'] is Map
+              ? item.payload['data']['chat_id']?.toString()
+              : null);
       if (chatId != null) {
         context.read<NotificationBloc>().add(
           MarkNotificationsByChatIdEvent(chatId),
@@ -81,157 +65,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
       );
     }
 
-    Widget? target;
-
-    // Check if it's a circle-related message
-    final circleId = data['circle_id']?.toString() ?? payload['circle_id']?.toString();
-    
-    if (item.isMessage && circleId != null && circleId.isNotEmpty) {
-      final circleName = data['circle_name']?.toString() ?? payload['circle_name']?.toString() ?? 'Circle';
-      
-      final isLeadership = notificationType.contains('leadership') ||
-          itemTypeLower.contains('leadership') ||
-          notifiableType.contains('leadership') ||
-          activityType.contains('leadership') ||
-          data['chat_type']?.toString().toLowerCase() == 'leadership' ||
-          payload['chat_type']?.toString().toLowerCase() == 'leadership';
-
-      if (isLeadership) {
-        // target = LeadershipChatScreen(
-        //   circle: CircleModel(
-        //     id: circleId,
-        //     name: circleName,
-        //     tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
-        //   ),
-        // );
-      } else {
-        target = CircleGroupChatScreen(
-          circle: CircleModel(
-            id: circleId,
-            name: circleName,
-            tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
-          ),
-        );
-      }
-    }
-    else if (item.isMessage) {
-      final sender = payload['sender'];
-      final chatId = payload['chat_id']?.toString();
-      final senderId =
-          (sender is Map<String, dynamic> ? sender['id']?.toString() : null) ??
-          payload['user_id']?.toString();
-
-      if (chatId == null && senderId == null) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Invalid chat data')));
-        }
-        return;
-      }
-
-      // Show a loader if we need to fetch chat details
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const Center(child: CircularProgressIndicator()),
-      );
-
-      try {
-        final chatService = ChatService();
-        Chat? chat;
-
-        if (chatId != null && chatId.isNotEmpty) {
-          final chats = await chatService.getChats(perPage: 100);
-          for (final c in chats) {
-            if (c.id == chatId) {
-              chat = c;
-              break;
-            }
-          }
-        }
-
-        if (chat == null && senderId != null && senderId.isNotEmpty) {
-          chat = await chatService.createOrGetChatWithUser(senderId);
-        }
-
-        if (mounted) {
-          Navigator.pop(context); // Close loader
-          if (chat != null) {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => ChatScreen(chat: chat!)),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Could not open chat')),
-            );
-          }
-        }
-      } catch (e) {
-        if (mounted) Navigator.pop(context); // Close loader
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
-        }
-      }
-      return;
-    }
-    // Direct match for meeting types
-    else if (notificationType.contains('meeting') ||
-        itemTypeLower.contains('meeting') ||
-        notifiableType.contains('meeting') ||
-        activityType.contains('meeting') ||
-        itemTypeLower.contains('p2p')) {
-      target = const MeetingScheduleScreen();
-    }
-    // Direct match for circle types
-    else if (notificationType.contains('circle') ||
-        itemTypeLower.contains('circle') ||
-        notifiableType.contains('circle') ||
-        activityType.contains('circle')) {
-      target = const CircleJoinRequestsScreen(initialTab: 1);
-    }
-    // Direct match for connection/follow types
-    else if (notificationType.contains('connection') ||
-        itemTypeLower.contains('connection') ||
-        notifiableType.contains('connection') ||
-        activityType.contains('connection') ||
-        notificationType.contains('follow') ||
-        itemTypeLower.contains('follow') ||
-        activityType.contains('follow')) {
-      target = const MyPeersScreen(openRequests: true);
-    }
-    // Match by activity_type
-    else {
-      if (activityType.contains('business_deal') ||
-          itemTypeLower.contains('business_deal')) {
-        target = const BusinessDealsScreen(initialTab: 1);
-      } else if (activityType.contains('testimonial') ||
-          itemTypeLower.contains('testimonial')) {
-        target = const TestimonialsScreen();
-      } else if (activityType.contains('referral') ||
-          itemTypeLower.contains('referral')) {
-        target = const ReferralsScreen();
-      } else if (activityType.contains('requirement') ||
-          itemTypeLower.contains('requirement')) {
-        target = const MyRequirementsScreen();
-      } else if (activityType.contains('visitor') ||
-          itemTypeLower.contains('visitor')) {
-        target = const RegisterVisitorHistoryScreen();
-      }
+    final combinedPayload = Map<String, dynamic>.from(item.payload);
+    if (!combinedPayload.containsKey('type') ||
+        combinedPayload['type'] == null ||
+        combinedPayload['type'].toString().isEmpty) {
+      combinedPayload['type'] = item.type;
     }
 
-    if (target != null && mounted) {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => target!));
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open details for this notification'),
-        ),
-      );
-    }
+    NotificationNavigationService.instance.handleNotificationData(
+      combinedPayload,
+      isFromNotificationScreen: true,
+    );
   }
 
   void _showMarkAsReadOptions(NotificationItem item) {
