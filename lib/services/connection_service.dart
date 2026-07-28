@@ -692,6 +692,9 @@ class ConnectionUser {
   final String? city;
   final String? medalRank;
   final ProfileMatchModel? profileMatch;
+  final String? designation;
+  final String? category;
+  final int? lifeImpactedCount;
 
   ConnectionUser({
     required this.id,
@@ -703,29 +706,99 @@ class ConnectionUser {
     this.city,
     this.medalRank,
     this.profileMatch,
+    this.designation,
+    this.category,
+    this.lifeImpactedCount,
   });
 
   factory ConnectionUser.fromJson(Map<String, dynamic> json) {
+    final u = (json['user'] is Map)
+        ? json['user'] as Map<String, dynamic>
+        : ((json['member'] is Map)
+            ? json['member'] as Map<String, dynamic>
+            : ((json['profile'] is Map)
+                ? json['profile'] as Map<String, dynamic>
+                : json));
+
+    String? categoryStr;
+    final cats = u['categories'] ?? json['categories'];
+    if (cats is List && cats.isNotEmpty) {
+      final List<String> segments = [];
+      final cat = cats.first;
+      if (cat is Map) {
+        if (cat['level1_category']?['name'] != null) {
+          segments.add(cat['level1_category']['name'].toString());
+        }
+        if (cat['level2_category']?['name'] != null) {
+          segments.add(cat['level2_category']['name'].toString());
+        }
+      }
+      if (segments.isNotEmpty) categoryStr = segments.join(' > ');
+    }
+    categoryStr ??= u['category']?.toString() ??
+        u['business_type']?.toString() ??
+        u['business_sub_category']?.toString() ??
+        u['industry']?.toString() ??
+        json['category']?.toString() ??
+        json['business_type']?.toString();
+
+    int? lifeImpact;
+    final rawImpact = u['life_impacted_count'] ??
+        u['total_life_impact'] ??
+        u['lifeImpactedCount'] ??
+        json['life_impacted_count'] ??
+        json['total_life_impact'] ??
+        json['lifeImpactedCount'];
+    if (rawImpact != null) {
+      if (rawImpact is num) {
+        lifeImpact = rawImpact.toInt();
+      } else {
+        lifeImpact = int.tryParse(rawImpact.toString());
+      }
+    }
+
+    final rawCity = u['city'] ?? u['city_name'] ?? json['city'] ?? json['city_name'];
+
     return ConnectionUser(
-      id: json['id']?.toString() ?? '',
-      displayName: json['display_name']?.toString() ?? '',
-      firstName: json['first_name']?.toString() ?? '',
-      lastName: json['last_name']?.toString() ?? '',
-      profilePhotoUrl: json['profile_photo_url']?.toString(),
-      companyName:
-          json['company_name']?.toString() ?? json['company']?.toString(),
-      city: json['city'] is Map
-          ? json['city']['name']?.toString()
-          : json['city']?.toString(),
-      medalRank:
-          json['medal_rank']?.toString() ??
-          json['rank']?.toString() ??
-          json['medalRank']?.toString(),
-      profileMatch: json['profile_match'] != null
+      id: u['id']?.toString() ?? json['id']?.toString() ?? '',
+      displayName: u['display_name']?.toString() ??
+          u['name']?.toString() ??
+          u['full_name']?.toString() ??
+          json['display_name']?.toString() ??
+          json['name']?.toString() ??
+          '',
+      firstName: u['first_name']?.toString() ?? json['first_name']?.toString() ?? '',
+      lastName: u['last_name']?.toString() ?? json['last_name']?.toString() ?? '',
+      profilePhotoUrl: u['profile_photo_url']?.toString() ??
+          u['profile_photo_image']?.toString() ??
+          u['profile_photo']?.toString() ??
+          u['avatar']?.toString() ??
+          json['profile_photo_url']?.toString() ??
+          json['avatar']?.toString(),
+      companyName: u['company_name']?.toString() ??
+          u['company']?.toString() ??
+          u['business_name']?.toString() ??
+          json['company_name']?.toString() ??
+          json['company']?.toString(),
+      city: rawCity is Map
+          ? (rawCity['name']?.toString() ?? rawCity['city_name']?.toString())
+          : rawCity?.toString(),
+      medalRank: u['medal_rank']?.toString() ??
+          u['rank']?.toString() ??
+          u['medalRank']?.toString() ??
+          json['medal_rank']?.toString(),
+      profileMatch: (u['profile_match'] != null || json['profile_match'] != null)
           ? ProfileMatchModel.fromJson(
-              json['profile_match'] as Map<String, dynamic>,
+              (u['profile_match'] ?? json['profile_match']) as Map<String, dynamic>,
             )
           : null,
+      designation: u['designation']?.toString() ??
+          u['position']?.toString() ??
+          u['professional_summary']?.toString() ??
+          json['designation']?.toString() ??
+          json['position']?.toString(),
+      category: categoryStr,
+      lifeImpactedCount: lifeImpact,
     );
   }
 }
@@ -750,6 +823,32 @@ class ConnectionRequest {
   });
 
   factory ConnectionRequest.fromJson(Map<String, dynamic> json) {
+    Map<String, dynamic> requesterMap = {};
+    if (json['requester'] is Map) {
+      requesterMap = json['requester'] as Map<String, dynamic>;
+    } else if (json['sender'] is Map) {
+      requesterMap = json['sender'] as Map<String, dynamic>;
+    } else if (json['user'] is Map) {
+      requesterMap = json['user'] as Map<String, dynamic>;
+    } else if (json['from_user'] is Map) {
+      requesterMap = json['from_user'] as Map<String, dynamic>;
+    } else if (json['member'] is Map) {
+      requesterMap = json['member'] as Map<String, dynamic>;
+    } else {
+      requesterMap = json;
+    }
+
+    Map<String, dynamic> addresseeMap = {};
+    if (json['addressee'] is Map) {
+      addresseeMap = json['addressee'] as Map<String, dynamic>;
+    } else if (json['receiver'] is Map) {
+      addresseeMap = json['receiver'] as Map<String, dynamic>;
+    } else if (json['to_user'] is Map) {
+      addresseeMap = json['to_user'] as Map<String, dynamic>;
+    } else {
+      addresseeMap = json;
+    }
+
     return ConnectionRequest(
       id: json['id']?.toString() ?? '',
       isApproved: json['is_approved'] as bool? ?? false,
@@ -757,14 +856,10 @@ class ConnectionRequest {
           ? DateTime.tryParse(json['approved_at'].toString())
           : null,
       createdAt: json['created_at'] != null
-          ? DateTime.parse(json['created_at'].toString())
+          ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
           : DateTime.now(),
-      requester: json['requester'] != null
-          ? ConnectionUser.fromJson(json['requester'] as Map<String, dynamic>)
-          : throw Exception('Requester is required'),
-      addressee: json['addressee'] != null
-          ? ConnectionUser.fromJson(json['addressee'] as Map<String, dynamic>)
-          : throw Exception('Addressee is required'),
+      requester: ConnectionUser.fromJson(requesterMap),
+      addressee: ConnectionUser.fromJson(addresseeMap),
       profileMatch: json['profile_match'] != null
           ? ProfileMatchModel.fromJson(
               json['profile_match'] as Map<String, dynamic>,

@@ -10,6 +10,7 @@ import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/models/profile_match_model.dart';
+import 'package:unity/services/members_cache_service.dart';
 
 class PeersRepositoryImpl implements PeersRepository {
   final ConnectionService connectionService;
@@ -65,18 +66,111 @@ class PeersRepositoryImpl implements PeersRepository {
   @override
   Future<List<ConnectionRequestModel>> getIncomingRequests() async {
     final requests = await connectionService.getConnectionRequests();
+    List<Map<String, dynamic>> cachedMembers = MembersCacheService.instance.cachedMembers;
+    if (cachedMembers.isEmpty) {
+      try {
+        cachedMembers = await MembersCacheService.instance.getMembers();
+      } catch (_) {}
+    }
+
     return requests.map((req) {
+      final memberId = req.requester.id;
+      Map<String, dynamic>? cachedMember;
+      if (cachedMembers.isNotEmpty) {
+        try {
+          cachedMember = cachedMembers.firstWhere(
+            (m) => m['id']?.toString() == memberId,
+          );
+        } catch (_) {}
+      }
+
+      String? city = req.requester.city;
+      if (city == null || city.trim().isEmpty) {
+        final rawCity = cachedMember?['city'] ?? cachedMember?['city_name'];
+        if (rawCity is Map) {
+          city = rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+        } else {
+          city = rawCity?.toString();
+        }
+      }
+
+      String? company = req.requester.companyName;
+      if (company == null || company.trim().isEmpty) {
+        company = cachedMember?['company_name']?.toString() ??
+            cachedMember?['company']?.toString() ??
+            cachedMember?['business_name']?.toString();
+      }
+
+      String? designation = req.requester.designation;
+      if (designation == null || designation.trim().isEmpty) {
+        designation = cachedMember?['designation']?.toString() ??
+            cachedMember?['position']?.toString() ??
+            cachedMember?['professional_summary']?.toString();
+      }
+
+      String? category = req.requester.category;
+      if (category == null || category.trim().isEmpty) {
+        final cats = cachedMember?['categories'];
+        if (cats is List && cats.isNotEmpty) {
+          final List<String> segments = [];
+          final cat = cats.first;
+          if (cat is Map) {
+            if (cat['level1_category']?['name'] != null) {
+              segments.add(cat['level1_category']['name'].toString());
+            }
+            if (cat['level2_category']?['name'] != null) {
+              segments.add(cat['level2_category']['name'].toString());
+            }
+          }
+          if (segments.isNotEmpty) category = segments.join(' > ');
+        }
+        category ??= cachedMember?['category']?.toString() ??
+            cachedMember?['business_type']?.toString() ??
+            cachedMember?['business_sub_category']?.toString() ??
+            cachedMember?['industry']?.toString();
+      }
+
+      int? lifeImpactedCount = req.requester.lifeImpactedCount;
+      if (lifeImpactedCount == null || lifeImpactedCount == 0) {
+        final rawImpact = cachedMember?['life_impacted_count'] ??
+            cachedMember?['total_life_impact'] ??
+            cachedMember?['lifeImpactedCount'];
+        if (rawImpact != null) {
+          lifeImpactedCount = int.tryParse(rawImpact.toString());
+        }
+      }
+
+      String name = req.requester.displayName;
+      if (name.isEmpty || name == 'Unknown User') {
+        name = cachedMember?['display_name']?.toString() ??
+            cachedMember?['name']?.toString() ??
+            '';
+      }
+
+      String avatar = req.requester.profilePhotoUrl ?? '';
+      if (avatar.isEmpty) {
+        avatar = cachedMember?['profile_photo_url']?.toString() ??
+            cachedMember?['avatar']?.toString() ??
+            '';
+      }
+
       return ConnectionRequestModel(
         id: req.id,
-        name: req.requester.displayName,
-        avatar: req.requester.profilePhotoUrl ?? '',
+        name: name,
+        avatar: avatar,
         message: 'Would like to connect with you!',
         timestamp: req.createdAt,
-        memberId: req.requester.id,
-        medalRank: req.requester.medalRank,
-        company: req.requester.companyName,
-        city: req.requester.city,
-        profileMatch: req.profileMatch,
+        memberId: memberId,
+        medalRank: req.requester.medalRank ?? cachedMember?['medal_rank']?.toString(),
+        company: company,
+        city: city,
+        profileMatch: req.profileMatch ??
+            (cachedMember?['profile_match'] != null
+                ? ProfileMatchModel.fromJson(cachedMember!['profile_match'])
+                : null),
+        designation: designation,
+        category: category,
+        lifeImpactedCount: lifeImpactedCount,
       );
     }).toList();
   }

@@ -27,6 +27,7 @@ import 'package:http/http.dart' as http;
 import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/features/p2p_meetings/presentation/widgets/member_selection_bottom_sheet.dart';
 
 class DealFormScreen extends StatefulWidget {
   const DealFormScreen({super.key});
