@@ -25,7 +25,8 @@ import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:unity/widgets/form_discard_barrier.dart';
-import 'package:unity/features/p2p_meetings/presentation/widgets/member_selection_bottom_sheet.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class DealFormScreen extends StatefulWidget {
   const DealFormScreen({super.key});
@@ -268,6 +269,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
       return;
     }
 
+    if (AccessControlService.isFreePeer) {
+      Navigator.pop(context, true);
+      Navigator.push(context, SubscriptionScreen.route());
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _isUploadingCreative = true;
@@ -386,7 +393,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
             _selectedBusinessType = null;
           });
 
-          Navigator.pop(context, true);
+          if (AccessControlService.isFreePeer) {
+            Navigator.pop(context, true);
+            Navigator.push(context, SubscriptionScreen.route());
+          } else {
+            Navigator.pop(context, true);
+          }
 
           WidgetsBinding.instance.addPostFrameCallback((_) {
             try {

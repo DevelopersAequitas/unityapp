@@ -138,7 +138,7 @@ class MyApp extends StatelessWidget {
                 systemOverlayStyle: SystemUiOverlayStyle(
                   statusBarColor: Colors.white,
                   statusBarIconBrightness: Brightness.dark,
-                  statusBarBrightness: Brightness.light,
+                   statusBarBrightness: Brightness.light,
                 ),
               ),
             ),

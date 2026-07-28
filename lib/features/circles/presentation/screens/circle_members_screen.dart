@@ -16,7 +16,7 @@ import 'package:unity/features/circles/domain/usecases/get_circle_members_usecas
 import '../bloc/circle_members_bloc.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/services/chat_service.dart';
@@ -221,20 +221,10 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
                                     : () async {
                                         await AccessControlService
                                             .refreshFromServerIfPossible();
-                                        if (AccessControlService.isFreePeer) {
-                                          if (context.mounted) {
-                                            await showSubscriptionBottomSheet(context);
-                                          }
-                                          return;
-                                        }
+                                        final bool isFree = AccessControlService.isFreePeer;
                                         if (!context.mounted) return;
                                         context.read<ProfileBloc>().add(
                                           ConnectUserEvent(memberId),
-                                        );
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Connection request sent'),
-                                          ),
                                         );
                                         context.read<PeersBloc>().add(
                                           SyncPeerStatusLocally(
@@ -242,6 +232,15 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
                                             status: 'pending',
                                           ),
                                         );
+                                        if (isFree) {
+                                          Navigator.push(context, SubscriptionScreen.route());
+                                        } else {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Connection request sent'),
+                                            ),
+                                          );
+                                        }
                                       },
                                 onMessageTap: () async {
                                   try {

@@ -14,6 +14,8 @@ import '../../domain/entities/collaboration.dart';
 import '../bloc/collaborations_bloc.dart';
 import '../bloc/collaborations_event.dart';
 import '../bloc/collaborations_state.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class CollaborationDetailScreen extends StatelessWidget {
   final Collaboration collaboration;
@@ -25,8 +27,13 @@ class CollaborationDetailScreen extends StatelessWidget {
     return BlocConsumer<CollaborationsBloc, CollaborationsState>(
       listener: (context, state) {
         if (state is CollaborationSuccess) {
-          AppSnackBar.showSuccess(context, state.message);
-          Navigator.pop(context);
+          if (AccessControlService.isFreePeer) {
+            Navigator.pop(context);
+            Navigator.push(context, SubscriptionScreen.route());
+          } else {
+            AppSnackBar.showSuccess(context, state.message);
+            Navigator.pop(context);
+          }
         } else if (state is CollaborationsError) {
           AppSnackBar.showError(context, state.message);
         }

@@ -15,6 +15,8 @@ import '../bloc/collaborations_state.dart';
 import '../widgets/collaboration_form.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class FindBuildCollaborationsScreen extends StatelessWidget {
   final bool showAppBar;
@@ -26,11 +28,16 @@ class FindBuildCollaborationsScreen extends StatelessWidget {
       return BlocListener<CollaborationsBloc, CollaborationsState>(
         listener: (context, state) {
           if (state is CollaborationSubmitted) {
-            AppSnackBar.showSuccess(
-              context,
-              'Collaboration opportunity submitted successfully.',
-            );
-            Navigator.of(context).pop();
+            if (AccessControlService.isFreePeer) {
+              Navigator.of(context).pop();
+              Navigator.push(context, SubscriptionScreen.route());
+            } else {
+              AppSnackBar.showSuccess(
+                context,
+                'Collaboration opportunity submitted successfully.',
+              );
+              Navigator.of(context).pop();
+            }
           } else if (state is CollaborationsError) {
             AppSnackBar.showError(context, state.message);
           }

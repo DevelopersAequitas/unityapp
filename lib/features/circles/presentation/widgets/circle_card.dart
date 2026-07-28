@@ -16,9 +16,6 @@ import 'package:unity/features/peers/presentation/screens/events_screen.dart'
 import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
 import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
 import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
-import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
-
 class CircleCard extends StatelessWidget {
   final CircleEntity circle;
   final bool isJoinedEffective;
@@ -425,13 +422,6 @@ class CircleCard extends StatelessWidget {
   }
 
   Future<void> _triggerJoinFlow(BuildContext context) async {
-    await AccessControlService.refreshFromServerIfPossible();
-    if (AccessControlService.isFreePeer) {
-      if (context.mounted) {
-        await showSubscriptionBottomSheet(context);
-      }
-      return;
-    }
     if (!context.mounted) return;
     final defaultCat = circle.categories.isNotEmpty ? circle.categories.first : null;
     final result = await showDialog<bool>(

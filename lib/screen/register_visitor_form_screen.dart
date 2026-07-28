@@ -10,7 +10,8 @@ import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
-import 'package:unity/widgets/phone_input_text_field.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 /// Register A Visitor form – same design as Recommend A Peer (no numbers in titles).
 /// Submits to https://peersunity.com/api/v1/forms/register-visitor
@@ -122,13 +123,18 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
       if (response.statusCode == 200 || response.statusCode == 201) {
         await RegisterVisitorHistoryStorage.addSubmission(body);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Submitted successfully!'),
-              backgroundColor: AppColor.success,
-            ),
-          );
-          Navigator.pop(context);
+          if (AccessControlService.isFreePeer) {
+            Navigator.pop(context);
+            Navigator.push(context, SubscriptionScreen.route());
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Submitted successfully!'),
+                backgroundColor: AppColor.success,
+              ),
+            );
+            Navigator.pop(context);
+          }
         }
       } else {
         final data = jsonDecode(response.body);

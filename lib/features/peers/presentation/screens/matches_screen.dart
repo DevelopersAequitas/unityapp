@@ -17,6 +17,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class MatchesScreen extends StatefulWidget {
   const MatchesScreen({super.key});
@@ -277,12 +278,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
 
   void _onAccept(String memberId) async {
     await AccessControlService.refreshFromServerIfPossible();
-    if (AccessControlService.isFreePeer) {
-      if (mounted) {
-        showSubscriptionBottomSheet(context);
-      }
-      return;
-    }
+    final bool isFree = AccessControlService.isFreePeer;
     if (!mounted) return;
 
     final peersState = context.read<PeersBloc>().state;
@@ -307,14 +303,18 @@ class _MatchesScreenState extends State<MatchesScreen> {
     context.read<PeersBloc>().add(
       SyncPeerStatusLocally(memberId: memberId, status: 'pending'),
     );
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Connection request sent!'),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColor.primary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
+    if (isFree) {
+      Navigator.of(context).push(SubscriptionScreen.route());
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Connection request sent!'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColor.primary,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    }
   }
 
   void _onRemove(String memberId) async {

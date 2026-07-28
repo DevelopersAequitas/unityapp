@@ -4,6 +4,8 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import '../bloc/circle_join_bloc.dart';
 import 'circle_join_category_hierarchy.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class CircleJoinDialog extends StatefulWidget {
   final String circleId;
@@ -29,6 +31,9 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
       listener: (context, state) {
         if (state.isSuccess) {
           Navigator.of(context).pop(true);
+          if (AccessControlService.isFreePeer) {
+            Navigator.push(context, SubscriptionScreen.route());
+          }
         }
         if (state.error != null) {
           ScaffoldMessenger.of(context).showSnackBar(
