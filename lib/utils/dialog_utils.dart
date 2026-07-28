@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
+import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/utils/notification_badge_helper.dart';
+import 'package:unity/screen/splash_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/main.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
@@ -112,27 +115,32 @@ class DialogUtils {
                     const SizedBox(width: 16),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () {
-                          // 1. Capture Bloc reference while dialogContext is still active
-                          // Use BlocProvider.of to be explicit
-                          final authBloc = BlocProvider.of<AuthBloc>(
-                            dialogContext,
-                          );
-
-                          // 2. Capture root navigator state
+                        onPressed: () async {
+                          // 1. Capture root navigator state before popping dialog
                           final navigator = rootNavigatorKey.currentState;
 
-                          // 3. Close the logout dialog
-                          Navigator.pop(dialogContext);
+                          // 2. Close the logout dialog
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext, rootNavigator: true).pop();
+                          }
 
-                          // 4. Dispatch logout event
-                          authBloc.add(const AuthLoggedOut());
+                          // 3. Clear all authentication storage, access tokens & badges completely FIRST
+                          await AuthStorage().clearToken();
+                          await AccessControlService.clear();
+                          await NotificationBadgeHelper.clearBadge();
 
-                          // 5. Navigate to Welcome Screen and clear stack
+                          try {
+                            if (dialogContext.mounted) {
+                              final authBloc = BlocProvider.of<AuthBloc>(dialogContext);
+                              authBloc.add(const AuthLoggedOut());
+                            }
+                          } catch (_) {}
+
+                          // 4. Navigate to SplashScreen and clear navigation stack completely
                           if (navigator != null) {
                             navigator.pushAndRemoveUntil(
                               MaterialPageRoute(
-                                builder: (context) => const WelcomeScreen(),
+                                builder: (context) => const SplashScreen(),
                               ),
                               (route) => false,
                             );

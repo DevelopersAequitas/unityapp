@@ -378,13 +378,19 @@ class MembersCacheService {
         // Filter out current user and invalid members
         final validMembers = members.where((member) {
           final memberId = member['id']?.toString() ?? '';
+          final userId = member['user_id']?.toString() ?? '';
+          final nestedId = (member['user'] is Map)
+              ? member['user']['id']?.toString() ?? ''
+              : '';
           final displayName = member['display_name']?.toString() ?? '';
 
           // Filter out current user
-          if (_currentUserId != null &&
-              _currentUserId!.isNotEmpty &&
-              memberId == _currentUserId) {
-            return false;
+          if (_currentUserId != null && _currentUserId!.isNotEmpty) {
+            if (memberId == _currentUserId ||
+                userId == _currentUserId ||
+                nestedId == _currentUserId) {
+              return false;
+            }
           }
 
           // Filter out invalid display names

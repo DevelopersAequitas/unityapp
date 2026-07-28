@@ -59,7 +59,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
       case ImageEditType.coverPhoto:
         return const CropAspectRatio(ratioX: 16, ratioY: 4); // Wide banner
       case ImageEditType.post:
-        return null; // Flexible - allow any ratio (1:1, 4:5, 3:2, etc.)
+        return const CropAspectRatio(ratioX: 4, ratioY: 5); // 4:5 Instagram portrait ratio
       case ImageEditType.chatMedia:
         return null; // Flexible, no fixed ratio
       case ImageEditType.general:
@@ -82,7 +82,8 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
   /// Determine if aspect ratio should be locked
   bool _shouldLockAspectRatio() {
     return widget.editType == ImageEditType.profilePicture ||
-        widget.editType == ImageEditType.coverPhoto;
+        widget.editType == ImageEditType.coverPhoto ||
+        widget.editType == ImageEditType.post;
   }
 
   Future<void> _cropImage() async {

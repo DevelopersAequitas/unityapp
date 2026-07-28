@@ -14,6 +14,7 @@ import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/features/p2p_meetings/presentation/widgets/member_selection_bottom_sheet.dart';
 
 class ReferralPassedFormScreen extends StatefulWidget {
   const ReferralPassedFormScreen({super.key});
@@ -31,15 +32,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   final _addressController = TextEditingController();
   final _remarksController = TextEditingController();
   final _thankYouToSearchController = TextEditingController();
-  final _thankYouToFocusNode = FocusNode();
 
   DateTime? _selectedDate;
   String? _selectedToUserId;
+  String? _selectedToUserName;
   String? _selectedReferralType;
   int? _hotValue;
   bool _isSubmitting = false;
-  bool _isLoadingMembers = false;
-  bool _showSearchResults = false;
 
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
@@ -65,19 +64,11 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     final cached = MembersCacheService.instance.cachedMembers;
     if (cached.isNotEmpty) {
       _members = cached;
-      _isLoadingMembers = false;
-    } else {
-      _isLoadingMembers = true;
-    }
+    } else {}
+    FirebaseAnalyticsService.logScreenView(
+      screenName: 'ReferralPassedFormScreen',
+    );
     _loadMembers();
-    _thankYouToFocusNode.addListener(() {
-      if (!_thankYouToFocusNode.hasFocus) {
-        setState(() {
-          _showSearchResults = false;
-        });
-      }
-    });
-    FirebaseAnalyticsService.logScreenView(screenName: 'ReferralPassedFormScreen');
   }
 
   @override
@@ -88,31 +79,32 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     _addressController.dispose();
     _remarksController.dispose();
     _thankYouToSearchController.dispose();
-    _thankYouToFocusNode.dispose();
     super.dispose();
   }
 
-  List<Map<String, dynamic>> _getFilteredMembers() {
-    if (_thankYouToSearchController.text.isEmpty) {
-      return _members;
-    }
-    final query = _thankYouToSearchController.text.toLowerCase();
-    return _members.where((member) {
-      final displayName =
-          member['display_name']?.toString().toLowerCase() ?? '';
-      return displayName.contains(query);
-    }).toList();
-  }
-
-  void _selectMember(Map<String, dynamic> member) {
-    final userId = member['id']?.toString() ?? '';
-    final displayName = member['display_name']?.toString() ?? 'Unknown';
-    setState(() {
-      _selectedToUserId = userId;
-      _thankYouToSearchController.text = displayName;
-      _showSearchResults = false;
-    });
-    _thankYouToFocusNode.unfocus();
+  void _showThankYouToSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => MemberSelectionBottomSheet(
+        members: _members,
+        initialQuery: '',
+        onSelect: (selectedMember) {
+          setState(() {
+            _selectedToUserId = selectedMember['id']?.toString();
+            _selectedToUserName =
+                selectedMember['display_name']?.toString() ??
+                selectedMember['name']?.toString() ??
+                '';
+            _thankYouToSearchController.text = _selectedToUserName ?? '';
+          });
+        },
+      ),
+    );
   }
 
   /// Picks a contact from device and fills Referral Of + Phone.
@@ -191,7 +183,6 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       _selectedToUserId = null;
       _selectedReferralType = null;
       _hotValue = null;
-      _showSearchResults = false;
     });
   }
 
@@ -203,14 +194,11 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       if (mounted) {
         setState(() {
           _members = members;
-          _isLoadingMembers = false;
         });
       }
     } catch (_) {
       if (mounted) {
-        setState(() {
-          _isLoadingMembers = false;
-        });
+        setState(() {});
       }
     }
   }
@@ -421,7 +409,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   @override
   Widget build(BuildContext context) {
     return FormDiscardBarrier(
-      hasUnsavedChanges: () => _referralOfController.text.trim().isNotEmpty ||
+      hasUnsavedChanges: () =>
+          _referralOfController.text.trim().isNotEmpty ||
           _phoneController.text.trim().isNotEmpty ||
           _emailController.text.trim().isNotEmpty ||
           _addressController.text.trim().isNotEmpty ||
@@ -433,216 +422,216 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           _hotValue != null,
       child: Scaffold(
         backgroundColor: Colors.grey.shade100,
-      appBar: SharedAppBar(title: Text('Submit a Referral')),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Thank You To Dropdown
-              _buildSectionHeader('Thank You To'),
-              const SizedBox(height: 8),
-              _buildThankYouToDropdown(),
-              const SizedBox(height: 16),
+        appBar: SharedAppBar(title: Text('Submit a Referral')),
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Thank You To Dropdown
+                _buildSectionHeader('Thank You To'),
+                const SizedBox(height: 8),
+                _buildThankYouToDropdown(),
+                const SizedBox(height: 16),
 
-              // Referral Type Dropdown
-              _buildSectionHeader('Referral Type'),
-              const SizedBox(height: 8),
-              _buildReferralTypeDropdown(),
-              const SizedBox(height: 16),
+                // Referral Type Dropdown
+                _buildSectionHeader('Referral Type'),
+                const SizedBox(height: 8),
+                _buildReferralTypeDropdown(),
+                const SizedBox(height: 16),
 
-              // Referral Date
-              _buildSectionHeader('Referral Date'),
-              const SizedBox(height: 8),
-              _buildDateField(),
-              const SizedBox(height: 16),
+                // Referral Date
+                _buildSectionHeader('Referral Date'),
+                const SizedBox(height: 8),
+                _buildDateField(),
+                const SizedBox(height: 16),
 
-              // Referral Of & Phone — with "Pick from contacts"
-              _buildSectionHeader('Referral Of'),
-              const SizedBox(height: 8),
-              _buildTextField(
-                controller: _referralOfController,
-                hint: 'Enter Referral Name',
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter referral name';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text(
-                    'From your phone contacts',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: _pickFromContacts,
-                    icon: const Icon(Icons.contacts_outlined, size: 18),
-                    label: const Text('Pick contact'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColor.primary,
-                      side: BorderSide(color: AppColor.primary),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Phone
-              _buildSectionHeader('Phone'),
-              const SizedBox(height: 8),
-              _buildTextField(
-                controller: _phoneController,
-                hint: 'Enter Phone Number',
-                keyboardType: TextInputType.phone,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter phone number';
-                  }
-                  final trimmedValue = value.trim().replaceAll(
-                    RegExp(r'[^0-9]'),
-                    '',
-                  );
-                  if (trimmedValue.length != 10) {
-                    return 'Mobile number must be exactly 10 digits';
-                  }
-                  if (!RegExp(r'^[0-9]{10}$').hasMatch(trimmedValue)) {
-                    return 'Please enter a valid 10-digit mobile number';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Email (Optional)
-              _buildSectionHeader('Email (Optional)'),
-              const SizedBox(height: 8),
-              _buildTextField(
-                controller: _emailController,
-                hint: 'Enter Email Address (optional)',
-                keyboardType: TextInputType.emailAddress,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    // Email is optional — skip validation if empty
+                // Referral Of & Phone — with "Pick from contacts"
+                _buildSectionHeader('Referral Of'),
+                const SizedBox(height: 8),
+                _buildTextField(
+                  controller: _referralOfController,
+                  hint: 'Enter Referral Name',
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter referral name';
+                    }
                     return null;
-                  }
-                  final emailRegex = RegExp(
-                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                  );
-                  if (!emailRegex.hasMatch(value.trim())) {
-                    return 'Please enter a valid email address';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Address (Optional)
-              _buildSectionHeader('Address (Optional)'),
-              const SizedBox(height: 8),
-              _buildTextField(
-                controller: _addressController,
-                hint: 'Enter Address (optional)',
-                validator: null,
-              ),
-              const SizedBox(height: 16),
-
-              // Hot Value Dropdown
-              _buildSectionHeader('Hot Value'),
-              const SizedBox(height: 8),
-              _buildHotValueDropdown(),
-              const SizedBox(height: 16),
-
-              // Remarks (Optional)
-              _buildSectionHeader('Remarks (Optional)'),
-              const SizedBox(height: 8),
-              _buildTextArea(
-                controller: _remarksController,
-                hint: 'Enter Remarks (optional)',
-                validator: null,
-              ),
-              const SizedBox(height: 24),
-
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.buttonbackgroundcolor,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: _isSubmitting ? null : _handleSubmit,
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
-                      : Text('Submit Referral', style: AppTypography.button),
+                  },
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Text(
+                      'From your phone contacts',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColor.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: _pickFromContacts,
+                      icon: const Icon(Icons.contacts_outlined, size: 18),
+                      label: const Text('Pick contact'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColor.primary,
+                        side: BorderSide(color: AppColor.primary),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Phone
+                _buildSectionHeader('Phone'),
+                const SizedBox(height: 8),
+                _buildTextField(
+                  controller: _phoneController,
+                  hint: 'Enter Phone Number',
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(10),
+                  ],
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter phone number';
+                    }
+                    final trimmedValue = value.trim().replaceAll(
+                      RegExp(r'[^0-9]'),
+                      '',
+                    );
+                    if (trimmedValue.length != 10) {
+                      return 'Mobile number must be exactly 10 digits';
+                    }
+                    if (!RegExp(r'^[0-9]{10}$').hasMatch(trimmedValue)) {
+                      return 'Please enter a valid 10-digit mobile number';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Email (Optional)
+                _buildSectionHeader('Email (Optional)'),
+                const SizedBox(height: 8),
+                _buildTextField(
+                  controller: _emailController,
+                  hint: 'Enter Email Address (optional)',
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      // Email is optional — skip validation if empty
+                      return null;
+                    }
+                    final emailRegex = RegExp(
+                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                    );
+                    if (!emailRegex.hasMatch(value.trim())) {
+                      return 'Please enter a valid email address';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Address (Optional)
+                _buildSectionHeader('Address (Optional)'),
+                const SizedBox(height: 8),
+                _buildTextField(
+                  controller: _addressController,
+                  hint: 'Enter Address (optional)',
+                  validator: null,
+                ),
+                const SizedBox(height: 16),
+
+                // Hot Value Dropdown
+                _buildSectionHeader('Hot Value'),
+                const SizedBox(height: 8),
+                _buildHotValueDropdown(),
+                const SizedBox(height: 16),
+
+                // Remarks (Optional)
+                _buildSectionHeader('Remarks (Optional)'),
+                const SizedBox(height: 8),
+                _buildTextArea(
+                  controller: _remarksController,
+                  hint: 'Enter Remarks (optional)',
+                  validator: null,
+                ),
+                const SizedBox(height: 24),
+
+                // Submit Button
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.buttonbackgroundcolor,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _isSubmitting ? null : _handleSubmit,
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : Text('Submit Referral', style: AppTypography.button),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-      // bottomNavigationBar: BottomNavBar(
-      //   currentIndex: 3,
-      //   onTap: (index) {
-      //     switch (index) {
-      //       case 0:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
-      //         );
-      //         break;
-      //       case 1:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-      //         );
-      //         break;
-      //       case 2:
-      //         Navigator.push(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-      //         );
-      //         break;
-      //       case 3:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-      //         );
-      //         break;
-      //       case 4:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(
-      //             builder: (context) => const HighlightsScreen(),
-      //           ),
-      //         );
-      //         break;
-      //     }
-      //   },
-      // ),
+        // bottomNavigationBar: BottomNavBar(
+        //   currentIndex: 3,
+        //   onTap: (index) {
+        //     switch (index) {
+        //       case 0:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+        //         );
+        //         break;
+        //       case 1:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        //         );
+        //         break;
+        //       case 2:
+        //         Navigator.push(
+        //           context,
+        //           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+        //         );
+        //         break;
+        //       case 3:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+        //         );
+        //         break;
+        //       case 4:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(
+        //             builder: (context) => const HighlightsScreen(),
+        //           ),
+        //         );
+        //         break;
+        //     }
+        //   },
+        // ),
       ),
     );
   }
@@ -651,154 +640,17 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     return Text(title, style: AppTypography.label.withColor(Colors.black87));
   }
 
-  /// Build profile avatar image widget
-  Widget _buildMemberAvatar(String? photoUrl) {
-    String? cleanUrl;
-    if (photoUrl != null) {
-      cleanUrl = photoUrl.trim();
-      if (cleanUrl.isEmpty || cleanUrl == 'null' || cleanUrl == 'Null') {
-        cleanUrl = null;
-      }
-    }
-
-    final hasValidUrl = cleanUrl != null && cleanUrl.isNotEmpty;
-
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white,
-        border: Border.all(color: Colors.grey.shade200, width: 1),
-      ),
-      child: hasValidUrl
-          ? ClipOval(
-              child: Image.network(
-                cleanUrl,
-                width: 40,
-                height: 40,
-                fit: BoxFit.cover,
-                cacheWidth: 80,
-                cacheHeight: 80,
-                headers: {'Accept': 'image/*'},
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColor.primaryUltraLight,
-                    ),
-                    child: Icon(
-                      Icons.person,
-                      color: AppColor.buttonbackgroundcolor,
-                      size: 20,
-                    ),
-                  );
-                },
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColor.primaryUltraLight,
-                    ),
-                    child: Center(
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColor.buttonbackgroundcolor,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            )
-          : Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColor.primaryUltraLight,
-              ),
-              child: Icon(
-                Icons.person,
-                color: AppColor.buttonbackgroundcolor,
-                size: 20,
-              ),
-            ),
-    );
-  }
-
   Widget _buildThankYouToDropdown() {
-    if (_isLoadingMembers) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: const Row(
-          children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            SizedBox(width: 12),
-            Text('Loading Members...'),
-          ],
-        ),
-      );
-    }
-
-    if (_members.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Column(
-          children: [
-            const Text(
-              'No members found',
-              style: TextStyle(color: Colors.grey),
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _loadMembers,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Retry'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColor.buttonbackgroundcolor,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final filteredMembers = _getFilteredMembers();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextFormField(
           controller: _thankYouToSearchController,
-          focusNode: _thankYouToFocusNode,
+          readOnly: true,
+          onTap: _showThankYouToSheet,
           style: const TextStyle(color: Colors.black87),
           decoration: InputDecoration(
-            hintText: 'Search Member By Name...',
+            hintText: 'Select Member To Thank...',
             hintStyle: const TextStyle(color: Colors.grey),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -810,9 +662,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: AppColor.buttonbackgroundcolor,
-              ),
+              borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -829,31 +679,19 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               vertical: 16,
             ),
             prefixIcon: const Icon(Icons.search, color: Colors.grey),
-            suffixIcon: _thankYouToSearchController.text.isNotEmpty
+            suffixIcon: _selectedToUserId != null
                 ? IconButton(
                     icon: const Icon(Icons.clear, color: Colors.grey),
                     onPressed: () {
                       setState(() {
                         _thankYouToSearchController.clear();
                         _selectedToUserId = null;
-                        _showSearchResults = false;
+                        _selectedToUserName = null;
                       });
                     },
                   )
-                : null,
+                : const Icon(Icons.arrow_drop_down, color: Colors.grey),
           ),
-          onChanged: (value) {
-            setState(() {
-              _showSearchResults =
-                  value.isNotEmpty && _thankYouToFocusNode.hasFocus;
-              _selectedToUserId = null;
-            });
-          },
-          onTap: () {
-            setState(() {
-              _showSearchResults = _thankYouToSearchController.text.isNotEmpty;
-            });
-          },
           validator: (value) {
             if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
               return 'Please select a member';
@@ -861,88 +699,39 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
             return null;
           },
         ),
-        if (_showSearchResults && filteredMembers.isNotEmpty)
+        if (_selectedToUserId != null && _selectedToUserName != null) ...[
+          const SizedBox(height: 8),
           Container(
-            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColor.primaryUltraLight,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade300),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
+              border: Border.all(
+                color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle,
+                  color: AppColor.buttonbackgroundcolor,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _selectedToUserName!,
+                    style: TextStyle(
+                      color: AppColor.textPrimary,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                    ),
+                  ),
                 ),
               ],
             ),
-            constraints: const BoxConstraints(maxHeight: 300),
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: filteredMembers.length > 10
-                  ? 10
-                  : filteredMembers.length,
-              itemBuilder: (context, index) {
-                final member = filteredMembers[index];
-                final displayName =
-                    member['display_name']?.toString() ?? 'Unknown';
-                final companyName = member['company_name']?.toString();
-                final profilePhotoUrl = member['profile_photo_url']?.toString();
-                return InkWell(
-                  onTap: () => _selectMember(member),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        _buildMemberAvatar(profilePhotoUrl),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                displayName,
-                                style: AppTypography.listTitle.semiBold,
-                              ),
-                              if (companyName != null &&
-                                  companyName.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  companyName,
-                                  style: AppTypography.caption.withColor(
-                                    Colors.grey.shade600,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
           ),
-        if (_showSearchResults &&
-            filteredMembers.isEmpty &&
-            _thankYouToSearchController.text.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 4),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: const Text(
-              'No members found',
-              style: TextStyle(color: Colors.grey),
-            ),
-          ),
+        ],
       ],
     );
   }

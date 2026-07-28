@@ -15,6 +15,7 @@ class AuthStorage {
   static const String _isLoggedInKey = 'is_logged_in';
   static const String _userIdKey = 'user_id';
   static const String _userEmailKey = 'user_email';
+  static const String _userPhoneKey = 'user_phone';
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
     aOptions: AndroidOptions(), // Fixes Android Keystore random wipe/logout issues
@@ -30,6 +31,18 @@ class AuthStorage {
   Future<String?> getUserEmail() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_userEmailKey);
+  }
+
+  /// Saves the user phone to SharedPreferences
+  Future<void> saveUserPhone(String phone) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userPhoneKey, phone.trim());
+  }
+
+  /// Retrieves the saved user phone
+  Future<String?> getUserPhone() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_userPhoneKey);
   }
 
   /// Saves the user ID to SharedPreferences

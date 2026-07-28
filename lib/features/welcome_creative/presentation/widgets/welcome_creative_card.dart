@@ -131,15 +131,19 @@ class WelcomeCreativeCard extends StatelessWidget {
                           children: [
                             // Member Name (navy blue, uppercase, bold)
                             Text(
-                              memberName.toUpperCase(),
+                              _formatWithHyphenation(
+                                memberName.toUpperCase(),
+                                maxCharsPerLine: 16,
+                              ),
                               textAlign: TextAlign.center,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: cardWidth * 0.052,
-                                fontWeight: FontWeight.w900,
+                                fontSize: cardWidth * 0.048,
+                                fontWeight: FontWeight.w500,
                                 color: const Color(0xFF002F6C),
                                 letterSpacing: 0.5,
+                                height: 1.15,
                               ),
                             ),
                             SizedBox(height: cardHeight * 0.004),
@@ -147,21 +151,25 @@ class WelcomeCreativeCard extends StatelessWidget {
                             // Designation (gray, medium)
                             if (designation != null && designation!.isNotEmpty)
                               Text(
-                                designation!,
+                                _formatWithHyphenation(
+                                  designation!,
+                                  maxCharsPerLine: 20,
+                                ),
                                 textAlign: TextAlign.center,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: cardWidth * 0.032,
                                   fontWeight: FontWeight.w500,
                                   color: Colors.grey.shade700,
+                                  height: 1.15,
                                 ),
                               ),
-                            SizedBox(height: cardHeight * 0.012),
+                            SizedBox(height: cardHeight * 0.010),
 
                             // Premium Split Brand Divider
                             _buildDivider(cardWidth),
-                            SizedBox(height: cardHeight * 0.012),
+                            SizedBox(height: cardHeight * 0.010),
 
                             // Company Name (Dynamic blue/red styling)
                             if (companyName != null && companyName!.isNotEmpty)
@@ -175,7 +183,10 @@ class WelcomeCreativeCard extends StatelessWidget {
                             if (companyCategory != null &&
                                 companyCategory!.isNotEmpty)
                               Text(
-                                companyCategory!,
+                                _formatWithHyphenation(
+                                  companyCategory!,
+                                  maxCharsPerLine: 22,
+                                ),
                                 textAlign: TextAlign.center,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -197,6 +208,47 @@ class WelcomeCreativeCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatWithHyphenation(String text, {int maxCharsPerLine = 16}) {
+    if (text.trim().isEmpty) return text;
+    final words = text.trim().split(RegExp(r'\s+'));
+    final List<String> lines = [];
+    String currentLine = '';
+
+    for (var word in words) {
+      if (word.length > maxCharsPerLine) {
+        if (currentLine.isNotEmpty) {
+          lines.add(currentLine);
+          currentLine = '';
+        }
+        int startIndex = 0;
+        while (startIndex < word.length) {
+          int endIndex = startIndex + (maxCharsPerLine - 1);
+          if (endIndex >= word.length) {
+            lines.add(word.substring(startIndex));
+            break;
+          } else {
+            lines.add('${word.substring(startIndex, endIndex)}-');
+            startIndex = endIndex;
+          }
+        }
+        continue;
+      }
+
+      if (currentLine.isEmpty) {
+        currentLine = word;
+      } else if ((currentLine.length + 1 + word.length) <= maxCharsPerLine) {
+        currentLine += ' $word';
+      } else {
+        lines.add(currentLine);
+        currentLine = word;
+      }
+    }
+    if (currentLine.isNotEmpty) {
+      lines.add(currentLine);
+    }
+    return lines.join('\n');
   }
 
   Widget _buildFallbackAvatar(double cardWidth) {
@@ -256,19 +308,21 @@ class WelcomeCreativeCard extends StatelessWidget {
   }
 
   Widget _buildDualColorCompanyName(String name, double cardWidth) {
-    final words = name.trim().split(' ');
+    final formattedName = _formatWithHyphenation(name, maxCharsPerLine: 18);
+    final words = formattedName.trim().split(RegExp(r'\s+'));
     if (words.length >= 2) {
       final firstPart = words.sublist(0, words.length - 1).join(' ');
       final lastPart = words.last;
       return RichText(
         textAlign: TextAlign.center,
-        maxLines: 1,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
         text: TextSpan(
           style: TextStyle(
-            fontSize: cardWidth * 0.040,
+            fontSize: cardWidth * 0.038,
             fontWeight: FontWeight.bold,
             fontFamily: 'Libre_Franklin',
+            height: 1.15,
           ),
           children: [
             TextSpan(
@@ -284,14 +338,15 @@ class WelcomeCreativeCard extends StatelessWidget {
       );
     } else {
       return Text(
-        name,
+        formattedName,
         textAlign: TextAlign.center,
-        maxLines: 1,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: cardWidth * 0.040,
+          fontSize: cardWidth * 0.038,
           fontWeight: FontWeight.bold,
           color: const Color(0xFF002F6C),
+          height: 1.15,
         ),
       );
     }

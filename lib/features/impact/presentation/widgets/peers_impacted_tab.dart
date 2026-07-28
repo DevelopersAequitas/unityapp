@@ -192,7 +192,7 @@ class _PeersImpactedTabState extends State<PeersImpactedTab>
                           children: [
                             Expanded(
                               child: Text(
-                                'total_peers_impacted'.tr,
+                                'total_peers_impacted'.trWithFallback('Total Peers Impacted'),
                                 style: AppTypography.bodyMedium.copyWith(
                                   color: AppColor.textHeading,
                                 ),
@@ -238,7 +238,7 @@ class _PeersImpactedTabState extends State<PeersImpactedTab>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'could_not_load_impacts'.tr,
+                                'could_not_load_impacts'.trWithFallback('Could Not Load Impacts'),
                                 style: AppTypography.titleSmall.copyWith(
                                   color: AppColor.textHeading,
                                 ),
@@ -257,10 +257,21 @@ class _PeersImpactedTabState extends State<PeersImpactedTab>
                                         const FetchMyImpactsEvent(),
                                       );
                                 },
-                                icon: const Icon(Icons.refresh),
-                                label: Text('retry'.tr),
+                                icon: const Icon(
+                                  Icons.refresh,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  'retry'.trWithFallback('Retry'),
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColor.buttonbackgroundcolor,
+                                  foregroundColor: Colors.white,
                                 ),
                               ),
                             ],
@@ -283,14 +294,16 @@ class _PeersImpactedTabState extends State<PeersImpactedTab>
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                'no_impacts_yet'.tr,
+                                'no_impacts_yet'.trWithFallback('No Impacts Submitted Yet'),
                                 style: AppTypography.titleSmall.copyWith(
                                   color: AppColor.textHeading,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'submit_an_impact_from_the_activities_tab'.tr,
+                                'submit_an_impact_from_the_activities_tab'.trWithFallback(
+                                  'Submit an impact from the Activities tab to see it here.',
+                                ),
                                 style: AppTypography.bodySmall.copyWith(
                                   color: AppColor.textSecondary,
                                 ),

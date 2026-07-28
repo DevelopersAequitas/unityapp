@@ -3,7 +3,7 @@ import 'package:unity/models/event_model.dart';
 
 class EventCTAButton extends StatelessWidget {
   final EventModel event;
-  final bool isRegisteringGlobal;
+  final bool isRegisteringThisEvent;
   final bool isLive;
   final bool isRegistered;
   final bool isCirclePeer;
@@ -16,7 +16,7 @@ class EventCTAButton extends StatelessWidget {
   const EventCTAButton({
     super.key,
     required this.event,
-    required this.isRegisteringGlobal,
+    required this.isRegisteringThisEvent,
     required this.isLive,
     required this.isRegistered,
     required this.isCirclePeer,
@@ -54,7 +54,7 @@ class EventCTAButton extends StatelessWidget {
       );
     }
 
-    if (isRegisteringGlobal) {
+    if (isRegisteringThisEvent) {
       return ElevatedButton(
         onPressed: null,
         style: ElevatedButton.styleFrom(
@@ -80,19 +80,19 @@ class EventCTAButton extends StatelessWidget {
     final reg = event.userRegistration;
     final status = reg?.status?.toLowerCase() ?? '';
     final paymentStatus = reg?.paymentStatus?.toLowerCase() ?? '';
+    final hasRegId =
+        reg?.registrationId != null && reg!.registrationId!.trim().isNotEmpty;
 
-    // Determine checkout URL
-    final checkoutUrl = (reg?.checkoutUrl != null && reg!.checkoutUrl!.isNotEmpty)
+    // Determine checkout URL specifically for completing payment
+    final checkoutUrl =
+        (reg?.checkoutUrl != null && reg!.checkoutUrl!.isNotEmpty)
         ? reg.checkoutUrl
-        : (event.zohoFormUrl != null && event.zohoFormUrl!.isNotEmpty)
-            ? event.zohoFormUrl
-            : (event.visitorRegistrationUrl != null && event.visitorRegistrationUrl!.isNotEmpty)
-                ? event.visitorRegistrationUrl
-                : null;
+        : null;
 
     final hasCheckoutUrl = checkoutUrl != null && checkoutUrl.isNotEmpty;
 
-    final isPaidOrConfirmed = isRegistered ||
+    final isPaidOrConfirmed =
+        isRegistered ||
         reg?.isRegistered == true ||
         status == 'registered' ||
         status == 'confirmed' ||
@@ -102,22 +102,26 @@ class EventCTAButton extends StatelessWidget {
         paymentStatus == 'success' ||
         paymentStatus == 'successful';
 
-    // Check payment pending condition (ONLY IF NOT ALREADY PAID OR CONFIRMED)
-    final isPendingPayment = !isPaidOrConfirmed &&
+    // Check payment pending condition (ONLY IF HAS A REGISTRATION RECORD REQUIRING PAYMENT)
+    final isPendingPayment =
+        !isPaidOrConfirmed &&
+        hasRegId &&
         (status == 'pending_payment' ||
             status == 'payment_pending' ||
             paymentStatus == 'pending' ||
             paymentStatus == 'unpaid') &&
         hasCheckoutUrl;
 
-    // Check request pending condition
-    final isRequested = !isPaidOrConfirmed &&
+    // Check request pending condition (ONLY IF HAS A REGISTRATION/REQUEST RECORD)
+    final isRequested =
+        !isPaidOrConfirmed &&
+        hasRegId &&
         (status == 'requested' ||
             status == 'pending' ||
             status == 'pending_approval');
 
     // Check approved condition
-    final isApproved = !isPaidOrConfirmed && status == 'approved';
+    final isApproved = !isPaidOrConfirmed && hasRegId && status == 'approved';
 
     // Check user fully registered/confirmed condition
     final isFullyRegistered = isPaidOrConfirmed;
@@ -190,7 +194,9 @@ class EventCTAButton extends StatelessWidget {
       if (hasCheckoutUrl) {
         return ElevatedButton.icon(
           onPressed: () {
-            debugPrint('[EventCTAButton] Opening Approved Payment URL: $checkoutUrl');
+            debugPrint(
+              '[EventCTAButton] Opening Approved Payment URL: $checkoutUrl',
+            );
             onOpenUrl(checkoutUrl);
           },
           icon: const Icon(Icons.payment, color: Colors.white, size: 18),
@@ -236,10 +242,14 @@ class EventCTAButton extends StatelessWidget {
 
     // PRIORITY 4: Fully Registered / Confirmed Attendance
     if (isFullyRegistered) {
-      if (isLive && event.onlineMeetingUrl != null && event.onlineMeetingUrl!.isNotEmpty) {
+      if (isLive &&
+          event.onlineMeetingUrl != null &&
+          event.onlineMeetingUrl!.isNotEmpty) {
         return ElevatedButton.icon(
           onPressed: () {
-            debugPrint('[EventCTAButton] Opening Online Meeting URL: ${event.onlineMeetingUrl}');
+            debugPrint(
+              '[EventCTAButton] Opening Online Meeting URL: ${event.onlineMeetingUrl}',
+            );
             onOpenUrl(event.onlineMeetingUrl!);
           },
           icon: const Icon(Icons.sensors, color: Colors.white, size: 18),
@@ -337,31 +347,31 @@ class EventCTAButton extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 4,
-            child: ElevatedButton(
-              onPressed: onCancelAttendanceTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFF1F5F9),
-                foregroundColor: const Color(0xFF334155),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              child: const Text(
-                "Can't Make It",
-                style: TextStyle(
-                  color: Color(0xFF334155),
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
-              ),
-            ),
-          ),
+          // const SizedBox(width: 12),
+          // Expanded(
+          //   flex: 4,
+          //   child: ElevatedButton(
+          //     onPressed: onCancelAttendanceTap,
+          //     style: ElevatedButton.styleFrom(
+          //       backgroundColor: const Color(0xFFF1F5F9),
+          //       foregroundColor: const Color(0xFF334155),
+          //       padding: const EdgeInsets.symmetric(vertical: 14),
+          //       shape: RoundedRectangleBorder(
+          //         borderRadius: BorderRadius.circular(16),
+          //       ),
+          //       elevation: 0,
+          //       side: const BorderSide(color: Color(0xFFE2E8F0)),
+          //     ),
+          //     child: const Text(
+          //       "Can't Make It",
+          //       style: TextStyle(
+          //         color: Color(0xFF334155),
+          //         fontWeight: FontWeight.w600,
+          //         fontSize: 15,
+          //       ),
+          //     ),
+          //   ),
+          // ),
         ],
       );
     }
@@ -375,9 +385,7 @@ class EventCTAButton extends StatelessWidget {
         size: 18,
       ),
       label: Text(
-        event.isPaid
-            ? 'Book Seat · ₹${event.ticketPrice}'
-            : 'Register · Free',
+        event.isPaid ? 'Book Seat · ₹${event.ticketPrice}' : 'Register · Free',
         style: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.bold,
@@ -387,9 +395,7 @@ class EventCTAButton extends StatelessWidget {
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFF6366F1),
         padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,
       ),
     );

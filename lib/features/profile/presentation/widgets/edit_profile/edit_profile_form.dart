@@ -5,7 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/services/coin_service.dart';
+import 'package:unity/services/auth_storage.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/edit_profile_bloc.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_business_section.dart';
@@ -61,6 +64,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
   late TextEditingController _stateController;
   late TextEditingController _countryController;
   late TextEditingController _phoneController;
+  String _phoneCountryCode = '+91';
   late TextEditingController _linkedinController;
   late TextEditingController _facebookController;
   late TextEditingController _instagramController;
@@ -361,7 +365,15 @@ class _EditProfileFormState extends State<EditProfileForm> {
     _cityController = TextEditingController(text: p.city ?? p.location);
     _stateController = TextEditingController(text: p.state);
     _countryController = TextEditingController(text: p.country);
-    _phoneController = TextEditingController(text: p.phone);
+    String initialPhone = p.phone ?? '';
+    _phoneController = TextEditingController(text: initialPhone);
+    if (initialPhone.isEmpty) {
+      AuthStorage().getUserPhone().then((stored) {
+        if (stored != null && stored.isNotEmpty && mounted && _phoneController.text.isEmpty) {
+          _phoneController.text = stored;
+        }
+      });
+    }
     _linkedinController = TextEditingController(
       text: p.socialLinks?.linkedin ?? p.linkedinProfile,
     );
@@ -545,6 +557,17 @@ class _EditProfileFormState extends State<EditProfileForm> {
   void _submit() {
     if (_formKey.currentState != null && !_formKey.currentState!.validate()) return;
 
+    final rawPhone = _phoneController.text.trim();
+    String phoneToSubmit = '';
+    if (rawPhone.isNotEmpty) {
+      if (rawPhone.startsWith('+')) {
+        phoneToSubmit = rawPhone;
+      } else {
+        phoneToSubmit = '$_phoneCountryCode$rawPhone';
+      }
+    }
+    AuthStorage().saveUserPhone(phoneToSubmit);
+
     context.read<EditProfileBloc>().add(
       SubmitProfileEvent(
         firstName: _firstNameController.text.trim(),
@@ -557,7 +580,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
         experienceYears: int.tryParse(_experienceYearsController.text) ?? 0,
         experienceSummary: _experienceSummaryController.text.trim(),
         city: _cityController.text.trim(),
-        phone: _phoneController.text.trim(),
+        phone: phoneToSubmit,
         skills: _skills,
         interests: _interests,
         linkedin: _linkedinController.text.trim(),
@@ -795,6 +818,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
                               stateController: _stateController,
                               countryController: _countryController,
                               phoneController: _phoneController,
+                              initialPhoneCountryCode: _phoneCountryCode,
+                              onPhoneCountryCodeChanged: (code) => setState(() {
+                                _phoneCountryCode = code;
+                              }),
                               selectedGender: _selectedGender,
                               onGenderChanged: (v) => setStateRoute(() {
                                 setState(() => _selectedGender = v);
@@ -1274,6 +1301,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
       listener: (context, state) {
         if (state is EditProfileSuccess) {
           AppSnackBar.showSuccess(context, state.message);
+          try {
+            context.read<ProfileBloc>().add(const LoadProfileEvent(isOwnProfile: true));
+          } catch (_) {}
           _checkAndClaimProfileCompletionCoins(context).then((_) {
             if (context.mounted) {
               if (_isSavingFromHub) {

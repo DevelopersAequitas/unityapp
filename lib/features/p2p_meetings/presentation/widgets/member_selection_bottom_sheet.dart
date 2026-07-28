@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/members_cache_service.dart';
 
 class MemberSelectionBottomSheet extends StatefulWidget {
   final List<Map<String, dynamic>> members;
@@ -22,17 +23,30 @@ class MemberSelectionBottomSheet extends StatefulWidget {
       _MemberSelectionBottomSheetState();
 }
 
-class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet> {
+class _MemberSelectionBottomSheetState
+    extends State<MemberSelectionBottomSheet> {
   final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _loadedMembers = [];
   int _currentPage = 1;
   bool _isFetchingMore = false;
   bool _hasMore = true;
   Timer? _debounceTimer;
+  String? _currentUserId;
 
   @override
   void initState() {
     super.initState();
+    _currentUserId = MembersCacheService.instance.currentUserId;
+    if (_currentUserId == null || _currentUserId!.isEmpty) {
+      MembersCacheService.instance.getCurrentUserId().then((id) {
+        if (mounted && id != null) {
+          setState(() {
+            _currentUserId = id;
+          });
+        }
+      });
+    }
+
     _searchController.text = widget.initialQuery;
     _searchController.addListener(_onSearchChanged);
     if (widget.members.isEmpty || widget.initialQuery.isNotEmpty) {
@@ -49,15 +63,14 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
   }
 
   void _onSearchChanged() {
+    setState(() {});
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    
+
     final query = _searchController.text.trim();
     if (query.isEmpty) {
-      setState(() {
-        _loadedMembers = [];
-        _currentPage = 1;
-        _hasMore = true;
-      });
+      _loadedMembers = [];
+      _currentPage = 1;
+      _hasMore = true;
       return;
     }
 
@@ -143,30 +156,133 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
     }
   }
 
-  List<Map<String, dynamic>> get _displayList {
-    if (_searchController.text.trim().isEmpty) {
-      return widget.members.isNotEmpty ? widget.members : _loadedMembers;
+  bool _isCurrentUser(Map<String, dynamic> m) {
+    if (_currentUserId == null || _currentUserId!.isEmpty) return false;
+    final id = m['id']?.toString();
+    final userId = m['user_id']?.toString();
+    final userMap = m['user'] is Map ? m['user'] as Map<String, dynamic> : null;
+    final nestedId = userMap?['id']?.toString();
+    final nestedUserId = userMap?['user_id']?.toString();
+
+    return id == _currentUserId ||
+        userId == _currentUserId ||
+        nestedId == _currentUserId ||
+        nestedUserId == _currentUserId;
+  }
+
+  String _getMemberId(Map<String, dynamic> m) {
+    final id = m['id']?.toString();
+    if (id != null && id.isNotEmpty) return id;
+    final userId = m['user_id']?.toString();
+    if (userId != null && userId.isNotEmpty) return userId;
+    if (m['user'] is Map) {
+      final nestedId = m['user']['id']?.toString();
+      if (nestedId != null && nestedId.isNotEmpty) return nestedId;
     }
-    return _loadedMembers;
+    return '';
+  }
+
+  bool _matchesQuery(Map<String, dynamic> m, String query) {
+    if (query.isEmpty) return true;
+    final q = query.toLowerCase();
+
+    final name = _getProp(m, 'displayName').toLowerCase();
+    final company = _getProp(m, 'companyName').toLowerCase();
+    final city = _getProp(m, 'cityName').toLowerCase();
+    final cat = _getProp(m, 'category').toLowerCase();
+    final designation = _getProp(m, 'designation').toLowerCase();
+
+    return name.contains(q) ||
+        company.contains(q) ||
+        city.contains(q) ||
+        cat.contains(q) ||
+        designation.contains(q);
+  }
+
+  List<Map<String, dynamic>> get _displayList {
+    final query = _searchController.text.trim();
+    final rawBaseList = widget.members.isNotEmpty
+        ? widget.members
+        : <Map<String, dynamic>>[];
+
+    final localMatches = rawBaseList.where((m) {
+      if (_isCurrentUser(m)) return false;
+      return _matchesQuery(m, query);
+    }).toList();
+
+    if (query.isEmpty) {
+      if (localMatches.isNotEmpty) return localMatches;
+      return _loadedMembers.where((m) => !_isCurrentUser(m)).toList();
+    }
+
+    final combined = <Map<String, dynamic>>[];
+    final seenIds = <String>{};
+
+    for (final m in localMatches) {
+      if (_isCurrentUser(m)) continue;
+      final id = _getMemberId(m);
+      if (id.isNotEmpty) seenIds.add(id);
+      combined.add(m);
+    }
+
+    for (final m in _loadedMembers) {
+      if (_isCurrentUser(m)) continue;
+      if (!_matchesQuery(m, query)) continue;
+      final id = _getMemberId(m);
+      if (id.isEmpty || !seenIds.contains(id)) {
+        if (id.isNotEmpty) seenIds.add(id);
+        combined.add(m);
+      }
+    }
+
+    return combined;
   }
 
   String _getProp(Map<String, dynamic> m, String prop) {
     final user = (m['user'] is Map) ? m['user'] as Map<String, dynamic> : null;
     if (prop == 'displayName') {
-      return (user?['name'] ?? user?['display_name'] ?? user?['full_name'] ?? m['name'] ?? m['display_name'] ?? m['full_name'] ?? '').toString();
+      return (user?['name'] ??
+              user?['display_name'] ??
+              user?['full_name'] ??
+              m['name'] ??
+              m['display_name'] ??
+              m['displayName'] ??
+              m['full_name'] ??
+              '')
+          .toString();
     }
     if (prop == 'profilePhotoUrl') {
-      return (user?['profile_photo_url'] ?? user?['avatar'] ?? m['profile_photo_url'] ?? m['avatar'] ?? '').toString();
+      return (user?['profile_photo_url'] ??
+              user?['avatar'] ??
+              m['profile_photo_url'] ??
+              m['profilePhotoUrl'] ??
+              m['avatar'] ??
+              '')
+          .toString();
     }
     if (prop == 'companyName') {
-      return (user?['company_name'] ?? user?['company'] ?? m['company_name'] ?? m['company'] ?? '').toString();
+      return (user?['company_name'] ??
+              user?['company'] ??
+              m['company_name'] ??
+              m['companyName'] ??
+              m['company'] ??
+              '')
+          .toString();
     }
     if (prop == 'designation') {
-      return (user?['designation'] ?? user?['position'] ?? m['designation'] ?? m['position'] ?? m['business_type'] ?? '').toString();
+      return (user?['designation'] ??
+              user?['position'] ??
+              m['designation'] ??
+              m['position'] ??
+              m['business_type'] ??
+              '')
+          .toString();
     }
     if (prop == 'cityName') {
-      final cityVal = user?['city'] ?? m['city'] ?? user?['city_name'] ?? m['city_name'];
-      if (cityVal is Map) return (cityVal['name'] ?? cityVal['city_name'] ?? '').toString();
+      final cityVal =
+          user?['city'] ?? m['city'] ?? user?['city_name'] ?? m['city_name'];
+      if (cityVal is Map)
+        return (cityVal['name'] ?? cityVal['city_name'] ?? '').toString();
       return (cityVal ?? '').toString();
     }
     if (prop == 'category') {
@@ -174,14 +290,17 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
       if (cats is List && cats.isNotEmpty && cats.first is Map) {
         final cat = cats.first as Map;
         final parts = <String>[];
-        if (cat['level1_category']?['name'] != null) parts.add(cat['level1_category']['name'].toString());
-        if (cat['level2_category']?['name'] != null) parts.add(cat['level2_category']['name'].toString());
+        if (cat['level1_category']?['name'] != null)
+          parts.add(cat['level1_category']['name'].toString());
+        if (cat['level2_category']?['name'] != null)
+          parts.add(cat['level2_category']['name'].toString());
         if (parts.isNotEmpty) return parts.join(' > ');
       }
       return (user?['category'] ?? m['category'] ?? '').toString();
     }
     if (prop == 'lifeImpactedCount') {
-      final rawLifeImpacted = user?['life_impacted_count'] ??
+      final rawLifeImpacted =
+          user?['life_impacted_count'] ??
           user?['lifeImpactedCount'] ??
           m['life_impacted_count'] ??
           m['lifeImpactedCount'];
@@ -195,16 +314,33 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
   @override
   Widget build(BuildContext context) {
     final list = _displayList;
-    final showLoadingIndicator = widget.members.isEmpty && _isFetchingMore && _loadedMembers.isEmpty;
+    final showLoadingIndicator =
+        widget.members.isEmpty && _isFetchingMore && _loadedMembers.isEmpty;
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Column(
         children: [
           const SizedBox(height: 8),
-          Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
           const SizedBox(height: 16),
-          Text('Select a Peer', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColor.textHeading)),
+          Text(
+            'Select a Peer',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppColor.textHeading,
+            ),
+          ),
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -213,10 +349,18 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
               decoration: InputDecoration(
                 hintText: 'Search by Name, Company, City, Category...',
                 prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary),
-                suffixIcon: _searchController.text.isNotEmpty ? IconButton(icon: Icon(Icons.clear, color: AppColor.iconSecondary), onPressed: () => _searchController.clear()) : null,
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: Icon(Icons.clear, color: AppColor.iconSecondary),
+                        onPressed: () => _searchController.clear(),
+                      )
+                    : null,
                 filled: true,
                 fillColor: AppColor.backgroundSecondary,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
@@ -226,160 +370,184 @@ class _MemberSelectionBottomSheetState extends State<MemberSelectionBottomSheet>
             child: showLoadingIndicator
                 ? const Center(child: CircularProgressIndicator())
                 : list.isEmpty
-                    ? Center(child: Text('No members found', style: TextStyle(color: AppColor.textSecondary, fontSize: 15)))
-                    : NotificationListener<ScrollNotification>(
-                        onNotification: (ScrollNotification scrollInfo) {
-                          if (scrollInfo.metrics.pixels >= scrollInfo.metrics.maxScrollExtent - 200) {
-                            if (_searchController.text.trim().isNotEmpty || widget.members.isEmpty) {
-                              _fetchPage();
-                            }
-                          }
-                          return false;
-                        },
-                        child: ListView.builder(
-                            itemCount: list.length + (_isFetchingMore ? 1 : 0),
-                            itemBuilder: (context, index) {
-                              if (index >= list.length) {
-                                return const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 16),
-                                  child: Center(child: CircularProgressIndicator()),
-                                );
-                              }
-                              final member = list[index];
-                              final name = _getProp(member, 'displayName');
-                              final profile = _getProp(member, 'profilePhotoUrl');
-                              final company = _getProp(member, 'companyName');
-                              final city = _getProp(member, 'cityName');
-                              final cat = _getProp(member, 'category');
-                              final designation = _getProp(member, 'designation');
-                              final lifeImpactedCount = _getProp(member, 'lifeImpactedCount');
+                ? Center(
+                    child: Text(
+                      'No members found',
+                      style: TextStyle(
+                        color: AppColor.textSecondary,
+                        fontSize: 15,
+                      ),
+                    ),
+                  )
+                : NotificationListener<ScrollNotification>(
+                    onNotification: (ScrollNotification scrollInfo) {
+                      if (scrollInfo.metrics.pixels >=
+                          scrollInfo.metrics.maxScrollExtent - 200) {
+                        if (_searchController.text.trim().isNotEmpty ||
+                            widget.members.isEmpty) {
+                          _fetchPage();
+                        }
+                      }
+                      return false;
+                    },
+                    child: ListView.builder(
+                      itemCount: list.length + (_isFetchingMore ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index >= list.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final member = list[index];
+                        final name = _getProp(member, 'displayName');
+                        final profile = _getProp(member, 'profilePhotoUrl');
+                        final company = _getProp(member, 'companyName');
+                        final city = _getProp(member, 'cityName');
+                        final cat = _getProp(member, 'category');
+                        final designation = _getProp(member, 'designation');
+                        final lifeImpactedCount = _getProp(
+                          member,
+                          'lifeImpactedCount',
+                        );
 
-                              String desc = '';
-                              if (designation.isNotEmpty) {
-                                desc += designation;
-                              }
-                              if (company.isNotEmpty) {
-                                if (desc.isNotEmpty) desc += ' at ';
-                                desc += company;
-                              }
+                        String desc = '';
+                        if (designation.isNotEmpty) {
+                          desc += designation;
+                        }
+                        if (company.isNotEmpty) {
+                          if (desc.isNotEmpty) desc += ' at ';
+                          desc += company;
+                        }
 
-                              return InkWell(
-                                onTap: () {
-                                  widget.onSelect(member);
-                                  Navigator.pop(context);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                  decoration: const BoxDecoration(
-                                    border: Border(
-                                      bottom: BorderSide(
-                                        color: Color(0xFFF3F4F6),
-                                        width: 1,
-                                      ),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                        return InkWell(
+                          onTap: () {
+                            widget.onSelect(member);
+                            Navigator.pop(context);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: Color(0xFFF3F4F6),
+                                  width: 1,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AppAvatarSizes.createWithFallback(
+                                  imageUrl: profile.isEmpty ? null : profile,
+                                  userName: name,
+                                  size: AppAvatarSizes.medium,
+                                  backgroundColor: AppColor.primary,
+                                  initialsTextColor: Colors.white,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      AppAvatarSizes.createWithFallback(
-                                        imageUrl: profile.isEmpty ? null : profile,
-                                        userName: name,
-                                        size: AppAvatarSizes.medium,
-                                        backgroundColor: AppColor.primary,
-                                        initialsTextColor: Colors.white,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              crossAxisAlignment: CrossAxisAlignment.center,
-                                              mainAxisAlignment: MainAxisAlignment.start,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Flexible(
-                                                  child: Text(
-                                                    name.toUpperCase(),
-                                                    style: TextStyle(
-                                                      color: AppColor.textPrimary,
-                                                      fontSize: 14,
-                                                      fontWeight: FontWeight.w500,
-                                                    ),
-                                                    maxLines: 2,
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 6),
-                                                Icon(
-                                                  Icons.person,
-                                                  color: AppColor.primary,
-                                                  size: 18,
-                                                ),
-                                                const SizedBox(width: 2),
-                                                Text(
-                                                  lifeImpactedCount,
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    color: AppColor.primary,
-                                                  ),
-                                                ),
-                                              ],
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              name.toUpperCase(),
+                                              style: TextStyle(
+                                                color: AppColor.textPrimary,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                            const SizedBox(height: 2),
-                                            if (city.isNotEmpty) ...[
-                                              Text(
-                                                city,
-                                                style: const TextStyle(
-                                                  color: Color(0xFF64748B),
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              const SizedBox(height: 4),
-                                            ],
-                                            if (desc.isNotEmpty) ...[
-                                              Text(
-                                                desc,
-                                                style: const TextStyle(
-                                                  color: Color(0xFF64748B),
-                                                  fontSize: 13,
-                                                ),
-                                                maxLines: 4,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              const SizedBox(height: 4),
-                                            ],
-                                            if (cat.isNotEmpty) ...[
-                                              const SizedBox(height: 6),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: AppColor.primaryUltraLight,
-                                                  borderRadius: BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  cat,
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: AppColor.primary,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Icon(
+                                            Icons.person,
+                                            color: AppColor.primary,
+                                            size: 18,
+                                          ),
+                                          const SizedBox(width: 2),
+                                          Text(
+                                            lifeImpactedCount,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: AppColor.primary,
+                                            ),
+                                          ),
+                                        ],
                                       ),
+                                      const SizedBox(height: 2),
+                                      if (city.isNotEmpty) ...[
+                                        Text(
+                                          city,
+                                          style: const TextStyle(
+                                            color: Color(0xFF64748B),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 4),
+                                      ],
+                                      if (desc.isNotEmpty) ...[
+                                        Text(
+                                          desc,
+                                          style: const TextStyle(
+                                            color: Color(0xFF64748B),
+                                            fontSize: 13,
+                                          ),
+                                          maxLines: 4,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 4),
+                                      ],
+                                      if (cat.isNotEmpty) ...[
+                                        const SizedBox(height: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColor.primaryUltraLight,
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            cat,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColor.primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
-                              );
-                            },
+                              ],
+                            ),
                           ),
-                      ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),

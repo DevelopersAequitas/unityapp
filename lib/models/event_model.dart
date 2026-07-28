@@ -383,10 +383,19 @@ class UserRegistrationInfo {
   });
 
   factory UserRegistrationInfo.fromJson(Map<String, dynamic> json) {
-    final status = json['status']?.toString();
+    final rawStatus = json['status'];
+    String? statusStr;
+    if (rawStatus is String) {
+      statusStr = rawStatus;
+    } else if (rawStatus == true) {
+      statusStr = 'registered';
+    } else if (rawStatus == false) {
+      statusStr = 'pending';
+    }
+
     final paymentStatus = json['payment_status']?.toString() ??
         json['zoho_payment_status']?.toString();
-    final stLower = status?.toLowerCase() ?? '';
+    final stLower = statusStr?.toLowerCase() ?? '';
     final pstLower = paymentStatus?.toLowerCase() ?? '';
 
     final isReg = json['is_registered'] == true ||
@@ -398,20 +407,34 @@ class UserRegistrationInfo {
         pstLower == 'completed' ||
         pstLower == 'success';
 
+    final registrationId = json['registration_id']?.toString() ??
+        json['id']?.toString() ??
+        json['request_id']?.toString();
+
+    final hasRegId = registrationId != null && registrationId.isNotEmpty;
+
     return UserRegistrationInfo(
       isRegistered: isReg,
-      registrationId: json['registration_id']?.toString() ?? json['id']?.toString(),
-      status: status ?? (isReg ? 'registered' : (pstLower == 'pending' ? 'pending_payment' : 'requested')),
+      registrationId: registrationId,
+      status: statusStr ??
+          (isReg
+              ? 'registered'
+              : (hasRegId
+                  ? (pstLower == 'pending' ? 'pending_payment' : 'requested')
+                  : null)),
       checkinStatus: json['checkin_status']?.toString(),
       paymentGateway: json['payment_gateway']?.toString(),
-      paymentStatus: paymentStatus ?? (isReg ? 'paid' : 'pending'),
+      paymentStatus:
+          paymentStatus ?? (isReg ? 'paid' : (hasRegId ? 'pending' : null)),
       razorpayOrderId: json['razorpay_order_id']?.toString(),
       checkoutUrl: json['checkout_url']?.toString() ??
           json['payment_url']?.toString() ??
+          json['zoho_checkout_url']?.toString() ??
+          json['zoho_payment_link_url']?.toString() ??
           json['visitor_registration_form_url']?.toString() ??
           json['form_url']?.toString() ??
-          json['visitor_registration_url']?.toString() ??
-          json['zoho_form_url']?.toString() ??
+          (hasRegId ? json['visitor_registration_url']?.toString() : null) ??
+          (hasRegId ? json['zoho_form_url']?.toString() : null) ??
           json['registration_url']?.toString() ??
           json['url']?.toString(),
       qrCodeUrl: json['qr_code_url']?.toString(),

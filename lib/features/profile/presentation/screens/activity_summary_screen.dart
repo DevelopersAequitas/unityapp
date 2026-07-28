@@ -28,15 +28,15 @@ class ActivitySummaryScreen extends StatelessWidget {
         titleText: 'Activity Summary',
         isTransparent: true,
         useRoundedCorners: false,
-        actions: [
-          IconButton(
-            icon: Icon(
-              Icons.info_outline_rounded,
-              color: AppColor.textPrimary,
-            ),
-            onPressed: () => _showCountsDialog(context),
-          ),
-        ],
+        // actions: [
+        //   IconButton(
+        //     icon: Icon(
+        //       Icons.info_outline_rounded,
+        //       color: AppColor.textPrimary,
+        //     ),
+        //     onPressed: () => _showCountsDialog(context),
+        //   ),
+        // ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -126,10 +126,7 @@ class ActivitySummaryScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Total: ${summary.totalActivityCount} activities',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColor.textSecondary,
-                ),
+                style: TextStyle(fontSize: 13, color: AppColor.textSecondary),
               ),
               const SizedBox(height: 16),
               const Divider(height: 1),
@@ -234,11 +231,7 @@ class _TotalCard extends StatelessWidget {
               color: AppColor.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(
-              Iconsax.activity,
-              color: AppColor.primary,
-              size: 24,
-            ),
+            child: Icon(Iconsax.activity, color: AppColor.primary, size: 24),
           ),
           const SizedBox(width: 16),
           Column(

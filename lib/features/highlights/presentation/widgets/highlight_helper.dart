@@ -198,7 +198,7 @@ class HighlightHelper {
             },
           ),
           GridItemDefinition(
-            icon: Iconsax.hierarchy,
+            icon: Icons.handshake_outlined,
             title: 'Partner With Us',
             onTap: () => launchUrl('https://peersglobal.com/partner-with-us/'),
           ),

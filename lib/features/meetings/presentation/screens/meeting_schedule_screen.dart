@@ -374,21 +374,18 @@ class _MeetingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Better logic to determine other user: check against current user placeholder if needed
-    // But for now we stick to the isSent flag which represents the tab source
-    final otherUser = isSent ? meeting.invitee : meeting.requester;
-
     final currentUserId = MembersCacheService.instance.currentUserId;
+    final isRequester = currentUserId != null
+        ? (meeting.requesterId == currentUserId || meeting.requester.id == currentUserId)
+        : isSent;
+    final otherUser = isRequester ? meeting.invitee : meeting.requester;
+
     final isReschedulePending = meeting.rescheduleRequest != null &&
         meeting.rescheduleRequest!.status == 'pending';
     final canApproveReschedule = isReschedulePending &&
         (currentUserId != null
             ? meeting.rescheduleRequest!.requestedToUserId == currentUserId
-            : (isSent
-                ? meeting.rescheduleRequest!.requestedToUserId ==
-                    meeting.requesterId
-                : meeting.rescheduleRequest!.requestedToUserId ==
-                    meeting.inviteeId));
+            : !isRequester);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -467,12 +464,12 @@ class _MeetingCard extends StatelessWidget {
                     icon: Icons.calendar_today,
                     label: DateFormat(
                       'EEEE, dd MMM yyyy',
-                    ).format(meeting.scheduledAt),
+                    ).format(meeting.scheduledAt.toLocal()),
                   ),
                   const SizedBox(height: 10),
                   _IconLabel(
                     icon: Icons.access_time,
-                    label: DateFormat('hh:mm a').format(meeting.scheduledAt),
+                    label: DateFormat('hh:mm a').format(meeting.scheduledAt.toLocal()),
                   ),
                   const SizedBox(height: 10),
                   _IconLabel(icon: Icons.location_on, label: meeting.place),
@@ -511,14 +508,14 @@ class _MeetingCard extends StatelessWidget {
                           _IconLabel(
                             icon: Icons.calendar_today,
                             label: DateFormat('EEEE, dd MMM yyyy').format(
-                              meeting.rescheduleRequest!.newScheduledAt,
+                              meeting.rescheduleRequest!.newScheduledAt.toLocal(),
                             ),
                           ),
                           const SizedBox(height: 6),
                           _IconLabel(
                             icon: Icons.access_time,
                             label: DateFormat('hh:mm a').format(
-                              meeting.rescheduleRequest!.newScheduledAt,
+                              meeting.rescheduleRequest!.newScheduledAt.toLocal(),
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -575,44 +572,6 @@ class _MeetingCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ] else if (showActions && canApproveReschedule) ...[
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: PrimaryPillButton(
-                        label: 'Reject Reschedule',
-                        backgroundColor: AppColor.error,
-                        onPressed: () => context.read<MeetingBloc>().add(
-                          RejectMeetingEvent(meeting.id),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: PrimaryPillButton(
-                        label: 'Propose a New Time',
-                        backgroundColor: AppColor.warning,
-                        onPressed: () => _showRescheduleDialog(
-                          context,
-                          meeting,
-                          context.read<MeetingBloc>(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: PrimaryPillButton(
-                        label: 'Accept Reschedule',
-                        backgroundColor: AppColor.success,
-                        onPressed: () => context.read<MeetingBloc>().add(
-                          ApproveMeetingRescheduleEvent(
-                            meeting.rescheduleRequest!.id,
-                          ),
-                        ),
-                      ),
-                    ),
                   ] else if (canApproveReschedule) ...[
                     const SizedBox(height: 20),
                     SizedBox(
@@ -624,19 +583,6 @@ class _MeetingCard extends StatelessWidget {
                           RejectMeetingRescheduleEvent(
                             meeting.rescheduleRequest!.id,
                           ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: PrimaryPillButton(
-                        label: 'Propose a New Time',
-                        backgroundColor: AppColor.warning,
-                        onPressed: () => _showRescheduleDialog(
-                          context,
-                          meeting,
-                          context.read<MeetingBloc>(),
                         ),
                       ),
                     ),
@@ -685,6 +631,7 @@ class _MeetingCard extends StatelessWidget {
                       ),
                     ),
                   ] else if (meeting.isAccepted &&
+                      !isReschedulePending &&
                       !isSent &&
                       meeting.scheduledAt.isAfter(DateTime.now())) ...[
                     const SizedBox(height: 20),

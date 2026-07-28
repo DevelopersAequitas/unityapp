@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
 
 import 'package:unity/widgets/city_search_bottom_sheet.dart';
+import 'package:unity/widgets/phone_input_text_field.dart';
 
 class EditProfileBasicInfoSection extends StatelessWidget {
   final TextEditingController firstNameController;
@@ -17,6 +17,8 @@ class EditProfileBasicInfoSection extends StatelessWidget {
   final TextEditingController stateController;
   final TextEditingController countryController;
   final TextEditingController phoneController;
+  final String initialPhoneCountryCode;
+  final ValueChanged<String>? onPhoneCountryCodeChanged;
   final String? selectedGender;
   final Function(String) onGenderChanged;
 
@@ -31,6 +33,8 @@ class EditProfileBasicInfoSection extends StatelessWidget {
     required this.stateController,
     required this.countryController,
     required this.phoneController,
+    this.initialPhoneCountryCode = '+91',
+    this.onPhoneCountryCodeChanged,
     this.selectedGender,
     required this.onGenderChanged,
   });
@@ -52,15 +56,12 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           hint: 'Enter your last name',
         ),
         SizedBox(height: 16.0),
-        CustomTextField(
+        PhoneInputTextField(
           controller: phoneController,
           label: 'Contact Number',
           hint: 'Enter your contact number',
-          keyboardType: TextInputType.phone,
-          maxLength: 10,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-          ],
+          initialCountryCode: initialPhoneCountryCode,
+          onCountryCodeChanged: onPhoneCountryCodeChanged,
         ),
         SizedBox(height: 16.0),
         CustomTextField(

@@ -139,16 +139,9 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              label,
-              style: AppTypography.labelSmall.copyWith(
-                color: AppColor.textSecondary,
-              ),
-            ),
-            if (isLocked) ...[
-              const SizedBox(width: 8),
+        if (isLocked)
+          Row(
+            children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -165,9 +158,8 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
                 ),
               ),
             ],
-          ],
-        ),
-        const SizedBox(height: 6),
+          ),
+        if (isLocked) const SizedBox(height: 6),
         DropdownButtonFormField<CircleCategoryEntity>(
           decoration: _inputDecoration(hintText),
           isExpanded: true,
@@ -205,14 +197,10 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
     );
   }
 
-  InputDecoration _inputDecoration(String label, {String? hint}) {
+  InputDecoration _inputDecoration(String hintText) {
     return InputDecoration(
-      labelText: label,
-      hintText: hint,
+      hintText: hintText,
       hintStyle: AppTypography.inputHint,
-      labelStyle: AppTypography.inputLabel.copyWith(
-        color: AppColor.textSecondary,
-      ),
       filled: true,
       fillColor: AppColor.backgroundLight,
       border: OutlineInputBorder(
