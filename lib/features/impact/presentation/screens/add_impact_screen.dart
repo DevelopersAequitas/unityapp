@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/label_extension.dart';
+import '../bloc/my_impacts_bloc.dart';
+import '../bloc/my_impacts_event.dart';
 import '../widgets/activities_tab.dart';
 import '../widgets/peers_impacted_tab.dart';
 
@@ -20,6 +23,12 @@ class _AddImpactScreenState extends State<AddImpactScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MyImpactsBloc>().add(const FetchImpactActionsEvent());
+        context.read<MyImpactsBloc>().add(const FetchMyImpactsEvent());
+      }
+    });
   }
 
   @override
@@ -57,8 +66,8 @@ class _AddImpactScreenState extends State<AddImpactScreen>
             ],
           ),
           tabs: [
-            Tab(text: 'activities'.tr),
-            Tab(text: 'peers_impacted'.tr),
+            Tab(text: 'activities'.trWithFallback('Activities')),
+            Tab(text: 'peers_impacted'.trWithFallback('Peers Impacted')),
           ],
         ),
       ),
@@ -78,7 +87,7 @@ class _AddImpactScreenState extends State<AddImpactScreen>
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'add_impact'.tr,
+          'add_impact'.trWithFallback('Add Impact'),
           style: AppTypography.title.copyWith(color: AppColor.textPrimary),
         ),
         bottom: PreferredSize(

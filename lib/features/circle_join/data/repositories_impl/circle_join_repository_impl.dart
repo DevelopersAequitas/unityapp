@@ -154,6 +154,7 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
     try {
       final body = <String, dynamic>{
         'reason': reasonForJoining,
+        'circle_id': circleId,
       };
 
       if (categoryId != null) {

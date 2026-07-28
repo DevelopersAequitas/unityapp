@@ -13,6 +13,57 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
       super(EventInitial()) {
     on<FetchEventsEvent>(_onFetchEvents);
     on<RegisterForEventEvent>(_onRegisterForEvent);
+    on<VerifyEventPaymentStatusEvent>(_onVerifyEventPaymentStatus);
+  }
+
+  Future<void> _onVerifyEventPaymentStatus(
+    VerifyEventPaymentStatusEvent event,
+    Emitter<EventBlocState> emit,
+  ) async {
+    if (state is! EventLoaded) return;
+    final currentState = state as EventLoaded;
+
+    try {
+      final response = await _eventService.checkPaymentStatus(event.registrationId);
+      if (response['success'] == true && response['data'] != null) {
+        final data = response['data'] as Map<String, dynamic>;
+        final parsedReg = UserRegistrationInfo.fromJson(data);
+        final isPaid = parsedReg.isRegistered ||
+            parsedReg.status?.toLowerCase() == 'registered' ||
+            parsedReg.paymentStatus?.toLowerCase() == 'paid';
+
+        if (isPaid) {
+          final updatedEvents = currentState.events.map((e) {
+            if (e.userRegistration?.registrationId == event.registrationId ||
+                (event.occurrenceId != null && e.occurrenceId == event.occurrenceId)) {
+              return e.copyWith(
+                userRegistration: UserRegistrationInfo(
+                  isRegistered: true,
+                  registrationId: event.registrationId,
+                  status: parsedReg.status ?? 'registered',
+                  paymentStatus: parsedReg.paymentStatus ?? 'paid',
+                  checkoutUrl: parsedReg.checkoutUrl ?? e.userRegistration?.checkoutUrl,
+                  qrCodeUrl: parsedReg.qrCodeUrl ?? e.userRegistration?.qrCodeUrl,
+                  qrCodeSvg: parsedReg.qrCodeSvg ?? e.userRegistration?.qrCodeSvg,
+                  qrToken: parsedReg.qrToken ?? e.userRegistration?.qrToken,
+                ),
+              );
+            }
+            return e;
+          }).toList();
+
+          emit(
+            currentState.copyWith(
+              events: updatedEvents,
+              registrationSuccessMessage:
+                  'Payment status verified successfully! Registration confirmed.',
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Error verifying payment status in EventBloc: $e');
+    }
   }
 
   Future<void> _onFetchEvents(
@@ -103,10 +154,12 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
             if (reqMatch != null && reqMatch is Map<String, dynamic>) {
               final status = reqMatch['status']?.toString();
               final paymentStatus = reqMatch['payment_status']?.toString();
-              final registrationId = reqMatch['registration_id']?.toString();
+              final registrationId = reqMatch['registration_id']?.toString() ?? reqMatch['request_id']?.toString();
               final checkoutUrl =
                   reqMatch['checkout_url']?.toString() ??
-                  reqMatch['payment_url']?.toString();
+                  reqMatch['payment_url']?.toString() ??
+                  reqMatch['zoho_payment_link_url']?.toString() ??
+                  reqMatch['zoho_checkout_url']?.toString();
               final qrCodeUrl = reqMatch['qr_code_url']?.toString();
 
               final stLower = status?.toLowerCase() ?? '';
@@ -123,7 +176,7 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
                   userRegistration: UserRegistrationInfo(
                     isRegistered: isConfirmed,
                     registrationId: registrationId,
-                    status: status ?? (isConfirmed ? 'registered' : 'pending'),
+                    status: status ?? (isConfirmed ? 'registered' : 'requested'),
                     paymentStatus:
                         paymentStatus ?? (isConfirmed ? 'paid' : 'pending'),
                     checkoutUrl: checkoutUrl,
@@ -211,7 +264,12 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
     if (state is! EventLoaded) return;
     final currentState = state as EventLoaded;
 
-    emit(currentState.copyWith(isRegistering: true));
+    emit(
+      currentState.copyWith(
+        isRegistering: true,
+        registeringOccurrenceId: event.occurrenceId,
+      ),
+    );
 
     try {
       // Dynamically resolve eventId if it is null or empty
@@ -238,7 +296,7 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
         return;
       }
 
-      final Map<String, dynamic> result;
+      Map<String, dynamic> result;
       if (event.isVisitor && event.visitorData != null) {
         result = await _eventService.registerPublicVisitorForEvent(
           eventId: resolvedEventId,
@@ -256,19 +314,51 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
           resolvedEventId,
           event.occurrenceId,
         );
+
+        // If register failed because user is a cross-circle member requiring admin approval request
+        if (result['success'] == false) {
+          final errors = result['errors'];
+          final bool isReqRequired = errors is Map<String, dynamic> &&
+              (errors['request_required'] == true ||
+                  errors['request_status'] == 'not_requested');
+          final String msg = (result['message'] ?? '').toLowerCase();
+
+          if (isReqRequired || msg.contains('not a member') || msg.contains('registration request')) {
+            debugPrint('[EventBloc] Cross-circle registration request required. Submitting request...');
+            result = await _eventService.requestRegistrationForEvent(
+              resolvedEventId,
+              event.occurrenceId,
+              requestReason: event.requestReason,
+            );
+          }
+        }
       }
 
       if (result['success'] == true) {
-        final registrationData =
-            result['data']?['user_registration'] ?? result['data'];
+        final data = result['data'] as Map<String, dynamic>?;
+        final registrationData = data?['user_registration'] ?? data;
+
         String? checkoutUrl;
-        if (registrationData != null &&
-            registrationData is Map<String, dynamic>) {
-          checkoutUrl =
-              registrationData['checkout_url']?.toString() ??
+        String? registrationId;
+        bool isPaymentRequired = false;
+
+        if (registrationData != null && registrationData is Map<String, dynamic>) {
+          registrationId = registrationData['registration_id']?.toString() ??
+              registrationData['request_id']?.toString();
+          checkoutUrl = registrationData['checkout_url']?.toString() ??
               registrationData['payment_url']?.toString() ??
+              registrationData['zoho_checkout_url']?.toString() ??
+              registrationData['zoho_payment_link_url']?.toString() ??
               registrationData['visitor_registration_form_url']?.toString() ??
               registrationData['form_url']?.toString();
+
+          isPaymentRequired = registrationData['payment_required'] == true ||
+              registrationData['requires_payment'] == true ||
+              registrationData['payment_status'] == 'pending' ||
+              (checkoutUrl != null &&
+                  checkoutUrl.isNotEmpty &&
+                  registrationData['payment_status'] != 'paid' &&
+                  registrationData['payment_status'] != 'not_required');
         }
 
         // Fetch fresh myRegistrations & myRegistrationRequests to guarantee immediate accurate status
@@ -322,9 +412,9 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
               final reqReg = UserRegistrationInfo.fromJson(reqMatch);
               newUserReg = UserRegistrationInfo(
                 isRegistered: reqReg.isRegistered || (newUserReg?.isRegistered ?? false),
-                registrationId: reqReg.registrationId ?? newUserReg?.registrationId,
-                status: reqReg.status ?? newUserReg?.status ?? (event.isCrossCircle ? 'requested' : 'registered'),
-                paymentStatus: reqReg.paymentStatus ?? newUserReg?.paymentStatus ?? (e.isPaid ? 'pending' : 'completed'),
+                registrationId: reqReg.registrationId ?? newUserReg?.registrationId ?? registrationId,
+                status: reqReg.status ?? newUserReg?.status ?? (isPaymentRequired ? 'pending_payment' : 'requested'),
+                paymentStatus: reqReg.paymentStatus ?? newUserReg?.paymentStatus ?? (isPaymentRequired ? 'pending' : 'completed'),
                 checkoutUrl: reqReg.checkoutUrl ?? newUserReg?.checkoutUrl ?? checkoutUrl,
                 qrCodeUrl: reqReg.qrCodeUrl ?? newUserReg?.qrCodeUrl,
               );
@@ -332,22 +422,23 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
 
             if (newUserReg == null || (newUserReg.status == null && newUserReg.paymentStatus == null)) {
               newUserReg = UserRegistrationInfo(
-                isRegistered: event.isCrossCircle ? false : true,
-                status: event.isCrossCircle ? 'requested' : 'registered',
-                paymentStatus: e.isPaid ? 'pending' : 'completed',
+                isRegistered: !isPaymentRequired && !event.isCrossCircle,
+                registrationId: registrationId,
+                status: isPaymentRequired ? 'pending_payment' : (event.isCrossCircle ? 'requested' : 'registered'),
+                paymentStatus: isPaymentRequired ? 'pending' : (e.isPaid ? 'pending' : 'completed'),
                 checkoutUrl: checkoutUrl,
               );
             }
 
             return e.copyWith(
               userRegistration: newUserReg,
-              registeredCount: event.isCrossCircle
-                  ? e.registeredCount
-                  : e.registeredCount + 1,
-              availableSeats:
-                  !event.isCrossCircle &&
+              registeredCount: (!event.isCrossCircle && !isPaymentRequired)
+                  ? e.registeredCount + 1
+                  : e.registeredCount,
+              availableSeats: (!event.isCrossCircle &&
+                      !isPaymentRequired &&
                       e.availableSeats != null &&
-                      e.availableSeats! > 0
+                      e.availableSeats! > 0)
                   ? e.availableSeats! - 1
                   : e.availableSeats,
             );
@@ -359,11 +450,12 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
           currentState.copyWith(
             events: updatedEvents,
             isRegistering: false,
-            registrationSuccessMessage:
-                result['message'] ??
-                (event.isCrossCircle
-                    ? 'Registration request submitted successfully!'
-                    : 'Successfully registered for event!'),
+            registrationSuccessMessage: result['message'] ??
+                (isPaymentRequired
+                    ? 'Payment is required to complete registration.'
+                    : event.isCrossCircle
+                        ? 'Registration request submitted successfully. Please wait for admin approval.'
+                        : 'Successfully registered for event!'),
             checkoutUrl: checkoutUrl,
             registrationData: registrationData is Map<String, dynamic>
                 ? registrationData

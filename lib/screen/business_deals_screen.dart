@@ -6,9 +6,8 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
-import 'package:unity/services/access_control_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
+
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -692,7 +691,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             // Tab Content
             Expanded(
               child: TabBarView(
-                controller: _tabController,
+                      controller: _tabController,
                 children: [
                   // Given Deals Tab (Tab 0)
                   Builder(
@@ -834,14 +833,6 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () async {
-            // For free_peer users, block opening the Business Deal form.
-            await AccessControlService.refreshFromServerIfPossible();
-            if (!context.mounted) return;
-            if (AccessControlService.isFreePeer) {
-              showSubscriptionBottomSheet(context);
-              return;
-            }
-
             await Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const DealFormScreen()),

@@ -1,3 +1,4 @@
+import '../../../../utils/date_time_utils.dart';
 import '../../domain/entities/meeting.dart';
 
 class MeetingAttendeeModel extends MeetingAttendee {
@@ -38,8 +39,8 @@ class MeetingRescheduleRequestModel extends MeetingRescheduleRequest {
     return MeetingRescheduleRequestModel(
       id: json['reschedule_request_id']?.toString() ?? json['id']?.toString() ?? '',
       meetingRequestId: json['p2p_meeting_request_id']?.toString() ?? json['meeting_request_id']?.toString() ?? '',
-      oldScheduledAt: json['old_scheduled_at'] != null ? DateTime.parse(json['old_scheduled_at']) : DateTime.now(),
-      newScheduledAt: json['new_scheduled_at'] != null ? DateTime.parse(json['new_scheduled_at']) : DateTime.now(),
+      oldScheduledAt: DateTimeUtils.parseToUtc(json['old_scheduled_at']?.toString()).toLocal(),
+      newScheduledAt: DateTimeUtils.parseToUtc(json['new_scheduled_at']?.toString()).toLocal(),
       oldPlace: json['old_place']?.toString() ?? '',
       newPlace: json['new_place']?.toString() ?? '',
       reason: json['reason']?.toString() ?? '',
@@ -90,10 +91,10 @@ class MeetingModel extends Meeting {
       inviteeId: json['invitee_id']?.toString() ?? '',
       message: json['message']?.toString() ?? '',
       place: json['place']?.toString() ?? '',
-      scheduledAt: json['scheduled_at'] != null ? DateTime.parse(json['scheduled_at']) : DateTime.now(),
+      scheduledAt: DateTimeUtils.parseToUtc(json['scheduled_at']?.toString()).toLocal(),
       status: json['status']?.toString() ?? 'pending',
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
-      respondedAt: json['responded_at'] != null ? DateTime.parse(json['responded_at']) : null,
+      createdAt: DateTimeUtils.parseToUtc(json['created_at']?.toString()).toLocal(),
+      respondedAt: json['responded_at'] != null ? DateTimeUtils.parseToUtc(json['responded_at']?.toString()).toLocal() : null,
       requester: requester,
       invitee: invitee,
       rescheduleRequest: rescheduleRequest,

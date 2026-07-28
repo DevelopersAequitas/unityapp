@@ -6,6 +6,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/utils/label_extension.dart';
+import 'package:unity/features/p2p_meetings/presentation/widgets/member_selection_bottom_sheet.dart';
 import '../bloc/my_impacts_bloc.dart';
 import '../bloc/my_impacts_event.dart';
 import '../bloc/my_impacts_state.dart';
@@ -35,8 +36,6 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
   String? _selectedPeerId;
 
   List<Map<String, dynamic>> _members = const [];
-  List<Map<String, dynamic>> _filteredMembers = const [];
-  bool _showMemberSuggestions = false;
   bool _loadingMembers = true;
   String? _currentUserId;
 
@@ -45,13 +44,11 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
     super.initState();
     _loadMembersFromCache();
     _loadMembers();
-    _peerController.addListener(_filterMembers);
   }
 
   @override
   void dispose() {
     _dateController.dispose();
-    _peerController.removeListener(_filterMembers);
     _peerController.dispose();
     _storyController.dispose();
     _remarksController.dispose();
@@ -94,44 +91,32 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
 
     setState(() {
       _members = validMembers;
-      _filteredMembers = validMembers;
       _loadingMembers = false;
     });
   }
 
-  void _filterMembers() {
-    final query = _peerController.text.trim().toLowerCase();
-
-    if (_selectedPeerId != null && query.isNotEmpty) {
-      final selectedName = _members
-          .firstWhere(
-            (m) => (m['id']?.toString() ?? '') == _selectedPeerId,
-            orElse: () => const <String, dynamic>{},
-          )['display_name']
-          ?.toString()
-          .toLowerCase() ?? '';
-      if (selectedName.isNotEmpty && selectedName != query) {
-        _selectedPeerId = null;
-      }
-    }
-
-    if (query.isEmpty) {
-      setState(() {
-        _filteredMembers = _members;
-        _showMemberSuggestions = false;
-      });
-      return;
-    }
-
-    final filtered = _members.where((m) {
-      final name = m['display_name']?.toString().toLowerCase() ?? '';
-      return name.contains(query);
-    }).toList();
-
-    setState(() {
-      _filteredMembers = filtered;
-      _showMemberSuggestions = true;
-    });
+  void _showPeerSelectionSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => MemberSelectionBottomSheet(
+        members: _members,
+        initialQuery: '',
+        onSelect: (selectedMember) {
+          setState(() {
+            _selectedPeerId = selectedMember['id']?.toString();
+            _peerController.text =
+                selectedMember['display_name']?.toString() ??
+                selectedMember['name']?.toString() ??
+                '';
+          });
+        },
+      ),
+    );
   }
 
   Future<void> _selectDate() async {
@@ -213,17 +198,27 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedDate == null) {
-      AppSnackBar.showError(context, 'please_select_date'.tr);
+      AppSnackBar.showError(
+        context,
+        'please_select_date'.trWithFallback('Please select a date'),
+      );
       return;
     }
 
     if (_selectedAction == null || _selectedAction!.trim().isEmpty) {
-      AppSnackBar.showError(context, 'please_select_action'.tr);
+      AppSnackBar.showError(
+        context,
+        'please_select_action'.trWithFallback('Please select an action'),
+      );
       return;
     }
 
     if (_selectedPeerId == null || _selectedPeerId!.trim().isEmpty) {
-      AppSnackBar.showError(context, 'please_select_impacted_peer'.tr);
+      AppSnackBar.showError(
+        context,
+        'please_select_impacted_peer'
+            .trWithFallback('Please select an impacted peer'),
+      );
       return;
     }
 
@@ -245,7 +240,6 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
       _dateController.clear();
       _selectedPeerId = null;
       _peerController.clear();
-      _showMemberSuggestions = false;
       _selectedAction = null;
       _storyController.clear();
       _remarksController.clear();
@@ -266,7 +260,9 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
         if (state.submitSuccess) {
           AppSnackBar.showSuccess(
             context,
-            state.submitMessage ?? 'impact_submitted_successfully'.tr,
+            state.submitMessage ??
+                'impact_submitted_successfully'
+                    .trWithFallback('Impact submitted successfully'),
           );
           _resetForm();
           widget.onSubmitSuccess();
@@ -281,8 +277,6 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
             final isWide = constraints.maxWidth >= 700;
             final maxContentW = isWide ? 640.0 : constraints.maxWidth;
             final horizontal = isWide ? 24.0 : 16.0;
-            final suggestionMaxHeight =
-                (constraints.maxHeight * 0.35).clamp(120.0, 280.0);
 
             return Align(
               alignment: Alignment.topCenter,
@@ -319,14 +313,16 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                'impact_details'.tr,
+                                'impact_details'.trWithFallback('Impact Details'),
                                 style: AppTypography.title.bold.copyWith(
                                   color: AppColor.textHeading,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'capture_a_meaningful_impact_you_created'.tr,
+                                'capture_a_meaningful_impact_you_created'.trWithFallback(
+                                  'Capture a meaningful impact you created',
+                                ),
                                 style: AppTypography.bodySmall.copyWith(
                                   color: AppColor.textSecondary,
                                 ),
@@ -340,8 +336,8 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                   color: AppColor.textPrimary,
                                 ),
                                 decoration: InputDecoration(
-                                  labelText: 'date'.tr,
-                                  hintText: 'select_date'.tr,
+                                  labelText: 'date'.trWithFallback('Date'),
+                                  hintText: 'select_date'.trWithFallback('Select Date'),
                                   prefixIcon: const Icon(
                                     Icons.calendar_today_rounded,
                                   ),
@@ -350,119 +346,47 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                   ),
                                 ),
                                 validator: (_) => _selectedDate == null
-                                    ? 'please_select_date'.tr
+                                    ? 'please_select_date'.trWithFallback('Please select a date')
                                     : null,
                               ),
                               const SizedBox(height: 12),
                               TextFormField(
                                 controller: _peerController,
+                                readOnly: true,
+                                onTap: _loadingMembers ? null : _showPeerSelectionSheet,
                                 style: AppTypography.bodyMedium.copyWith(
                                   color: AppColor.textPrimary,
                                 ),
                                 decoration: InputDecoration(
-                                  labelText: 'impacted_peer'.tr,
+                                  labelText: 'impacted_peer'.trWithFallback('Impacted Peer'),
                                   hintText: _loadingMembers
-                                      ? 'loading_members'.tr
-                                      : 'type_to_search_member'.tr,
+                                      ? 'loading_members'.trWithFallback('Loading members...')
+                                      : 'tap_to_select_peer'.trWithFallback('Tap to select peer...'),
                                   prefixIcon: const Icon(
                                     Icons.person_search_rounded,
                                   ),
+                                  suffixIcon: _selectedPeerId != null
+                                      ? IconButton(
+                                          icon: const Icon(Icons.close, color: Colors.grey),
+                                          onPressed: () {
+                                            setState(() {
+                                              _selectedPeerId = null;
+                                              _peerController.clear();
+                                            });
+                                          },
+                                        )
+                                      : const Icon(Icons.arrow_drop_down),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                                enabled: !_loadingMembers,
                                 validator: (_) {
                                   if ((_selectedPeerId ?? '').isEmpty) {
-                                    return 'please_select_impacted_peer'.tr;
+                                    return 'please_select_impacted_peer'.trWithFallback('Please select an impacted peer');
                                   }
                                   return null;
                                 },
-                                onTap: () {
-                                  if (_peerController.text.trim().isNotEmpty) {
-                                    setState(
-                                      () => _showMemberSuggestions = true,
-                                    );
-                                  }
-                                },
                               ),
-                              if (_showMemberSuggestions) ...[
-                                const SizedBox(height: 6),
-                                Container(
-                                  constraints: BoxConstraints(
-                                    maxHeight: suggestionMaxHeight,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: AppColor.cardBorder,
-                                    ),
-                                  ),
-                                  child: ListView.separated(
-                                    shrinkWrap: true,
-                                    itemCount: _filteredMembers.length,
-                                    separatorBuilder: (_, index) => Divider(
-                                      height: 1,
-                                      color: AppColor.cardBorder,
-                                    ),
-                                    itemBuilder: (context, index) {
-                                      final m = _filteredMembers[index];
-                                      final id = m['id']?.toString() ?? '';
-                                      final name = m['display_name']?.toString() ?? '';
-                                      final photoUrl = _safeMemberPhotoUrl(m);
-                                      final businessType = m['business_type']
-                                          ?.toString()
-                                          .trim();
-                                      return ListTile(
-                                        dense: true,
-                                        leading: CircleAvatar(
-                                          radius: 18,
-                                          backgroundColor: Colors.grey.shade100,
-                                          backgroundImage: photoUrl.isNotEmpty
-                                              ? NetworkImage(photoUrl)
-                                              : null,
-                                          child: photoUrl.isEmpty
-                                              ? Text(
-                                                  _initialsFor(name),
-                                                  style: AppTypography
-                                                      .labelMedium
-                                                      .copyWith(
-                                                    color: AppColor.textSecondary,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                )
-                                              : null,
-                                        ),
-                                        title: Text(
-                                          name,
-                                          style: AppTypography.bodyMedium.copyWith(
-                                            color: AppColor.textPrimary,
-                                          ),
-                                        ),
-                                        subtitle: (businessType != null &&
-                                                businessType.isNotEmpty)
-                                            ? Text(
-                                                businessType,
-                                                style: AppTypography.bodySmall
-                                                    .copyWith(
-                                                  color: AppColor.textSecondary,
-                                                ),
-                                              )
-                                            : null,
-                                        onTap: () {
-                                          setState(() {
-                                            _selectedPeerId = id;
-                                            _peerController.text = name;
-                                            _showMemberSuggestions = false;
-                                          });
-                                          FocusScope.of(context).unfocus();
-                                        },
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
                               const SizedBox(height: 12),
                               BlocBuilder<MyImpactsBloc, MyImpactsState>(
                                 buildWhen: (prev, curr) =>
@@ -471,13 +395,24 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                     prev.actions != curr.actions ||
                                     prev.actionsError != curr.actionsError,
                                 builder: (context, state) {
+                                  final actionsList = state.actions.isNotEmpty
+                                      ? state.actions
+                                      : const [
+                                          'Mentorship / Guidance',
+                                          'Business Referral / Lead',
+                                          'Knowledge Sharing / Training',
+                                          'Strategic Collaboration',
+                                          'Community Support',
+                                          'Other Contribution',
+                                        ];
+
                                   return DropdownButtonFormField<String>(
                                     initialValue: _selectedAction,
                                     isExpanded: true,
                                     style: AppTypography.bodyMedium.copyWith(
                                       color: AppColor.textPrimary,
                                     ),
-                                    items: state.actions
+                                    items: actionsList
                                         .map(
                                           (a) => DropdownMenuItem<String>(
                                             value: a,
@@ -499,10 +434,10 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                             });
                                           },
                                     decoration: InputDecoration(
-                                      labelText: 'life_impact_action'.tr,
+                                      labelText: 'life_impact_action'.trWithFallback('Life Impact Action'),
                                       hintText: state.isLoadingActions
-                                          ? 'loading_actions'.tr
-                                          : 'select_action'.tr,
+                                          ? 'loading_actions'.trWithFallback('Loading actions...')
+                                          : 'select_action'.trWithFallback('Select Action'),
                                       prefixIcon: const Icon(
                                         Icons.auto_awesome_outlined,
                                       ),
@@ -512,7 +447,7 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                     ),
                                     validator: (v) =>
                                         (v == null || v.trim().isEmpty)
-                                            ? 'please_select_action'.tr
+                                            ? 'please_select_action'.trWithFallback('Please select an action')
                                             : null,
                                   );
                                 },
@@ -526,7 +461,7 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                   color: AppColor.textPrimary,
                                 ),
                                 decoration: InputDecoration(
-                                  labelText: 'story_to_share'.tr,
+                                  labelText: 'story_to_share'.trWithFallback('Story to Share (Optional)'),
                                   prefixIcon: const Icon(
                                     Icons.notes_rounded,
                                   ),
@@ -544,7 +479,7 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                   color: AppColor.textPrimary,
                                 ),
                                 decoration: InputDecoration(
-                                  labelText: 'additional_remarks'.tr,
+                                  labelText: 'additional_remarks'.trWithFallback('Additional Remarks (Optional)'),
                                   prefixIcon: const Icon(
                                     Icons.comment_rounded,
                                   ),
@@ -584,7 +519,7 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                             ),
                                           )
                                         : Text(
-                                            'submit_impact'.tr,
+                                            'submit_impact'.trWithFallback('Submit Impact'),
                                             style: AppTypography.bodyMedium.copyWith(
                                               color: Colors.white,
                                               fontWeight: FontWeight.w600,

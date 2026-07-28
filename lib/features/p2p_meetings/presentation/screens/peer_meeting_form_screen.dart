@@ -21,6 +21,8 @@ import '../bloc/p2p_meeting_bloc.dart';
 import '../bloc/p2p_meeting_event.dart';
 import '../bloc/p2p_meeting_state.dart';
 import '../widgets/member_selection_bottom_sheet.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
@@ -248,18 +250,23 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           context.read<ProfileBloc>().add(
             const LoadProfileEvent(isOwnProfile: true),
           );
-          AppSnackBar.showSuccess(
-            context,
-            state.successMessage ?? 'Meeting logged successfully',
-          );
           setState(() {
             _isAutoSubmitting = false;
           });
-          CoinNotificationDialog.show(context, coinsEarned: 3000).then((_) {
-            if (context.mounted) {
-              Navigator.pop(context, true);
-            }
-          });
+          if (AccessControlService.isFreePeer) {
+            Navigator.pop(context, true);
+            Navigator.push(context, SubscriptionScreen.route());
+          } else {
+            AppSnackBar.showSuccess(
+              context,
+              state.successMessage ?? 'Meeting logged successfully',
+            );
+            CoinNotificationDialog.show(context, coinsEarned: 3000).then((_) {
+              if (context.mounted) {
+                Navigator.pop(context, true);
+              }
+            });
+          }
         } else if (state.error != null) {
           setState(() {
             _isAutoSubmitting = false;
@@ -570,6 +577,12 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     }
     if (_selectedPeerId == null) {
       AppSnackBar.showError(context, 'Please Select A Member To Meet With');
+      return;
+    }
+
+    if (AccessControlService.isFreePeer) {
+      Navigator.pop(context);
+      Navigator.push(context, SubscriptionScreen.route());
       return;
     }
 

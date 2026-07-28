@@ -345,8 +345,14 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
     } catch (e) {
       debugPrint('❌ Profile update failed: $e');
       String message = e.toString();
-      if (message.contains('SQLSTATE')) {
-        message = 'Invalid data format. Please check your inputs and images.';
+      if (message.contains('uq_users_phone') ||
+          message.contains('duplicate key value violates unique constraint "uq_users_phone"')) {
+        message = 'This phone number is already registered to another account.';
+      } else if (message.contains('SQLSTATE[23505]') ||
+          message.contains('Unique violation')) {
+        message = 'This information is already registered to another account.';
+      } else if (message.contains('SQLSTATE')) {
+        message = 'Invalid data format. Please check your inputs.';
       } else if (message.contains('Exception:')) {
         message = message.replaceFirst('Exception:', '').trim();
       }

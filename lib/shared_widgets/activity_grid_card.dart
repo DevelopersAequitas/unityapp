@@ -24,15 +24,12 @@ class ActivityGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final containerColor = locked
-        ? const Color.fromARGB(255, 255, 255, 255)
-        : (assetIconPath != null
-              ? Colors.transparent
-              : const Color.fromARGB(255, 255, 255, 255));
+    final containerColor = assetIconPath != null
+        ? Colors.transparent
+        : const Color.fromARGB(255, 255, 255, 255);
 
-    final iconColor = locked ? AppColor.textTertiary : AppColor.primary;
-    final effectiveIcon = locked ? Icons.lock_outline_rounded : icon;
-    final titleColor = locked ? AppColor.textSecondary : AppColor.secondary;
+    final iconColor = AppColor.primary;
+    final titleColor = AppColor.secondary;
 
     final iconBoxSize = scaleFor(52);
 
@@ -44,19 +41,13 @@ class ActivityGridCard extends StatelessWidget {
         color: containerColor,
         borderRadius: BorderRadius.circular(scaleFor(14)),
       ),
-      child: locked
-          ? Icon(
-              Icons.lock_outline_rounded,
-              color: AppColor.textTertiary,
-              size: scaleFor(24),
-            )
-          : assetIconPath != null
+      child: assetIconPath != null
           ? OverflowBox(
               maxWidth: iconBoxSize * 1.3,
               maxHeight: iconBoxSize * 1.3,
               child: Image.asset(assetIconPath!, fit: BoxFit.contain),
             )
-          : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
+          : Icon(icon, color: iconColor, size: scaleFor(24)),
     );
 
     if (badgeCount != null && badgeCount! > 0) {
@@ -110,10 +101,8 @@ class ActivityGridCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(scaleFor(14)),
-        splashColor: (locked ? AppColor.textTertiary : AppColor.primary)
-            .withValues(alpha: 0.1),
-        highlightColor: (locked ? AppColor.textTertiary : AppColor.primary)
-            .withValues(alpha: 0.05),
+        splashColor: AppColor.primary.withValues(alpha: 0.1),
+        highlightColor: AppColor.primary.withValues(alpha: 0.05),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -127,7 +116,7 @@ class ActivityGridCard extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: AppTypography.labelMedium.copyWith(
-                  fontWeight: locked ? FontWeight.w400 : FontWeight.w500,
+                  fontWeight: FontWeight.w500,
                   color: titleColor,
                   letterSpacing: -0.1,
                   fontSize: scaleFor(11.5),

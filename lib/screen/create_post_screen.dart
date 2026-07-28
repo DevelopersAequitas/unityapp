@@ -308,18 +308,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     debugPrint('Has link: ${_linkPreview != null}');
 
     // Check if there's any content (text, image, video, or link)
-    // Disabled to allow posting even if the text field is empty/filled or no other content is present
-    /*
     if (contentText.isEmpty &&
         _selectedImage == null &&
         _selectedVideo == null &&
         _linkPreview == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please Add Some Content')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please add text description, image, video, or link before publishing.',
+          ),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 3),
+        ),
+      );
       return;
     }
-    */
 
     // If there's media selected but not uploaded yet, upload it first
     if ((_selectedImage != null || _selectedVideo != null) &&
@@ -534,49 +537,72 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
+  Future<void> _handleSelectedMedia(XFile media) async {
+    final path = media.path.toLowerCase();
+    final isVideo = path.endsWith('.mp4') ||
+        path.endsWith('.mov') ||
+        path.endsWith('.m4v') ||
+        path.endsWith('.3gp') ||
+        path.endsWith('.avi') ||
+        path.endsWith('.mkv') ||
+        path.endsWith('.webm') ||
+        path.endsWith('.flv');
+
+    final isImage = path.endsWith('.jpg') ||
+        path.endsWith('.jpeg') ||
+        path.endsWith('.png') ||
+        path.endsWith('.webp') ||
+        path.endsWith('.heic') ||
+        path.endsWith('.heif') ||
+        path.endsWith('.gif') ||
+        path.endsWith('.bmp');
+
+    if (isVideo) {
+      setState(() {
+        _selectedVideo = File(media.path);
+        _selectedImage = null;
+        _linkPreview = null;
+        _uploadedFileId = null;
+      });
+    } else if (isImage) {
+      // Route through ImageEditorScreen with post type (4:5 aspect ratio, locked)
+      final result = await Navigator.of(context).push<Map<String, dynamic>>(
+        MaterialPageRoute(
+          builder: (context) => ImageEditorScreen(
+            imageFile: File(media.path),
+            editType: ImageEditType.post,
+            title: 'Crop Post Image',
+          ),
+        ),
+      );
+
+      if (result != null && result['success'] == true) {
+        setState(() {
+          _selectedImage = result['file'] as File;
+          _selectedVideo = null;
+          _linkPreview = null;
+          _uploadedFileId = null;
+        });
+      }
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select an image or video file only.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _pickMediaDirect() async {
     try {
       final XFile? media = await _picker.pickMedia(
         imageQuality: 100,
       );
-      if (media != null) {
-        if (!mounted) return;
-        
-        final path = media.path.toLowerCase();
-        final isVideo = path.endsWith('.mp4') ||
-            path.endsWith('.mov') ||
-            path.endsWith('.m4v') ||
-            path.endsWith('.3gp') ||
-            path.endsWith('.avi');
-
-        if (isVideo) {
-          setState(() {
-            _selectedVideo = File(media.path);
-            _selectedImage = null;
-            _linkPreview = null;
-            _uploadedFileId = null;
-          });
-        } else {
-          // Route through ImageEditorScreen with post type (1:1 aspect ratio, locked)
-          final result = await Navigator.of(context).push<Map<String, dynamic>>(
-            MaterialPageRoute(
-              builder: (context) => ImageEditorScreen(
-                imageFile: File(media.path),
-                editType: ImageEditType.post,
-                title: 'Crop Post Image',
-              ),
-            ),
-          );
-
-          if (result != null && result['success'] == true) {
-            setState(() {
-              _selectedImage = result['file'] as File;
-              _selectedVideo = null;
-              _linkPreview = null;
-              _uploadedFileId = null;
-            });
-          }
-        }
+      if (media != null && mounted) {
+        await _handleSelectedMedia(media);
       }
     } catch (e) {
       if (mounted) {
@@ -827,11 +853,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       borderRadius: BorderRadius.circular(scaleFor(16)),
                                       child: Stack(
                                         children: [
-                                          Image.file(
-                                            _selectedImage!,
-                                            width: double.infinity,
-                                            height: mediaPreviewHeight,
-                                            fit: BoxFit.cover,
+                                          AspectRatio(
+                                            aspectRatio: 4 / 5,
+                                            child: Image.file(
+                                              _selectedImage!,
+                                              width: double.infinity,
+                                              fit: BoxFit.cover,
+                                            ),
                                           ),
                                           if (_isUploading)
                                             Positioned.fill(

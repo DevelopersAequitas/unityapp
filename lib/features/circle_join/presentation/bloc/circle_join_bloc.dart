@@ -49,6 +49,7 @@ class CircleJoinState {
   final CircleCategoryEntity? selectedRole;
   final bool isSectorLocked;
   final String? circleBaseCategory;
+  final int? circleCategoryId; // the real circle base category ID to send as category_id
 
   CircleJoinState({
     this.isLoading = false,
@@ -61,6 +62,7 @@ class CircleJoinState {
     this.selectedRole,
     this.isSectorLocked = false,
     this.circleBaseCategory,
+    this.circleCategoryId,
   });
 
   CircleJoinState copyWith({
@@ -74,6 +76,7 @@ class CircleJoinState {
     CircleCategoryEntity? selectedRole,
     bool? isSectorLocked,
     String? circleBaseCategory,
+    int? circleCategoryId,
     bool clearIndustry = false,
     bool clearRole = false,
   }) {
@@ -90,6 +93,7 @@ class CircleJoinState {
       selectedRole: clearRole ? null : (selectedRole ?? this.selectedRole),
       isSectorLocked: isSectorLocked ?? this.isSectorLocked,
       circleBaseCategory: circleBaseCategory ?? this.circleBaseCategory,
+      circleCategoryId: circleCategoryId ?? this.circleCategoryId,
     );
   }
 }
@@ -180,6 +184,7 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
           selectedSector: selectedSector,
           isSectorLocked: selectedSector != null,
           circleBaseCategory: event.defaultSectorName,
+          circleCategoryId: event.defaultSectorId,
           clearIndustry: true,
           clearRole: true,
         ),
@@ -206,11 +211,22 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
 
     on<SubmitJoinEvent>((event, emit) async {
       emit(state.copyWith(isSubmitting: true, error: null));
+
+      // Determine the deepest selected category ID as level4_category_id
+      final int? deepestCategoryId =
+          state.selectedRole?.id ??
+          state.selectedIndustry?.id;
+
+      // Use the original circle base category ID as category_id.
+      // Fall back to selectedSector?.id only if circleCategoryId is unavailable.
+      final int? categoryId =
+          state.circleCategoryId ?? state.selectedSector?.id;
+
       final error = await _repository.submitJoinRequest(
         circleId: event.circleId,
         reasonForJoining: event.reason,
-        categoryId: state.selectedSector?.id,
-        level4CategoryId: state.selectedRole?.id ?? state.selectedIndustry?.id,
+        categoryId: categoryId,
+        level4CategoryId: deepestCategoryId,
       );
       if (error == null) {
         emit(state.copyWith(isSubmitting: false, isSuccess: true));

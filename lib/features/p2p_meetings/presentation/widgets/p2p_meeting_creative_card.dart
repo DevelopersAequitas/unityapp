@@ -44,15 +44,45 @@ class P2PMeetingCreativeCard extends StatelessWidget {
     return '';
   }
 
-  String _formatCompanyName(String company) {
-    final words = company.trim().split(RegExp(r'\s+'));
-    if (words.length > 3) {
-      final mid = (words.length + 1) ~/ 2;
-      final line1 = words.sublist(0, mid).join(' ');
-      final line2 = words.sublist(mid).join(' ');
-      return '$line1\n$line2';
+  String _formatWithHyphenation(String text, {int maxCharsPerLine = 11}) {
+    if (text.trim().isEmpty) return text;
+    final words = text.trim().split(RegExp(r'\s+'));
+    final List<String> lines = [];
+    String currentLine = '';
+
+    for (var word in words) {
+      if (word.length > maxCharsPerLine) {
+        if (currentLine.isNotEmpty) {
+          lines.add(currentLine);
+          currentLine = '';
+        }
+        int startIndex = 0;
+        while (startIndex < word.length) {
+          int endIndex = startIndex + (maxCharsPerLine - 1);
+          if (endIndex >= word.length) {
+            lines.add(word.substring(startIndex));
+            break;
+          } else {
+            lines.add('${word.substring(startIndex, endIndex)}-');
+            startIndex = endIndex;
+          }
+        }
+        continue;
+      }
+
+      if (currentLine.isEmpty) {
+        currentLine = word;
+      } else if ((currentLine.length + 1 + word.length) <= maxCharsPerLine) {
+        currentLine += ' $word';
+      } else {
+        lines.add(currentLine);
+        currentLine = word;
+      }
     }
-    return company;
+    if (currentLine.isNotEmpty) {
+      lines.add(currentLine);
+    }
+    return lines.join('\n');
   }
 
   Widget _buildFallback(String name, double diameter, Color bgColor) {
@@ -122,6 +152,20 @@ class P2PMeetingCreativeCard extends StatelessWidget {
         ? const Color(0xFF0038A8)
         : const Color(0xFFB90E0A);
 
+    final formattedName = _formatWithHyphenation(
+      name.toUpperCase(),
+      maxCharsPerLine: 11,
+    );
+    final formattedDesignation = designation != null && designation.isNotEmpty
+        ? _formatWithHyphenation(designation, maxCharsPerLine: 13)
+        : 'Entrepreneur';
+    final formattedCompany = companyName != null && companyName.isNotEmpty
+        ? _formatWithHyphenation(companyName, maxCharsPerLine: 13)
+        : 'Independent';
+    final formattedCategory = category != null && category.isNotEmpty
+        ? _formatWithHyphenation(category, maxCharsPerLine: 13)
+        : '';
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -130,62 +174,73 @@ class P2PMeetingCreativeCard extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            name.toUpperCase(),
+            formattedName,
             textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: titleColor,
-              fontWeight: FontWeight.w800,
-              fontSize: cardWidth * 0.038,
+              fontWeight: FontWeight.w500,
+              fontSize: cardWidth * 0.036,
               letterSpacing: 0.2,
+              height: 1.1,
             ),
           ),
         ),
-        SizedBox(height: cardHeight * 0.005),
+        SizedBox(height: cardHeight * 0.004),
         // Designation
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            designation != null && designation.isNotEmpty
-                ? designation
-                : 'Entrepreneur',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: const Color(0xFF333333),
-              fontWeight: FontWeight.w600,
-              fontSize: cardWidth * 0.026,
+        if (formattedDesignation.isNotEmpty) ...[
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formattedDesignation,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: const Color(0xFF333333),
+                fontWeight: FontWeight.w500,
+                fontSize: cardWidth * 0.025,
+                height: 1.1,
+              ),
             ),
           ),
-        ),
-        SizedBox(height: cardHeight * 0.005),
+          SizedBox(height: cardHeight * 0.004),
+        ],
         // Company Name
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            companyName != null && companyName.isNotEmpty
-                ? _formatCompanyName(companyName)
-                : 'Independent',
+            formattedCompany,
             textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: titleColor,
-              fontWeight: FontWeight.w700,
-              fontSize: cardWidth * 0.022,
-            ),
-          ),
-        ),
-        SizedBox(height: cardHeight * 0.005),
-        // Category / Industry
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            category != null && category.isNotEmpty ? category : '',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: const Color(0xFF666666),
               fontWeight: FontWeight.w500,
-              fontSize: cardWidth * 0.024,
+              fontSize: cardWidth * 0.023,
+              height: 1.1,
             ),
           ),
         ),
+        if (formattedCategory.isNotEmpty) ...[
+          SizedBox(height: cardHeight * 0.004),
+          // Category / Industry
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formattedCategory,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: const Color(0xFF666666),
+                fontWeight: FontWeight.w400,
+                fontSize: cardWidth * 0.022,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -275,7 +330,7 @@ class P2PMeetingCreativeCard extends StatelessWidget {
 
               // Left User Details - info up side
               Positioned(
-                left: leftCenterX - (cardWidth * 0.22),
+                left: cardWidth * 0.02,
                 width: cardWidth * 0.44,
                 top: cardHeight * 0.67,
                 height: cardHeight * 0.20,
@@ -292,7 +347,7 @@ class P2PMeetingCreativeCard extends StatelessWidget {
 
               // Right User Details - info up side
               Positioned(
-                left: rightCenterX - (cardWidth * 0.22),
+                left: cardWidth * 0.54,
                 width: cardWidth * 0.44,
                 top: cardHeight * 0.67,
                 height: cardHeight * 0.20,

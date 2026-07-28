@@ -14,6 +14,7 @@ import '../bloc/p2p_meeting_state.dart';
 import '../widgets/p2p_meeting_card.dart';
 import 'peer_meeting_form_screen.dart';
 
+
 class P2PMeetingsScreen extends StatefulWidget {
   const P2PMeetingsScreen({super.key});
 
@@ -160,12 +161,12 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             label: Text('Add P2P Meeting', style: AppTypography.button),
           ),
           body: TabBarView(
-            controller: _tabController,
-            children: [
-              _buildMeetingsList(isInitiated: true),
-              _buildMeetingsList(isInitiated: false),
-            ],
-          ),
+                controller: _tabController,
+                children: [
+                  _buildMeetingsList(isInitiated: true),
+                  _buildMeetingsList(isInitiated: false),
+                ],
+              ),
         );
       },
     );

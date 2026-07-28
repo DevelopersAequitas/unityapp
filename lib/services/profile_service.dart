@@ -304,7 +304,7 @@ class ProfileService {
         'experience_years': experienceYears,
         'experience_summary': experienceSummary,
         if (city != null && city.isNotEmpty) 'city': city,
-        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        'phone': phone ?? '',
         if (state != null && state.isNotEmpty) 'state': state,
         if (country != null && country.isNotEmpty) 'country': country,
         if (preferredLanguage != null && preferredLanguage.isNotEmpty)

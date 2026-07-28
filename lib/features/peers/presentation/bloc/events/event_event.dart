@@ -43,3 +43,16 @@ class RegisterForEventEvent extends EventBlocEvent {
     visitorData,
   ];
 }
+
+class VerifyEventPaymentStatusEvent extends EventBlocEvent {
+  final String registrationId;
+  final String? occurrenceId;
+
+  const VerifyEventPaymentStatusEvent({
+    required this.registrationId,
+    this.occurrenceId,
+  });
+
+  @override
+  List<Object?> get props => [registrationId, occurrenceId];
+}

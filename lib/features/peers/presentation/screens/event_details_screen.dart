@@ -190,8 +190,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                         width: double.infinity,
                         child: EventCTAButton(
                           event: _currentEvent,
-                          isRegisteringGlobal:
-                              state is EventLoaded && state.isRegistering,
+                          isRegisteringThisEvent: state is EventLoaded &&
+                              state.isOccurrenceRegistering(
+                                _currentEvent.occurrenceId,
+                              ),
                           isLive:
                               DateTime.now().isAfter(_currentEvent.startAt) &&
                               DateTime.now().isBefore(_currentEvent.endAt),

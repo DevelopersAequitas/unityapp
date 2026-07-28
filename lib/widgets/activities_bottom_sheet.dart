@@ -278,6 +278,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: ReferralsScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.briefcase,
@@ -285,6 +286,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: BusinessDealsScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.profile_2user,
@@ -292,6 +294,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: P2PMeetingsScreen(),
     refreshCoins: false,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.like_dislike,
@@ -299,6 +302,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: TestimonialsScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.message_add,
@@ -306,6 +310,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: MyRequirementsScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.refresh,
@@ -313,6 +318,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: CollaborationsHubScreen(initialTabIndex: 1),
     refreshCoins: false,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.message_question,
@@ -320,6 +326,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: AskFormScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.profile_add,
@@ -327,6 +334,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: RegisterVisitorFormScreen(),
     refreshCoins: true,
+    isLockable: false,
   ),
   _ActivityDefinition(
     icon: Iconsax.activity,
@@ -416,15 +424,12 @@ class _ActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final containerColor = isLocked
-        ? const Color(0xFFF1F3F5)
-        : (assetIconPath != null
-              ? Colors.transparent
-              : const Color(0xFFF4F7FB));
+    final containerColor = assetIconPath != null
+        ? Colors.transparent
+        : const Color(0xFFF4F7FB);
 
-    final iconColor = isLocked ? AppColor.textTertiary : AppColor.primary;
-    final effectiveIcon = isLocked ? Icons.lock_outline_rounded : icon;
-    final titleColor = isLocked ? AppColor.textSecondary : AppColor.secondary;
+    final iconColor = AppColor.primary;
+    final titleColor = AppColor.secondary;
 
     final iconBoxSize = scaleFor(52);
 
@@ -436,19 +441,13 @@ class _ActivityCard extends StatelessWidget {
         color: containerColor,
         borderRadius: BorderRadius.circular(scaleFor(14)),
       ),
-      child: isLocked
-          ? Icon(
-              Icons.lock_outline_rounded,
-              color: AppColor.textTertiary,
-              size: scaleFor(24),
-            )
-          : assetIconPath != null
+      child: assetIconPath != null
           ? OverflowBox(
               maxWidth: iconBoxSize * 1.3,
               maxHeight: iconBoxSize * 1.3,
               child: Image.asset(assetIconPath!, fit: BoxFit.contain),
             )
-          : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
+          : Icon(icon, color: iconColor, size: scaleFor(24)),
     );
 
     return Material(

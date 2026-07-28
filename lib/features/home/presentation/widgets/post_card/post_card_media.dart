@@ -78,7 +78,7 @@ class _PostCardMediaState extends State<PostCardMedia> {
     return GestureDetector(
       onTap: () => _openMediaPreview(context, isVideo: false),
       child: AspectRatio(
-        aspectRatio: widget.post.aspectRatio,
+        aspectRatio: 4 / 5,
         child: isNetworkImage
             ? CachedNetworkImage(
                 imageUrl: imageUrl,
@@ -104,7 +104,7 @@ class _PostCardMediaState extends State<PostCardMedia> {
     return OptimizedVideoPlayer(
       key: ValueKey('post_video_${widget.post.id}'),
       videoUrl: widget.post.videoUrl!,
-      aspectRatio: widget.post.aspectRatio,
+      aspectRatio: 4 / 5,
       autoPlay: true,
       loop: true,
       startMuted: true,
@@ -191,7 +191,7 @@ class _PostCardMediaState extends State<PostCardMedia> {
 
   Widget _buildErrorPlaceholder(double screenWidth) {
     return AspectRatio(
-      aspectRatio: widget.post.aspectRatio,
+      aspectRatio: 4 / 5,
       child: Container(
         width: double.infinity,
         color: Colors.grey.shade200,
@@ -202,7 +202,7 @@ class _PostCardMediaState extends State<PostCardMedia> {
 
   Widget _buildLoadingPlaceholder(double screenWidth) {
     return AspectRatio(
-      aspectRatio: widget.post.aspectRatio,
+      aspectRatio: 4 / 5,
       child: Container(
         width: double.infinity,
         color: Colors.grey.shade200,

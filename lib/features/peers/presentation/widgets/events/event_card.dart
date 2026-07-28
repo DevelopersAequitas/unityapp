@@ -11,7 +11,7 @@ import 'event_cta_button.dart';
 class EventCard extends StatelessWidget {
   final EventModel event;
   final bool isBookmarked;
-  final bool isRegisteringGlobal;
+  final bool isRegisteringThisEvent;
   final bool isCirclePeer;
   final bool hasAnyCircle;
   final VoidCallback onBookmarkTap;
@@ -24,7 +24,7 @@ class EventCard extends StatelessWidget {
     super.key,
     required this.event,
     required this.isBookmarked,
-    required this.isRegisteringGlobal,
+    required this.isRegisteringThisEvent,
     required this.isCirclePeer,
     required this.hasAnyCircle,
     required this.onBookmarkTap,
@@ -408,7 +408,7 @@ class EventCard extends StatelessWidget {
                     width: double.infinity,
                     child: EventCTAButton(
                       event: event,
-                      isRegisteringGlobal: isRegisteringGlobal,
+                      isRegisteringThisEvent: isRegisteringThisEvent,
                       isLive: isLive,
                       isRegistered: isRegistered,
                       isCirclePeer: isCirclePeer,

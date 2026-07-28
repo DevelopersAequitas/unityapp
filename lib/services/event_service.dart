@@ -86,9 +86,15 @@ class EventService {
         requiresAuth: true,
       );
 
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+      } catch (_) {}
+
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        return decoded;
+        return {'success': true, 'message': 'Event registration successful.'};
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
         return {'success': false, 'message': errorMsg};
@@ -119,9 +125,15 @@ class EventService {
         requiresAuth: true,
       );
 
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+      } catch (_) {}
+
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        return decoded;
+        return {'success': true, 'message': 'Registration request submitted successfully.'};
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
         return {'success': false, 'message': errorMsg};
@@ -155,9 +167,15 @@ class EventService {
         requiresAuth: true,
       );
 
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+      } catch (_) {}
+
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        return decoded;
+        return {'success': true, 'message': 'Visitor event registration successful.'};
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
         return {'success': false, 'message': errorMsg};
@@ -246,9 +264,15 @@ class EventService {
         requiresAuth: true,
       );
 
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+      } catch (_) {}
+
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        return decoded;
+        return {'success': true, 'message': 'Payment status fetched successfully.'};
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
         return {

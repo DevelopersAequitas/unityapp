@@ -18,6 +18,8 @@ import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_state.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 // Split widgets
 import 'package:unity/features/peers/presentation/widgets/events/event_loading_skeleton.dart';
@@ -26,6 +28,8 @@ import 'package:unity/features/peers/presentation/widgets/events/event_card.dart
 import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
 import 'package:unity/features/peers/presentation/widgets/events/cross_circle_reason_dialog.dart';
 import 'package:unity/services/event_service.dart';
+import 'package:unity/widgets/custom_textfield.dart';
+import 'package:unity/widgets/phone_input_text_field.dart';
 
 // Ads integration
 import 'package:unity/features/ads/presentation/bloc/ads_bloc.dart';
@@ -403,7 +407,11 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
       listener: (context, state) {
         if (state is EventLoaded) {
           if (state.registrationSuccessMessage != null) {
-            AppSnackBar.showSuccess(context, state.registrationSuccessMessage!);
+            if (AccessControlService.isFreePeer) {
+              Navigator.push(context, SubscriptionScreen.route());
+            } else {
+              AppSnackBar.showSuccess(context, state.registrationSuccessMessage!);
+            }
           } else if (state.registrationErrorMessage != null) {
             AppSnackBar.showError(context, state.registrationErrorMessage!);
           }
@@ -452,7 +460,7 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
                             final filtered = _getFilteredEvents(state.events);
                             return _buildEventsList(
                               filtered,
-                              state.isRegistering,
+                              state,
                             );
                           } else if (state is EventError) {
                             return _buildErrorState(state.message);
@@ -611,7 +619,7 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
     );
   }
 
-  Widget _buildEventsList(List<EventModel> events, bool isRegisteringGlobal) {
+  Widget _buildEventsList(List<EventModel> events, EventLoaded eventState) {
     if (events.isEmpty) {
       return Center(
         child: Column(
@@ -685,7 +693,7 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
             return EventCard(
               event: event,
               isBookmarked: _bookmarkedIds.contains(event.occurrenceId),
-              isRegisteringGlobal: isRegisteringGlobal,
+              isRegisteringThisEvent: eventState.isOccurrenceRegistering(event.occurrenceId),
               isCirclePeer: isCirclePeer,
               hasAnyCircle: hasAnyCircle,
               onBookmarkTap: () {
@@ -810,7 +818,21 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
       return;
     }
 
-    if (isCrossCircle && event.userRegistration?.status != 'approved') {
+    final regStatus = event.userRegistration?.status?.toLowerCase() ?? '';
+
+    if (isCrossCircle && (regStatus == 'requested' || regStatus == 'pending' || regStatus == 'pending_approval')) {
+      // Check if admin approved by calling register API again
+      context.read<EventBloc>().add(
+        RegisterForEventEvent(
+          occurrenceId: event.occurrenceId,
+          eventId: event.eventId,
+          isCrossCircle: false,
+        ),
+      );
+      return;
+    }
+
+    if (isCrossCircle && regStatus != 'approved' && regStatus != 'registered') {
       CrossCircleReasonDialog.show(
         context,
         eventTitle: event.title,
@@ -877,16 +899,27 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
   }
 
   void _showVisitorRegistrationDialog(EventModel event, ProfileEntity? profile) async {
-    final String initialName = profile?.fullName.isNotEmpty == true
-        ? profile!.fullName
-        : '${profile?.firstName ?? ''} ${profile?.lastName ?? ''}'.trim();
-    String initialEmail = profile?.email ?? '';
+    ProfileEntity? userProfile = profile;
+    if (userProfile == null || userProfile.phone?.trim().isEmpty == true) {
+      final profileState = context.read<ProfileBloc>().state;
+      if (profileState is ProfileSuccess) {
+        userProfile = profileState.profile;
+      }
+    }
+
+    final String initialName = userProfile?.fullName.isNotEmpty == true
+        ? userProfile!.fullName
+        : '${userProfile?.firstName ?? ''} ${userProfile?.lastName ?? ''}'.trim();
+    String initialEmail = userProfile?.email ?? '';
     if (initialEmail.isEmpty) {
       initialEmail = (await AuthStorage().getUserEmail()) ?? '';
     }
-    final String initialPhone = profile?.phone ?? '';
-    final String initialCompany = profile?.companyName ?? '';
-    final String initialCity = profile?.city ?? profile?.location ?? '';
+    String initialPhone = userProfile?.phone ?? '';
+    if (initialPhone.isEmpty) {
+      initialPhone = (await AuthStorage().getUserPhone()) ?? '';
+    }
+    final String initialCompany = userProfile?.companyName ?? '';
+    final String initialCity = userProfile?.city ?? userProfile?.location ?? '';
 
     final nameController = TextEditingController(text: initialName);
     final emailController = TextEditingController(text: initialEmail);
@@ -901,12 +934,36 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
           ),
-          title: Text(
-            'Register as Visitor',
-            style: TextStyle(fontWeight: FontWeight.bold, color: AppColor.primary),
+          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Iconsax.user_add, color: AppColor.buttonbackgroundcolor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Register as Visitor',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+              ),
+            ],
           ),
           content: SingleChildScrollView(
             child: Form(
@@ -916,56 +973,41 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Registering for "${event.title}" as a Guest/Visitor.',
-                    style: const TextStyle(fontSize: 13, color: Colors.grey),
+                    'Confirm details to register for "${event.title}".',
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
+                  CustomTextField(
                     controller: nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Full Name *',
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
+                    label: 'Full Name *',
+                    hint: 'Enter your name',
                     validator: (v) => v == null || v.trim().isEmpty ? 'Name is required' : null,
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
+                  const SizedBox(height: 14),
+                  CustomTextField(
                     controller: emailController,
-                    decoration: const InputDecoration(
-                      labelText: 'Email Address *',
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
+                    label: 'Email Address *',
+                    hint: 'Enter your email',
+                    keyboardType: TextInputType.emailAddress,
                     validator: (v) => v == null || v.trim().isEmpty ? 'Email is required' : null,
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
+                  const SizedBox(height: 14),
+                  PhoneInputTextField(
                     controller: phoneController,
-                    decoration: const InputDecoration(
-                      labelText: 'Phone Number *',
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Phone is required' : null,
+                    label: 'Phone Number *',
+                    hint: 'Enter phone number',
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
+                  const SizedBox(height: 14),
+                  CustomTextField(
                     controller: companyController,
-                    decoration: const InputDecoration(
-                      labelText: 'Company Name',
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
+                    label: 'Company Name',
+                    hint: 'Enter company name (optional)',
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
+                  const SizedBox(height: 14),
+                  CustomTextField(
                     controller: cityController,
-                    decoration: const InputDecoration(
-                      labelText: 'City *',
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
+                    label: 'City *',
+                    hint: 'Enter city',
                     validator: (v) => v == null || v.trim().isEmpty ? 'City is required' : null,
                   ),
                 ],
@@ -975,15 +1017,19 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+              ),
             ),
             ElevatedButton(
               onPressed: () {
                 if (formKey.currentState!.validate()) {
+                  final String fullPhone = phoneController.text.trim();
                   final visitorData = {
                     'visitor_name': nameController.text.trim(),
                     'visitor_email': emailController.text.trim(),
-                    'visitor_phone': phoneController.text.trim(),
+                    'visitor_phone': fullPhone,
                     'visitor_company': companyController.text.trim(),
                     'visitor_city': cityController.text.trim(),
                   };
@@ -999,14 +1045,16 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.primary,
+                backgroundColor: AppColor.buttonbackgroundcolor,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
               child: const Text(
                 'Register Now',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],

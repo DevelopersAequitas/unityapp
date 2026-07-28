@@ -6,6 +6,8 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class AskFormScreen extends StatefulWidget {
   const AskFormScreen({super.key});
@@ -43,15 +45,18 @@ class _AskFormScreenState extends State<AskFormScreen> {
 
   void _handleSubmit() {
     if (_formKey.currentState!.validate()) {
-      // Handle form submission
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Question Submitted Successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
-      // Optionally navigate back or clear form
-      Navigator.pop(context);
+      if (AccessControlService.isFreePeer) {
+        Navigator.pop(context);
+        Navigator.push(context, SubscriptionScreen.route());
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Question Submitted Successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        Navigator.pop(context);
+      }
     }
   }
 

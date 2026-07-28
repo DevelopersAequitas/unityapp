@@ -67,7 +67,9 @@ class EditProfileBusinessSection extends StatelessWidget {
           label: 'Sub Business Category',
           hint: selectedMainCategory == null
               ? 'Select Main Category first'
-              : (isLoadingSubCategories ? 'Loading...' : 'Select Sub Business Category'),
+              : (isLoadingSubCategories
+                    ? 'Loading...'
+                    : 'Select Sub Business Category'),
           readOnly: true,
           enabled: selectedMainCategory != null && !isLoadingSubCategories,
           onTap: onTapSubCategory,
@@ -77,8 +79,8 @@ class EditProfileBusinessSection extends StatelessWidget {
         SizedBox(height: 16.0),
         CustomTextField(
           controller: companyTypeController,
-          label: 'Company Type',
-          hint: 'e.g. Pvt Ltd, LLP, Partnership',
+          label: 'Company Name',
+          hint: 'Enter company name with type',
           prefixIcon: const Icon(Iconsax.buildings, size: 20),
         ),
         SizedBox(height: 16.0),
@@ -177,4 +179,3 @@ class EditProfileBusinessSection extends StatelessWidget {
     );
   }
 }
-

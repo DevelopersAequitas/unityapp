@@ -27,6 +27,7 @@ class CustomTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
   final int? maxLength;
+  final ValueChanged<String>? onChanged;
 
   const CustomTextField({
     super.key,
@@ -49,6 +50,7 @@ class CustomTextField extends StatefulWidget {
     this.inputFormatters,
     this.autofillHints,
     this.maxLength,
+    this.onChanged,
   });
 
   @override
@@ -94,6 +96,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           enabled: widget.enabled,
           readOnly: widget.readOnly,
           onTap: widget.onTap,
+          onChanged: widget.onChanged,
           scrollPadding: widget.scrollPadding,
           decoration: InputDecoration(
             counterText: '',

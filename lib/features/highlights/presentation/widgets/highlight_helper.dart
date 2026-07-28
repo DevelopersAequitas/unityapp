@@ -4,6 +4,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 
@@ -94,7 +95,16 @@ class HighlightHelper {
       if (isLockable) {
         await AccessControlService.refreshFromServerIfPossible();
         if (AccessControlService.isFreePeer) {
-          final allowedTitles = {'Referral', 'Testimonial'};
+          final allowedTitles = {
+            'Referral',
+            'Testimonial',
+            'Business Deal',
+            'P2P Meeting',
+            'Post an Ask',
+            'Apply Collaboration',
+            'Collaboration Ask',
+            'Register Visitor',
+          };
           if (!allowedTitles.contains(title)) {
             if (context.mounted) {
               await showSubscriptionBottomSheet(context);
@@ -159,16 +169,7 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.link,
             title: 'Collaborations',
-            onTap: () async {
-              await AccessControlService.refreshFromServerIfPossible();
-              if (AccessControlService.isFreePeer) {
-                if (context.mounted) showSubscriptionBottomSheet(context);
-                return;
-              }
-              if (context.mounted) {
-                navigate(const CollaborationsHubScreen(initialTabIndex: 0));
-              }
-            },
+            onTap: () => navigate(const CollaborationsHubScreen(initialTabIndex: 0)),
           ),
           GridItemDefinition(
             icon: Iconsax.teacher,
@@ -190,15 +191,15 @@ class HighlightHelper {
             title: 'Become a Speaker',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
-              if (AccessControlService.isFreePeer) {
-                if (context.mounted) showSubscriptionBottomSheet(context);
-                return;
-              }
+              final bool isFree = AccessControlService.isFreePeer;
               launchUrl('https://peersglobal.com/become-a-speaker/');
+              if (isFree && context.mounted) {
+                Navigator.push(context, SubscriptionScreen.route());
+              }
             },
           ),
           GridItemDefinition(
-            icon: Iconsax.hierarchy,
+            icon: Icons.handshake_outlined,
             title: 'Partner With Us',
             onTap: () => launchUrl('https://peersglobal.com/partner-with-us/'),
           ),

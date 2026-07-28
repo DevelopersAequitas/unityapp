@@ -27,10 +27,10 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
@@ -950,13 +950,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
   Future<void> _handleConnectAction(BuildContext context) async {
     await AccessControlService.refreshFromServerIfPossible();
-    if (AccessControlService.isFreePeer) {
-      if (context.mounted) showSubscriptionBottomSheet(context);
-      return;
-    }
+    final bool isFree = AccessControlService.isFreePeer;
     if (context.mounted) {
       context.read<ProfileBloc>().add(ConnectUserEvent(widget.memberId));
       widget.onConnectionStatusChanged?.call();
+    }
+    if (isFree && context.mounted) {
+      Navigator.of(context).push(SubscriptionScreen.route());
     }
   }
 

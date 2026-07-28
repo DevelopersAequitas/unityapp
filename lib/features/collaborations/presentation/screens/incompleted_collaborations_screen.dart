@@ -19,6 +19,7 @@ import '../bloc/collaborations_state.dart';
 import '../widgets/collaboration_card.dart';
 import 'collaboration_detail_screen.dart';
 
+
 class IncompletedCollaborationsScreen extends StatelessWidget {
   final bool showAppBar;
   const IncompletedCollaborationsScreen({super.key, this.showAppBar = true});

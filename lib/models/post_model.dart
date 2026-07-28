@@ -215,7 +215,7 @@ class PostModel {
     if (mediaWidth != null && mediaHeight != null && mediaHeight! > 0) {
       return mediaWidth! / mediaHeight!;
     }
-    return 1.0; // Square fallback
+    return 4 / 5; // Instagram portrait ratio (4:5) fallback
   }
 
   /// Factory method to create PostModel from JSON
@@ -300,7 +300,8 @@ class PostModel {
 
     // Try to parse activity_creative if imageUrl and videoUrl are still null (e.g., in /posts/feed)
     if (imageUrl == null && videoUrl == null) {
-      final activityCreative = json['activity_creative'] as Map<String, dynamic>?;
+      final activityCreative =
+          json['activity_creative'] as Map<String, dynamic>?;
       if (activityCreative != null) {
         final creativeUrl = activityCreative['creative_url']?.toString();
         if (creativeUrl != null && creativeUrl.trim().isNotEmpty) {
@@ -336,10 +337,12 @@ class PostModel {
         : (int.tryParse(json['comments_count']?.toString() ?? '0') ?? 0);
 
     // Parse is_liked_by_me or liked_by_me
-    final isLiked = json['is_liked_by_me'] == true || json['liked_by_me'] == true;
+    final isLiked =
+        json['is_liked_by_me'] == true || json['liked_by_me'] == true;
 
     // Parse is_verified_peer
-    final isVerifiedPeer = json['is_verified_peer'] == true ||
+    final isVerifiedPeer =
+        json['is_verified_peer'] == true ||
         author['is_verified_peer'] == true ||
         authorFields['is_verified_peer'] == true ||
         json['is_verified'] == true ||
@@ -371,7 +374,7 @@ class PostModel {
       likes: likesCount,
       comments: commentsCount,
       isLiked: isLiked,
-      commentList: const [],  
+      commentList: const [],
       medalRank: medalRank,
       mediaWidth: mediaWidth,
       mediaHeight: mediaHeight,
