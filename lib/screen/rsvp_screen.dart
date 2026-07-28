@@ -22,24 +22,23 @@ class _RSVPScreenState extends State<RSVPScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: SharedAppBar(
-       
-        title: Text('RSVP',),
-      ),
+      appBar: SharedAppBar(title: Text('RSVP')),
       body: SingleChildScrollView(
         child: Column(
           children: [
             // Banner Image
-            Container(
-              height: 200,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade200,
-                image: DecorationImage(
-                  image: widget.event.resolvedImageUrl.startsWith('http')
-                      ? NetworkImage(widget.event.resolvedImageUrl) as ImageProvider
-                      : AssetImage(widget.event.resolvedImageUrl),
-                  fit: BoxFit.cover,
+            AspectRatio(
+              aspectRatio: 1.8,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  image: DecorationImage(
+                    image: widget.event.resolvedImageUrl.startsWith('http')
+                        ? NetworkImage(widget.event.resolvedImageUrl)
+                              as ImageProvider
+                        : AssetImage(widget.event.resolvedImageUrl),
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
             ),
@@ -88,7 +87,11 @@ class _RSVPScreenState extends State<RSVPScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          widget.event.locationText ?? widget.event.location?.text ?? (widget.event.mode?.toLowerCase() == 'online' ? 'Online' : 'In-Person'),
+                          widget.event.locationText ??
+                              widget.event.location?.text ??
+                              (widget.event.mode?.toLowerCase() == 'online'
+                                  ? 'Online'
+                                  : 'In-Person'),
                           style: AppTypography.body.withColor(
                             Colors.grey.shade700,
                           ),

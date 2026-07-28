@@ -23,6 +23,8 @@ import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/models/chat_models.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+
 
 class NearbyPeersList extends StatelessWidget {
   final ScrollController? scrollController;
@@ -369,6 +371,10 @@ class NearbyPeersList extends StatelessWidget {
               Expanded(
                 child: PrimaryPillButton(
                   onPressed: () async {
+                    if (AccessControlService.isFreePeer) {
+                      Navigator.push(context, SubscriptionScreen.route());
+                      return;
+                    }
                     if (state.userPosition == null) return;
 
                     final url =
