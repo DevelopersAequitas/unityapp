@@ -21,6 +21,28 @@ class NotificationItem extends Equatable {
     this.readAt,
   });
 
+  NotificationItem copyWith({
+    String? id,
+    String? type,
+    String? title,
+    String? body,
+    String? createdAt,
+    Map<String, dynamic>? payload,
+    bool? isRead,
+    String? readAt,
+  }) {
+    return NotificationItem(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      createdAt: createdAt ?? this.createdAt,
+      payload: payload ?? this.payload,
+      isRead: isRead ?? this.isRead,
+      readAt: readAt ?? this.readAt,
+    );
+  }
+
   @override
   List<Object?> get props => [
     id,

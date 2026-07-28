@@ -543,7 +543,8 @@ class _EditProfileFormState extends State<EditProfileForm> {
   }
 
   void _submit() {
-    if (_formKey.currentState != null && !_formKey.currentState!.validate()) return;
+    if (_formKey.currentState != null && !_formKey.currentState!.validate())
+      return;
 
     context.read<EditProfileBloc>().add(
       SubmitProfileEvent(
@@ -673,7 +674,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
     if (years != null) completed++;
     if (_experienceSummaryController.text.trim().isNotEmpty) completed++;
     if (_selectedDate != null) completed++;
-    if (_introVideoId != null || (_media.isNotEmpty && _media.any((m) => m.type == 'video'))) completed++;
+    if (_introVideoId != null ||
+        (_media.isNotEmpty && _media.any((m) => m.type == 'video')))
+      completed++;
     return ((completed / total) * 100).round().clamp(0, 100);
   }
 
@@ -723,7 +726,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
   }
 
   int _contactVisibilityPercentage() {
-    return (_contactVisibility != null && _contactVisibility!.isNotEmpty) ? 100 : 0;
+    return (_contactVisibility != null && _contactVisibility!.isNotEmpty)
+        ? 100
+        : 0;
   }
 
   int _profileCompletionPercentage() {
@@ -1033,7 +1038,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
         builder: (ctx) => BlocProvider.value(
           value: bloc,
           child: EditProfileSectionScaffold(
-            title: 'Manage Privacy',
+            title: 'Social Links',
             bottomBar: _buildBottomBar(),
             child: StatefulBuilder(
               builder: (context, setStateRoute) {
@@ -1117,7 +1122,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
                         children: options.map((option) {
                           return RadioListTile<String>(
                             value: option['value']!,
-                            title: Text(option['label']!, style: AppTypography.body),
+                            title: Text(
+                              option['label']!,
+                              style: AppTypography.body,
+                            ),
                             contentPadding: EdgeInsets.zero,
                             activeColor: AppColor.buttonbackgroundcolor,
                           );
