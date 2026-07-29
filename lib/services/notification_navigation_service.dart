@@ -640,6 +640,8 @@ class NotificationNavigationService {
             data['user_id']?.toString() ??
             data['author_id']?.toString() ??
             data['id']?.toString();
+        final scrollToPostId = data['post_id']?.toString() ??
+            data['scrollToPostId']?.toString();
         if (leaderId != null && leaderId.isNotEmpty) {
           final authStorage = AuthStorage();
           final currentUserId = await authStorage.getUserId();
@@ -652,7 +654,10 @@ class NotificationNavigationService {
           } else {
             navigator.push(
               MaterialPageRoute(
-                builder: (_) => MemberProfileScreen(memberId: leaderId),
+                builder: (_) => MemberProfileScreen(
+                  memberId: leaderId,
+                  scrollToPostId: scrollToPostId,
+                ),
               ),
             );
           }

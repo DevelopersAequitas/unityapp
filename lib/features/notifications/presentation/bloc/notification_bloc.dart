@@ -165,11 +165,8 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     List<NotificationItem> currentNotifications = [];
     if (currentState is NotificationsLoaded) {
       currentNotifications = currentState.notifications;
-      // Optimistic update: mark all as read
-      final updated = currentNotifications
-          .map((n) => n.copyWith(isRead: true))
-          .toList();
-      emit(NotificationsLoaded(updated));
+      // Optimistic update: clear notifications locally immediately
+      emit(const NotificationsLoaded([]));
     }
 
     try {
@@ -180,7 +177,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
 
       emit(NotificationsLoaded(notifications));
-      emit(const NotificationActionSuccess('All notifications marked as read'));
+      emit(const NotificationActionSuccess('All notifications cleared'));
     } catch (e) {
       final userFriendlyMsg = _getUserFriendlyErrorMessage(e);
       emit(NotificationActionError(userFriendlyMsg));

@@ -292,7 +292,14 @@ class _NotificationScreenState extends State<NotificationScreen> {
               );
             }
 
-            return const SizedBox.shrink();
+            final currentBlocState = context.read<NotificationBloc>().state;
+            if (currentBlocState is NotificationsLoaded) {
+              if (currentBlocState.notifications.isEmpty) {
+                return _buildEmptyState();
+              }
+            }
+
+            return _buildEmptyState();
           },
         ),
       ),
