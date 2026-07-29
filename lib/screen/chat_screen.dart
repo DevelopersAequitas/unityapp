@@ -36,8 +36,9 @@ import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 
 class ChatScreen extends StatelessWidget {
   final models.Chat chat;
+  final String? initialMessage;
 
-  const ChatScreen({super.key, required this.chat});
+  const ChatScreen({super.key, required this.chat, this.initialMessage});
 
   @override
   Widget build(BuildContext context) {
@@ -48,14 +49,15 @@ class ChatScreen extends StatelessWidget {
         realtimeService: RealtimeService(),
         chat: chat,
       )..add(ChatStarted(chat.id)),
-      child: _ChatScreenContent(chat: chat),
+      child: _ChatScreenContent(chat: chat, initialMessage: initialMessage),
     );
   }
 }
 
 class _ChatScreenContent extends StatefulWidget {
   final models.Chat chat;
-  const _ChatScreenContent({required this.chat});
+  final String? initialMessage;
+  const _ChatScreenContent({required this.chat, this.initialMessage});
 
   @override
   State<_ChatScreenContent> createState() => _ChatScreenContentState();
@@ -69,15 +71,18 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   bool _isUploadingMedia = false;
 
   late String _currentUserId;
+  late final TextEditingController _textEditingController;
 
   @override
   void initState() {
     super.initState();
     _currentUserId = _resolveCurrentUserId();
+    _textEditingController = TextEditingController(text: widget.initialMessage);
   }
 
   @override
   void dispose() {
+    _textEditingController.dispose();
     _chatController.dispose();
     super.dispose();
   }
@@ -441,6 +446,9 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     onAttachmentTap: _showAttachmentOptions,
                     theme: ChatTheme.light(),
                     builders: Builders(
+                      composerBuilder: (context) => Composer(
+                        textEditingController: _textEditingController,
+                      ),
                       chatMessageBuilder:
                           (
                             context,

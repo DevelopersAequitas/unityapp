@@ -614,6 +614,72 @@ class ConnectionService {
       return {'success': false, 'message': e.toString()};
     }
   }
+
+  /// Get peer birthdays
+  Future<Map<String, dynamic>> getPeerBirthdays({
+    int period = 30,
+    int perPage = 100,
+  }) async {
+    try {
+      final response = await _apiService.get(
+        '/peers/birthdays?period=$period&per_page=$perPage',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data is Map<String, dynamic>) {
+          return data;
+        }
+        return {
+          'success': true,
+          'data': data,
+        };
+      }
+      return {
+        'success': false,
+        'message': 'Failed to load birthdays: ${response.statusCode}',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
+
+  /// Get peer anniversaries
+  Future<Map<String, dynamic>> getPeerAnniversaries({
+    int period = 30,
+    int perPage = 100,
+  }) async {
+    try {
+      final response = await _apiService.get(
+        '/peers/anniversaries?period=$period&per_page=$perPage',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data is Map<String, dynamic>) {
+          return data;
+        }
+        return {
+          'success': true,
+          'data': data,
+        };
+      }
+      return {
+        'success': false,
+        'message': 'Failed to load anniversaries: ${response.statusCode}',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
 }
 
 List<dynamic> _extractItems(dynamic data) {
