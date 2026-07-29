@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
+import 'package:unity/features/peers/presentation/screens/birthday_anniversary_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
@@ -269,6 +270,14 @@ List<_ActivityDefinition> _activities = [
     title: 'Events',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: EventsScreen(),
+    refreshCoins: false,
+    isLockable: false,
+  ),
+  _ActivityDefinition(
+    icon: Iconsax.cake,
+    title: 'Birthday & Anniversary',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: const BirthdayAnniversaryScreen(),
     refreshCoins: false,
     isLockable: false,
   ),
