@@ -7,9 +7,7 @@ import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 
-import 'package:unity/services/access_control_service.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -116,13 +114,7 @@ class PeersStatsRow extends StatelessWidget {
     _StatItem(
       label: 'Near Me',
       icon: Icons.location_on_outlined,
-      onTap: () async {
-        await AccessControlService.refreshFromServerIfPossible();
-        if (AccessControlService.isFreePeer) {
-          if (context.mounted) await showSubscriptionBottomSheet(context);
-          return;
-        }
-        if (!context.mounted) return;
+      onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const GeoNearbyScreen()),

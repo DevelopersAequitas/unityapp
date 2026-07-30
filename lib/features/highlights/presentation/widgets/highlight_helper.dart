@@ -164,7 +164,18 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.document_text,
             title: 'Open Requirement',
-            onTap: () => navigate(const IncompletedRequirementsScreen()),
+            onTap: () async {
+              await AccessControlService.refreshFromServerIfPossible();
+              if (AccessControlService.isFreePeer) {
+                if (context.mounted) {
+                  await showSubscriptionBottomSheet(context);
+                }
+                return;
+              }
+              if (context.mounted) {
+                navigate(const IncompletedRequirementsScreen());
+              }
+            },
           ),
           GridItemDefinition(
             icon: Iconsax.link,
@@ -189,14 +200,7 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.microphone,
             title: 'Become a Speaker',
-            onTap: () async {
-              await AccessControlService.refreshFromServerIfPossible();
-              final bool isFree = AccessControlService.isFreePeer;
-              launchUrl('https://peersglobal.com/become-a-speaker/');
-              if (isFree && context.mounted) {
-                Navigator.push(context, SubscriptionScreen.route());
-              }
-            },
+            onTap: () => launchUrl('https://peersglobal.com/become-a-speaker/'),
           ),
           GridItemDefinition(
             icon: Icons.handshake_outlined,

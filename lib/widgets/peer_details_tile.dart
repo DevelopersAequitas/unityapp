@@ -6,6 +6,8 @@ import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/models/chat_models.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class PeerDetailsTile extends StatefulWidget {
   final dynamic member;
@@ -366,6 +368,13 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
           widget.onMessageTap ??
           () async {
             try {
+              await AccessControlService.refreshFromServerIfPossible();
+              if (AccessControlService.isFreePeer) {
+                if (context.mounted) {
+                  await showSubscriptionBottomSheet(context);
+                }
+                return;
+              }
               var chat = await ChatService().createOrGetChatWithUser(peerId);
               final peerName = _getProp(m, 'displayName') ?? '';
               final peerAvatarUrl = _getProp(m, 'profilePhotoUrl');

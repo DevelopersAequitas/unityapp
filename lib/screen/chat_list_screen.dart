@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
 import 'package:unity/bloc/chat_list/chat_list_event.dart';
@@ -20,6 +20,8 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/screen/circle_chat_list_screen.dart';
 import 'package:unity/screen/leadership_circle_list_screen.dart';
 import 'package:unity/widgets/chat_list_widgets/index.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class ChatListScreen extends StatefulWidget {
   final int initialIndex;
@@ -260,8 +262,18 @@ class _ChatListViewState extends State<_ChatListView> {
                 return ChatListTile(
                   user: user,
                   chat: chat,
-                  onTap: () =>
-                      context.read<ChatListBloc>().add(OpenChatRequested(user)),
+                  onTap: () async {
+                    await AccessControlService.refreshFromServerIfPossible();
+                    if (AccessControlService.isFreePeer) {
+                      if (context.mounted) {
+                        await showSubscriptionBottomSheet(context);
+                      }
+                      return;
+                    }
+                    if (context.mounted) {
+                      context.read<ChatListBloc>().add(OpenChatRequested(user));
+                    }
+                  },
                 );
               },
             ),

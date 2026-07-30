@@ -28,9 +28,10 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
-import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
@@ -904,6 +905,13 @@ Visibility: $visibility | Connection Status: $status
     ProfileEntity member,
   ) async {
     try {
+      await AccessControlService.refreshFromServerIfPossible();
+      if (AccessControlService.isFreePeer) {
+        if (context.mounted) {
+          await showSubscriptionBottomSheet(context);
+        }
+        return;
+      }
       final chatService = ChatService();
       Chat chat;
       try {

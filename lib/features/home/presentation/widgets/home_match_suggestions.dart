@@ -89,6 +89,13 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions>
     String? peerAvatarUrl,
   }) async {
     try {
+      await AccessControlService.refreshFromServerIfPossible();
+      if (AccessControlService.isFreePeer) {
+        if (context.mounted) {
+          await showSubscriptionBottomSheet(context);
+        }
+        return;
+      }
       final chatService = ChatService();
       Chat chat;
       try {

@@ -17,6 +17,7 @@ import '../bloc/circle_members_bloc.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/services/chat_service.dart';
@@ -244,6 +245,13 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
                                       },
                                 onMessageTap: () async {
                                   try {
+                                    await AccessControlService.refreshFromServerIfPossible();
+                                    if (AccessControlService.isFreePeer) {
+                                      if (context.mounted) {
+                                        await showSubscriptionBottomSheet(context);
+                                      }
+                                      return;
+                                    }
                                     final chat = await ChatService()
                                         .createOrGetChatWithUser(memberId);
                                     if (context.mounted) {
