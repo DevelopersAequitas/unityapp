@@ -26,6 +26,8 @@ import 'package:unity/features/requirements/presentation/screens/my_requirements
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
+import 'package:unity/screen/become_a_mentor_form_screen.dart';
+import 'package:unity/screen/become_a_speaker_form_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coin_milestones_screen.dart';
@@ -195,12 +197,12 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.award,
             title: 'Become a Mentor',
-            onTap: () => launchUrl('https://peersglobal.com/become-a-mentor/'),
+            onTap: () => navigate(const BecomeAMentorFormScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.microphone,
             title: 'Become a Speaker',
-            onTap: () => launchUrl('https://peersglobal.com/become-a-speaker/'),
+            onTap: () => navigate(const BecomeASpeakerFormScreen()),
           ),
           GridItemDefinition(
             icon: Icons.handshake_outlined,

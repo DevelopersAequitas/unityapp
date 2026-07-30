@@ -426,6 +426,8 @@ class AppTypography {
 
   @Deprecated('Use captionSmall instead')
   static TextStyle get subtitleSmall => captionSmall;
+
+  static get subheading => null;
 }
 
 /// Extension methods for TextStyle customization

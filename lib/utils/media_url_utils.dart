@@ -14,8 +14,13 @@ class MediaUrlUtils {
   /// - `api/v1/files/abc` -> `https://peersunity.com/api/v1/files/abc`
   /// - `https://...` -> unchanged
   static String resolveMediaUrl(String? url) {
-    final raw = (url ?? '').trim();
+    String raw = (url ?? '').trim();
     if (raw.isEmpty) return '';
+
+    // Convert http to https to fix Android cleartext HTTP traffic blocked issue
+    if (raw.startsWith('http://')) {
+      raw = raw.replaceFirst('http://', 'https://');
+    }
 
     // List of keywords that represent icons/categories rather than actual image paths
     final keywords = [
@@ -30,10 +35,12 @@ class MediaUrlUtils {
       return ''; // Return empty so UI can fall back to initials/icons
     }
 
-    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    if (raw.startsWith('https://')) {
       final activeAuthority = Uri.parse(ApiEndpoints.baseUrl).authority;
       final uri = Uri.parse(raw);
-      if ((uri.authority.contains('peersunity.com') || uri.authority.contains('greenpreneur.in')) &&
+      if ((uri.authority.contains('peersunity.com') ||
+              uri.authority.contains('greenpreneur.in') ||
+              uri.authority.contains('peersglobal.com')) &&
           uri.authority != activeAuthority) {
         return raw.replaceFirst(RegExp('https?://${uri.authority}'), baseUrl);
       }
@@ -41,7 +48,9 @@ class MediaUrlUtils {
     }
 
     // Keep local asset and file URLs untouched.
-    if (raw.startsWith('assets/') || raw.startsWith('asset://') || raw.startsWith('file://')) {
+    if (raw.startsWith('assets/') ||
+        raw.startsWith('asset://') ||
+        raw.startsWith('file://')) {
       return raw;
     }
 
