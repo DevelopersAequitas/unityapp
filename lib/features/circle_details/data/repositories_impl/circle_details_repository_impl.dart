@@ -1,3 +1,4 @@
+import 'package:unity/models/event_model.dart';
 import '../../domain/entities/circle_details_entity.dart';
 import '../../domain/repositories/circle_details_repository.dart';
 import '../datasources/circle_details_remote_data_source.dart';
@@ -8,10 +9,12 @@ class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
   static final Map<String, CircleDetailsEntity> _detailsCache = {};
   static final Map<String, List<CircleMemberEntity>> _membersCache = {};
   static final Map<String, bool> _pendingRequestsCache = {};
+  static final Map<String, List<EventModel>> _pastEventsCache = {};
 
   static CircleDetailsEntity? getCachedDetails(String circleId) => _detailsCache[circleId];
   static List<CircleMemberEntity>? getCachedMembers(String circleId) => _membersCache[circleId];
   static bool? getCachedPendingRequest(String circleId) => _pendingRequestsCache[circleId];
+  static List<EventModel>? getCachedPastEvents(String circleId) => _pastEventsCache[circleId];
 
   CircleDetailsRepositoryImpl(this.remoteDataSource);
 
@@ -55,5 +58,22 @@ class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
     _pendingRequestsCache[circleId] = pending;
     return pending;
   }
+
+  @override
+  Future<List<EventModel>> getCirclePastEvents(String circleId) async {
+    if (_pastEventsCache.containsKey(circleId) && _pastEventsCache[circleId] != null) {
+      return _pastEventsCache[circleId]!;
+    }
+    try {
+      final result = await remoteDataSource.fetchCirclePastEvents(circleId);
+      _pastEventsCache[circleId] = result;
+      return result;
+    } catch (e) {
+      _pastEventsCache[circleId] = <EventModel>[];
+      return <EventModel>[];
+    }
+  }
 }
+
+
 

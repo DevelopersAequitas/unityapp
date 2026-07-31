@@ -19,6 +19,7 @@ class EventModel {
   final String ticketPrice;
   final int? registrationLimit;
   final int registeredCount;
+  final int checkinCount;
   final int? availableSeats;
   final bool qrCheckinEnabled;
   final bool canRegister;
@@ -56,6 +57,7 @@ class EventModel {
     required this.ticketPrice,
     this.registrationLimit,
     required this.registeredCount,
+    this.checkinCount = 0,
     this.availableSeats,
     required this.qrCheckinEnabled,
     required this.canRegister,
@@ -155,6 +157,7 @@ class EventModel {
       ticketPrice: (json['ticket_price'] ?? '0.00').toString(),
       registrationLimit: parseInt(json['registration_limit']),
       registeredCount: parseInt(json['registered_count']) ?? 0,
+      checkinCount: parseInt(json['checkin_count']) ?? 0,
       availableSeats: parseInt(json['available_seats']),
       qrCheckinEnabled: json['qr_checkin_enabled'] == true,
       canRegister: json['can_register'] == true,

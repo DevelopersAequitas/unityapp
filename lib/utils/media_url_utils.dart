@@ -50,7 +50,11 @@ class MediaUrlUtils {
     // Keep local asset and file URLs untouched.
     if (raw.startsWith('assets/') ||
         raw.startsWith('asset://') ||
-        raw.startsWith('file://')) {
+        raw.startsWith('file://') ||
+        raw.startsWith('/data/') ||
+        raw.startsWith('/storage/') ||
+        raw.startsWith('/var/') ||
+        raw.startsWith('/private/')) {
       return raw;
     }
 

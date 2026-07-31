@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
+import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/video_cache_service.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -68,14 +69,24 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
         resolvedUrl.startsWith('https://');
 
     if (!isNetwork) {
-      // Local assets
+      // Local files or assets
       try {
-        final controller = VideoPlayerController.asset(resolvedUrl);
+        final filePath = resolvedUrl.replaceFirst('file://', '');
+        final isFile = resolvedUrl.startsWith('file://') ||
+            resolvedUrl.startsWith('/data/') ||
+            resolvedUrl.startsWith('/storage/') ||
+            resolvedUrl.startsWith('/var/') ||
+            File(filePath).existsSync();
+
+        final controller = isFile
+            ? VideoPlayerController.file(File(filePath))
+            : VideoPlayerController.asset(resolvedUrl);
+
         _videoPlayerController = controller;
         await controller.initialize();
         await _setupChewieController(controller);
       } catch (e) {
-        debugPrint('OptimizedVideoPlayer asset error: $e');
+        debugPrint('OptimizedVideoPlayer local video error: $e');
         if (mounted) setState(() => _hasError = true);
       }
       return;
@@ -101,7 +112,13 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
       controller = null;
     }
 
-    // Phase 2: Live Network Stream (Standard zero-auth range request)
+    final token = await AuthStorage().getToken();
+    final Map<String, String> authHeaders = {
+      'Accept': '*/*',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+
+    // Phase 2: Live Network Stream (With Auth token headers)
     if (controller == null) {
       try {
         if (kDebugMode) {
@@ -109,7 +126,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
         }
         controller = VideoPlayerController.networkUrl(
           Uri.parse(resolvedUrl),
-          httpHeaders: const {'Accept': '*/*'},
+          httpHeaders: authHeaders,
         );
         await controller.initialize();
       } catch (e) {
@@ -119,7 +136,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
       }
     }
 
-    // Phase 3: Resilient Cache Download and Local Playback Fallback
+    // Phase 3: Resilient Cache Download and Local Playback Fallback (With Auth headers)
     if (controller == null) {
       try {
         if (kDebugMode) {
@@ -127,6 +144,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
         }
         final File downloadedFile = await VideoCacheService.instance.getOrDownloadFile(
           resolvedUrl,
+          headers: authHeaders,
           timeout: const Duration(seconds: 40),
         );
         if (await downloadedFile.exists()) {

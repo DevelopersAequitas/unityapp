@@ -121,19 +121,47 @@ class ChatService {
     request.headers['Authorization'] = 'Bearer $token';
     request.headers['Accept'] = 'application/json';
 
-    if (content != null && content.isNotEmpty) {
-      request.fields['content'] = content;
-    }
+    final textContent = (content != null && content.trim().isNotEmpty) ? content.trim() : '';
+    request.fields['content'] = textContent;
+    request.fields['message'] = textContent;
+    request.fields['message_text'] = textContent;
 
     for (var file in files) {
       final fileName = file.path.split('/').last.split('\\').last;
+      final ext = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : '';
+      String? mimeType;
+      if (['mp4', 'mov', 'avi', 'mkv', '3gp', 'webm', 'flv'].contains(ext)) {
+        mimeType = ext == 'mov' ? 'video/quicktime' : 'video/$ext';
+      } else if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic'].contains(ext)) {
+        mimeType = ext == 'jpg' ? 'image/jpeg' : 'image/$ext';
+      } else if (['mp3', 'wav', 'aac', 'm4a', 'opus', 'ogg'].contains(ext)) {
+        mimeType = 'audio/$ext';
+      }
+
+      final mediaType = mimeType != null ? http.MediaType.parse(mimeType) : null;
+
       request.files.add(
         await http.MultipartFile.fromPath(
           'files[]',
           file.path,
           filename: fileName,
+          contentType: mediaType,
         ),
       );
+
+      if (files.length == 1) {
+        final fallbackFields = ['file', 'video', 'media', 'attachment'];
+        for (final field in fallbackFields) {
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              field,
+              file.path,
+              filename: fileName,
+              contentType: mediaType,
+            ),
+          );
+        }
+      }
     }
 
     final streamedResponse = await request.send();
@@ -144,7 +172,7 @@ class ChatService {
       final msgJson = decoded['data'] ?? decoded;
       return ChatMessage.fromJson(msgJson);
     }
-    throw Exception('Failed to send attachments: ${_apiService.extractErrorMessage(response)}');
+    throw Exception('Status ${response.statusCode}: ${_apiService.extractErrorMessage(response)}');
   }
 
   Future<void> markChatRead(String chatId) async {

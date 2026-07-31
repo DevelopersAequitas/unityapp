@@ -68,7 +68,6 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   final ChatService _chatService = ChatService();
   final MutableChatController _chatController = MutableChatController();
   int _prevUnreadCount = -1;
-  bool _isUploadingMedia = false;
 
   late String _currentUserId;
   late final TextEditingController _textEditingController;
@@ -143,7 +142,6 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     if (images.isNotEmpty) {
       for (final image in images) {
         if (!mounted) return;
-        // Capture bloc before async gap
         final bloc = context.read<ChatBloc>();
         final result = await Navigator.of(context).push<Map<String, dynamic>>(
           MaterialPageRoute(
@@ -157,18 +155,46 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         if (!mounted) return;
         if (result != null && result['success'] == true) {
           final file = result['file'] as File;
-          setState(() => _isUploadingMedia = true);
+          final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
+          final tempMessage = models.ChatMessage(
+            id: tempId,
+            chatId: widget.chat.id,
+            senderId: _currentUserId,
+            content: '',
+            isRead: false,
+            createdAt: DateTime.now(),
+            attachments: [
+              models.ChatAttachment(
+                fileId: tempId,
+                kind: 'image',
+                name: file.path.split('/').last.split('\\').last,
+                mime: 'image/jpeg',
+                size: file.lengthSync(),
+                url: file.path,
+              ),
+            ],
+          );
+          final currentMsgs = List<models.ChatMessage>.from(bloc.state.messages)..add(tempMessage);
+          _chatController.setMessages(_getMappedMessages(currentMsgs));
           try {
             await _chatService.sendMessageWithAttachments(
               widget.chat.id,
               content: '',
               files: [file],
             );
-          } finally {
-            if (mounted) setState(() => _isUploadingMedia = false);
+            if (!mounted) return;
+            bloc.add(ChatStarted(widget.chat.id));
+          } catch (e) {
+            debugPrint('Image upload error: $e');
+            if (!mounted) return;
+            bloc.add(ChatStarted(widget.chat.id));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Failed to share image: ${e.toString().replaceAll('Exception: ', '')}'),
+                backgroundColor: Colors.red,
+              ),
+            );
           }
-          if (!mounted) return;
-          bloc.add(ChatStarted(widget.chat.id));
         }
       }
     }
@@ -178,20 +204,51 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
       if (!mounted) return;
-      // Capture bloc before async gap
+      final file = File(video.path);
       final bloc = context.read<ChatBloc>();
-      setState(() => _isUploadingMedia = true);
+
+      final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
+      final tempMessage = models.ChatMessage(
+        id: tempId,
+        chatId: widget.chat.id,
+        senderId: _currentUserId,
+        content: '',
+        isRead: false,
+        createdAt: DateTime.now(),
+        attachments: [
+          models.ChatAttachment(
+            fileId: tempId,
+            kind: 'video',
+            name: file.path.split('/').last.split('\\').last,
+            mime: 'video/mp4',
+            size: file.lengthSync(),
+            url: file.path,
+          ),
+        ],
+      );
+      final currentMsgs = List<models.ChatMessage>.from(bloc.state.messages)..add(tempMessage);
+      _chatController.setMessages(_getMappedMessages(currentMsgs));
+
       try {
         await _chatService.sendMessageWithAttachments(
           widget.chat.id,
           content: '',
-          files: [File(video.path)],
+          files: [file],
         );
-      } finally {
-        if (mounted) setState(() => _isUploadingMedia = false);
+        if (!mounted) return;
+        bloc.add(ChatStarted(widget.chat.id));
+      } catch (e) {
+        debugPrint('Video upload error: $e');
+        if (!mounted) return;
+        bloc.add(ChatStarted(widget.chat.id));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to share video: ${e.toString().replaceAll('Exception: ', '')}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 5),
+          ),
+        );
       }
-      if (!mounted) return;
-      bloc.add(ChatStarted(widget.chat.id));
     }
   }
 
@@ -199,20 +256,50 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     final photo = await _imagePicker.pickImage(source: ImageSource.camera);
     if (photo != null) {
       if (!mounted) return;
-      // Capture bloc before async gap
+      final file = File(photo.path);
       final bloc = context.read<ChatBloc>();
-      setState(() => _isUploadingMedia = true);
+
+      final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
+      final tempMessage = models.ChatMessage(
+        id: tempId,
+        chatId: widget.chat.id,
+        senderId: _currentUserId,
+        content: '',
+        isRead: false,
+        createdAt: DateTime.now(),
+        attachments: [
+          models.ChatAttachment(
+            fileId: tempId,
+            kind: 'image',
+            name: file.path.split('/').last.split('\\').last,
+            mime: 'image/jpeg',
+            size: file.lengthSync(),
+            url: file.path,
+          ),
+        ],
+      );
+      final currentMsgs = List<models.ChatMessage>.from(bloc.state.messages)..add(tempMessage);
+      _chatController.setMessages(_getMappedMessages(currentMsgs));
+
       try {
         await _chatService.sendMessageWithAttachments(
           widget.chat.id,
           content: '',
-          files: [File(photo.path)],
+          files: [file],
         );
-      } finally {
-        if (mounted) setState(() => _isUploadingMedia = false);
+        if (!mounted) return;
+        bloc.add(ChatStarted(widget.chat.id));
+      } catch (e) {
+        debugPrint('Photo upload error: $e');
+        if (!mounted) return;
+        bloc.add(ChatStarted(widget.chat.id));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to share photo: ${e.toString().replaceAll('Exception: ', '')}'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
-      if (!mounted) return;
-      bloc.add(ChatStarted(widget.chat.id));
     }
   }
 
@@ -372,22 +459,27 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         final mappedMessages = _getMappedMessages(state.messages);
         _chatController.setMessages(mappedMessages);
       },
-      child: Scaffold(
-        backgroundColor: AppColor.chatBackground,
-        appBar: _AppBarWrapper(
-          chat: widget.chat,
-          currentUserId: _currentUserId,
-          resolveAvatarUrl: _resolveOtherAvatarUrl,
-          showBulkDeleteOptions: _showBulkDeleteOptions,
-        ),
-        body: Column(
-          children: [
-            if (_isUploadingMedia)
-              const LinearProgressIndicator(
-                color: Colors.green,
-                backgroundColor: Colors.transparent,
-                minHeight: 2,
+      child: BlocBuilder<ChatBloc, ChatState>(
+        buildWhen: (prev, curr) => prev.isSelectionMode != curr.isSelectionMode,
+        builder: (context, state) {
+          return PopScope(
+            canPop: !state.isSelectionMode,
+            onPopInvokedWithResult: (didPop, result) {
+              if (didPop) return;
+              if (state.isSelectionMode) {
+                context.read<ChatBloc>().add(const SelectionModeToggled());
+              }
+            },
+            child: Scaffold(
+              backgroundColor: AppColor.chatBackground,
+              appBar: _AppBarWrapper(
+                chat: widget.chat,
+                currentUserId: _currentUserId,
+                resolveAvatarUrl: _resolveOtherAvatarUrl,
+                showBulkDeleteOptions: _showBulkDeleteOptions,
               ),
+              body: Column(
+          children: [
             Expanded(
               child: BlocBuilder<ChatBloc, ChatState>(
                 buildWhen: (prev, curr) {
@@ -546,6 +638,9 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         ),
       ),
     );
+  },
+),
+    );
   }
 }
 
@@ -577,10 +672,19 @@ class _AppBarWrapper extends StatelessWidget implements PreferredSizeWidget {
       builder: (context, state) {
         if (state.isSelectionMode) {
           return SharedAppBar(
-            backgroundColor: Colors.black,
+            backgroundColor: Colors.white,
             iconColor: AppColor.textPrimary,
             elevation: 0,
             canShowBack: true,
+            leading: IconButton(
+              icon: Icon(
+                Icons.close,
+                color: AppColor.textPrimary,
+              ),
+              onPressed: () {
+                context.read<ChatBloc>().add(const SelectionModeToggled());
+              },
+            ),
             title: Text(
               '${state.selectedMessageIds.length} selected',
               style: AppTypography.title.withColor(AppColor.textPrimary),
@@ -589,7 +693,9 @@ class _AppBarWrapper extends StatelessWidget implements PreferredSizeWidget {
               IconButton(
                 icon: Icon(
                   Icons.delete_outlined,
-                  color: AppColor.textPrimary,
+                  color: state.selectedMessageIds.isEmpty
+                      ? AppColor.textTertiary
+                      : AppColor.error,
                 ),
                 onPressed: state.selectedMessageIds.isEmpty
                     ? null

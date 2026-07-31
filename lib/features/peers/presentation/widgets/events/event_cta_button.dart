@@ -385,7 +385,7 @@ class EventCTAButton extends StatelessWidget {
         size: 18,
       ),
       label: Text(
-        event.isPaid ? 'Book Seat · ₹${event.ticketPrice}' : 'Register · Free',
+        event.isPaid ? 'Book Seat ' : 'Register · Free',
         style: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.bold,

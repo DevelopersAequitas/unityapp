@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/models/event_model.dart';
 import '../models/circle_details_model.dart';
 
 abstract class CircleDetailsRemoteDataSource {
   Future<CircleDetailsModel> fetchCircleDetails(String circleId);
   Future<List<CircleMemberModel>> fetchCircleMembers(String circleId);
   Future<List<Map<String, dynamic>>> fetchMyJoinRequests();
+  Future<List<EventModel>> fetchCirclePastEvents(String circleId, {int page = 1, int perPage = 10});
 }
 
 class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource {
@@ -58,5 +60,40 @@ class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource
     }
     throw Exception('Failed to fetch join requests');
   }
+
+  @override
+  Future<List<EventModel>> fetchCirclePastEvents(String circleId, {int page = 1, int perPage = 10}) async {
+    try {
+      final response = await apiService.get(
+        '/circles/$circleId/past-events?per_page=$perPage&page=$page',
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        debugPrint('DEBUG: fetchCirclePastEvents raw body: ${response.body}');
+        final decoded = jsonDecode(response.body);
+        final data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        final dynamic itemsDynamic = data is Map<String, dynamic> ? (data['items'] ?? data) : data;
+        if (itemsDynamic is List) {
+          final List<EventModel> list = [];
+          for (final item in itemsDynamic) {
+            if (item is Map<String, dynamic>) {
+              try {
+                list.add(EventModel.fromJson(item));
+              } catch (e) {
+                debugPrint('Error parsing single event item in past events: $e');
+              }
+            }
+          }
+          list.sort((a, b) => b.startAt.compareTo(a.startAt));
+          return list;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching past events for circle $circleId: $e');
+    }
+    return <EventModel>[];
+  }
 }
+
+
 

@@ -25,11 +25,13 @@ import 'package:unity/screen/chat_screen.dart';
 class CircleMembersScreen extends StatelessWidget {
   final String circleId;
   final bool isJoined;
+  final String? title;
 
   const CircleMembersScreen({
     super.key,
     required this.circleId,
     required this.isJoined,
+    this.title,
   });
 
   @override
@@ -43,7 +45,11 @@ class CircleMembersScreen extends StatelessWidget {
           getCircleMembersUseCase: GetCircleMembersUseCase(repository),
         )..add(FetchCircleMembersEvent(circleId));
       },
-      child: _CircleMembersView(circleId: circleId, isJoined: isJoined),
+      child: _CircleMembersView(
+        circleId: circleId,
+        isJoined: isJoined,
+        title: title,
+      ),
     );
   }
 }
@@ -51,8 +57,13 @@ class CircleMembersScreen extends StatelessWidget {
 class _CircleMembersView extends StatefulWidget {
   final String circleId;
   final bool isJoined;
+  final String? title;
 
-  const _CircleMembersView({required this.circleId, required this.isJoined});
+  const _CircleMembersView({
+    required this.circleId,
+    required this.isJoined,
+    this.title,
+  });
 
   @override
   State<_CircleMembersView> createState() => _CircleMembersViewState();
@@ -90,13 +101,13 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
           useRoundedCorners: false,
           isTransparent: true,
           centerTitle: false,
-          titleText: _isSearching ? null : 'Members',
+          titleText: _isSearching ? null : (widget.title ?? 'Peers'),
           title: _isSearching
               ? TextField(
                   controller: _searchController,
                   autofocus: true,
                   decoration: InputDecoration(
-                    hintText: 'Search members...',
+                    hintText: 'Search peers...',
                     hintStyle: AppTypography.bodyMedium.copyWith(
                       color: AppColor.textTertiary,
                     ),
