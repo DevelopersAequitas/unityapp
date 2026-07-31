@@ -372,7 +372,7 @@ class NearbyPeersList extends StatelessWidget {
                 child: PrimaryPillButton(
                   onPressed: () async {
                     if (AccessControlService.isFreePeer) {
-                      Navigator.push(context, SubscriptionScreen.route());
+                      await showSubscriptionBottomSheet(context);
                       return;
                     }
                     if (state.userPosition == null) return;
@@ -407,6 +407,13 @@ class NearbyPeersList extends StatelessWidget {
     String? peerAvatarUrl,
   }) async {
     try {
+      await AccessControlService.refreshFromServerIfPossible();
+      if (AccessControlService.isFreePeer) {
+        if (context.mounted) {
+          await showSubscriptionBottomSheet(context);
+        }
+        return;
+      }
       final chatService = ChatService();
       Chat chat;
       try {

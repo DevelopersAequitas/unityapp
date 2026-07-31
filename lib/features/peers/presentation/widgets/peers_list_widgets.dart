@@ -150,6 +150,13 @@ class PeersListBody extends StatelessWidget {
                         );
                       },
                 onMessageTap: () async {
+                  await AccessControlService.refreshFromServerIfPossible();
+                  if (AccessControlService.isFreePeer) {
+                    if (context.mounted) {
+                      await showSubscriptionBottomSheet(context);
+                    }
+                    return;
+                  }
                   final chatService = ChatService();
                   // Extract known name/avatar from the item for profile photo fallback
                   String? peerName;
