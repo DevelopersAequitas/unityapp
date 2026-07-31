@@ -287,6 +287,11 @@ class _LoginOtpVerificationScreenState
               // Trigger validation
               _formKey.currentState?.validate();
               setState(() {});
+
+              // Auto-verify if all 4 digits are entered
+              if (_otpValues.every((val) => val.isNotEmpty) && _otpValues.join('').length == 4) {
+                _handleVerifyOtp();
+              }
             },
             onTap: () {
               if (_otpControllers[index].text == ' ') {
@@ -321,6 +326,11 @@ class _LoginOtpVerificationScreenState
     // Focus next empty box or last box
     int nextIndex = (startIndex + digitsOnly.length).clamp(0, 3);
     _otpFocusNodes[nextIndex].requestFocus();
+
+    // Auto-verify if all 4 digits are entered
+    if (_otpValues.every((val) => val.isNotEmpty) && _otpValues.join('').length == 4) {
+      _handleVerifyOtp();
+    }
   }
 
   @override

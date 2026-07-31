@@ -135,9 +135,12 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       }
 
       final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${post.id}';
+      final postUserName = post.userName.trim().toLowerCase().startsWith('peer ')
+          ? post.userName.trim()
+          : 'Peer ${post.userName.trim()}';
       final shareText = buffer.toString().trim().isNotEmpty
           ? '${buffer.toString().trim()}\n\n$shareLink'
-          : 'Check out this post from ${post.userName}:\n$shareLink';
+          : 'Check out this post from $postUserName:\n$shareLink';
 
       // If post has an image, share both text and image
       if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {
@@ -160,7 +163,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                 ShareParams(
                   text: shareText,
                   files: [XFile(file.path)],
-                  subject: 'Post from ${post.userName}',
+                  subject: 'Post from $postUserName',
                   sharePositionOrigin: sharePositionOrigin,
                 ),
               );
@@ -189,7 +192,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       await SharePlus.instance.share(
         ShareParams(
           text: shareText,
-          subject: 'Post from ${post.userName}',
+          subject: 'Post from $postUserName',
           sharePositionOrigin: sharePositionOrigin,
         ),
       );

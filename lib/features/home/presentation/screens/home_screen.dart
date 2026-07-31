@@ -78,9 +78,12 @@ class HomeScreen extends StatelessWidget {
       }
 
       final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${post.id}';
+      final postUserName = post.userName.trim().toLowerCase().startsWith('peer ')
+          ? post.userName.trim()
+          : 'Peer ${post.userName.trim()}';
       final shareText = buffer.toString().trim().isNotEmpty
           ? '${buffer.toString().trim()}\n\n$shareLink'
-          : 'Check out this post from ${post.userName}:\n$shareLink';
+          : 'Check out this post from $postUserName:\n$shareLink';
 
       // Handle media sharing (Image or Video)
       String? mediaUrl = post.type == PostType.video
@@ -108,7 +111,7 @@ class HomeScreen extends StatelessWidget {
               ShareParams(
                 text: shareText,
                 files: [XFile(file.path)],
-                subject: 'Post from ${post.userName}',
+                subject: 'Post from $postUserName',
                 sharePositionOrigin: sharePositionOrigin,
               ),
             );
@@ -130,7 +133,7 @@ class HomeScreen extends StatelessWidget {
       await SharePlus.instance.share(
         ShareParams(
           text: shareText,
-          subject: 'Post from ${post.userName}',
+          subject: 'Post from $postUserName',
           sharePositionOrigin: sharePositionOrigin,
         ),
       );

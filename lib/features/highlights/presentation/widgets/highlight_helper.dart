@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/vyapaar_jagat/presentation/screens/vyapaar_jagat_story_screen.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 
@@ -182,7 +182,8 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.link,
             title: 'Collaborations',
-            onTap: () => navigate(const CollaborationsHubScreen(initialTabIndex: 0)),
+            onTap: () =>
+                navigate(const CollaborationsHubScreen(initialTabIndex: 0)),
           ),
           GridItemDefinition(
             icon: Iconsax.teacher,
@@ -210,11 +211,9 @@ class HighlightHelper {
             onTap: () => launchUrl('https://peersglobal.com/partner-with-us/'),
           ),
           GridItemDefinition(
-            icon: Iconsax.story,
-            title: 'Share Your SME Story',
-            onTap: () => launchUrl(
-              'https://docs.google.com/forms/d/e/1FAIpQLScK3L0G9tUslszQ-bu4WT_ITQ0ntbtQbeURHYV9704RH0ux9A/viewform',
-            ),
+            icon: Iconsax.book_1,
+            title: 'Vyapaar Jagat Story',
+            onTap: () => navigate(const VyapaarJagatStoryScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.verify,

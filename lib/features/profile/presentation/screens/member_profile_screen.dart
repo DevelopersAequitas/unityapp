@@ -545,9 +545,12 @@ Visibility: $visibility | Connection Status: $status
                       try {
                         final shareLink =
                             'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
+                        final displayPostUserName = displayPost.userName.trim().toLowerCase().startsWith('peer ')
+                            ? displayPost.userName.trim()
+                            : 'Peer ${displayPost.userName.trim()}';
                         final shareText = displayPost.content.isNotEmpty
                             ? '${displayPost.content}\n\n$shareLink'
-                            : 'Check out this post from ${displayPost.userName}:\n$shareLink';
+                            : 'Check out this post from $displayPostUserName:\n$shareLink';
                         await SharePlus.instance.share(
                           ShareParams(text: shareText),
                         );
@@ -859,10 +862,13 @@ Visibility: $visibility | Connection Status: $status
                 Navigator.pop(context);
                 final shareUrl =
                     'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
+                final displayName = profile.fullName.trim().toLowerCase().startsWith('peer ')
+                    ? profile.fullName.trim()
+                    : 'Peer ${profile.fullName.trim()}';
                 SharePlus.instance.share(
                   ShareParams(
                     text:
-                        'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
+                        'Connect with $displayName on Peers Global Unity!\n\n$shareUrl',
                   ),
                 );
               },

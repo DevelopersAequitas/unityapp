@@ -331,6 +331,42 @@ class MemberProfileHeader extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          if (member.isVerifiedPeer) ...[
+                            SizedBox(width: scaleFor(6)),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: scaleFor(8),
+                                vertical: scaleFor(4),
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(100),
+                                border: Border.all(
+                                  color: const Color(0xFFBFDBFE),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.verified,
+                                    size: scaleFor(13),
+                                    color: const Color(0xFF2563EB),
+                                  ),
+                                  SizedBox(width: scaleFor(4)),
+                                  Text(
+                                    'VERIFIED',
+                                    style: TextStyle(
+                                      fontSize: scaleFor(9.5),
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                       if (member.designation != null &&
@@ -380,16 +416,16 @@ class MemberProfileHeader extends StatelessWidget {
                               textColor: const Color(0xFF6D44D6),
                               scaleFor: scaleFor,
                             ),
-                          if (member.lifeImpactedCount > 0 ||
-                              member.badges > 0 ||
-                              (member.category?.toLowerCase().contains('influencer') ?? false))
-                            _buildPill(
-                              icon: Icons.star_rounded,
-                              label: 'Influencers',
-                              backgroundColor: const Color(0xFFFFF7ED),
-                              textColor: const Color(0xFFEA580C),
-                              scaleFor: scaleFor,
-                            ),
+                          // if (member.lifeImpactedCount > 0 ||
+                          //     member.badges > 0 ||
+                          //     (member.category?.toLowerCase().contains('influencer') ?? false))
+                          //   _buildPill(
+                          //     icon: Icons.star_rounded,
+                          //     label: 'Influencers',
+                          //     backgroundColor: const Color(0xFFFFF7ED),
+                          //     textColor: const Color(0xFFEA580C),
+                          //     scaleFor: scaleFor,
+                          //   ),
                         ],
                       ),
 

@@ -95,14 +95,14 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     final String? company = _getProp(m, 'companyName');
     final String? category = _getProp(m, 'category');
     final String? city = _getProp(m, 'cityName') ?? _getProp(m, 'city');
+    final bool isVerified = _getProp(m, 'isVerified') == true;
     final int lifeImpacted =
         int.tryParse((_getProp(m, 'lifeImpactedCount') ?? '0').toString()) ?? 0;
 
-    // category chip (first segment only)
+    // category chip
     String? chipLabel;
     if (category != null && category.trim().isNotEmpty) {
-      chipLabel = category.split('>').first.trim();
-      if (chipLabel.length > 14) chipLabel = '${chipLabel.substring(0, 12)}..';
+      chipLabel = category.trim();
     }
 
     final String? cityLabel = city != null && city.trim().isNotEmpty
@@ -139,6 +139,39 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (isVerified) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(100),
+                            border: Border.all(
+                              color: const Color(0xFFBFDBFE),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.verified,
+                                size: 10,
+                                color: Color(0xFF2563EB),
+                              ),
+                              SizedBox(width: 3),
+                              Text(
+                                'VERIFIED',
+                                style: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF2563EB),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(width: 6),
                       Image.asset(
                         'assets/coin.png',
@@ -186,11 +219,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                     ),
                   ],
 
-                  // Business Name (Category / Business Type)
-                  if (chipLabel != null) ...[
+                  // Company Name (Business Name)
+                  if (company != null && company.trim().isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
-                      chipLabel,
+                      company.trim(),
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: Color(0xFF0F172A),
@@ -201,11 +234,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                     ),
                   ],
 
-                  // Company Name
-                  if (company != null && company.trim().isNotEmpty) ...[
+                  // Category (Business Type / Category)
+                  if (chipLabel != null) ...[
                     const SizedBox(height: 2),
                     Text(
-                      company.trim(),
+                      chipLabel,
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: Color(0xFF0F172A),
@@ -500,6 +533,10 @@ dynamic _getProp(dynamic obj, String propName) {
         return rawCity?.toString();
       }
       if (propName == 'category') {
+        final l4 = user?['level4_category'] ?? obj['level4_category'];
+        if (l4 != null && l4.toString().trim().isNotEmpty) {
+          return l4.toString().trim();
+        }
         final cats = user?['categories'] ?? obj['categories'];
         if (cats is List && cats.isNotEmpty) {
           final List<String> segments = [];
@@ -521,6 +558,12 @@ dynamic _getProp(dynamic obj, String propName) {
       }
       if (propName == 'profileMatch') {
         return user?['profileMatch'] ?? obj['profileMatch'];
+      }
+      if (propName == 'isVerified') {
+        return user?['is_verified'] == true ||
+            user?['is_verified_peer'] == true ||
+            obj['is_verified'] == true ||
+            obj['is_verified_peer'] == true;
       }
       if (propName == 'lifeImpactedCount') {
         return user?['life_impacted_count'] ??
@@ -627,9 +670,20 @@ dynamic _getProp(dynamic obj, String propName) {
     }
     if (propName == 'category') {
       try {
-        return obj.category;
+        return obj.level4Category ?? obj.category;
       } catch (_) {
-        return null;
+        try {
+          return obj.category;
+        } catch (_) {
+          return null;
+        }
+      }
+    }
+    if (propName == 'isVerified') {
+      try {
+        return obj.isVerified == true || obj.isVerifiedPeer == true;
+      } catch (_) {
+        return false;
       }
     }
     if (propName == 'profileMatch') {

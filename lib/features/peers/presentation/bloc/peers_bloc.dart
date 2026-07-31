@@ -430,7 +430,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final mergedFollowedIds = Set<String>.from(followedIds);
 
       final existingConnectionIds = connections.map((c) => c.id).toSet();
-      final incomingRequestsRaw = (results[2] as List).cast<ConnectionRequestModel>();
+      final incomingRequestsRaw = (results[2] as List)
+          .cast<ConnectionRequestModel>();
       final incomingRequests = <ConnectionRequestModel>[];
       final seenIncomingMemberIds = <String>{};
       for (final req in incomingRequestsRaw) {
@@ -664,6 +665,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         currentState.incomingRequests,
       )..removeWhere((req) => req.memberId == event.requesterId);
       emit(currentState.copyWith(incomingRequests: updatedIncoming));
+      add(const LoadPeersData(forceRefresh: true));
     } catch (e) {
       emit(currentState.copyWith(errorMessage: e.toString()));
     }

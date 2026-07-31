@@ -49,9 +49,7 @@ class _MemberSelectionBottomSheetState
 
     _searchController.text = widget.initialQuery;
     _searchController.addListener(_onSearchChanged);
-    if (widget.members.isEmpty || widget.initialQuery.isNotEmpty) {
-      _fetchPage(refresh: true);
-    }
+    _fetchPage(refresh: true);
   }
 
   @override
@@ -68,9 +66,12 @@ class _MemberSelectionBottomSheetState
 
     final query = _searchController.text.trim();
     if (query.isEmpty) {
-      _loadedMembers = [];
-      _currentPage = 1;
-      _hasMore = true;
+      setState(() {
+        _loadedMembers = [];
+        _currentPage = 1;
+        _hasMore = true;
+      });
+      _fetchPage(refresh: true);
       return;
     }
 
@@ -98,7 +99,7 @@ class _MemberSelectionBottomSheetState
   }
 
   Future<void> _fetchPage({bool refresh = false}) async {
-    if (_isFetchingMore) return;
+    if (_isFetchingMore && !refresh) return;
     if (!refresh && !_hasMore) return;
 
     if (refresh) {
@@ -122,16 +123,34 @@ class _MemberSelectionBottomSheetState
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        if (_searchController.text.trim() != query) {
+          return;
+        }
         final data = jsonDecode(response.body);
         final rawItems = _extractMembersList(data);
+
+        bool hasMore = true;
+        if (data is Map<String, dynamic>) {
+          final meta = data['meta'] is Map ? data['meta'] as Map<String, dynamic> : null;
+          final lastPage = meta?['last_page'] ?? meta?['lastPage'];
+          final currentPageVal = meta?['current_page'] ?? meta?['currentPage'];
+          if (currentPageVal != null && lastPage != null) {
+            final cur = int.tryParse(currentPageVal.toString()) ?? 1;
+            final last = int.tryParse(lastPage.toString()) ?? 1;
+            hasMore = cur < last;
+          } else {
+            final links = data['links'] is Map ? data['links'] as Map<String, dynamic> : null;
+            hasMore = links?['next'] != null;
+          }
+        } else {
+          hasMore = rawItems.isNotEmpty;
+        }
 
         if (mounted) {
           setState(() {
             _loadedMembers.addAll(rawItems);
             _currentPage++;
-            if (rawItems.length < 20) {
-              _hasMore = false;
-            }
+            _hasMore = hasMore;
           });
         }
       } else {
@@ -210,11 +229,6 @@ class _MemberSelectionBottomSheetState
       return _matchesQuery(m, query);
     }).toList();
 
-    if (query.isEmpty) {
-      if (localMatches.isNotEmpty) return localMatches;
-      return _loadedMembers.where((m) => !_isCurrentUser(m)).toList();
-    }
-
     final combined = <Map<String, dynamic>>[];
     final seenIds = <String>{};
 
@@ -227,7 +241,7 @@ class _MemberSelectionBottomSheetState
 
     for (final m in _loadedMembers) {
       if (_isCurrentUser(m)) continue;
-      if (!_matchesQuery(m, query)) continue;
+      if (query.isNotEmpty && !_matchesQuery(m, query)) continue;
       final id = _getMemberId(m);
       if (id.isEmpty || !seenIds.contains(id)) {
         if (id.isNotEmpty) seenIds.add(id);
@@ -286,6 +300,10 @@ class _MemberSelectionBottomSheetState
       return (cityVal ?? '').toString();
     }
     if (prop == 'category') {
+      final l4 = user?['level4_category'] ?? m['level4_category'];
+      if (l4 != null && l4.toString().trim().isNotEmpty) {
+        return l4.toString().trim();
+      }
       final cats = user?['categories'] ?? m['categories'];
       if (cats is List && cats.isNotEmpty && cats.first is Map) {
         final cat = cats.first as Map;
@@ -307,6 +325,15 @@ class _MemberSelectionBottomSheetState
       if (rawLifeImpacted != null) return rawLifeImpacted.toString();
       final id = user?['id']?.toString() ?? m['id']?.toString() ?? '';
       return (200 + (id.hashCode.abs() % 250)).toString();
+    }
+    if (prop == 'isVerified') {
+      final verified = user?['is_verified'] == true ||
+          user?['is_verified_peer'] == true ||
+          m['is_verified'] == true ||
+          m['is_verified_peer'] == true ||
+          user?['isVerified'] == true ||
+          m['isVerified'] == true;
+      return verified ? 'true' : 'false';
     }
     return '';
   }
@@ -383,10 +410,7 @@ class _MemberSelectionBottomSheetState
                     onNotification: (ScrollNotification scrollInfo) {
                       if (scrollInfo.metrics.pixels >=
                           scrollInfo.metrics.maxScrollExtent - 200) {
-                        if (_searchController.text.trim().isNotEmpty ||
-                            widget.members.isEmpty) {
-                          _fetchPage();
-                        }
+                        _fetchPage();
                       }
                       return false;
                     },
@@ -410,6 +434,7 @@ class _MemberSelectionBottomSheetState
                           member,
                           'lifeImpactedCount',
                         );
+                        final isVerified = _getProp(member, 'isVerified') == 'true';
 
                         String desc = '';
                         if (designation.isNotEmpty) {
@@ -473,6 +498,39 @@ class _MemberSelectionBottomSheetState
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
+                                          if (isVerified) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFEFF6FF),
+                                                borderRadius: BorderRadius.circular(100),
+                                                border: Border.all(
+                                                  color: const Color(0xFFBFDBFE),
+                                                  width: 1,
+                                                ),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.verified,
+                                                    size: 10,
+                                                    color: Color(0xFF2563EB),
+                                                  ),
+                                                  SizedBox(width: 3),
+                                                  Text(
+                                                    'VERIFIED',
+                                                    style: TextStyle(
+                                                      fontSize: 8.5,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: Color(0xFF2563EB),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
                                           const SizedBox(width: 6),
                                           Icon(
                                             Icons.person,

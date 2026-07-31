@@ -59,6 +59,8 @@ class PeersRepositoryImpl implements PeersRepository {
         medalRank: m.medalRank,
         profileMatch: m.profileMatch,
         lifeImpactedCount: m.lifeImpactedCount,
+        category: m.category,
+        isVerified: m.isVerified,
       );
     }).toList();
   }
@@ -124,7 +126,8 @@ class PeersRepositoryImpl implements PeersRepository {
           }
           if (segments.isNotEmpty) category = segments.join(' > ');
         }
-        category ??= cachedMember?['category']?.toString() ??
+        category ??= cachedMember?['level4_category']?.toString() ??
+            cachedMember?['category']?.toString() ??
             cachedMember?['business_type']?.toString() ??
             cachedMember?['business_sub_category']?.toString() ??
             cachedMember?['industry']?.toString();
@@ -171,6 +174,9 @@ class PeersRepositoryImpl implements PeersRepository {
         designation: designation,
         category: category,
         lifeImpactedCount: lifeImpactedCount,
+        isVerified: req.requester.isVerified ||
+            cachedMember?['is_verified'] == true ||
+            cachedMember?['is_verified_peer'] == true,
       );
     }).toList();
   }

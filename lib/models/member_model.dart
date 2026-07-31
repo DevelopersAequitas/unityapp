@@ -40,6 +40,7 @@ class MemberListItem {
   final String? category;
   final int? lifeImpactedCount;
   final bool isBookmark;
+  final bool isVerified;
 
   MemberListItem({
     required this.id,
@@ -53,6 +54,7 @@ class MemberListItem {
     this.category,
     this.lifeImpactedCount,
     this.isBookmark = false,
+    this.isVerified = false,
   });
 
   factory MemberListItem.fromJson(Map<String, dynamic> json) {
@@ -128,6 +130,8 @@ class MemberListItem {
       }
     }
 
+    final isVerified = json['is_verified'] == true || json['is_verified_peer'] == true;
+
     return MemberListItem(
       id: json['id']?.toString() ?? '',
       displayName: displayName,
@@ -147,12 +151,14 @@ class MemberListItem {
           json['designation']?.toString() ??
           json['professional_summary']?.toString(),
       category:
+          json['level4_category']?.toString() ??
           json['category']?.toString() ??
           json['business_type']?.toString() ??
           json['business_sub_category']?.toString() ??
           json['industry']?.toString(),
       lifeImpactedCount: lifeImpactedCount,
       isBookmark: json['is_bookmark'] == true || json['is_bookmarked'] == true,
+      isVerified: isVerified,
     );
   }
 
@@ -169,6 +175,7 @@ class MemberListItem {
       'category': category,
       'life_impacted_count': lifeImpactedCount,
       'is_bookmark': isBookmark,
+      'is_verified': isVerified,
     };
   }
 }
