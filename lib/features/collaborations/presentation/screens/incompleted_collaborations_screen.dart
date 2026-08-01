@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/api_service.dart';
@@ -96,19 +97,9 @@ class IncompletedCollaborationsScreen extends StatelessWidget {
           }
 
           if (state is CollaborationsError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(state.message, style: AppTypography.body),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => context.read<CollaborationsBloc>().add(
-                      const FetchCollaborationHistoryEvent(),
-                    ),
-                    child: const Text('Retry'),
-                  ),
-                ],
+            return ErrorStateView(
+              onRetry: () => context.read<CollaborationsBloc>().add(
+                const FetchCollaborationHistoryEvent(),
               ),
             );
           }

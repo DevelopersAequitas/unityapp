@@ -5,6 +5,7 @@ import 'package:unity/features/impact/presentation/bloc/impact_history_bloc.dart
 import 'package:unity/features/impact/presentation/bloc/impact_history_event.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_history_state.dart';
 import 'package:unity/features/impact/presentation/widgets/impact_history_list_item.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -38,7 +39,9 @@ class _ImpactHistoryScreenState extends State<ImpactHistoryScreen> {
               child: CircularProgressIndicator(color: AppColor.primary),
             );
           } else if (state is ImpactHistoryError) {
-            return Center(child: Text('Error: ${state.message}'));
+            return ErrorStateView(
+              onRetry: () => context.read<ImpactHistoryBloc>().add(FetchImpactHistory()),
+            );
           } else if (state is ImpactHistoryLoaded) {
             if (state.items.isEmpty) {
               return Center(

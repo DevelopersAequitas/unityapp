@@ -34,6 +34,7 @@ import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart
 import 'package:unity/features/milestones/presentation/screens/coin_milestones_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_certificate_row.dart';
 import 'package:unity/features/profile/presentation/screens/global_peer_certificate_screen.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
@@ -473,7 +474,13 @@ DOB: ${p.dob} | Gender: ${p.gender}
                     );
                   }
 
-                  return const Center(child: Text('Something went wrong'));
+                  return ErrorStateView(
+                    onRetry: () {
+                      context.read<ProfileBloc>().add(
+                        LoadProfileEvent(isOwnProfile: widget.userId == null),
+                      );
+                    },
+                  );
                 },
               ),
             ),

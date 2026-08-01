@@ -12,6 +12,7 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -407,44 +408,10 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
               ),
             );
           } else if (state is PostFeedError) {
-            return RefreshIndicator(
-              onRefresh: () async {
+            return ErrorStateView(
+              onRetry: () {
                 context.read<PostFeedBloc>().add(const FetchPostsEvent());
               },
-              child: ListView(
-                children: [
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.7,
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.error_outline,
-                            size: 64,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            state.message,
-                            style: AppTypography.body.withColor(Colors.grey),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: () {
-                              context.read<PostFeedBloc>().add(
-                                const FetchPostsEvent(),
-                              );
-                            },
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             );
           }
 

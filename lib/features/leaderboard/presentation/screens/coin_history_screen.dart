@@ -4,6 +4,7 @@ import 'package:unity/features/leaderboard/presentation/bloc/coin_history_bloc.d
 import 'package:unity/features/leaderboard/presentation/widgets/coin_history_list_item.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 
 class CoinHistoryScreen extends StatefulWidget {
@@ -35,18 +36,8 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
           if (state is CoinHistoryLoading) {
             return Center(child: CircularProgressIndicator(color: AppColor.primary));
           } else if (state is CoinHistoryError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Error: ${state.message}', style: TextStyle(color: AppColor.error)),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => context.read<CoinHistoryBloc>().add(FetchCoinHistory()),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
+            return ErrorStateView(
+              onRetry: () => context.read<CoinHistoryBloc>().add(FetchCoinHistory()),
             );
           } else if (state is CoinHistoryLoaded) {
             if (state.history.isEmpty) {

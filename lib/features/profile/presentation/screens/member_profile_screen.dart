@@ -141,23 +141,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               member: bookmarkedListItem,
             ),
           );
-          AppSnackBar.show(
-            context,
-            message: currentBookmarkStatus
-                ? 'Unbookmarked ${member.fullName}'
-                : 'Bookmarked ${member.fullName}',
-            type: SnackBarType.info,
-          );
+
         } else {
           // Revert optimistic update
           setState(() {
             _localIsBookmarked = currentBookmarkStatus;
           });
-          AppSnackBar.show(
-            context,
-            message: result['message'] ?? 'Failed to update bookmark.',
-            type: SnackBarType.error,
-          );
+
         }
       }
     } catch (e) {
@@ -166,11 +156,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         setState(() {
           _localIsBookmarked = currentBookmarkStatus;
         });
-        AppSnackBar.show(
-          context,
-          message: 'Error updating bookmark: $e',
-          type: SnackBarType.error,
-        );
+
       }
     } finally {
       if (mounted) {
@@ -1142,23 +1128,41 @@ Visibility: $visibility | Connection Status: $status
     double Function(double) scaleFor,
   ) {
     final isFollowing = member.isFollowing;
-    final icon = isFollowing ? Icons.check_circle : Icons.person_add_outlined;
-    final iconColor = isFollowing ? Colors.white : AppColor.primary;
-    final bgColor = isFollowing ? AppColor.primary : Colors.white;
-    final borderColor = isFollowing ? AppColor.primary : AppColor.borderLight;
+    final color = AppColor.primary;
 
-    return Container(
-      width: scaleFor(46),
-      height: scaleFor(46),
-      decoration: BoxDecoration(
-        color: bgColor,
-        shape: BoxShape.circle,
-        border: Border.all(color: borderColor, width: 1.5),
-      ),
-      child: IconButton(
-        icon: Icon(icon, color: iconColor, size: scaleFor(22)),
-        tooltip: isFollowing ? 'Following' : 'Follow',
-        onPressed: () => _handleFollowAction(context, member),
+    return GestureDetector(
+      onTap: () => _handleFollowAction(context, member),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: isFollowing ? color.withValues(alpha: 0.10) : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color, width: 1.4),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!isFollowing)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(Icons.add, size: 14, color: color),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(Icons.check, size: 14, color: color),
+              ),
+            Text(
+              isFollowing ? 'Following' : 'Follow',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

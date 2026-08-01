@@ -301,12 +301,46 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   }
 
   Widget _buildFollowBtn(BuildContext context) {
-    return _pillBtn(
-      label: widget.isFollowing ? 'Unfollow' : 'Follow',
-      icon: widget.isFollowing ? Icons.check_circle : Icons.person_add_outlined,
+    final isFollowing = widget.isFollowing;
+    final color = AppColor.primary;
+
+    return GestureDetector(
       onTap: widget.onFollowTap,
-      color: widget.isFollowing ? AppColor.primary : const Color(0xFF64748B),
-      outlined: !widget.isFollowing,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isFollowing ? color.withValues(alpha: 0.10) : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isFollowing ? color : color,
+            width: 1.4,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!isFollowing)
+              Padding(
+                padding: const EdgeInsets.only(right: 3),
+                child: Icon(Icons.add, size: 13, color: color),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(right: 3),
+                child: Icon(Icons.check, size: 13, color: color),
+              ),
+            Text(
+              isFollowing ? 'Following' : 'Follow',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

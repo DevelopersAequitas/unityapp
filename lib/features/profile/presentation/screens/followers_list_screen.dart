@@ -14,6 +14,7 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class FollowersListScreen extends StatefulWidget {
   final String userId;
@@ -193,7 +194,11 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
             }
 
             if (state is ProfileError) {
-              return Center(child: Text(state.message));
+              return ErrorStateView(
+                onRetry: () {
+                  context.read<ProfileBloc>().add(FetchFollowersEvent(widget.userId));
+                },
+              );
             }
 
             return const SizedBox.shrink();

@@ -38,6 +38,11 @@ import 'package:unity/features/meetings/presentation/screens/meeting_schedule_sc
 import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/partner_with_us_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/entrepreneur_certification_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/leadership_certification_screen.dart';
+import 'package:unity/screen/leadership_interest_form_screen.dart';
+import 'package:unity/screen/recommend_peer_form_screen.dart';
 
 class GridItemDefinition {
   final IconData icon;
@@ -67,8 +72,6 @@ class GridSectionDefinition {
 class HighlightHelper {
   static List<GridSectionDefinition> getSections(
     BuildContext context, {
-    required VoidCallback openRecommendPeer,
-    required VoidCallback openLeadership,
     required Function(String) launchUrl,
     required ProfileEntity? profile,
     int? meetingRequestsCount,
@@ -174,12 +177,12 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.teacher,
             title: 'Leadership Role',
-            onTap: openLeadership,
+            onTap: () => navigate(const LeadershipInterestFormScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.user_add,
             title: 'Recommend a Peer',
-            onTap: openRecommendPeer,
+            onTap: () => navigate(const RecommendPeerFormScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.award,
@@ -201,7 +204,7 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Icons.handshake_outlined,
             title: 'Partner With Us',
-            onTap: () => launchUrl('https://peersglobal.com/partner-with-us/'),
+            onTap: () => navigate(PartnerWithUsScreen(profile: profile)),
           ),
           GridItemDefinition(
             icon: Iconsax.story,
@@ -219,7 +222,9 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              launchUrl('https://peersglobal.com/leadership-certification/');
+              if (context.mounted) {
+                navigate(LeadershipCertificationScreen(profile: profile));
+              }
             },
           ),
           GridItemDefinition(
@@ -231,7 +236,9 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              launchUrl('https://peersglobal.com/entrepreneur-certification/');
+              if (context.mounted) {
+                navigate(EntrepreneurCertificationScreen(profile: profile));
+              }
             },
           ),
         ],

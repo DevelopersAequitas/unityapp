@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
 import 'package:unity/bloc/chat_list/chat_list_event.dart';
@@ -20,6 +20,7 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/screen/circle_chat_list_screen.dart';
 import 'package:unity/screen/leadership_circle_list_screen.dart';
 import 'package:unity/widgets/chat_list_widgets/index.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class ChatListScreen extends StatefulWidget {
   final int initialIndex;
@@ -207,19 +208,9 @@ class _ChatListViewState extends State<_ChatListView> {
         }
 
         if (state is ChatListError && state is! ChatListLoaded) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('Something went wrong'),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () =>
-                      context.read<ChatListBloc>().add(const FetchChatList()),
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
+          return ErrorStateView(
+            onRetry: () =>
+                context.read<ChatListBloc>().add(const FetchChatList()),
           );
         }
 

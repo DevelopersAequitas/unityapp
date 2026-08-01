@@ -6,6 +6,7 @@ import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_state.d
 import 'package:unity/features/leaderboard/presentation/screens/how_to_earn_coins_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
@@ -120,22 +121,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               child: CircularProgressIndicator(color: AppColor.primary),
             );
           } else if (state is LeaderboardError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Error: ${state.message}',
-                    style: TextStyle(color: AppColor.error),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => context.read<LeaderboardBloc>().add(
-                      FetchCoinLeaderboard(),
-                    ),
-                    child: const Text('Retry'),
-                  ),
-                ],
+            return ErrorStateView(
+              onRetry: () => context.read<LeaderboardBloc>().add(
+                FetchCoinLeaderboard(),
               ),
             );
           } else if (state is LeaderboardLoaded) {

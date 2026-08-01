@@ -8,6 +8,7 @@ import '../bloc/requirement_bloc.dart';
 import '../bloc/requirement_event.dart';
 import '../bloc/requirement_state.dart';
 import '../screens/requirement_detail_screen.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class LatestRequirementsWidget extends StatefulWidget {
   const LatestRequirementsWidget({super.key});
@@ -38,11 +39,10 @@ class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
         }
 
         if (state is RequirementError) {
-          return Center(
-            child: Text(
-              'Error: ${state.message}',
-              style: AppTypography.body.withColor(AppColor.error),
-            ),
+          return ErrorStateView(
+            onRetry: () {
+              context.read<RequirementBloc>().add(FetchIncompletedRequirementsEvent());
+            },
           );
         }
 

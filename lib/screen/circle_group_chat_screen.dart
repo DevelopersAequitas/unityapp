@@ -20,6 +20,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/circle_chat_cache_service.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class CircleGroupChatScreen extends StatelessWidget {
   final CircleModel circle;
@@ -367,18 +368,9 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
       return const Center(child: CircularProgressIndicator());
     }
     if (state is CircleChatError) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(state.message),
-            TextButton(
-              onPressed: () => context.read<CircleChatBloc>().add(
-                LoadCircleMessagesEvent(circleId: widget.circle.id),
-              ),
-              child: const Text('Retry'),
-            ),
-          ],
+      return ErrorStateView(
+        onRetry: () => context.read<CircleChatBloc>().add(
+          LoadCircleMessagesEvent(circleId: widget.circle.id),
         ),
       );
     }

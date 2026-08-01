@@ -6,6 +6,7 @@ import 'package:unity/features/notifications/domain/entities/notification_item.d
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/business_deals_screen.dart';
@@ -171,47 +172,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
             }
 
             if (state is NotificationError && state is! NotificationsLoaded) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.error_outline,
-                        size: 48,
-                        color: Colors.redAccent,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Could not load notifications',
-                        style: AppTypography.titleSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        state.message,
-                        style: AppTypography.bodySmall,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      ElevatedButton(
-                        onPressed: _fetch,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 32,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                ),
+              return ErrorStateView(
+                onRetry: _fetch,
               );
             }
 

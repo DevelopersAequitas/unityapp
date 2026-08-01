@@ -10,6 +10,7 @@ import 'package:unity/features/peers/presentation/widgets/peers_header_widgets.d
 import 'package:unity/features/peers/presentation/widgets/peers_list_widgets.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
 import 'package:unity/services/app_navigation_service.dart';
@@ -324,7 +325,9 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       );
     }
     if (state is PeersError) {
-      return Center(child: Text('Error: ${state.message}'));
+      return ErrorStateView(
+        onRetry: () => context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true)),
+      );
     }
     if (state is PeersLoaded) {
       return _buildLoaded(context, state);

@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'package:unity/services/app_config_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/widgets/app_block_dialog.dart';
+import 'package:unity/services/os_version_check_service.dart';
+import 'package:unity/widgets/os_update_required_dialog.dart';
 
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
@@ -44,6 +46,24 @@ class _SplashScreenState extends State<SplashScreen> {
       if (mounted) {
         setState(() {}); // Rebuild to load the dynamic splash settings/colors immediately
       }
+
+      // ── OS Version Gate ────────────────────────────────────────────────
+      // Check if the device OS meets the minimum version required by the
+      // latest backend release. If not, show a blocking dialog and stop.
+      if (mounted) {
+        final osCheck = await OsVersionCheckService.check();
+        if (osCheck.needsOsUpdate && mounted) {
+          debugPrint(
+            '[SplashScreen] OS update required: '
+            'device=${osCheck.currentVersion}, '
+            'min=${osCheck.requiredVersion}',
+          );
+          await OsUpdateRequiredDialog.show(context, result: osCheck);
+          // Dialog is non-dismissible — execution never resumes here.
+          return;
+        }
+      }
+      // ── End OS Version Gate ────────────────────────────────────────────
 
       if (mounted) {
         await _checkAuthAndNavigate();
