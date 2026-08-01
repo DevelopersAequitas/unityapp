@@ -43,7 +43,7 @@ class AppEnvironment {
         case Flavor.prod:
           return 'https://peersunity.com/api/v1';
         case Flavor.dev:
-          return 'https://peersunity.com/api/v1';
+          return 'https://dev.peersunity.com/api/v1';
       }
     }
   }
