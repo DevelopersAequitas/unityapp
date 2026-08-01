@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/utils/date_time_utils.dart';
-import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/notifications/domain/entities/notification_item.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -18,8 +17,6 @@ import 'package:unity/features/requirements/presentation/screens/my_requirements
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:intl/intl.dart';
-import 'package:unity/models/circle_model.dart';
-import 'package:unity/screen/circle_group_chat_screen.dart';
 import 'package:unity/services/notification_navigation_service.dart';
 import '../bloc/notification_bloc.dart';
 import '../bloc/notification_event.dart';
@@ -254,7 +251,14 @@ class _NotificationScreenState extends State<NotificationScreen> {
               );
             }
 
-            return const SizedBox.shrink();
+            final currentBlocState = context.read<NotificationBloc>().state;
+            if (currentBlocState is NotificationsLoaded) {
+              if (currentBlocState.notifications.isEmpty) {
+                return _buildEmptyState();
+              }
+            }
+
+            return _buildEmptyState();
           },
         ),
       ),

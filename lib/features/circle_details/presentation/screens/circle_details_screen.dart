@@ -18,6 +18,7 @@ import '../widgets/circle_description_section.dart';
 import '../widgets/circle_logistics_section.dart';
 import '../widgets/circle_leadership_section.dart';
 import '../widgets/circle_peers_section.dart';
+import '../widgets/circle_past_events_section.dart';
 import '../../domain/entities/circle_details_entity.dart';
 
 class CircleDetailsScreen extends StatelessWidget {
@@ -160,6 +161,13 @@ class CircleDetailsScreen extends StatelessWidget {
                           members: state.members,
                           avatarSize: avatarSize,
                         ),
+                        if (state.pastEvents.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          CirclePastEventsSection(
+                            circle: circle,
+                            pastEvents: state.pastEvents,
+                          ),
+                        ],
                         const SizedBox(height: 100),
                       ],
                     ),

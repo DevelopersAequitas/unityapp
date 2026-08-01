@@ -137,19 +137,25 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
     if (video != null) {
       if (!mounted) return;
       final bloc = context.read<CircleChatBloc>();
-      bloc.add(
-        SendCircleMessageEvent(
-          circleId: widget.circle.id,
-          messageText: '[Video]',
-        ),
-      );
-      await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
-        File(video.path),
-      ]);
-      if (!mounted) return;
-      bloc.add(
-        LoadCircleMessagesEvent(circleId: widget.circle.id),
-      );
+      try {
+        await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
+          File(video.path),
+        ]);
+        if (!mounted) return;
+        bloc.add(
+          LoadCircleMessagesEvent(circleId: widget.circle.id),
+        );
+      } catch (e) {
+        debugPrint('Circle video upload error: $e');
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to share video: ${e.toString().replaceAll('Exception: ', '')}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
     }
   }
 
@@ -158,19 +164,24 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
     if (photo != null) {
       if (!mounted) return;
       final bloc = context.read<CircleChatBloc>();
-      bloc.add(
-        SendCircleMessageEvent(
-          circleId: widget.circle.id,
-          messageText: '[Photo]',
-        ),
-      );
-      await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
-        File(photo.path),
-      ]);
-      if (!mounted) return;
-      bloc.add(
-        LoadCircleMessagesEvent(circleId: widget.circle.id),
-      );
+      try {
+        await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
+          File(photo.path),
+        ]);
+        if (!mounted) return;
+        bloc.add(
+          LoadCircleMessagesEvent(circleId: widget.circle.id),
+        );
+      } catch (e) {
+        debugPrint('Circle photo upload error: $e');
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to share photo: ${e.toString().replaceAll('Exception: ', '')}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -324,40 +335,51 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
             ? state.selectedMessageIds.length
             : 0;
 
-        return Scaffold(
-          backgroundColor: AppColor.chatBackground,
-          appBar: SharedAppBar(
-            backgroundColor: Colors.white,
-            iconColor: AppColor.textPrimary,
-            title: isSelectionMode
-                ? Text(
-                    '$selectedCount selected',
-                    style: AppTypography.bodyMedium.semiBold.withColor(
-                      AppColor.textPrimary,
-                    ),
-                  )
-                : _AppBarTitle(circle: widget.circle),
-            canShowBack: true,
-            leading: isSelectionMode
-                ? IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => context.read<CircleChatBloc>().add(
-                      const CircleChatSelectionModeToggled(),
-                    ),
-                  )
-                : null,
-            actions: isSelectionMode
-                ? [
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: selectedCount > 0
-                          ? () => _showDeleteOptions(context, state)
-                          : null,
-                    ),
-                  ]
-                : null,
+        return PopScope(
+          canPop: !isSelectionMode,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (isSelectionMode) {
+              context.read<CircleChatBloc>().add(
+                const CircleChatSelectionModeToggled(),
+              );
+            }
+          },
+          child: Scaffold(
+            backgroundColor: AppColor.chatBackground,
+            appBar: SharedAppBar(
+              backgroundColor: Colors.white,
+              iconColor: AppColor.textPrimary,
+              title: isSelectionMode
+                  ? Text(
+                      '$selectedCount selected',
+                      style: AppTypography.bodyMedium.semiBold.withColor(
+                        AppColor.textPrimary,
+                      ),
+                    )
+                  : _AppBarTitle(circle: widget.circle),
+              canShowBack: true,
+              leading: isSelectionMode
+                  ? IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => context.read<CircleChatBloc>().add(
+                        const CircleChatSelectionModeToggled(),
+                      ),
+                    )
+                  : null,
+              actions: isSelectionMode
+                  ? [
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: selectedCount > 0
+                            ? () => _showDeleteOptions(context, state)
+                            : null,
+                      ),
+                    ]
+                  : null,
+            ),
+            body: _buildBody(state),
           ),
-          body: _buildBody(state),
         );
       },
     );

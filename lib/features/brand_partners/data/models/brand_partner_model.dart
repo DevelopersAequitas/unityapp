@@ -1,3 +1,5 @@
+import 'package:unity/utils/media_url_utils.dart';
+
 class BrandPartnerModel {
   final String id;
   final String uuid;
@@ -29,6 +31,7 @@ class BrandPartnerModel {
   final String logoUrl;
   final String coverImageUrl;
   final BrandCategoryModel? category;
+  final Map<String, dynamic> rawJson;
 
   BrandPartnerModel({
     required this.id,
@@ -61,9 +64,25 @@ class BrandPartnerModel {
     required this.logoUrl,
     required this.coverImageUrl,
     this.category,
+    this.rawJson = const {},
   });
 
-  factory BrandPartnerModel.fromJson(Map<String, dynamic> json) {
+  factory BrandPartnerModel.fromJson(dynamic rawJson) {
+    final Map<String, dynamic> json = rawJson is Map
+        ? Map<String, dynamic>.from(rawJson)
+        : <String, dynamic>{};
+
+    BrandCategoryModel? categoryModel;
+    if (json['category'] != null && json['category'] is Map) {
+      categoryModel = BrandCategoryModel.fromJson(json['category']);
+    }
+
+    final logoRaw = (json['logo_url'] ?? json['logo'] ?? json['image_url'] ?? json['image'])?.toString();
+    final coverRaw = (json['cover_image_url'] ?? json['cover_image'] ?? json['banner_url'] ?? json['cover'])?.toString();
+
+    final String resolvedLogo = MediaUrlUtils.resolveMediaUrl(logoRaw);
+    final String resolvedCover = MediaUrlUtils.resolveMediaUrl(coverRaw);
+
     return BrandPartnerModel(
       id: json['id']?.toString() ?? '',
       uuid: json['uuid']?.toString() ?? '',
@@ -87,14 +106,17 @@ class BrandPartnerModel {
       validFrom: json['valid_from']?.toString(),
       validTo: json['valid_to']?.toString(),
       termsAndConditions: json['terms_and_conditions']?.toString(),
-      priority: json['priority'] is int ? json['priority'] as int : int.tryParse(json['priority']?.toString() ?? '') ?? 0,
-      isFeatured: json['is_featured'] == true,
-      isActive: json['is_active'] == true,
-      isVerified: json['is_verified'] == true,
-      isSponsored: json['is_sponsored'] == true,
-      logoUrl: json['logo_url']?.toString() ?? '',
-      coverImageUrl: json['cover_image_url']?.toString() ?? '',
-      category: json['category'] != null ? BrandCategoryModel.fromJson(json['category'] as Map<String, dynamic>) : null,
+      priority: json['priority'] is int
+          ? json['priority'] as int
+          : int.tryParse(json['priority']?.toString() ?? '') ?? 0,
+      isFeatured: json['is_featured'] == true || json['is_featured']?.toString() == '1',
+      isActive: json['is_active'] == true || json['is_active']?.toString() == '1',
+      isVerified: json['is_verified'] == true || json['is_verified']?.toString() == '1',
+      isSponsored: json['is_sponsored'] == true || json['is_sponsored']?.toString() == '1',
+      logoUrl: resolvedLogo,
+      coverImageUrl: resolvedCover,
+      category: categoryModel,
+      rawJson: json,
     );
   }
 }
@@ -116,13 +138,19 @@ class BrandCategoryModel {
     required this.status,
   });
 
-  factory BrandCategoryModel.fromJson(Map<String, dynamic> json) {
+  factory BrandCategoryModel.fromJson(dynamic rawJson) {
+    final Map<String, dynamic> json = rawJson is Map
+        ? Map<String, dynamic>.from(rawJson)
+        : <String, dynamic>{};
+
     return BrandCategoryModel(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       icon: json['icon']?.toString() ?? '',
       color: json['color']?.toString() ?? '#4A90E2',
-      sortOrder: json['sort_order'] is int ? json['sort_order'] as int : int.tryParse(json['sort_order']?.toString() ?? '') ?? 0,
+      sortOrder: json['sort_order'] is int
+          ? json['sort_order'] as int
+          : int.tryParse(json['sort_order']?.toString() ?? '') ?? 0,
       status: json['status']?.toString() ?? '',
     );
   }

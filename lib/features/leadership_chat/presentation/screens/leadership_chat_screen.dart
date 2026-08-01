@@ -326,40 +326,51 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
             ? state.selectedMessageIds.length
             : 0;
 
-        return Scaffold(
-          backgroundColor: AppColor.chatBackground,
-          appBar: SharedAppBar(
-            backgroundColor: Colors.white,
-            iconColor: AppColor.textPrimary,
-            title: isSelectionMode
-                ? Text(
-                    '$selectedCount selected',
-                    style: AppTypography.bodyMedium.semiBold.withColor(
-                      AppColor.textPrimary,
-                    ),
-                  )
-                : _AppBarTitle(circle: widget.circle),
-            canShowBack: true,
-            leading: isSelectionMode
-                ? IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => context.read<LeadershipChatBloc>().add(
-                      const LeadershipSelectionModeToggled(),
-                    ),
-                  )
-                : null,
-            actions: isSelectionMode
-                ? [
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: selectedCount > 0
-                          ? () => _showDeleteOptions(context, state)
-                          : null,
-                    ),
-                  ]
-                : null,
+        return PopScope(
+          canPop: !isSelectionMode,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (isSelectionMode) {
+              context.read<LeadershipChatBloc>().add(
+                const LeadershipSelectionModeToggled(),
+              );
+            }
+          },
+          child: Scaffold(
+            backgroundColor: AppColor.chatBackground,
+            appBar: SharedAppBar(
+              backgroundColor: Colors.white,
+              iconColor: AppColor.textPrimary,
+              title: isSelectionMode
+                  ? Text(
+                      '$selectedCount selected',
+                      style: AppTypography.bodyMedium.semiBold.withColor(
+                        AppColor.textPrimary,
+                      ),
+                    )
+                  : _AppBarTitle(circle: widget.circle),
+              canShowBack: true,
+              leading: isSelectionMode
+                  ? IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => context.read<LeadershipChatBloc>().add(
+                        const LeadershipSelectionModeToggled(),
+                      ),
+                    )
+                  : null,
+              actions: isSelectionMode
+                  ? [
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: selectedCount > 0
+                            ? () => _showDeleteOptions(context, state)
+                            : null,
+                      ),
+                    ]
+                  : null,
+            ),
+            body: _buildBody(state),
           ),
-          body: _buildBody(state),
         );
       },
     );

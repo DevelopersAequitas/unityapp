@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:unity/models/event_model.dart';
 import '../../data/repositories_impl/circle_details_repository_impl.dart';
 import '../../domain/entities/circle_details_entity.dart';
 import '../../domain/usecases/circle_details_usecases.dart';
@@ -33,15 +35,17 @@ class CircleDetailsLoaded extends CircleDetailsState {
   final CircleDetailsEntity circle;
   final List<CircleMemberEntity> members;
   final bool hasPendingRequest;
+  final List<EventModel> pastEvents;
 
   const CircleDetailsLoaded({
     required this.circle,
     required this.members,
     required this.hasPendingRequest,
+    this.pastEvents = const [],
   });
 
   @override
-  List<Object?> get props => [circle, members, hasPendingRequest];
+  List<Object?> get props => [circle, members, hasPendingRequest, pastEvents];
 }
 
 class CircleDetailsError extends CircleDetailsState {
@@ -56,11 +60,13 @@ class CircleDetailsBloc extends Bloc<CircleDetailsEvent, CircleDetailsState> {
   final GetCircleDetailsUseCase getCircleDetailsUseCase;
   final GetCircleMembersUseCase getCircleMembersUseCase;
   final CheckJoinRequestUseCase checkJoinRequestUseCase;
+  final GetCirclePastEventsUseCase? getCirclePastEventsUseCase;
 
   CircleDetailsBloc({
     required this.getCircleDetailsUseCase,
     required this.getCircleMembersUseCase,
     required this.checkJoinRequestUseCase,
+    this.getCirclePastEventsUseCase,
   }) : super(CircleDetailsInitial()) {
     on<FetchCircleDetailsEvent>(_onFetchCircleDetails);
   }
@@ -72,12 +78,14 @@ class CircleDetailsBloc extends Bloc<CircleDetailsEvent, CircleDetailsState> {
     final cachedCircle = CircleDetailsRepositoryImpl.getCachedDetails(event.circleId);
     final cachedMembers = CircleDetailsRepositoryImpl.getCachedMembers(event.circleId);
     final cachedPending = CircleDetailsRepositoryImpl.getCachedPendingRequest(event.circleId);
+    final cachedPastEvents = CircleDetailsRepositoryImpl.getCachedPastEvents(event.circleId);
 
-    if (cachedCircle != null && cachedMembers != null && cachedPending != null) {
+    if (cachedCircle != null && cachedMembers != null && cachedPending != null && cachedPastEvents != null) {
       emit(CircleDetailsLoaded(
         circle: cachedCircle,
         members: cachedMembers,
         hasPendingRequest: cachedPending,
+        pastEvents: cachedPastEvents,
       ));
       return;
     }
@@ -87,14 +95,29 @@ class CircleDetailsBloc extends Bloc<CircleDetailsEvent, CircleDetailsState> {
       final circle = await getCircleDetailsUseCase(event.circleId);
       final members = await getCircleMembersUseCase(event.circleId);
       final hasPendingRequest = await checkJoinRequestUseCase(event.circleId);
-      
+
+      List<EventModel> pastEvents = const [];
+      try {
+        if (getCirclePastEventsUseCase != null) {
+          pastEvents = await getCirclePastEventsUseCase!(event.circleId);
+        } else {
+          pastEvents = await getCircleDetailsUseCase.repository.getCirclePastEvents(event.circleId);
+        }
+      } catch (e) {
+        debugPrint('Failed to load past events: $e');
+        pastEvents = const [];
+      }
+
       emit(CircleDetailsLoaded(
         circle: circle,
         members: members,
         hasPendingRequest: hasPendingRequest,
+        pastEvents: pastEvents,
       ));
     } catch (e) {
       emit(CircleDetailsError(e.toString()));
     }
   }
 }
+
+

@@ -1,3 +1,4 @@
+import 'package:unity/models/event_model.dart';
 import '../entities/circle_details_entity.dart';
 import '../repositories/circle_details_repository.dart';
 
@@ -27,3 +28,13 @@ class CheckJoinRequestUseCase {
     return await repository.hasActiveJoinRequest(circleId);
   }
 }
+
+class GetCirclePastEventsUseCase {
+  final CircleDetailsRepository repository;
+  GetCirclePastEventsUseCase(this.repository);
+
+  Future<List<EventModel>> call(String circleId) async {
+    return await repository.getCirclePastEvents(circleId);
+  }
+}
+

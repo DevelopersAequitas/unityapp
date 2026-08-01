@@ -462,14 +462,6 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                   color: const Color(0xFF10B981),
                                   bgColor: const Color(0xFFEFFDF5),
                                   onTap: () async {
-                                    await AccessControlService.refreshFromServerIfPossible();
-                                    if (AccessControlService.isFreePeer) {
-                                      if (context.mounted) {
-                                        await showSubscriptionBottomSheet(context);
-                                      }
-                                      return;
-                                    }
-                                    if (!context.mounted) return;
                                     setState(() {
                                       _filteredItems.remove(item);
                                     });
@@ -487,14 +479,6 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                   color: const Color(0xFFEF4444),
                                   bgColor: const Color(0xFFFFF5F5),
                                   onTap: () async {
-                                    await AccessControlService.refreshFromServerIfPossible();
-                                    if (AccessControlService.isFreePeer) {
-                                      if (context.mounted) {
-                                        await showSubscriptionBottomSheet(context);
-                                      }
-                                      return;
-                                    }
-                                    if (!context.mounted) return;
                                     setState(() {
                                       _filteredItems.remove(item);
                                     });
@@ -524,6 +508,13 @@ class _PeersListScreenState extends State<PeersListScreen> {
     String? peerAvatarUrl,
   }) async {
     try {
+      await AccessControlService.refreshFromServerIfPossible();
+      if (AccessControlService.isFreePeer) {
+        if (context.mounted) {
+          await showSubscriptionBottomSheet(context);
+        }
+        return;
+      }
       final chatService = ChatService();
       Chat chat;
       try {

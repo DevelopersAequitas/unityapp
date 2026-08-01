@@ -5,6 +5,7 @@ import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import '../../domain/entities/profile_entity.dart';
@@ -57,6 +58,13 @@ class _ProfileConnectionButtonsState extends State<ProfileConnectionButtons> {
     if (_isMessaging) return;
     setState(() => _isMessaging = true);
     try {
+      await AccessControlService.refreshFromServerIfPossible();
+      if (AccessControlService.isFreePeer) {
+        if (context.mounted) {
+          await showSubscriptionBottomSheet(context);
+        }
+        return;
+      }
       final chatService = ChatService();
       Chat chat;
       try {

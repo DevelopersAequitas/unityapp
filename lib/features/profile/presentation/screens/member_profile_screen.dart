@@ -28,9 +28,10 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
-import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
@@ -48,6 +49,7 @@ class MemberProfileScreen extends StatefulWidget {
   final String? displayName;
   final bool? initialIsFollowing;
   final VoidCallback? onConnectionStatusChanged;
+  final String? scrollToPostId;
 
   const MemberProfileScreen({
     super.key,
@@ -55,6 +57,7 @@ class MemberProfileScreen extends StatefulWidget {
     this.displayName,
     this.initialIsFollowing,
     this.onConnectionStatusChanged,
+    this.scrollToPostId,
   });
 
   @override
@@ -63,6 +66,9 @@ class MemberProfileScreen extends StatefulWidget {
 
 class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final GlobalKey _shareKey = GlobalKey();
+  final ScrollController _scrollController = ScrollController();
+  final Map<String, GlobalKey> _postKeys = {};
+  bool _hasScrolledToTargetPost = false;
   final bool _isDownloading = false;
   static bool debugLogRedirection = false;
 
@@ -78,6 +84,28 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   void initState() {
     super.initState();
     _loadMutualConnections();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToPost(String postId) {
+    if (_hasScrolledToTargetPost) return;
+    final key = _postKeys[postId];
+    if (key != null && key.currentContext != null) {
+      _hasScrolledToTargetPost = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Scrollable.ensureVisible(
+          key.currentContext!,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOut,
+          alignment: 0.1,
+        );
+      });
+    }
   }
 
   void _loadMutualConnections() async {
@@ -342,7 +370,14 @@ Visibility: $visibility | Connection Status: $status
         isBookmarkedLocally = member.isBookmark;
       }
 
+      if (widget.scrollToPostId != null && widget.scrollToPostId!.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _scrollToPost(widget.scrollToPostId!);
+        });
+      }
+
       return SingleChildScrollView(
+        controller: _scrollController,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -453,8 +488,12 @@ Visibility: $visibility | Connection Status: $status
                     comments: commentsCount,
                   );
 
-                  return PostCard(
-                    post: displayPost,
+                  final postKey = _postKeys.putIfAbsent(post.id, () => GlobalKey());
+
+                  return KeyedSubtree(
+                    key: postKey,
+                    child: PostCard(
+                      post: displayPost,
                     onLike: () {
                       final currentLiked =
                           _likedStates[post.id] ?? post.isLiked;
@@ -492,9 +531,12 @@ Visibility: $visibility | Connection Status: $status
                       try {
                         final shareLink =
                             'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
+                        final displayPostUserName = displayPost.userName.trim().toLowerCase().startsWith('peer ')
+                            ? displayPost.userName.trim()
+                            : 'Peer ${displayPost.userName.trim()}';
                         final shareText = displayPost.content.isNotEmpty
                             ? '${displayPost.content}\n\n$shareLink'
-                            : 'Check out this post from ${displayPost.userName}:\n$shareLink';
+                            : 'Check out this post from $displayPostUserName:\n$shareLink';
                         await SharePlus.instance.share(
                           ShareParams(text: shareText),
                         );
@@ -512,9 +554,10 @@ Visibility: $visibility | Connection Status: $status
                     onBlock: () {},
                     currentUserId: member.id,
                     currentUserDisplayName: member.fullName,
-                  );
-                },
-              ),
+                  ),
+                );
+              },
+            ),
             ],
             SizedBox(height: scaleFor(40)),
           ],
@@ -805,10 +848,13 @@ Visibility: $visibility | Connection Status: $status
                 Navigator.pop(context);
                 final shareUrl =
                     'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
+                final displayName = profile.fullName.trim().toLowerCase().startsWith('peer ')
+                    ? profile.fullName.trim()
+                    : 'Peer ${profile.fullName.trim()}';
                 SharePlus.instance.share(
                   ShareParams(
                     text:
-                        'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
+                        'Connect with $displayName on Peers Global Unity!\n\n$shareUrl',
                   ),
                 );
               },
@@ -890,6 +936,13 @@ Visibility: $visibility | Connection Status: $status
     ProfileEntity member,
   ) async {
     try {
+      await AccessControlService.refreshFromServerIfPossible();
+      if (AccessControlService.isFreePeer) {
+        if (context.mounted) {
+          await showSubscriptionBottomSheet(context);
+        }
+        return;
+      }
       final chatService = ChatService();
       Chat chat;
       try {

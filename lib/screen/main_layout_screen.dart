@@ -75,6 +75,10 @@ class MainLayoutScreen extends StatefulWidget {
 
 class MainLayoutScreenState extends State<MainLayoutScreen>
     with WidgetsBindingObserver {
+  /// Tracks if an event/ad popup has already been shown in the current app session.
+  /// Ensures popup appears ONLY ONCE when the app is opened/restarted, not randomly during usage.
+  static bool _hasShownEventPopupThisSession = false;
+
   late int _currentIndex;
   StreamSubscription<Map<String, dynamic>>? _eventPopupSubscription;
   bool _hasShownWelcomeDialog = false;
@@ -96,6 +100,8 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   final ValueNotifier<int?> _circlesSubTabNotifier = ValueNotifier<int?>(null);
 
   void _showEventPopupIfReady(EventPopupModel popup) {
+    if (_hasShownEventPopupThisSession) return;
+
     if (_isPermissionFlowActive) {
       _isEventPopupPending = true;
       _pendingEventPopup = popup;
@@ -103,6 +109,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     }
 
     if (!mounted) return;
+    _hasShownEventPopupThisSession = true;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -129,6 +136,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   /// Handles incoming real‑time event popup payloads.
   void _handleEventPopup(Map<String, dynamic> payload) async {
+    if (_hasShownEventPopupThisSession) return;
     try {
       final popup = EventPopupModel.fromJson(payload);
       // Check if popup should be shown.
@@ -144,10 +152,11 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   }
 
   Future<void> _checkAndShowAdPopup() async {
+    if (_hasShownEventPopupThisSession) return;
     debugPrint('[MainLayoutScreen] Checking for fallback Ad Popups...');
     try {
       final ads = await AdsRepositoryImpl().getAds();
-      if (!mounted) return;
+      if (!mounted || _hasShownEventPopupThisSession) return;
       if (ads.isNotEmpty) {
         final prefs = await SharedPreferences.getInstance();
         final lastAdIndex = prefs.getInt('ad_popup_cycle_index') ?? -1;
@@ -173,7 +182,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
         );
 
         debugPrint('[MainLayoutScreen] Displaying Ad Popup index $nextAdIndex: ${ad.title}');
-        if (mounted) {
+        if (mounted && !_hasShownEventPopupThisSession) {
           _showEventPopupIfReady(adPopup);
         }
       }
@@ -195,16 +204,19 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       _eventPopupSubscription = RealtimeService().eventPopupStream.listen(
         _handleEventPopup,
       );
+
+      if (_hasShownEventPopupThisSession) return;
+
       // Wait 2s for other startup modals (permission flow, welcome dialog) to settle.
       await Future.delayed(const Duration(seconds: 2));
-      if (!mounted) return;
+      if (!mounted || _hasShownEventPopupThisSession) return;
       // Fetch the current popup configuration via HTTP on app start.
       debugPrint('[MainLayoutScreen] Fetching event popups...');
       final popups = await EventService().fetchEventPopups();
       debugPrint(
         '[MainLayoutScreen] fetchEventPopups result count: ${popups.length}',
       );
-      if (!mounted) return;
+      if (!mounted || _hasShownEventPopupThisSession) return;
       if (popups.isNotEmpty) {
         final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
         if (activePopups.isNotEmpty) {
@@ -219,7 +231,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
             '[MainLayoutScreen] Cycling event popups: showing index $nextCycleIndex out of ${activePopups.length} active events: ${popupToShow.eventName}',
           );
 
-          if (mounted) {
+          if (mounted && !_hasShownEventPopupThisSession) {
             _showEventPopupIfReady(popupToShow);
           }
         } else {
@@ -363,9 +375,12 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       final popup = _pendingEventPopup!;
       _pendingEventPopup = null;
 
+      if (_hasShownEventPopupThisSession) return;
+
       // Delay showing the event popup slightly so it doesn't overlap welcome dialog transition
       Future.delayed(const Duration(seconds: 4), () {
-        if (mounted) {
+        if (mounted && !_hasShownEventPopupThisSession) {
+          _hasShownEventPopupThisSession = true;
           showModalBottomSheet(
             context: context,
             isScrollControlled: true,

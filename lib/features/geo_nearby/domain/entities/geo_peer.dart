@@ -17,6 +17,7 @@ class GeoPeer extends Equatable {
   final int? lifeImpactedCount;
   final String? city;
   final String? category;
+  final String? level4Category;
 
   const GeoPeer({
     required this.id,
@@ -35,6 +36,7 @@ class GeoPeer extends Equatable {
     this.lifeImpactedCount,
     this.city,
     this.category,
+    this.level4Category,
   });
 
   @override
@@ -55,6 +57,7 @@ class GeoPeer extends Equatable {
         lifeImpactedCount,
         city,
         category,
+        level4Category,
       ];
 }
 

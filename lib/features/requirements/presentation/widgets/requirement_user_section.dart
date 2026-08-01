@@ -8,6 +8,7 @@ import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import '../../domain/entities/requirement.dart';
 
 class RequirementUserSection extends StatelessWidget {
@@ -54,6 +55,13 @@ class RequirementUserSection extends StatelessWidget {
     ChatService chatService,
   ) async {
     try {
+      await AccessControlService.refreshFromServerIfPossible();
+      if (AccessControlService.isFreePeer) {
+        if (context.mounted) {
+          await showSubscriptionBottomSheet(context);
+        }
+        return;
+      }
       final chat = await chatService.createOrGetChatWithUser(user.id);
       if (context.mounted) {
         Navigator.push(

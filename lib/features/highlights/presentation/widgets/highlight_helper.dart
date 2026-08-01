@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/vyapaar_jagat/presentation/screens/vyapaar_jagat_story_screen.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 
@@ -26,6 +26,8 @@ import 'package:unity/features/requirements/presentation/screens/my_requirements
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
+import 'package:unity/screen/become_a_mentor_form_screen.dart';
+import 'package:unity/screen/become_a_speaker_form_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coin_milestones_screen.dart';
@@ -167,12 +169,24 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.document_text,
             title: 'Open Requirement',
-            onTap: () => navigate(const IncompletedRequirementsScreen()),
+            onTap: () async {
+              await AccessControlService.refreshFromServerIfPossible();
+              if (AccessControlService.isFreePeer) {
+                if (context.mounted) {
+                  await showSubscriptionBottomSheet(context);
+                }
+                return;
+              }
+              if (context.mounted) {
+                navigate(const IncompletedRequirementsScreen());
+              }
+            },
           ),
           GridItemDefinition(
             icon: Iconsax.link,
             title: 'Collaborations',
-            onTap: () => navigate(const CollaborationsHubScreen(initialTabIndex: 0)),
+            onTap: () =>
+                navigate(const CollaborationsHubScreen(initialTabIndex: 0)),
           ),
           GridItemDefinition(
             icon: Iconsax.teacher,
@@ -187,19 +201,12 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.award,
             title: 'Become a Mentor',
-            onTap: () => launchUrl('https://peersglobal.com/become-a-mentor/'),
+            onTap: () => navigate(const BecomeAMentorFormScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.microphone,
             title: 'Become a Speaker',
-            onTap: () async {
-              await AccessControlService.refreshFromServerIfPossible();
-              final bool isFree = AccessControlService.isFreePeer;
-              launchUrl('https://peersglobal.com/become-a-speaker/');
-              if (isFree && context.mounted) {
-                Navigator.push(context, SubscriptionScreen.route());
-              }
-            },
+            onTap: () => navigate(const BecomeASpeakerFormScreen()),
           ),
           GridItemDefinition(
             icon: Icons.handshake_outlined,
@@ -207,11 +214,9 @@ class HighlightHelper {
             onTap: () => navigate(PartnerWithUsScreen(profile: profile)),
           ),
           GridItemDefinition(
-            icon: Iconsax.story,
-            title: 'Share Your SME Story',
-            onTap: () => launchUrl(
-              'https://docs.google.com/forms/d/e/1FAIpQLScK3L0G9tUslszQ-bu4WT_ITQ0ntbtQbeURHYV9704RH0ux9A/viewform',
-            ),
+            icon: Iconsax.book_1,
+            title: 'Vyapaar Jagat Story',
+            onTap: () => navigate(const VyapaarJagatStoryScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.verify,

@@ -31,7 +31,7 @@ class AppSnackBar {
         icon = Icons.warning_amber_rounded;
         break;
       case SnackBarType.info:
-      backgroundColor = AppColor.buttonbackgroundcolor;
+        backgroundColor = AppColor.buttonbackgroundcolor;
         icon = Icons.info_outline;
         break;
     }
@@ -57,7 +57,9 @@ class AppSnackBar {
         ),
         backgroundColor: backgroundColor,
         duration: duration,
-        behavior: isKeyboardVisible ? SnackBarBehavior.fixed : SnackBarBehavior.floating,
+        behavior: isKeyboardVisible
+            ? SnackBarBehavior.fixed
+            : SnackBarBehavior.floating,
         shape: isKeyboardVisible
             ? const RoundedRectangleBorder(
                 borderRadius: BorderRadius.only(

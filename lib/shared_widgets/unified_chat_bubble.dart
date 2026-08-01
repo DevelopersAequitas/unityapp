@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
@@ -298,27 +300,9 @@ class UnifiedChatBubble extends StatelessWidget {
           ),
         );
       case ChatAttachmentType.video:
-        return GestureDetector(
+        return ChatVideoThumbnail(
+          url: attachment.url,
           onTap: () => onPlayVideo?.call(attachment.url),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                height: 180,
-                width: double.infinity,
-                color: Colors.black12,
-                child: const Icon(
-                  Icons.video_library_outlined,
-                  size: 40,
-                  color: Colors.grey,
-                ),
-              ),
-              const CircleAvatar(
-                backgroundColor: Colors.white70,
-                child: Icon(Icons.play_arrow, color: Colors.black87),
-              ),
-            ],
-          ),
         );
       case ChatAttachmentType.voice:
         return VoiceMessagePlayer(
@@ -370,6 +354,149 @@ class UnifiedChatBubble extends StatelessWidget {
       width: double.infinity,
       color: Colors.grey.shade100,
       child: const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
+    );
+  }
+}
+
+class ChatVideoThumbnail extends StatefulWidget {
+  final String url;
+  final VoidCallback? onTap;
+
+  const ChatVideoThumbnail({
+    super.key,
+    required this.url,
+    this.onTap,
+  });
+
+  @override
+  State<ChatVideoThumbnail> createState() => _ChatVideoThumbnailState();
+}
+
+class _ChatVideoThumbnailState extends State<ChatVideoThumbnail> {
+  VideoPlayerController? _controller;
+  bool _isInitialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initThumbnail();
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatVideoThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _disposeController();
+      _initThumbnail();
+    }
+  }
+
+  Future<void> _initThumbnail() async {
+    if (widget.url.isEmpty) return;
+
+    try {
+      final isNetwork =
+          widget.url.startsWith('http://') || widget.url.startsWith('https://');
+      if (isNetwork) {
+        _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+      } else {
+        final filePath = widget.url.replaceFirst('file://', '');
+        _controller = VideoPlayerController.file(File(filePath));
+      }
+
+      await _controller!.initialize();
+      if (_controller!.value.duration.inSeconds > 1) {
+        await _controller!.seekTo(const Duration(seconds: 1));
+      } else {
+        await _controller!.seekTo(const Duration(milliseconds: 100));
+      }
+      await _controller!.pause();
+
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error initializing chat video thumbnail: $e');
+    }
+  }
+
+  void _disposeController() {
+    _controller?.dispose();
+    _controller = null;
+  }
+
+  @override
+  void dispose() {
+    _disposeController();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 190,
+          width: double.infinity,
+          color: Colors.black87,
+          child: Stack(
+            alignment: Alignment.center,
+            fit: StackFit.expand,
+            children: [
+              if (_isInitialized && _controller != null)
+                FittedBox(
+                  fit: BoxFit.cover,
+                  clipBehavior: Clip.hardEdge,
+                  child: SizedBox(
+                    width: _controller!.value.size.width > 0
+                        ? _controller!.value.size.width
+                        : 300,
+                    height: _controller!.value.size.height > 0
+                        ? _controller!.value.size.height
+                        : 200,
+                    child: VideoPlayer(_controller!),
+                  ),
+                )
+              else
+                Container(
+                  color: Colors.black26,
+                  child: const Center(
+                    child: Icon(
+                      Icons.video_library_outlined,
+                      size: 40,
+                      color: Colors.white54,
+                    ),
+                  ),
+                ),
+
+              // Dark overlay
+              Container(color: Colors.black.withValues(alpha: 0.2)),
+
+              // Play Icon Overlay
+              Center(
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white70, width: 1.5),
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

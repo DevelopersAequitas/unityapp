@@ -761,6 +761,7 @@ class ConnectionUser {
   final String? designation;
   final String? category;
   final int? lifeImpactedCount;
+  final bool isVerified;
 
   ConnectionUser({
     required this.id,
@@ -775,6 +776,7 @@ class ConnectionUser {
     this.designation,
     this.category,
     this.lifeImpactedCount,
+    this.isVerified = false,
   });
 
   factory ConnectionUser.fromJson(Map<String, dynamic> json) {
@@ -824,6 +826,10 @@ class ConnectionUser {
     }
 
     final rawCity = u['city'] ?? u['city_name'] ?? json['city'] ?? json['city_name'];
+    final isVerified = u['is_verified'] == true ||
+        u['is_verified_peer'] == true ||
+        json['is_verified'] == true ||
+        json['is_verified_peer'] == true;
 
     return ConnectionUser(
       id: u['id']?.toString() ?? json['id']?.toString() ?? '',
@@ -865,6 +871,7 @@ class ConnectionUser {
           json['position']?.toString(),
       category: categoryStr,
       lifeImpactedCount: lifeImpact,
+      isVerified: isVerified,
     );
   }
 }

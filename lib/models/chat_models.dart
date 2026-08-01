@@ -93,9 +93,23 @@ class ChatAttachment {
     };
   }
 
-  bool get isImage => kind == 'image' || mime.startsWith('image/');
-  bool get isVideo => kind == 'video' || mime.startsWith('video/');
-  bool get isAudio => kind == 'voice' || mime.startsWith('audio/');
+  bool get isImage {
+    if (kind == 'image' || mime.startsWith('image/')) return true;
+    final ext = (name.isNotEmpty ? name : url).split('.').last.toLowerCase().split('?').first;
+    return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'].contains(ext);
+  }
+
+  bool get isVideo {
+    if (kind == 'video' || mime.startsWith('video/')) return true;
+    final ext = (name.isNotEmpty ? name : url).split('.').last.toLowerCase().split('?').first;
+    return ['mp4', 'mov', 'avi', 'mkv', '3gp', 'webm', 'flv'].contains(ext);
+  }
+
+  bool get isAudio {
+    if (kind == 'voice' || kind == 'audio' || mime.startsWith('audio/')) return true;
+    final ext = (name.isNotEmpty ? name : url).split('.').last.toLowerCase().split('?').first;
+    return ['m4a', 'mp3', 'wav', 'aac', 'opus', 'ogg'].contains(ext);
+  }
 }
 
 class ChatMessage {

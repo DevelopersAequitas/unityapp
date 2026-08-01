@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 enum Flavor { dev, prod }
+
 enum Product { peers, greenpreneur }
 
 class AppEnvironment {
@@ -10,6 +11,7 @@ class AppEnvironment {
     }
     return Product.greenpreneur;
   }
+
   static Flavor flavor = Flavor.prod;
 
   static const List<String> devEmails = [
@@ -57,7 +59,9 @@ class AppEnvironment {
   }
 
   static String get appName {
-    return product == Product.greenpreneur ? 'Greenpreneur' : 'Peers Global Unity';
+    return product == Product.greenpreneur
+        ? 'Greenpreneur'
+        : 'Peers Global Unity';
   }
 
   static String get appScheme {
@@ -66,9 +70,12 @@ class AppEnvironment {
 
   static String get appDomain {
     if (flavor == Flavor.dev) {
-      return product == Product.greenpreneur ? 'unity.greenpreneur.in' : 'dev.peersunity.com';
+      return product == Product.greenpreneur
+          ? 'unity.greenpreneur.in'
+          : 'dev.peersunity.com';
     }
-    return product == Product.greenpreneur ? 'unity.greenpreneur.in' : 'peersunity.com';
+    return product == Product.greenpreneur
+        ? 'unity.greenpreneur.in'
+        : 'peersunity.com';
   }
 }
-

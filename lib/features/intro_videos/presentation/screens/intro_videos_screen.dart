@@ -11,6 +11,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/utils/media_url_utils.dart';
 import 'package:video_player/video_player.dart';
 
 class IntroVideosScreen extends StatefulWidget {
@@ -53,31 +54,169 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     }
   }
 
+  String _extractVideoUrl(dynamic item) {
+    if (item is! Map) return '';
+    final url =
+        item['intro_video_url'] ??
+        item['profile_video_url'] ??
+        item['video_url'] ??
+        item['url'] ??
+        item['media_url'] ??
+        item['intro_video_id'] ??
+        item['profile_video_id'] ??
+        (item['user'] is Map
+            ? item['user']['intro_video_url'] ??
+                  item['user']['profile_video_url'] ??
+                  item['user']['intro_video_id']
+            : null);
+    final rawStr = (url ?? '').toString().trim();
+    if (rawStr.isEmpty) return '';
+    return MediaUrlUtils.resolveMediaUrl(rawStr);
+  }
+
+  String _extractUserId(dynamic item) {
+    if (item is! Map) return '';
+    final userId =
+        item['user_id'] ??
+        item['userId'] ??
+        item['id'] ??
+        (item['user'] is Map
+            ? item['user']['id'] ?? item['user']['user_id']
+            : null);
+    return (userId ?? '').toString().trim();
+  }
+
+  String _extractDisplayName(dynamic item) {
+    if (item is! Map) return '';
+    final name =
+        item['display_name'] ??
+        item['name'] ??
+        item['full_name'] ??
+        item['username'] ??
+        (item['user'] is Map
+            ? item['user']['display_name'] ?? item['user']['name']
+            : null);
+    return (name ?? '').toString().trim();
+  }
+
+  String _extractPhotoUrl(dynamic item) {
+    if (item is! Map) return '';
+    final photo =
+        item['profile_photo_url'] ??
+        item['avatar_url'] ??
+        item['avatar'] ??
+        item['photo_url'] ??
+        (item['user'] is Map
+            ? item['user']['profile_photo_url'] ?? item['user']['avatar_url']
+            : null);
+    final rawStr = (photo ?? '').toString().trim();
+    if (rawStr.isEmpty) return '';
+    return MediaUrlUtils.resolveMediaUrl(rawStr);
+  }
+
   Future<void> _fetchIntroVideos() async {
     try {
-      final response = await _apiService.get(ApiEndpoints.introVideos, requiresAuth: true);
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> jsonResponse = json.decode(response.body);
-        final List<dynamic> dataList = jsonResponse['data'] ?? [];
-        
-        final filteredList = dataList.where((item) =>
-            item['intro_video_url'] != null &&
-            item['intro_video_url'].toString().trim().isNotEmpty).toList();
+      List<dynamic> combinedVideos = [];
+      final currentUserId = ((await AuthStorage().getUserId()) ?? '').trim();
 
-        if (mounted) {
-          setState(() {
-            _allVideos = filteredList;
-            _filteredVideos = filteredList;
-            _isLoading = false;
-          });
+      // 1. Fetch community intro videos from /intro-videos endpoint
+      try {
+        final response = await _apiService.get(
+          ApiEndpoints.introVideos,
+          requiresAuth: true,
+        );
+        if (response.statusCode == 200) {
+          final Map<String, dynamic> jsonResponse = json.decode(response.body);
+          final dynamic rawData =
+              jsonResponse['data'] ??
+              jsonResponse['items'] ??
+              jsonResponse['videos'];
+          final List<dynamic> dataList = rawData is List
+              ? rawData
+              : (jsonResponse['data'] is List ? jsonResponse['data'] : []);
+          combinedVideos = dataList
+              .where((item) => _extractVideoUrl(item).isNotEmpty)
+              .toList();
         }
-      } else {
-        if (mounted) {
-          setState(() {
-            _errorMessage = 'Failed to load videos (Status: ${response.statusCode})';
-            _isLoading = false;
-          });
+      } catch (e) {
+        debugPrint('Error fetching /intro-videos: $e');
+      }
+
+      // 2. Fetch current user profile to ensure own intro video is present
+      try {
+        final profileRes = await _apiService.get(
+          '/profile',
+          requiresAuth: true,
+        );
+        if (profileRes.statusCode == 200) {
+          final Map<String, dynamic> profileMap = json.decode(profileRes.body);
+          final profileData = (profileMap['data'] is Map)
+              ? profileMap['data'] as Map<String, dynamic>
+              : (profileMap is Map
+                    ? profileMap as Map<String, dynamic>
+                    : <String, dynamic>{});
+
+          final videoUrl = _extractVideoUrl(profileData);
+          if (videoUrl.isNotEmpty) {
+            final uid = _extractUserId(profileData).isNotEmpty
+                ? _extractUserId(profileData)
+                : currentUserId;
+            if (uid.isNotEmpty) {
+              combinedVideos.removeWhere((item) => _extractUserId(item) == uid);
+              combinedVideos.insert(0, profileData);
+            }
+          }
         }
+      } catch (e) {
+        debugPrint('Error fetching /profile in _fetchIntroVideos: $e');
+      }
+
+      // 3. SharedPreferences override: Latest newly recorded/uploaded video ALWAYS replaces old video!
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final localVideoId = prefs.getString('my_saved_intro_video_id');
+        final localVideoUrl = prefs.getString('my_saved_intro_video_url');
+
+        if (localVideoUrl != null &&
+            localVideoUrl.isNotEmpty &&
+            currentUserId.isNotEmpty) {
+          final userItemIndex = combinedVideos.indexWhere(
+            (item) => _extractUserId(item) == currentUserId,
+          );
+
+          final existingItem = userItemIndex != -1
+              ? combinedVideos[userItemIndex]
+              : null;
+          final displayName = existingItem != null
+              ? _extractDisplayName(existingItem)
+              : 'My Intro';
+          final photoUrl = existingItem != null
+              ? _extractPhotoUrl(existingItem)
+              : '';
+
+          final newMyVideoItem = {
+            'id': localVideoId ?? 'my_intro',
+            'user_id': currentUserId,
+            'intro_video_url': localVideoUrl,
+            'display_name': displayName.isNotEmpty ? displayName : 'My Intro',
+            'profile_photo_url': photoUrl,
+          };
+
+          if (userItemIndex != -1) {
+            combinedVideos[userItemIndex] = newMyVideoItem;
+          } else {
+            combinedVideos.insert(0, newMyVideoItem);
+          }
+        }
+      } catch (_) {}
+
+      if (mounted) {
+        setState(() {
+          _allVideos = combinedVideos;
+          _isLoading = false;
+          _errorMessage = '';
+        });
+        _applyFilter(_selectedFilter);
       }
     } catch (e) {
       if (mounted) {
@@ -93,24 +232,36 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     final currentUserId = await AuthStorage().getUserId();
     setState(() {
       _selectedFilter = filter;
-      if (filter == 'All Intros') {
-        _filteredVideos = _allVideos;
-      } else if (filter == 'My Intro') {
-        _filteredVideos = _allVideos.where((item) => item['user_id'].toString() == currentUserId).toList();
-      } else if (filter == 'Watched Only') {
-        _filteredVideos = _allVideos.where((item) => _watchedVideos.contains(item['id'].toString())).toList();
-      } else if (filter == 'Unwatched Only') {
-        _filteredVideos = _allVideos.where((item) => !_watchedVideos.contains(item['id'].toString())).toList();
+      if (filter == 'My Intro') {
+        _filteredVideos = _allVideos
+            .where(
+              (item) => _extractUserId(item) == (currentUserId ?? '').trim(),
+            )
+            .toList();
       } else {
-        _filteredVideos = _allVideos; 
+        _filteredVideos = _allVideos;
       }
     });
   }
 
   Future<void> _uploadIntroVideo() async {
+    if (mounted) {
+      AppSnackBar.showInfo(
+        context,
+        'Opening camera for 30-second max intro video',
+      );
+    }
+    _pickVideo(ImageSource.camera);
+  }
+
+  void _showVideoSourceSheet() {
+    _pickVideo(ImageSource.camera);
+  }
+
+  Future<void> _pickVideo(ImageSource source) async {
     final picker = ImagePicker();
     final XFile? file = await picker.pickVideo(
-      source: ImageSource.gallery,
+      source: source,
       maxDuration: const Duration(seconds: 30),
     );
 
@@ -118,55 +269,214 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
       final File videoFile = File(file.path);
       final int sizeInBytes = await videoFile.length();
       final double sizeInMb = sizeInBytes / (1024 * 1024);
-      if (sizeInMb > 50) {
+
+      if (sizeInMb > 200) {
         if (mounted) {
-          AppSnackBar.showError(context, 'Video size must be less than 50MB');
+          AppSnackBar.showError(context, 'Video size must be less than 200MB');
         }
         return;
       }
 
-      setState(() {
-        _isUploadingVideo = true;
-      });
+      if (mounted) {
+        _showPreUploadPreviewDialog(videoFile, sizeInMb);
+      }
+    }
+  }
 
-      try {
-        final profileService = ProfileService();
-        final uploadResult = await profileService.uploadFile(videoFile);
+  void _showPreUploadPreviewDialog(File videoFile, double sizeInMb) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Preview Intro Video',
+                      style: AppTypography.h3.copyWith(
+                        color: Colors.white,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${sizeInMb.toStringAsFixed(1)} MB • Max 30s',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 380),
+                  child: _LocalVideoPreviewPlayer(videoFile: videoFile),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          _showVideoSourceSheet();
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white54),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        child: const Text('Retake'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          _executeUploadVideo(videoFile);
+                        },
+                        icon: const Icon(
+                          Icons.cloud_upload_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          'Upload Video',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2C3278),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-        if (uploadResult['success'] == true && uploadResult['file_id'] != null) {
-          final fileId = uploadResult['file_id'];
-          final apiService = ApiService();
-          final updateResponse = await apiService.patch(
+  Future<void> _executeUploadVideo(File videoFile) async {
+    setState(() {
+      _isUploadingVideo = true;
+    });
+
+    try {
+      final profileService = ProfileService();
+      final uploadResult = await profileService.uploadFile(videoFile);
+
+      if (uploadResult['success'] == true && uploadResult['file_id'] != null) {
+        final fileId = uploadResult['file_id'];
+        final fileUrl = uploadResult['file_url'];
+
+        final resolvedVideoUrl = MediaUrlUtils.resolveMediaUrl(
+          (fileUrl ?? fileId).toString(),
+        );
+
+        // Store video reference locally in SharedPreferences so video is never lost
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('my_saved_intro_video_id', fileId.toString());
+          await prefs.setString('my_saved_intro_video_url', resolvedVideoUrl);
+        } catch (_) {}
+
+        final updatePayload = <String, dynamic>{
+          'intro_video_id': fileId,
+          if (resolvedVideoUrl.startsWith('http'))
+            'intro_video_url': resolvedVideoUrl,
+        };
+
+        final apiService = ApiService();
+        var updateResponse = await apiService.patch(
+          '/profile',
+          body: updatePayload,
+          requiresAuth: true,
+        );
+
+        if (updateResponse.statusCode != 200 &&
+            updateResponse.statusCode != 201) {
+          updateResponse = await apiService.put(
             '/profile',
-            body: {'intro_video_id': fileId},
+            body: updatePayload,
             requiresAuth: true,
           );
+        }
 
-          if (updateResponse.statusCode == 200 || updateResponse.statusCode == 201) {
-            if (mounted) {
-              AppSnackBar.showSuccess(context, 'Intro video updated successfully');
-            }
-            _fetchIntroVideos(); // Refresh list to show the new video
-          } else {
-            if (mounted) {
-              AppSnackBar.showError(context, 'Failed to save intro video to profile');
-            }
-          }
-        } else {
+        if (updateResponse.statusCode == 200 ||
+            updateResponse.statusCode == 201) {
           if (mounted) {
-            AppSnackBar.showError(context, uploadResult['message'] ?? 'Failed to upload video');
+            AppSnackBar.showSuccess(
+              context,
+              'Intro video updated successfully',
+            );
           }
+          await _fetchIntroVideos();
+        } else {
+          String errorMsg = 'Failed to save intro video to profile';
+          try {
+            final errorData = json.decode(updateResponse.body);
+            if (errorData is Map) {
+              errorMsg =
+                  errorData['message'] ??
+                  errorData['error'] ??
+                  errorData['errors']?.toString() ??
+                  errorMsg;
+            }
+          } catch (_) {}
+
+          if (mounted) {
+            AppSnackBar.showError(context, errorMsg);
+          }
+          await _fetchIntroVideos();
         }
-      } catch (e) {
+      } else {
         if (mounted) {
-          AppSnackBar.showError(context, 'An error occurred during upload');
+          AppSnackBar.showError(
+            context,
+            uploadResult['message'] ?? 'Failed to upload video',
+          );
         }
-      } finally {
-        if (mounted) {
-          setState(() {
-            _isUploadingVideo = false;
-          });
-        }
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.showError(context, 'An error occurred during upload');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploadingVideo = false;
+        });
       }
     }
   }
@@ -183,13 +493,19 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 12.0,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       'Select Filter',
-                      style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold, fontSize: 18),
+                      style: AppTypography.h3.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
@@ -201,8 +517,6 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
               const Divider(height: 1),
               _buildFilterOption('All Intros'),
               _buildFilterOption('My Intro'),
-              _buildFilterOption('Watched Only'),
-              _buildFilterOption('Unwatched Only'),
             ],
           ),
         );
@@ -215,7 +529,9 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
       title: Text(
         title,
         style: AppTypography.bodyLarge.copyWith(
-          fontWeight: _selectedFilter == title ? FontWeight.bold : FontWeight.normal,
+          fontWeight: _selectedFilter == title
+              ? FontWeight.bold
+              : FontWeight.normal,
         ),
       ),
       onTap: () {
@@ -232,17 +548,38 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     final s = scaleFor;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EDF7), // Similar to screenshot background
+      backgroundColor: const Color(
+        0xFFF3EDF7,
+      ), // Similar to screenshot background
       appBar: AppBar(
         backgroundColor: const Color(0xFFF3EDF7),
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
-        title: Text(
-          'Video Intros',
-          style: AppTypography.h3.copyWith(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-          ),
+        title: Row(
+          children: [
+            Text(
+              'Video Intros',
+              style: AppTypography.h3.copyWith(
+                color: Colors.black,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Container(
+            //   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            //   decoration: BoxDecoration(
+            //     color: AppColor.primary.withValues(alpha: 0.1),
+            //     borderRadius: BorderRadius.circular(12),
+            //   ),
+            //   child: Text(
+            //     '30s Max',
+            //     style: AppTypography.labelSmall.copyWith(
+            //       color: AppColor.primary,
+            //       fontWeight: FontWeight.bold,
+            //     ),
+            //   ),
+            // ),
+          ],
         ),
         centerTitle: false,
       ),
@@ -271,7 +608,10 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                 ),
               ],
@@ -281,49 +621,86 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _errorMessage.isNotEmpty
-                    ? Center(
-                        child: Text(
-                          _errorMessage,
-                          style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-                        ),
-                      )
-                    : _filteredVideos.isEmpty
-                        ? Center(
-                            child: Text(
-                              'No intro videos found.',
-                              style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-                            ),
-                          )
-                        : _buildGridView(s),
+                ? Center(
+                    child: Text(
+                      _errorMessage,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.textSecondary,
+                      ),
+                    ),
+                  )
+                : _filteredVideos.isEmpty
+                ? Center(
+                    child: Text(
+                      'No intro videos found.',
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.textSecondary,
+                      ),
+                    ),
+                  )
+                : _buildGridView(s),
           ),
         ],
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(s(16)),
-          child: ElevatedButton.icon(
-            onPressed: _isUploadingVideo ? null : _uploadIntroVideo,
-            icon: _isUploadingVideo 
-                ? const SizedBox(
-                    width: 20, 
-                    height: 20, 
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                  )
-                : const Icon(Icons.video_camera_front, color: Colors.white),
-            label: Text(
-              _isUploadingVideo ? 'Uploading Video...' : 'Add Your Video Introduction',
-              style: AppTypography.bodyLarge.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _isUploadingVideo ? null : _uploadIntroVideo,
+                  icon: _isUploadingVideo
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.videocam_rounded, color: Colors.white),
+                  label: Text(
+                    _isUploadingVideo
+                        ? 'Uploading Video...'
+                        : 'Record 30-Sec Intro Video',
+                    style: AppTypography.bodyLarge.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(
+                      0xFF2C3278,
+                    ), // Dark blue from screenshot
+                    padding: EdgeInsets.symmetric(vertical: s(14)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
               ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2C3278), // Dark blue from screenshot
-              padding: EdgeInsets.symmetric(vertical: s(16)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+              SizedBox(height: s(6)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.timer_outlined,
+                    size: 14,
+                    color: AppColor.textSecondary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Record up to 30 seconds intro video',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -342,15 +719,18 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
       itemCount: _filteredVideos.length,
       itemBuilder: (context, index) {
         final item = _filteredVideos[index];
-        final displayName = (item['display_name'] ?? '').toString();
-        final photoUrl = (item['profile_photo_url'] ?? '').toString();
-        final videoUrl = (item['intro_video_url'] ?? '').toString();
-        
+        final displayName = _extractDisplayName(item);
+        final photoUrl = _extractPhotoUrl(item);
+        final videoUrl = _extractVideoUrl(item);
+
         // Use thumbnail url if available from API
-        String thumbnailUrl = (item['thumbnail_url'] ?? item['intro_video_thumbnail_url'] ?? '').toString();
-
-
-        final userId = (item['user_id'] ?? '').toString();
+        String thumbnailUrl =
+            (item['thumbnail_url'] ??
+                    item['intro_video_thumbnail_url'] ??
+                    item['cover_url'] ??
+                    '')
+                .toString();
+        final userId = _extractUserId(item);
 
         return _PeerVideoTile(
           displayName: displayName,
@@ -360,7 +740,9 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
           userId: userId,
           scaleFor: s,
           onPlayTap: () {
-            _markVideoAsWatched(item['id'].toString());
+            _markVideoAsWatched(
+              (item['id'] ?? item['_id'] ?? userId).toString(),
+            );
             _showVideoDialog(videoUrl, s);
           },
         );
@@ -445,79 +827,95 @@ class _PeerVideoTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Stack(
             fit: StackFit.expand,
-          children: [
-            if (thumbnailUrl.isNotEmpty)
-              Image.network(
-                thumbnailUrl,
-                fit: BoxFit.cover,
-              )
-            else if (videoUrl.isNotEmpty)
-              _VideoFrameThumbnail(videoUrl: videoUrl)
-            else
-              Container(color: Colors.black),
-            
-            // Dark gradient overlay at the bottom for text readability
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: s(60),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.7),
-                    ],
+            children: [
+              if (thumbnailUrl.isNotEmpty)
+                (thumbnailUrl.startsWith('http://') ||
+                        thumbnailUrl.startsWith('https://'))
+                    ? Image.network(
+                        thumbnailUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            _VideoFrameThumbnail(videoUrl: videoUrl),
+                      )
+                    : Image.file(
+                        File(thumbnailUrl.replaceFirst('file://', '')),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            _VideoFrameThumbnail(videoUrl: videoUrl),
+                      )
+              else if (videoUrl.isNotEmpty)
+                _VideoFrameThumbnail(videoUrl: videoUrl)
+              else
+                Container(color: Colors.black),
+
+              // Dark gradient overlay at the bottom for text readability
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: s(60),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(12),
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.7),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              left: s(8),
-              bottom: s(8),
-              right: s(8),
-              child: Row(
-                children: [
-                  Container(
-                    width: s(28),
-                    height: s(28),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
-                      image: photoUrl.isNotEmpty
-                          ? DecorationImage(
-                              image: NetworkImage(photoUrl),
-                              fit: BoxFit.cover,
+              Positioned(
+                left: s(8),
+                bottom: s(8),
+                right: s(8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: s(28),
+                      height: s(28),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                        image: photoUrl.isNotEmpty
+                            ? DecorationImage(
+                                image: NetworkImage(photoUrl),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
+                      ),
+                      child: photoUrl.isEmpty
+                          ? Icon(
+                              Icons.person,
+                              color: Colors.grey[600],
+                              size: s(16),
                             )
                           : null,
                     ),
-                    child: photoUrl.isEmpty
-                        ? Icon(Icons.person, color: Colors.grey[600], size: s(16))
-                        : null,
-                  ),
-                  SizedBox(width: s(8)),
-                  Expanded(
-                    child: Text(
-                      displayName.toUpperCase(),
-                      style: AppTypography.bodySmall.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: s(11),
+                    SizedBox(width: s(8)),
+                    Expanded(
+                      child: Text(
+                        displayName.toUpperCase(),
+                        style: AppTypography.bodySmall.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: s(11),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
@@ -534,20 +932,185 @@ class _VideoFrameThumbnail extends StatefulWidget {
 }
 
 class _VideoFrameThumbnailState extends State<_VideoFrameThumbnail> {
+  static final Map<String, VideoPlayerController> _cachedControllers = {};
+  VideoPlayerController? _controller;
+  bool _isInitialized = false;
+  bool _hasError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initThumbnailController();
+  }
+
+  Future<void> _initThumbnailController() async {
+    final rawUrl = widget.videoUrl.trim();
+    if (rawUrl.isEmpty) {
+      if (mounted) setState(() => _hasError = true);
+      return;
+    }
+
+    final resolvedUrl = MediaUrlUtils.resolveMediaUrl(rawUrl);
+    final url = resolvedUrl.isNotEmpty ? resolvedUrl : rawUrl;
+
+    if (_cachedControllers.containsKey(url) &&
+        _cachedControllers[url]!.value.isInitialized) {
+      _controller = _cachedControllers[url];
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+        });
+      }
+      return;
+    }
+
+    try {
+      final isNetwork = url.startsWith('http://') || url.startsWith('https://');
+      final cleanPath = url.replaceFirst('file://', '');
+      final isFile =
+          url.startsWith('file://') ||
+          url.startsWith('/data/') ||
+          url.startsWith('/storage/') ||
+          url.startsWith('/var/') ||
+          File(cleanPath).existsSync();
+
+      VideoPlayerController controller;
+      if (isFile) {
+        controller = VideoPlayerController.file(File(cleanPath));
+      } else {
+        final token = await AuthStorage().getToken();
+        final Map<String, String> headers = {
+          'Accept': '*/*',
+          if (token != null && token.isNotEmpty)
+            'Authorization': 'Bearer $token',
+        };
+        controller = VideoPlayerController.networkUrl(
+          Uri.parse(url),
+          httpHeaders: headers,
+        );
+      }
+
+      await controller.initialize();
+      try {
+        final duration = controller.value.duration;
+        if (duration > Duration.zero) {
+          final seekTime = duration > const Duration(seconds: 1)
+              ? const Duration(seconds: 1)
+              : Duration(milliseconds: (duration.inMilliseconds * 0.2).toInt());
+          await controller.seekTo(seekTime);
+        }
+      } catch (_) {}
+      await controller.setVolume(0.0);
+
+      _cachedControllers[url] = controller;
+      _controller = controller;
+
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+        });
+      }
+    } catch (err) {
+      // Fallback: Retry streaming without custom headers if server rejected bearer token
+      try {
+        final isNetwork = url.startsWith('http://') || url.startsWith('https://');
+        if (isNetwork) {
+          final fallbackController = VideoPlayerController.networkUrl(Uri.parse(url));
+          await fallbackController.initialize();
+          try {
+            await fallbackController.seekTo(const Duration(seconds: 1));
+          } catch (_) {}
+          await fallbackController.setVolume(0.0);
+          _cachedControllers[url] = fallbackController;
+          _controller = fallbackController;
+          if (mounted) {
+            setState(() {
+              _isInitialized = true;
+            });
+          }
+          return;
+        }
+      } catch (_) {}
+
+      debugPrint('Thumbnail init error for $url: $err');
+      if (mounted) {
+        setState(() {
+          _hasError = true;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    // Keep cached controller active in memory for instant reuse on page refresh
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hasError || _controller == null) {
+      return Container(
+        color: const Color(0xFF1E1E2C),
+        child: const Center(
+          child: Icon(
+            Icons.play_circle_fill_rounded,
+            color: Colors.white38,
+            size: 40,
+          ),
+        ),
+      );
+    }
+    if (!_isInitialized) {
+      return Container(
+        color: const Color(0xFF1E1E2C),
+        child: const Center(
+          child: Icon(
+            Icons.play_circle_fill_rounded,
+            color: Colors.white24,
+            size: 40,
+          ),
+        ),
+      );
+    }
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: _controller!.value.size.width,
+          height: _controller!.value.size.height,
+          child: VideoPlayer(_controller!),
+        ),
+      ),
+    );
+  }
+}
+
+class _LocalVideoPreviewPlayer extends StatefulWidget {
+  final File videoFile;
+
+  const _LocalVideoPreviewPlayer({required this.videoFile});
+
+  @override
+  State<_LocalVideoPreviewPlayer> createState() =>
+      _LocalVideoPreviewPlayerState();
+}
+
+class _LocalVideoPreviewPlayerState extends State<_LocalVideoPreviewPlayer> {
   late VideoPlayerController _controller;
   bool _isInitialized = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl))
-      ..initialize().then((_) async {
-        // Seek to 1 second to capture a meaningful frame
-        await _controller.seekTo(const Duration(seconds: 1));
+    _controller = VideoPlayerController.file(widget.videoFile)
+      ..initialize().then((_) {
         if (mounted) {
           setState(() {
             _isInitialized = true;
           });
+          _controller.setLooping(true);
+          _controller.play();
         }
       });
   }
@@ -561,17 +1124,41 @@ class _VideoFrameThumbnailState extends State<_VideoFrameThumbnail> {
   @override
   Widget build(BuildContext context) {
     if (!_isInitialized) {
-      return const Center(
-        child: CircularProgressIndicator(color: Colors.white54),
+      return const AspectRatio(
+        aspectRatio: 9 / 16,
+        child: Center(child: CircularProgressIndicator(color: Colors.white)),
       );
     }
-    return SizedBox.expand(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: _controller.value.size.width,
-          height: _controller.value.size.height,
-          child: VideoPlayer(_controller),
+    return AspectRatio(
+      aspectRatio: _controller.value.aspectRatio > 0
+          ? _controller.value.aspectRatio
+          : 9 / 16,
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _controller.value.isPlaying
+                ? _controller.pause()
+                : _controller.play();
+          });
+        },
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            VideoPlayer(_controller),
+            if (!_controller.value.isPlaying)
+              Container(
+                decoration: const BoxDecoration(
+                  color: Colors.black45,
+                  shape: BoxShape.circle,
+                ),
+                padding: const EdgeInsets.all(12),
+                child: const Icon(
+                  Icons.play_arrow,
+                  color: Colors.white,
+                  size: 36,
+                ),
+              ),
+          ],
         ),
       ),
     );

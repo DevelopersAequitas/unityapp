@@ -105,7 +105,7 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
         _currentPage = 1;
         _hasMore = true;
         _isLoadingInitial = true;
-        _isFetchingMore = false;
+        _isFetchingMore = true;
         _members = [];
       });
     } else {
@@ -121,16 +121,34 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
       final response = await _apiService.get(endpoint, requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        if (_searchController.text.trim() != query) {
+          return;
+        }
         final data = jsonDecode(response.body);
         final rawItems = _extractMembersList(data);
+
+        bool hasMore = true;
+        if (data is Map<String, dynamic>) {
+          final meta = data['meta'] is Map ? data['meta'] as Map<String, dynamic> : null;
+          final lastPage = meta?['last_page'] ?? meta?['lastPage'];
+          final currentPageVal = meta?['current_page'] ?? meta?['currentPage'];
+          if (currentPageVal != null && lastPage != null) {
+            final cur = int.tryParse(currentPageVal.toString()) ?? 1;
+            final last = int.tryParse(lastPage.toString()) ?? 1;
+            hasMore = cur < last;
+          } else {
+            final links = data['links'] is Map ? data['links'] as Map<String, dynamic> : null;
+            hasMore = links?['next'] != null;
+          }
+        } else {
+          hasMore = rawItems.isNotEmpty;
+        }
 
         if (mounted) {
           setState(() {
             _members.addAll(rawItems);
             _currentPage++;
-            if (rawItems.length < 20) {
-              _hasMore = false;
-            }
+            _hasMore = hasMore;
           });
         }
       } else {
@@ -224,6 +242,23 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
           m['coins'];
       return val != null ? val.toString() : '';
     }
+    if (prop == 'category') {
+      final l4 = user?['level4_category'] ?? m['level4_category'];
+      if (l4 != null && l4.toString().trim().isNotEmpty) {
+        return l4.toString().trim();
+      }
+      final cats = user?['categories'] ?? m['categories'];
+      if (cats is List && cats.isNotEmpty && cats.first is Map) {
+        final cat = cats.first as Map;
+        final parts = <String>[];
+        if (cat['level1_category']?['name'] != null)
+          parts.add(cat['level1_category']['name'].toString());
+        if (cat['level2_category']?['name'] != null)
+          parts.add(cat['level2_category']['name'].toString());
+        if (parts.isNotEmpty) return parts.join(' > ');
+      }
+      return (user?['category'] ?? m['category'] ?? '').toString();
+    }
     return '';
   }
 
@@ -246,10 +281,12 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
       final company = _getProp(m, 'company').toLowerCase();
       final designation = _getProp(m, 'designation').toLowerCase();
       final city = _getProp(m, 'city').toLowerCase();
+      final category = _getProp(m, 'category').toLowerCase();
       return name.contains(query) ||
           company.contains(query) ||
           designation.contains(query) ||
-          city.contains(query);
+          city.contains(query) ||
+          category.contains(query);
     }).toList();
 
     return filtered;
