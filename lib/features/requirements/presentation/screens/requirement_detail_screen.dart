@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:unity/services/requirement_share_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/requirement_share_card.dart';
@@ -171,26 +172,14 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
 
   Widget _buildErrorState() {
     return Scaffold(
-      appBar: SharedAppBar(titleText: 'Requirement Not Found'),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Iconsax.danger, size: 64, color: AppColor.error),
-              const SizedBox(height: 16),
-              Text('Oops! Something went wrong', style: AppTypography.title.bold),
-              const SizedBox(height: 8),
-              Text(_errorMessage!, textAlign: TextAlign.center, style: AppTypography.body),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Go Back'),
-              ),
-            ],
-          ),
-        ),
+      appBar: SharedAppBar(titleText: 'Error'),
+      body: ErrorStateView(
+        onRetry: () {
+          setState(() {
+            _errorMessage = null;
+          });
+          _fetchRequirement();
+        },
       ),
     );
   }

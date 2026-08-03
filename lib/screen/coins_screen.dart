@@ -11,6 +11,7 @@ import 'package:unity/services/coin_service.dart';
 import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/utils/string_utils.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class CoinsScreen extends StatefulWidget {
   const CoinsScreen({super.key});
@@ -369,30 +370,10 @@ class _CoinsScreenState extends State<CoinsScreen> {
 
             // Show error message
             if (state is CoinError) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: scaleFor(48),
-                      color: Colors.red,
-                    ),
-                    SizedBox(height: scaleFor(16)),
-                    Text(
-                      state.message,
-                      style: AppTypography.titleSmall.withColor(Colors.red),
-                      textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: scaleFor(16)),
-                    ElevatedButton(
-                      onPressed: () {
-                        context.read<CoinBloc>().add(const FetchCoinsEvent());
-                      },
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
+              return ErrorStateView(
+                onRetry: () {
+                  context.read<CoinBloc>().add(const FetchCoinsEvent());
+                },
               );
             }
 

@@ -8,6 +8,7 @@ import 'package:unity/features/post_detail/presentation/bloc/post_detail_event.d
 import 'package:unity/features/post_detail/presentation/bloc/post_detail_state.dart';
 import 'package:unity/features/post_detail/presentation/widgets/post_comments_section.dart';
 import 'package:unity/features/post_detail/presentation/widgets/post_comment_input.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class PostDetailView extends StatefulWidget {
   final bool useScaffold;
@@ -70,9 +71,12 @@ class _PostDetailViewState extends State<PostDetailView> {
         }
 
         if (state is PostDetailError) {
-          return widget.useScaffold
-              ? Scaffold(body: Center(child: Text(state.message)))
-              : Center(child: Text(state.message));
+          final errorView = ErrorStateView(
+            onRetry: () {
+              context.read<PostDetailBloc>().add(const LoadPostDetails());
+            },
+          );
+          return widget.useScaffold ? Scaffold(body: errorView) : errorView;
         }
 
         if (state is PostDetailSuccess) {

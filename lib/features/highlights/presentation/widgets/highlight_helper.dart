@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/vyapaar_jagat/presentation/screens/vyapaar_jagat_story_screen.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 
@@ -40,6 +40,11 @@ import 'package:unity/features/meetings/presentation/screens/meeting_schedule_sc
 import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/partner_with_us_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/entrepreneur_certification_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/leadership_certification_screen.dart';
+import 'package:unity/screen/leadership_interest_form_screen.dart';
+import 'package:unity/screen/recommend_peer_form_screen.dart';
 
 class GridItemDefinition {
   final IconData icon;
@@ -69,8 +74,6 @@ class GridSectionDefinition {
 class HighlightHelper {
   static List<GridSectionDefinition> getSections(
     BuildContext context, {
-    required VoidCallback openRecommendPeer,
-    required VoidCallback openLeadership,
     required Function(String) launchUrl,
     required ProfileEntity? profile,
     int? meetingRequestsCount,
@@ -182,17 +185,18 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.link,
             title: 'Collaborations',
-            onTap: () => navigate(const CollaborationsHubScreen(initialTabIndex: 0)),
+            onTap: () =>
+                navigate(const CollaborationsHubScreen(initialTabIndex: 0)),
           ),
           GridItemDefinition(
             icon: Iconsax.teacher,
             title: 'Leadership Role',
-            onTap: openLeadership,
+            onTap: () => navigate(const LeadershipInterestFormScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.user_add,
             title: 'Recommend a Peer',
-            onTap: openRecommendPeer,
+            onTap: () => navigate(const RecommendPeerFormScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.award,
@@ -207,14 +211,12 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Icons.handshake_outlined,
             title: 'Partner With Us',
-            onTap: () => launchUrl('https://peersglobal.com/partner-with-us/'),
+            onTap: () => navigate(PartnerWithUsScreen(profile: profile)),
           ),
           GridItemDefinition(
-            icon: Iconsax.story,
-            title: 'Share Your SME Story',
-            onTap: () => launchUrl(
-              'https://docs.google.com/forms/d/e/1FAIpQLScK3L0G9tUslszQ-bu4WT_ITQ0ntbtQbeURHYV9704RH0ux9A/viewform',
-            ),
+            icon: Iconsax.book_1,
+            title: 'Vyapaar Jagat Story',
+            onTap: () => navigate(const VyapaarJagatStoryScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.verify,
@@ -225,7 +227,9 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              launchUrl('https://peersglobal.com/leadership-certification/');
+              if (context.mounted) {
+                navigate(LeadershipCertificationScreen(profile: profile));
+              }
             },
           ),
           GridItemDefinition(
@@ -237,7 +241,9 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              launchUrl('https://peersglobal.com/entrepreneur-certification/');
+              if (context.mounted) {
+                navigate(EntrepreneurCertificationScreen(profile: profile));
+              }
             },
           ),
         ],

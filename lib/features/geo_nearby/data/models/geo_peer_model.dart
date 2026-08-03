@@ -18,6 +18,7 @@ class GeoPeerModel extends GeoPeer {
     super.lifeImpactedCount,
     super.city,
     super.category,
+    super.level4Category,
   });
 
   factory GeoPeerModel.fromJson(Map<String, dynamic> json) {
@@ -96,6 +97,7 @@ class GeoPeerModel extends GeoPeer {
           ? json['city']['name']?.toString()
           : json['city_name']?.toString() ?? json['city']?.toString(),
       category: parsedCategory,
+      level4Category: json['level4_category']?.toString(),
     );
   }
 
@@ -119,6 +121,7 @@ class GeoPeerModel extends GeoPeer {
       'life_impacted_count': lifeImpactedCount,
       'city': city,
       'category': category,
+      'level4_category': level4Category,
     };
   }
 }

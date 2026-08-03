@@ -11,6 +11,8 @@ class ConnectionModel {
   final String? medalRank;
   final ProfileMatchModel? profileMatch;
   final int? lifeImpactedCount;
+  final String? category;
+  final bool isVerified;
 
   ConnectionModel({
     required this.id,
@@ -23,6 +25,8 @@ class ConnectionModel {
     this.medalRank,
     this.profileMatch,
     this.lifeImpactedCount,
+    this.category,
+    this.isVerified = false,
   });
 }
 
@@ -40,6 +44,7 @@ class ConnectionRequestModel {
   final String? designation;
   final String? category;
   final int? lifeImpactedCount;
+  final bool isVerified;
 
   String? get companyName => company;
   String? get cityName => city;
@@ -60,6 +65,7 @@ class ConnectionRequestModel {
     this.designation,
     this.category,
     this.lifeImpactedCount,
+    this.isVerified = false,
   });
 }
 

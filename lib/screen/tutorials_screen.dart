@@ -44,11 +44,13 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     if (forceRefresh) {
       _cachedVideos.clear();
     }
-    
+
     final List<String> fetchedVideoIds = [];
-    
+
     try {
-      final response = await http.get(Uri.parse('https://dev.peersunity.com/api/v1/tutorials'));
+      final response = await http.get(
+        Uri.parse('https://peersunity.com/api/v1/tutorials'),
+      );
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = json.decode(response.body);
         if (responseData['success'] == true && responseData['data'] != null) {
@@ -61,10 +63,10 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
               }
             }
           } else if (data is Map && data.containsKey('tutorial')) {
-             // Just in case it returns a single tutorial
-             if (data['tutorial']['video_id'] != null) {
-                fetchedVideoIds.add(data['tutorial']['video_id'].toString());
-             }
+            // Just in case it returns a single tutorial
+            if (data['tutorial']['video_id'] != null) {
+              fetchedVideoIds.add(data['tutorial']['video_id'].toString());
+            }
           }
         }
       }
@@ -87,14 +89,17 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
 
         String durationStr = 'Live/Shorts';
         if (video.duration != null) {
-          durationStr = '${video.duration!.inMinutes}:${(video.duration!.inSeconds % 60).toString().padLeft(2, '0')}';
+          durationStr =
+              '${video.duration!.inMinutes}:${(video.duration!.inSeconds % 60).toString().padLeft(2, '0')}';
         }
 
         String viewsStr = '';
         if (video.engagement.viewCount > 1000000) {
-          viewsStr = '${(video.engagement.viewCount / 1000000).toStringAsFixed(1)}M views';
+          viewsStr =
+              '${(video.engagement.viewCount / 1000000).toStringAsFixed(1)}M views';
         } else if (video.engagement.viewCount > 1000) {
-          viewsStr = '${(video.engagement.viewCount / 1000).toStringAsFixed(1)}K views';
+          viewsStr =
+              '${(video.engagement.viewCount / 1000).toStringAsFixed(1)}K views';
         } else {
           viewsStr = '${video.engagement.viewCount} views';
         }
@@ -131,7 +136,8 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     for (var video in _videos) {
       final url = 'https://img.youtube.com/vi/${video['id']}/maxresdefault.jpg';
       precacheImage(CachedNetworkImageProvider(url), context);
-      if (video['channelAvatar'] != null && video['channelAvatar']!.isNotEmpty) {
+      if (video['channelAvatar'] != null &&
+          video['channelAvatar']!.isNotEmpty) {
         precacheImage(NetworkImage(video['channelAvatar']!), context);
       }
     }

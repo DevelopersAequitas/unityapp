@@ -96,10 +96,13 @@ class _DigitalIdCardScreenState extends State<DigitalIdCardScreen> {
       await file.writeAsBytes(imageBytes);
 
       final shareLink = 'https://${AppEnvironment.appDomain}/share?type=profile&id=${widget.profile.id}';
+      final displayName = widget.profile.fullName.trim().toLowerCase().startsWith('peer ')
+          ? widget.profile.fullName.trim()
+          : 'Peer ${widget.profile.fullName.trim()}';
       
       await SharePlus.instance.share(
         ShareParams(
-          text: 'Connect with ${widget.profile.fullName} on Peers Global Unity!\n\n$shareLink',
+          text: 'Connect with $displayName on Peers Global Unity!\n\n$shareLink',
           files: [XFile(file.path)],
         ),
       );

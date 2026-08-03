@@ -304,6 +304,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
             avatar: m.profilePhotoUrl ?? '',
             company: m.companyName,
             medalRank: m.medalRank,
+            category: m.category,
+            isVerified: m.isVerified,
           ),
         )
         .toList();

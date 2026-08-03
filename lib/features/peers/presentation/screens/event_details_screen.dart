@@ -173,24 +173,25 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   ),
                   child: Column(
                     children: [
-                      Center(
-                        child: Text(
-                          widget.isCirclePeer
-                              ? 'Free for Members'
-                              : '₹${_currentEvent.ticketPrice} for Guests',
-                          style: const TextStyle(
-                            color: Color(0xFF4B5563),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
+                      // Center(
+                      //   child: Text(
+                      //     widget.isCirclePeer
+                      //         ? 'Free for Members'
+                      //         : '₹${_currentEvent.ticketPrice} for Guests',
+                      //     style: const TextStyle(
+                      //       color: Color(0xFF4B5563),
+                      //       fontWeight: FontWeight.bold,
+                      //       fontSize: 15,
+                      //     ),
+                      //   ),
+                      // ),
                       const SizedBox(height: 12),
                       SizedBox(
                         width: double.infinity,
                         child: EventCTAButton(
                           event: _currentEvent,
-                          isRegisteringThisEvent: state is EventLoaded &&
+                          isRegisteringThisEvent:
+                              state is EventLoaded &&
                               state.isOccurrenceRegistering(
                                 _currentEvent.occurrenceId,
                               ),

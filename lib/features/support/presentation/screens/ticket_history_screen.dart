@@ -6,6 +6,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/features/support/presentation/bloc/tickets_cubit.dart';
 import 'package:unity/services/support_service.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class TicketHistoryScreen extends StatefulWidget {
   const TicketHistoryScreen({super.key});
@@ -85,44 +86,8 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
                 ),
               );
             } else if (state is TicketsError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Iconsax.danger,
-                        size: 48,
-                        color: Colors.redAccent,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Failed to load tickets',
-                        style: AppTypography.title.copyWith(fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        state.message,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.bodyMedium.copyWith(
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      ElevatedButton(
-                        onPressed: () => _ticketsCubit.loadTickets(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.buttonbackgroundcolor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text('Try Again'),
-                      ),
-                    ],
-                  ),
-                ),
+              return ErrorStateView(
+                onRetry: () => _ticketsCubit.loadTickets(),
               );
             } else if (state is TicketsSuccess) {
               final tickets = state.tickets;

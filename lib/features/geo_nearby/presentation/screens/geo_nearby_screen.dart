@@ -10,8 +10,46 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/dialog_utils.dart';
 
-class GeoNearbyScreen extends StatelessWidget {
+class GeoNearbyScreen extends StatefulWidget {
   const GeoNearbyScreen({super.key});
+
+  @override
+  State<GeoNearbyScreen> createState() => _GeoNearbyScreenState();
+}
+
+class _GeoNearbyScreenState extends State<GeoNearbyScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Called whenever the app lifecycle changes.
+  /// When the user returns from device Settings (app resumes), we re-run the
+  /// permission/GPS check. If they granted access → screen loads immediately.
+  /// If still denied → bloc emits GeoNearbyPermissionDenied again → dialog
+  /// reappears automatically via BlocListener.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed && mounted) {
+      final currentState = context.read<GeoNearbyBloc>().state;
+      // Only re-initialize when we are in permission-denied / error states
+      // so we do not interrupt an already-loaded screen unnecessarily.
+      if (currentState is GeoNearbyPermissionDenied ||
+          currentState is GeoNearbyError ||
+          currentState is GeoNearbyInitial) {
+        context.read<GeoNearbyBloc>().add(InitializeGeoNearbyEvent());
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +65,10 @@ class GeoNearbyScreen extends StatelessWidget {
               AppSnackBar.showError(context, state.errorMessage!);
             }
             if (state is GeoNearbyPermissionDenied) {
+              // Show the permission dialog every time this state is emitted.
+              // Because we re-emit it on every app-resume (via lifecycle
+              // observer), the dialog will reappear each time the user
+              // returns from Settings without granting permission.
               DialogUtils.showPermissionDialog(
                 context: context,
                 title: state.isServiceDisabled
@@ -52,7 +94,7 @@ class GeoNearbyScreen extends StatelessWidget {
             builder: (context, state) {
               return Column(
                 children: [
-                  // Sleek Custom Header (Replaces big app bar)
+                  // Sleek Custom Header
                   _buildCustomHeader(context, state),
 
                   // Warning notice if geo visibility is turned off
@@ -162,7 +204,7 @@ class GeoNearbyScreen extends StatelessWidget {
           // Refresh Button with state-aware loader
           isRefreshing
               ? Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: SizedBox(
                     width: 18,
                     height: 18,
@@ -245,6 +287,9 @@ class GeoNearbyScreen extends StatelessWidget {
     );
   }
 
+  /// Permission-denied full-screen placeholder shown behind the dialog.
+  /// "Try Again" is removed — permission is re-checked automatically via
+  /// [didChangeAppLifecycleState] every time the user returns from Settings.
   Widget _buildPermissionDeniedView(
     BuildContext context,
     GeoNearbyPermissionDenied state,
@@ -300,13 +345,8 @@ class GeoNearbyScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () {
-                context.read<GeoNearbyBloc>().add(InitializeGeoNearbyEvent());
-              },
-              child: const Text('Try Again'),
-            ),
+            // No "Try Again" button — the screen auto-detects permission
+            // changes when the user returns from Settings (app lifecycle).
           ],
         ),
       ),

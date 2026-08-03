@@ -20,6 +20,7 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 // Split widgets
 import 'package:unity/features/peers/presentation/widgets/events/event_loading_skeleton.dart';
@@ -735,44 +736,12 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
   }
 
   Widget _buildErrorState(String message) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 64, color: Color(0xFFEF4444)),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF4B5563),
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                context.read<EventBloc>().add(
-                  const FetchEventsEvent(forceRefresh: true),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Try Again',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return ErrorStateView(
+      onRetry: () {
+        context.read<EventBloc>().add(
+          const FetchEventsEvent(forceRefresh: true),
+        );
+      },
     );
   }
 

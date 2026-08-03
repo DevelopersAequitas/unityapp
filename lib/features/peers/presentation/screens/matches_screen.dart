@@ -18,6 +18,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class MatchesScreen extends StatefulWidget {
   const MatchesScreen({super.key});
@@ -139,35 +140,10 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state is PeersError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.cloud_off_rounded, size: 64, color: AppColor.textSecondary),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Failed to load matches: ${state.message}',
-                            style: AppTypography.body,
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 24),
-                          ElevatedButton.icon(
-                            onPressed: () {
-                              context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true));
-                            },
-                            icon: const Icon(Icons.refresh, color: Colors.white),
-                            label: const Text('Try Again'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColor.primary,
-                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  return ErrorStateView(
+                    onRetry: () {
+                      context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true));
+                    },
                   );
                 }
                 if (state is PeersLoaded) {

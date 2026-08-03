@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/services/app_changelog_service.dart';
 
 /// UpdateDialogs - Displays force update and new features dialogs
 class UpdateDialogs {
@@ -18,10 +19,10 @@ class UpdateDialogs {
   }) async {
     return showDialog<void>(
       context: context,
-      barrierDismissible: false, // User cannot dismiss by tapping outside
+      barrierDismissible: true, // User can dismiss by tapping outside
       builder: (BuildContext context) {
         return PopScope(
-          canPop: false, // User cannot dismiss using system back button
+          canPop: true, // User can dismiss using system back button
           child: Dialog(
             // backgroundColor: Colors.transparent,
             insetPadding: const EdgeInsets.symmetric(
@@ -247,7 +248,7 @@ class UpdateDialogs {
   }
 }
 
-class CustomUpdateDialogWidget extends StatelessWidget {
+class CustomUpdateDialogWidget extends StatefulWidget {
   final String? appStoreUrl;
   final String? playStoreUrl;
 
@@ -258,70 +259,120 @@ class CustomUpdateDialogWidget extends StatelessWidget {
   });
 
   @override
+  State<CustomUpdateDialogWidget> createState() =>
+      _CustomUpdateDialogWidgetState();
+}
+
+class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
+  /// Fallback bullet points shown when API is unavailable
+  static const List<String> _fallbackFeatures = [
+    'Unified collaborations hub for managing deals and history',
+    'Fast contact synchronization and privacy controls',
+    'Polished user profile visuals and instant referral sharing',
+  ];
+
+  List<String> _features = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadChangelogs();
+  }
+
+  /// Fetch the latest changelog features from the API.
+  /// Falls back to [_fallbackFeatures] on error or empty response.
+  Future<void> _loadChangelogs() async {
+    try {
+      final features = await AppChangelogService.fetchLatestFeatures();
+      if (mounted) {
+        setState(() {
+          _features = features.isNotEmpty ? features : _fallbackFeatures;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('[CustomUpdateDialogWidget] Error loading changelogs: $e');
+      if (mounted) {
+        setState(() {
+          _features = _fallbackFeatures;
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark
         ? AppColor.darkCardBackground
         : AppColor.cardBackground;
 
-    return Container(
-      width: 340,
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.black.withValues(alpha: 0.2),
-            blurRadius: 15,
-            offset: const Offset(0, 10),
+    return Stack(
+      children: [
+        Container(
+          width: 340,
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: AppColor.black.withValues(alpha: 0.2),
+                blurRadius: 15,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+child: Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    // Upper spaceship/rocket header
+    _buildHeaderIllustration(context, isDark),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Text(
+              'Update Required',
+              style: TextStyle(
+                color: isDark ? AppColor.white : AppColor.textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'For a better, faster, and more secure experience, install the latest version of the application.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isDark
+                  ? AppColor.white.withValues(alpha: 0.7)
+                  : AppColor.textSecondary,
+              fontSize: 14,
+              height: 1.4,
+            ),
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Upper spaceship/rocket header
-          _buildHeaderIllustration(context, isDark),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Text(
-                    'Update Required',
-                    style: TextStyle(
-                      color: isDark ? AppColor.white : AppColor.textPrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'For a better, faster, and more secure experience, install the latest version of the application.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isDark
-                        ? AppColor.white.withValues(alpha: 0.7)
-                        : AppColor.textSecondary,
-                    fontSize: 14,
-                    height: 1.4,
+    ),
                   ),
                 ),
                 const SizedBox(height: 20),
-                _buildBulletPoint(
-                  'Unified collaborations hub for managing deals and history',
-                  isDark,
-                ),
-                _buildBulletPoint(
-                  'Fast contact synchronization and privacy controls',
-                  isDark,
-                ),
-                _buildBulletPoint(
-                  'Polished user profile visuals and instant referral sharing',
-                  isDark,
-                ),
+
+                // ── Dynamic Feature Bullet Points ──────────────────────────
+                _isLoading
+                    ? _buildLoadingBullets(isDark)
+                    : Column(
+                        children: _features
+                            .map((f) => _buildBulletPoint(f, isDark))
+                            .toList(),
+                      ),
+                // ───────────────────────────────────────────────────────────
+
                 const SizedBox(height: 24),
                 // Update Application button (gradient matching design system)
                 Container(
@@ -351,7 +402,10 @@ class CustomUpdateDialogWidget extends StatelessWidget {
                       ),
                     ),
                     onPressed: () {
-                      UpdateDialogs._openStoreLink(appStoreUrl, playStoreUrl);
+                      UpdateDialogs._openStoreLink(
+                        widget.appStoreUrl,
+                        widget.playStoreUrl,
+                      );
                     },
                     child: Text(
                       'Update Application',
@@ -368,6 +422,59 @@ class CustomUpdateDialogWidget extends StatelessWidget {
           ),
         ],
       ),
+    ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: IconButton(
+            icon: Icon(
+              Icons.close,
+              color: isDark ? Colors.white70 : Colors.black54,
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Skeleton shimmer-like placeholders while the API call is in progress
+  Widget _buildLoadingBullets(bool isDark) {
+    return Column(
+      children: List.generate(3, (index) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                '• ',
+                style: TextStyle(
+                  color: AppColor.primary.withValues(alpha: 0.4),
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: (isDark
+                            ? AppColor.white
+                            : AppColor.textSecondary)
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  // Vary widths slightly to look natural
+                  width: index == 1 ? 180 : 220,
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
     );
   }
 

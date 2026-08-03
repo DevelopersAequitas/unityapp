@@ -326,6 +326,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       onFieldSubmitted: (value) {
         _handleVerifyOTP();
       },
+      onChanged: (value) {
+        if (value.trim().length == 4) {
+          _handleVerifyOTP();
+        }
+      },
       decoration: InputDecoration(
         hintText: "0000",
         hintStyle: AppTypography.inputHint.copyWith(

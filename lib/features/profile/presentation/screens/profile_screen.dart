@@ -34,6 +34,7 @@ import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart
 import 'package:unity/features/milestones/presentation/screens/coin_milestones_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_certificate_row.dart';
 import 'package:unity/features/profile/presentation/screens/global_peer_certificate_screen.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
@@ -473,7 +474,13 @@ DOB: ${p.dob} | Gender: ${p.gender}
                     );
                   }
 
-                  return const Center(child: Text('Something went wrong'));
+                  return ErrorStateView(
+                    onRetry: () {
+                      context.read<ProfileBloc>().add(
+                        LoadProfileEvent(isOwnProfile: widget.userId == null),
+                      );
+                    },
+                  );
                 },
               ),
             ),
@@ -985,13 +992,16 @@ DOB: ${p.dob} | Gender: ${p.gender}
                       try {
                         final shareLink =
                             'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
+                        final displayPostUserName = displayPost.userName.trim().toLowerCase().startsWith('peer ')
+                            ? displayPost.userName.trim()
+                            : 'Peer ${displayPost.userName.trim()}';
                         final shareText = displayPost.content.isNotEmpty
                             ? '${displayPost.content}\n\n$shareLink'
-                            : 'Check out this post from ${displayPost.userName}:\n$shareLink';
+                            : 'Check out this post from $displayPostUserName:\n$shareLink';
                         await SharePlus.instance.share(
                           ShareParams(
                             text: shareText,
-                            subject: 'Post from ${displayPost.userName}',
+                            subject: 'Post from $displayPostUserName',
                           ),
                         );
                       } catch (e) {
@@ -1143,10 +1153,13 @@ DOB: ${p.dob} | Gender: ${p.gender}
                 Navigator.pop(context);
                 final shareUrl =
                     'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
+                final displayName = profile.fullName.trim().toLowerCase().startsWith('peer ')
+                    ? profile.fullName.trim()
+                    : 'Peer ${profile.fullName.trim()}';
                 SharePlus.instance.share(
                   ShareParams(
                     text:
-                        'Connect with ${profile.fullName} on Peers Global Unity!\n\n$shareUrl',
+                        'Connect with $displayName on Peers Global Unity!\n\n$shareUrl',
                   ),
                 );
               },

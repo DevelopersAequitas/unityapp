@@ -25,6 +25,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class LeadershipChatScreen extends StatelessWidget {
   final CircleModel circle;
@@ -421,18 +422,9 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
       );
     }
     if (state is LeadershipChatError) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(state.message),
-            TextButton(
-              onPressed: () => context.read<LeadershipChatBloc>().add(
-                LoadLeadershipMessagesEvent(circleId: widget.circle.id),
-              ),
-              child: const Text('Retry'),
-            ),
-          ],
+      return ErrorStateView(
+        onRetry: () => context.read<LeadershipChatBloc>().add(
+          LoadLeadershipMessagesEvent(circleId: widget.circle.id),
         ),
       );
     }

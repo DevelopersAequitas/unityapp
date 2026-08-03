@@ -11,6 +11,7 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/invoice_service.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class InvoiceListScreen extends StatelessWidget {
   const InvoiceListScreen({super.key});
@@ -46,26 +47,12 @@ class InvoiceListView extends StatelessWidget {
           if (state is InvoiceLoading) {
             return _buildShimmerLoader();
           } else if (state is InvoiceError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Error: ${state.message}',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.bodyMedium.copyWith(color: Colors.red),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      context.read<InvoiceBloc>().add(
-                        const FetchInvoicesEvent(),
-                      );
-                    },
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
+            return ErrorStateView(
+              onRetry: () {
+                context.read<InvoiceBloc>().add(
+                  const FetchInvoicesEvent(),
+                );
+              },
             );
           } else if (state is InvoicesLoaded) {
             if (state.invoices.isEmpty) {

@@ -19,10 +19,12 @@ class GlobalPeerCertificateScreen extends StatefulWidget {
   const GlobalPeerCertificateScreen({super.key, required this.profile});
 
   @override
-  State<GlobalPeerCertificateScreen> createState() => _GlobalPeerCertificateScreenState();
+  State<GlobalPeerCertificateScreen> createState() =>
+      _GlobalPeerCertificateScreenState();
 }
 
-class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScreen> {
+class _GlobalPeerCertificateScreenState
+    extends State<GlobalPeerCertificateScreen> {
   final ProfileService _profileService = ProfileService();
   bool _isLoading = true;
   bool _isProcessing = false;
@@ -131,7 +133,11 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
   Future<void> _downloadCertificate() async {
     final certificateUrl = _certificateData?['certificate_url']?.toString();
     if (certificateUrl == null || certificateUrl.isEmpty) {
-      AppSnackBar.show(context, message: 'Certificate URL not found.', type: SnackBarType.error);
+      AppSnackBar.show(
+        context,
+        message: 'Certificate URL not found.',
+        type: SnackBarType.error,
+      );
       return;
     }
 
@@ -154,11 +160,19 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
       await Gal.putImage(path);
 
       if (mounted) {
-        AppSnackBar.show(context, message: 'Certificate saved to gallery successfully!', type: SnackBarType.success);
+        AppSnackBar.show(
+          context,
+          message: 'Certificate saved to gallery successfully!',
+          type: SnackBarType.success,
+        );
       }
     } catch (e) {
       if (mounted) {
-        AppSnackBar.show(context, message: 'Failed to save certificate: $e', type: SnackBarType.error);
+        AppSnackBar.show(
+          context,
+          message: 'Failed to save certificate: $e',
+          type: SnackBarType.error,
+        );
       }
     } finally {
       setState(() => _isProcessing = false);
@@ -168,7 +182,11 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
   Future<void> _shareCertificate() async {
     final certificateUrl = _certificateData?['certificate_url']?.toString();
     if (certificateUrl == null || certificateUrl.isEmpty) {
-      AppSnackBar.show(context, message: 'Certificate URL not found.', type: SnackBarType.error);
+      AppSnackBar.show(
+        context,
+        message: 'Certificate URL not found.',
+        type: SnackBarType.error,
+      );
       return;
     }
 
@@ -183,17 +201,28 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
       if (!mounted) return;
 
       final String websiteLink = 'https://${AppEnvironment.appDomain}';
-      final String hashtag = AppEnvironment.product == Product.greenpreneur ? '#Greenpreneur' : '#PeersGlobal';
+      final String hashtag = AppEnvironment.product == Product.greenpreneur
+          ? '#Greenpreneur'
+          : '#PeersGlobal';
+
+      final displayName = widget.profile.fullName.trim().toLowerCase().startsWith('peer ')
+          ? widget.profile.fullName.trim()
+          : 'Peer ${widget.profile.fullName.trim()}';
 
       await SharePlus.instance.share(
         ShareParams(
-          text: 'Verified Member Certification: Connect with me on Peers Global Unity! 🚀\n\n$websiteLink\n\n$hashtag #UnityPeer #GlobalCommunity',
+          text:
+              'Verified Member Certification: Connect with $displayName on Peers Global Unity! 🚀\n\n$websiteLink\n\n$hashtag #UnityPeer #GlobalCommunity',
           files: [XFile(path)],
         ),
       );
     } catch (e) {
       if (mounted) {
-        AppSnackBar.show(context, message: 'Failed to share certificate: $e', type: SnackBarType.error);
+        AppSnackBar.show(
+          context,
+          message: 'Failed to share certificate: $e',
+          type: SnackBarType.error,
+        );
       }
     } finally {
       setState(() => _isProcessing = false);
@@ -207,9 +236,7 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
     final isVerifiedPeer = _certificateData?['is_verified_peer'] == true;
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: AppColor.screenGradient,
-      ),
+      decoration: BoxDecoration(gradient: AppColor.screenGradient),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: SharedAppBar(
@@ -271,14 +298,17 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (certificateUrl != null && certificateUrl.isNotEmpty)
+                            if (certificateUrl != null &&
+                                certificateUrl.isNotEmpty)
                               Container(
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(16.0),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.08),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
                                       blurRadius: 24,
                                       offset: const Offset(0, 8),
                                     ),
@@ -294,33 +324,39 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
                                   maxScale: 3.0,
                                   child: CachedNetworkImage(
                                     imageUrl: certificateUrl,
-                                    placeholder: (context, url) => const SizedBox(
-                                      height: 300,
-                                      child: Center(child: CircularProgressIndicator()),
-                                    ),
-                                    errorWidget: (context, url, error) => Container(
-                                      height: 300,
-                                      color: Colors.grey.shade100,
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Iconsax.gallery_slash,
-                                            size: 48,
-                                            color: AppColor.textSecondary.withValues(alpha: 0.5),
+                                    placeholder: (context, url) =>
+                                        const SizedBox(
+                                          height: 300,
+                                          child: Center(
+                                            child: CircularProgressIndicator(),
                                           ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            'Certificate Image Unavailable',
-                                            style: TextStyle(
-                                              color: AppColor.textSecondary,
-                                              fontSize: 14.0,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                        ),
+                                    errorWidget: (context, url, error) =>
+                                        Container(
+                                          height: 300,
+                                          color: Colors.grey.shade100,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                Iconsax.gallery_slash,
+                                                size: 48,
+                                                color: AppColor.textSecondary
+                                                    .withValues(alpha: 0.5),
+                                              ),
+                                              const SizedBox(height: 12),
+                                              Text(
+                                                'Certificate Image Unavailable',
+                                                style: TextStyle(
+                                                  color: AppColor.textSecondary,
+                                                  fontSize: 14.0,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
-                                    ),
+                                        ),
                                     fit: BoxFit.contain,
                                   ),
                                 ),
@@ -331,14 +367,18 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: AppColor.borderLight),
+                                  border: Border.all(
+                                    color: AppColor.borderLight,
+                                  ),
                                 ),
                                 child: Column(
                                   children: [
                                     Icon(
                                       Icons.workspace_premium_outlined,
                                       size: 64,
-                                      color: AppColor.info.withValues(alpha: 0.5),
+                                      color: AppColor.info.withValues(
+                                        alpha: 0.5,
+                                      ),
                                     ),
                                     const SizedBox(height: 16),
                                     Text(
@@ -362,26 +402,39 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
                             const SizedBox(height: 24),
                             // Verification Status Tag Info
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
+                              ),
                               decoration: BoxDecoration(
                                 color: isVerifiedPeer
                                     ? AppColor.infoLight.withValues(alpha: 0.3)
-                                    : AppColor.warningLight.withValues(alpha: 0.3),
+                                    : AppColor.warningLight.withValues(
+                                        alpha: 0.3,
+                                      ),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    isVerifiedPeer ? Icons.verified : Icons.info_outline,
-                                    color: isVerifiedPeer ? AppColor.info : AppColor.warning,
+                                    isVerifiedPeer
+                                        ? Icons.verified
+                                        : Icons.info_outline,
+                                    color: isVerifiedPeer
+                                        ? AppColor.info
+                                        : AppColor.warning,
                                     size: 18,
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    isVerifiedPeer ? 'Verified Peer Member' : 'Pending Verification',
+                                    isVerifiedPeer
+                                        ? 'Verified Peer'
+                                        : 'Pending Verification',
                                     style: TextStyle(
-                                      color: isVerifiedPeer ? AppColor.info : AppColor.warning,
+                                      color: isVerifiedPeer
+                                          ? AppColor.info
+                                          : AppColor.warning,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13.0,
                                     ),
@@ -401,13 +454,19 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
                       children: [
                         Expanded(
                           child: PrimaryPillButton(
-                            onPressed: (isDownloadable && !_isProcessing) ? _downloadCertificate : null,
+                            onPressed: (isDownloadable && !_isProcessing)
+                                ? _downloadCertificate
+                                : null,
                             label: 'Download',
-                            backgroundColor: isDownloadable ? AppColor.primary : AppColor.borderLight,
+                            backgroundColor: isDownloadable
+                                ? AppColor.primary
+                                : AppColor.borderLight,
                             textStyle: AppTypography.titleSmall.copyWith(
                               color: isDownloadable
                                   ? Colors.white
-                                  : AppColor.textSecondary.withValues(alpha: 0.4),
+                                  : AppColor.textSecondary.withValues(
+                                      alpha: 0.4,
+                                    ),
                               fontWeight: FontWeight.bold,
                             ),
                             borderRadius: 16,
@@ -417,13 +476,19 @@ class _GlobalPeerCertificateScreenState extends State<GlobalPeerCertificateScree
                         const SizedBox(width: 16),
                         Expanded(
                           child: PrimaryPillButton(
-                            onPressed: (isDownloadable && !_isProcessing) ? _shareCertificate : null,
+                            onPressed: (isDownloadable && !_isProcessing)
+                                ? _shareCertificate
+                                : null,
                             label: 'Share Certificate',
-                            backgroundColor: isDownloadable ? AppColor.primary : AppColor.borderLight,
+                            backgroundColor: isDownloadable
+                                ? AppColor.primary
+                                : AppColor.borderLight,
                             textStyle: AppTypography.titleSmall.copyWith(
                               color: isDownloadable
                                   ? Colors.white
-                                  : AppColor.textSecondary.withValues(alpha: 0.4),
+                                  : AppColor.textSecondary.withValues(
+                                      alpha: 0.4,
+                                    ),
                               fontWeight: FontWeight.bold,
                             ),
                             borderRadius: 16,

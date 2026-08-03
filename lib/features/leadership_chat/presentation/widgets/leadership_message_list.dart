@@ -7,6 +7,7 @@ import 'package:unity/features/leadership_chat/presentation/bloc/leadership_chat
 import 'package:unity/features/leadership_chat/presentation/widgets/leadership_message_bubble.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class LeadershipMessageList extends StatefulWidget {
   const LeadershipMessageList({super.key});
@@ -51,7 +52,9 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
             child: CircularProgressIndicator(color: AppColor.primary),
           );
         } else if (state is LeadershipChatError) {
-          return Center(child: Text(state.message));
+          return ErrorStateView(
+            onRetry: () {},
+          );
         } else if (state is LeadershipChatNotAuthorized) {
           return _buildNotAuthorized();
         } else if (state is LeadershipChatLoaded) {

@@ -8,6 +8,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 class LeadershipCircleListScreen extends StatelessWidget {
   const LeadershipCircleListScreen({super.key});
@@ -254,25 +255,9 @@ Widget _buildEmptyState(BuildContext context) {
 }
 
 Widget _buildErrorState(BuildContext context, String error) {
-  return Center(
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          Icons.error_outline_rounded,
-          size: 48,
-          color: AppColor.error,
-        ),
-        const SizedBox(height: 16),
-        Text(error, style: AppTypography.bodyMedium),
-        const SizedBox(height: 16),
-        ElevatedButton(
-          onPressed: () => context.read<LeadershipCirclesBloc>().add(
-            FetchLeadershipCirclesEvent(),
-          ),
-          child: const Text('Try Again'),
-        ),
-      ],
+  return ErrorStateView(
+    onRetry: () => context.read<LeadershipCirclesBloc>().add(
+      FetchLeadershipCirclesEvent(),
     ),
   );
 }

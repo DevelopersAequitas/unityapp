@@ -82,41 +82,41 @@ class PeerCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // User Name + Impact Score
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          StringUtils.capitalizeEachWord(peer.displayName),
-                          style: AppTypography.cardTitle.copyWith(
-                            color: AppColor.textHeading,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Image.asset(
-                        'assets/coin.png',
-                        width: 12,
-                        height: 12,
-                        fit: BoxFit.contain,
-                        color: AppColor.primary,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${peer.lifeImpactedCount ?? 0}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: AppColor.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    StringUtils.capitalizeEachWord(peer.displayName),
+                    style: AppTypography.cardTitle.copyWith(
+                      color: AppColor.textHeading,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  // City & Distance
-                  const SizedBox(height: 2),
+                  if (peer.designation != null || peer.companyName != null)
+                    Text(
+                      '${peer.designation ?? ''}${peer.designation != null && peer.companyName != null ? ' at ' : ''}${peer.companyName ?? ''}',
+                      style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if ((peer.level4Category ?? peer.category ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColor.primaryUltraLight,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        peer.level4Category ?? peer.category ?? '',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Icon(Icons.location_on, size: 12, color: AppColor.primary),

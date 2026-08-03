@@ -12,6 +12,7 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -135,9 +136,12 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       }
 
       final shareLink = 'https://${AppEnvironment.appDomain}/share?type=post&id=${post.id}';
+      final postUserName = post.userName.trim().toLowerCase().startsWith('peer ')
+          ? post.userName.trim()
+          : 'Peer ${post.userName.trim()}';
       final shareText = buffer.toString().trim().isNotEmpty
           ? '${buffer.toString().trim()}\n\n$shareLink'
-          : 'Check out this post from ${post.userName}:\n$shareLink';
+          : 'Check out this post from $postUserName:\n$shareLink';
 
       // If post has an image, share both text and image
       if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {
@@ -160,7 +164,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                 ShareParams(
                   text: shareText,
                   files: [XFile(file.path)],
-                  subject: 'Post from ${post.userName}',
+                  subject: 'Post from $postUserName',
                   sharePositionOrigin: sharePositionOrigin,
                 ),
               );
@@ -189,7 +193,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       await SharePlus.instance.share(
         ShareParams(
           text: shareText,
-          subject: 'Post from ${post.userName}',
+          subject: 'Post from $postUserName',
           sharePositionOrigin: sharePositionOrigin,
         ),
       );
@@ -407,44 +411,10 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
               ),
             );
           } else if (state is PostFeedError) {
-            return RefreshIndicator(
-              onRefresh: () async {
+            return ErrorStateView(
+              onRetry: () {
                 context.read<PostFeedBloc>().add(const FetchPostsEvent());
               },
-              child: ListView(
-                children: [
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.7,
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.error_outline,
-                            size: 64,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            state.message,
-                            style: AppTypography.body.withColor(Colors.grey),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: () {
-                              context.read<PostFeedBloc>().add(
-                                const FetchPostsEvent(),
-                              );
-                            },
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             );
           }
 
