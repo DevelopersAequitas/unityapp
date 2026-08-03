@@ -123,6 +123,29 @@ class IntroducedPeerCard extends StatelessWidget {
                             ),
                         ],
                       ),
+                      if (peer.city != null && peer.city!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2.0),
+                        Row(
+                          children: [
+                            Icon(
+                              Iconsax.location,
+                              size: 11.0,
+                              color: AppColor.textSecondary,
+                            ),
+                            const SizedBox(width: 3.0),
+                            Expanded(
+                              child: Text(
+                                peer.city!.trim(),
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColor.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       if (peer.designation.isNotEmpty ||
                           peer.companyName.isNotEmpty) ...[
                         const SizedBox(height: 2.0),
@@ -144,7 +167,8 @@ class IntroducedPeerCard extends StatelessWidget {
                         Text(
                           peer.level4Category!,
                           style: AppTypography.caption.copyWith(
-                            color: AppColor.textTertiary,
+                            color: AppColor.primary,
+                            fontWeight: FontWeight.w600,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

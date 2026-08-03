@@ -1,6 +1,27 @@
 import 'package:equatable/equatable.dart';
 import '../../../circle_join/domain/entities/circle_category.dart';
 
+class CircleLeaderEntity extends Equatable {
+  final String id;
+  final String role;
+  final String name;
+  final String city;
+  final String company;
+  final String avatar;
+
+  const CircleLeaderEntity({
+    required this.id,
+    required this.role,
+    required this.name,
+    this.city = '',
+    this.company = '',
+    this.avatar = '',
+  });
+
+  @override
+  List<Object?> get props => [id, role, name, city, company, avatar];
+}
+
 class CircleDetailsEntity extends Equatable {
   final String id;
   final String name;
@@ -39,6 +60,8 @@ class CircleDetailsEntity extends Equatable {
   final String rankingTitle;
   final List<CircleMemberEntity> members;
   final List<CircleCategoryEntity> categories;
+  final List<CircleLeaderEntity> regionalLeadership;
+  final List<CircleLeaderEntity> circleLeadership;
 
   const CircleDetailsEntity({
     required this.id,
@@ -78,6 +101,8 @@ class CircleDetailsEntity extends Equatable {
     this.rankingTitle = '',
     this.members = const [],
     this.categories = const [],
+    this.regionalLeadership = const [],
+    this.circleLeadership = const [],
   });
 
   @override
@@ -119,6 +144,8 @@ class CircleDetailsEntity extends Equatable {
         rankingTitle,
         members,
         categories,
+        regionalLeadership,
+        circleLeadership,
       ];
 
   CircleDetailsEntity copyWith({
@@ -159,6 +186,8 @@ class CircleDetailsEntity extends Equatable {
     String? rankingTitle,
     List<CircleMemberEntity>? members,
     List<CircleCategoryEntity>? categories,
+    List<CircleLeaderEntity>? regionalLeadership,
+    List<CircleLeaderEntity>? circleLeadership,
   }) {
     return CircleDetailsEntity(
       id: id ?? this.id,
@@ -198,6 +227,8 @@ class CircleDetailsEntity extends Equatable {
       rankingTitle: rankingTitle ?? this.rankingTitle,
       members: members ?? this.members,
       categories: categories ?? this.categories,
+      regionalLeadership: regionalLeadership ?? this.regionalLeadership,
+      circleLeadership: circleLeadership ?? this.circleLeadership,
     );
   }
 }

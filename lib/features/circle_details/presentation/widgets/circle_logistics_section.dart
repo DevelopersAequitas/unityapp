@@ -12,22 +12,25 @@ class CircleLogisticsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final meetingDate = circle.meetingDate.isNotEmpty ? circle.meetingDate : 'TBD';
+    final frequency = circle.activityFrequency.isNotEmpty ? circle.activityFrequency : 'Weekly';
+    final repeat = circle.meetingRepeat.isNotEmpty ? circle.meetingRepeat : 'N/A';
+
     return CircleInfoSection(
       title: 'Meetings & Schedule',
       icon: Icons.event_repeat_rounded,
       children: [
-        CircleDetailInfoRow(
-          label: 'Meeting Date',
-          value: circle.meetingDate.isNotEmpty ? circle.meetingDate : 'TBD',
+        CircleDetailInfoPair(
+          label1: 'Meeting Date',
+          value1: meetingDate,
+          label2: 'Frequency',
+          value2: frequency,
         ),
-        CircleDetailInfoRow(
-          label: 'Frequency',
-          value: circle.activityFrequency,
-        ),
-        CircleDetailInfoRow(
-          label: 'Repeat Pattern',
-          value: circle.meetingRepeat.isNotEmpty ? circle.meetingRepeat : 'N/A',
-        ),
+        if (circle.meetingRepeat.isNotEmpty)
+          CircleDetailInfoRow(
+            label: 'Repeat Pattern',
+            value: repeat,
+          ),
       ],
     );
   }

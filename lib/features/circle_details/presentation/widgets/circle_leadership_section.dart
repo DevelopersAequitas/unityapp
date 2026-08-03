@@ -8,10 +8,11 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/utils/media_url_utils.dart';
 import '../../domain/entities/circle_details_entity.dart';
 import 'circle_info_section.dart';
 
-class CircleLeadershipSection extends StatelessWidget {
+class CircleLeadershipSection extends StatefulWidget {
   final CircleDetailsEntity circle;
   // members param kept for API compat but no longer needed for ID lookup
   final List<CircleMemberEntity> members;
@@ -21,6 +22,21 @@ class CircleLeadershipSection extends StatelessWidget {
     required this.circle,
     required this.members,
   });
+
+  @override
+  State<CircleLeadershipSection> createState() => _CircleLeadershipSectionState();
+}
+
+class _CircleLeadershipSectionState extends State<CircleLeadershipSection> {
+  int _selectedTab = 0; // 0: Regional Leadership, 1: Circle Leadership
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.circle.regionalLeadership.isEmpty && widget.circle.circleLeadership.isNotEmpty) {
+      _selectedTab = 1;
+    }
+  }
 
   void _navigateToMember(BuildContext context, String memberId) {
     if (memberId.isEmpty) return;
@@ -65,6 +81,7 @@ class CircleLeadershipSection extends StatelessWidget {
     required String city,
     required String company,
     required String memberId,
+    String avatar = '',
   }) {
     if (name.isEmpty) return const SizedBox.shrink();
 
@@ -73,6 +90,22 @@ class CircleLeadershipSection extends StatelessWidget {
         ? name.trim().split(RegExp(r'\s+')).map((w) => w[0]).take(2).join().toUpperCase()
         : '?';
 
+    String effectiveAvatar = MediaUrlUtils.resolveMediaUrl(avatar);
+    if (effectiveAvatar.isEmpty) {
+      try {
+        final match = widget.circle.members.firstWhere(
+          (m) => (memberId.isNotEmpty && m.id == memberId) || (name.isNotEmpty && m.name.toLowerCase() == name.toLowerCase()),
+          orElse: () => widget.members.firstWhere(
+            (m) => (memberId.isNotEmpty && m.id == memberId) || (name.isNotEmpty && m.name.toLowerCase() == name.toLowerCase()),
+            orElse: () => const CircleMemberEntity(id: '', name: '', username: '', avatar: ''),
+          ),
+        );
+        if (match.avatar.isNotEmpty) {
+          effectiveAvatar = MediaUrlUtils.resolveMediaUrl(match.avatar);
+        }
+      } catch (_) {}
+    }
+
     return InkWell(
       onTap: isTappable ? () => _navigateToMember(context, memberId) : null,
       borderRadius: BorderRadius.circular(8),
@@ -80,25 +113,54 @@ class CircleLeadershipSection extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
         child: Row(
           children: [
-            // Initials avatar
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColor.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  initials,
-                  style: TextStyle(
-                    color: AppColor.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+            // Avatar (network image if available, else initials)
+            if (effectiveAvatar.isNotEmpty && (effectiveAvatar.startsWith('http://') || effectiveAvatar.startsWith('https://')))
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Image.network(
+                  effectiveAvatar,
+                  width: 44,
+                  height: 44,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColor.primary.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        initials,
+                        style: TextStyle(
+                          color: AppColor.primary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColor.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      color: AppColor.primary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ),
-            ),
             const SizedBox(width: 12),
             // Text content
             Expanded(
@@ -153,69 +215,161 @@ class CircleLeadershipSection extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  List<Widget> _buildLeaderRows(BuildContext context, List<CircleLeaderEntity> leaders) {
     final List<Widget> rows = [];
-
-    void addRow({
-      required String role,
-      required String name,
-      required String city,
-      required String company,
-      required String memberId,
-    }) {
-      if (name.isEmpty) return;
+    for (int i = 0; i < leaders.length; i++) {
+      final l = leaders[i];
+      if (l.name.trim().isEmpty) continue;
       if (rows.isNotEmpty) {
         rows.add(Divider(height: 1, color: AppColor.cardBorder));
       }
       rows.add(_buildLeaderRow(
         context,
-        role: role,
-        name: name,
-        city: city,
-        company: company,
-        memberId: memberId,
+        role: l.role,
+        name: l.name,
+        city: l.city,
+        company: l.company,
+        memberId: l.id,
+        avatar: l.avatar,
       ));
     }
 
-    addRow(
-      role: 'Founder',
-      name: circle.founderName,
-      city: circle.founderCity,
-      company: circle.founderCompany,
-      memberId: circle.founderId,
-    );
+    if (rows.isEmpty) {
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Center(
+            child: Text(
+              'No leadership data available',
+              style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+            ),
+          ),
+        ),
+      );
+    }
+    return rows;
+  }
 
-    addRow(
-      role: 'Circle Director',
-      name: circle.directorName,
-      city: circle.directorCity,
-      company: circle.directorCompany,
-      memberId: circle.directorId,
-    );
+  @override
+  Widget build(BuildContext context) {
+    final regionalLeaders = widget.circle.regionalLeadership;
+    final circleLeaders = widget.circle.circleLeadership;
 
-    addRow(
-      role: 'Industry Director',
-      name: circle.industryDirectorName,
-      city: circle.industryDirectorCity,
-      company: circle.industryDirectorCompany,
-      memberId: circle.industryDirectorId,
-    );
+    if (regionalLeaders.isEmpty && circleLeaders.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
-    addRow(
-      role: 'DED',
-      name: circle.dedName,
-      city: circle.dedCity,
-      company: circle.dedCompany,
-      memberId: circle.dedId,
-    );
+    final activeLeaders = (_selectedTab == 0) ? regionalLeaders : circleLeaders;
 
-    if (rows.isEmpty) return const SizedBox.shrink();
-
-    return CircleInfoSection(
-      title: 'Circle Leadership Team',
-      icon: Icons.admin_panel_settings_outlined,
-      children: rows,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+        border: Border.all(color: AppColor.borderLight, width: 0.5),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Side-by-side Toggle Segment Control
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColor.backgroundSecondary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _selectedTab = 0;
+                      });
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: _selectedTab == 0 ? AppColor.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: _selectedTab == 0
+                            ? [
+                                BoxShadow(
+                                  color: AppColor.primary.withValues(alpha: 0.2),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : [],
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Regional Leadership',
+                          style: AppTypography.bodySmall.bold.copyWith(
+                            color: _selectedTab == 0 ? Colors.white : AppColor.textSecondary,
+                            fontSize: 12,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _selectedTab = 1;
+                      });
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: _selectedTab == 1 ? AppColor.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: _selectedTab == 1
+                            ? [
+                                BoxShadow(
+                                  color: AppColor.primary.withValues(alpha: 0.2),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : [],
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Circle Leadership',
+                          style: AppTypography.bodySmall.bold.copyWith(
+                            color: _selectedTab == 1 ? Colors.white : AppColor.textSecondary,
+                            fontSize: 12,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Active List Rows
+          ..._buildLeaderRows(context, activeLeaders),
+        ],
+      ),
     );
   }
 }

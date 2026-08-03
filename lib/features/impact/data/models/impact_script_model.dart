@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:intl/intl.dart';
 
 class ImpactScriptModel extends Equatable {
   final bool success;
@@ -12,10 +13,13 @@ class ImpactScriptModel extends Equatable {
   });
 
   factory ImpactScriptModel.fromJson(Map<String, dynamic> json) {
+    final payload = (json['data'] is Map<String, dynamic>)
+        ? json['data'] as Map<String, dynamic>
+        : json;
     return ImpactScriptModel(
-      success: json['success'] ?? false,
-      message: json['message'] ?? '',
-      data: ImpactScriptData.fromJson(json['data'] ?? {}),
+      success: json['success'] ?? true,
+      message: json['message']?.toString() ?? '',
+      data: ImpactScriptData.fromJson(payload),
     );
   }
 
@@ -43,18 +47,55 @@ class ImpactScriptData extends Equatable {
   });
 
   factory ImpactScriptData.fromJson(Map<String, dynamic> json) {
+    final userMap = (json['user'] is Map<String, dynamic>)
+        ? json['user'] as Map<String, dynamic>
+        : ((json['member'] is Map<String, dynamic>)
+            ? json['member'] as Map<String, dynamic>
+            : json);
+
+    final periodMap = (json['period'] is Map<String, dynamic>)
+        ? json['period'] as Map<String, dynamic>
+        : json;
+
+    final summaryMap = (json['summary'] is Map<String, dynamic>)
+        ? json['summary'] as Map<String, dynamic>
+        : ((json['impact_summary'] is Map<String, dynamic>)
+            ? json['impact_summary'] as Map<String, dynamic>
+            : json);
+
+    final checklistRaw = json['checklist_items'] ?? json['checklistItems'] ?? json['items'] ?? json['checklists'];
+    final checklistList = (checklistRaw is List)
+        ? checklistRaw.map((e) => ImpactChecklistItem.fromJson(e is Map<String, dynamic> ? e : {})).toList()
+        : <ImpactChecklistItem>[];
+
+    final dealsMap = (json['business_deals_this_month'] is Map<String, dynamic>)
+        ? json['business_deals_this_month'] as Map<String, dynamic>
+        : ((json['businessDealsThisMonth'] is Map<String, dynamic>)
+            ? json['businessDealsThisMonth'] as Map<String, dynamic>
+            : ((json['business_deals'] is Map<String, dynamic>)
+                ? json['business_deals'] as Map<String, dynamic>
+                : json));
+
+    final formMap = (json['form_fields'] is Map<String, dynamic>)
+        ? json['form_fields'] as Map<String, dynamic>
+        : ((json['formFields'] is Map<String, dynamic>)
+            ? json['formFields'] as Map<String, dynamic>
+            : json);
+
+    final scriptMap = (json['script'] is Map<String, dynamic>)
+        ? json['script'] as Map<String, dynamic>
+        : ((json['script_content'] is Map<String, dynamic>)
+            ? json['script_content'] as Map<String, dynamic>
+            : json);
+
     return ImpactScriptData(
-      user: ImpactScriptUser.fromJson(json['user'] ?? {}),
-      period: ImpactScriptPeriod.fromJson(json['period'] ?? {}),
-      summary: ImpactScriptSummary.fromJson(json['summary'] ?? {}),
-      checklistItems: (json['checklist_items'] as List?)
-              ?.map((e) => ImpactChecklistItem.fromJson(e))
-              .toList() ??
-          [],
-      businessDealsThisMonth:
-          ImpactBusinessDeals.fromJson(json['business_deals_this_month'] ?? {}),
-      formFields: ImpactFormFields.fromJson(json['form_fields'] ?? {}),
-      script: ImpactScriptContent.fromJson(json['script'] ?? {}),
+      user: ImpactScriptUser.fromJson(userMap),
+      period: ImpactScriptPeriod.fromJson(periodMap),
+      summary: ImpactScriptSummary.fromJson(summaryMap),
+      checklistItems: checklistList,
+      businessDealsThisMonth: ImpactBusinessDeals.fromJson(dealsMap),
+      formFields: ImpactFormFields.fromJson(formMap),
+      script: ImpactScriptContent.fromJson(scriptMap),
     );
   }
 
@@ -87,11 +128,11 @@ class ImpactScriptUser extends Equatable {
 
   factory ImpactScriptUser.fromJson(Map<String, dynamic> json) {
     return ImpactScriptUser(
-      userId: json['user_id'] ?? '',
-      displayName: json['display_name'] ?? '',
-      businessName: json['business_name'] ?? json['company_name'],
-      category: json['category'],
-      profilePhotoUrl: json['profile_photo_url'],
+      userId: json['user_id']?.toString() ?? json['id']?.toString() ?? json['userId']?.toString() ?? '',
+      displayName: json['display_name']?.toString() ?? json['name']?.toString() ?? json['full_name']?.toString() ?? json['displayName']?.toString() ?? '',
+      businessName: json['business_name']?.toString() ?? json['company_name']?.toString() ?? json['company']?.toString() ?? json['business']?.toString(),
+      category: json['category']?.toString() ?? json['business_type']?.toString(),
+      profilePhotoUrl: json['profile_photo_url']?.toString() ?? json['profile_photo']?.toString() ?? json['avatar']?.toString(),
     );
   }
 
@@ -111,10 +152,28 @@ class ImpactScriptPeriod extends Equatable {
   });
 
   factory ImpactScriptPeriod.fromJson(Map<String, dynamic> json) {
+    final now = DateTime.now();
+    final lastMonthDate = DateTime(now.year, now.month - 1);
+
+    String m = json['month']?.toString() ?? json['month_name']?.toString() ?? '';
+    if (m.trim().isEmpty) {
+      m = DateFormat('MMMM').format(lastMonthDate);
+    }
+
+    int y = (json['year'] as num?)?.toInt() ?? int.tryParse(json['year']?.toString() ?? '') ?? 0;
+    if (y <= 0) {
+      y = lastMonthDate.year;
+    }
+
+    int lives = (json['total_lives_impacted_this_month'] as num?)?.toInt() ??
+        (json['total_lives_impacted'] as num?)?.toInt() ??
+        (json['total_impacts'] as num?)?.toInt() ??
+        0;
+
     return ImpactScriptPeriod(
-      month: json['month'] ?? '',
-      year: json['year'] ?? 0,
-      totalLivesImpacted: json['total_lives_impacted_this_month'] ?? 0,
+      month: m,
+      year: y,
+      totalLivesImpacted: lives,
     );
   }
 
@@ -137,10 +196,22 @@ class ImpactScriptSummary extends Equatable {
 
   factory ImpactScriptSummary.fromJson(Map<String, dynamic> json) {
     return ImpactScriptSummary(
-      monthlyLivesImpacted: json['total_lives_impacted_this_month'] ?? 0,
-      monthlyBusinessDone: (json['total_business_done_with_peers_this_month'] ?? 0).toDouble(),
-      lifetimeLivesImpacted: json['lifetime_total_lives_impacted'] ?? 0,
-      lifetimeBusinessDone: (json['lifetime_total_business_done_with_peers'] ?? 0).toDouble(),
+      monthlyLivesImpacted: (json['total_lives_impacted_this_month'] as num?)?.toInt() ??
+          (json['monthly_lives_impacted'] as num?)?.toInt() ??
+          (json['monthly_impact'] as num?)?.toInt() ??
+          0,
+      monthlyBusinessDone: (json['total_business_done_with_peers_this_month'] as num?)?.toDouble() ??
+          (json['monthly_business_done'] as num?)?.toDouble() ??
+          (json['monthly_business'] as num?)?.toDouble() ??
+          0.0,
+      lifetimeLivesImpacted: (json['lifetime_total_lives_impacted'] as num?)?.toInt() ??
+          (json['lifetime_lives_impacted'] as num?)?.toInt() ??
+          (json['lifetime_impact'] as num?)?.toInt() ??
+          0,
+      lifetimeBusinessDone: (json['lifetime_total_business_done_with_peers'] as num?)?.toDouble() ??
+          (json['lifetime_business_done'] as num?)?.toDouble() ??
+          (json['lifetime_business'] as num?)?.toDouble() ??
+          0.0,
     );
   }
 
@@ -171,16 +242,31 @@ class ImpactChecklistItem extends Equatable {
   });
 
   factory ImpactChecklistItem.fromJson(Map<String, dynamic> json) {
+    final itemsRaw = json['related_items'] ?? json['relatedItems'] ?? json['items'];
+    final parsedItems = (itemsRaw is List)
+        ? itemsRaw.map((e) => ImpactRelatedItem.fromJson(e is Map<String, dynamic> ? e : {})).toList()
+        : <ImpactRelatedItem>[];
+
+    int parsedCount = (json['count'] as num?)?.toInt() ?? 0;
+    if (parsedCount == 0 && parsedItems.isNotEmpty) {
+      parsedCount = parsedItems.length;
+    }
+
+    String text = json['display_text']?.toString() ?? json['displayText']?.toString() ?? json['text']?.toString() ?? '';
+    if (text.trim().isEmpty && parsedItems.isNotEmpty) {
+      final names = parsedItems.map((e) => e.displayText ?? e.peerName).whereType<String>().where((n) => n.trim().isNotEmpty).toList();
+      if (names.isNotEmpty) {
+        text = names.join(', ');
+      }
+    }
+
     return ImpactChecklistItem(
-      key: json['key'] ?? '',
-      label: json['label'] ?? '',
-      count: json['count'] ?? 0,
-      displayText: json['display_text'] ?? '',
-      isAvailable: json['is_available'] ?? false,
-      relatedItems: (json['related_items'] as List?)
-              ?.map((e) => ImpactRelatedItem.fromJson(e))
-              .toList() ??
-          [],
+      key: json['key']?.toString() ?? json['id']?.toString() ?? '',
+      label: json['label']?.toString() ?? json['title']?.toString() ?? json['name']?.toString() ?? '',
+      count: parsedCount,
+      displayText: text,
+      isAvailable: json['is_available'] == true || json['isAvailable'] == true || parsedCount > 0,
+      relatedItems: parsedItems,
     );
   }
 
@@ -209,13 +295,13 @@ class ImpactRelatedItem extends Equatable {
 
   factory ImpactRelatedItem.fromJson(Map<String, dynamic> json) {
     return ImpactRelatedItem(
-      displayText: json['display_text'],
-      peerName: json['peer_name'],
-      date: json['date'] ?? json['meeting_date'],
-      connectedWithName: json['connected_with_name'],
-      peerOneName: json['peer_one_name'],
-      peerTwoName: json['peer_two_name'],
-      area: json['area'],
+      displayText: json['display_text']?.toString() ?? json['displayText']?.toString(),
+      peerName: json['peer_name']?.toString() ?? json['display_name']?.toString() ?? json['name']?.toString(),
+      date: json['date']?.toString() ?? json['meeting_date']?.toString() ?? json['created_at']?.toString(),
+      connectedWithName: json['connected_with_name']?.toString() ?? json['connected_with']?.toString(),
+      peerOneName: json['peer_one_name']?.toString(),
+      peerTwoName: json['peer_two_name']?.toString(),
+      area: json['area']?.toString() ?? json['topic']?.toString(),
     );
   }
 
@@ -242,8 +328,8 @@ class ImpactBusinessDeals extends Equatable {
 
   factory ImpactBusinessDeals.fromJson(Map<String, dynamic> json) {
     return ImpactBusinessDeals(
-      totalAmount: (json['total_amount'] ?? 0).toDouble(),
-      dealsCount: json['deals_count'] ?? 0,
+      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? (json['amount'] as num?)?.toDouble() ?? 0.0,
+      dealsCount: (json['deals_count'] as num?)?.toInt() ?? (json['count'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -264,9 +350,9 @@ class ImpactFormFields extends Equatable {
 
   factory ImpactFormFields.fromJson(Map<String, dynamic> json) {
     return ImpactFormFields(
-      meaningfulProgress: json['meaningful_progress_this_month'],
-      goalForNextMonth: json['goal_for_next_month'],
-      story: json['experience_or_story_optional'],
+      meaningfulProgress: json['meaningful_progress_this_month']?.toString() ?? json['meaningfulProgress']?.toString(),
+      goalForNextMonth: json['goal_for_next_month']?.toString() ?? json['goalForNextMonth']?.toString(),
+      story: json['experience_or_story_optional']?.toString() ?? json['story']?.toString(),
     );
   }
 
@@ -296,18 +382,20 @@ class ImpactScriptContent extends Equatable {
   });
 
   factory ImpactScriptContent.fromJson(Map<String, dynamic> json) {
+    final itemsRaw = json['checklist_items'] ?? json['checklistItems'] ?? json['items'];
+    final itemsList = (itemsRaw is List)
+        ? itemsRaw.map((e) => ImpactChecklistItem.fromJson(e is Map<String, dynamic> ? e : {})).toList()
+        : <ImpactChecklistItem>[];
+
     return ImpactScriptContent(
-      greeting: json['greeting_text'] ?? '',
-      introduction: json['introduction_text'] ?? '',
-      monthlyImpact: json['monthly_lives_impacted_text'] ?? '',
-      monthlyBusiness: json['monthly_business_done_text'] ?? '',
-      lifetimeImpact: json['lifetime_impact_text'] ?? '',
-      businessDeals: json['business_deals_text'] ?? '',
-      closing: json['closing_text'] ?? '',
-      checklistItems: (json['checklist_items'] as List?)
-              ?.map((e) => ImpactChecklistItem.fromJson(e))
-              .toList() ??
-          [],
+      greeting: json['greeting_text']?.toString() ?? json['greeting']?.toString() ?? '',
+      introduction: json['introduction_text']?.toString() ?? json['introduction']?.toString() ?? '',
+      monthlyImpact: json['monthly_lives_impacted_text']?.toString() ?? json['monthly_impact_text']?.toString() ?? '',
+      monthlyBusiness: json['monthly_business_done_text']?.toString() ?? json['monthly_business_text']?.toString() ?? '',
+      lifetimeImpact: json['lifetime_impact_text']?.toString() ?? json['lifetime_lives_impacted_text']?.toString() ?? '',
+      businessDeals: json['business_deals_text']?.toString() ?? json['business_text']?.toString() ?? '',
+      closing: json['closing_text']?.toString() ?? json['closing']?.toString() ?? '',
+      checklistItems: itemsList,
     );
   }
 

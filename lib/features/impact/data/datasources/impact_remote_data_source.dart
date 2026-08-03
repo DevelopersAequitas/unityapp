@@ -58,34 +58,77 @@ class ImpactRemoteDataSourceImpl implements ImpactRemoteDataSource {
 
   @override
   Future<ImpactScriptModel> getMonthlyImpactScript() async {
-    final response = await apiService.get(ApiEndpoints.monthlyImpactScript);
-    
-    if (response.statusCode == 200) {
-      final decoded = jsonDecode(response.body);
-      return ImpactScriptModel.fromJson(decoded);
-    } else {
-      throw Exception(apiService.extractErrorMessage(response));
+    final endpoints = [
+      ApiEndpoints.monthlyImpactScript,
+      '/peer-monthly-impact-script',
+      '/api/v1/peer-monthly-impact-script',
+      '/v1/peer-monthly-impact-script',
+      '/gratitude-script',
+      '/profile/gratitude-script',
+      '/api/v1/profile/gratitude-script',
+    ];
+
+    http.Response? lastResponse;
+    for (final ep in endpoints) {
+      try {
+        final response = await apiService.get(ep, requiresAuth: true);
+        debugPrint('****************************************************');
+        debugPrint('[MONTHLY IMPACT SCRIPT API ($ep)] Status Code: ${response.statusCode}');
+        debugPrint('[MONTHLY IMPA CT SCRIPT API ($ep)] Response Body:\n${response.body}');
+        debugPrint('****************************************************');
+
+        if (response.statusCode == 200) {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map<String, dynamic>) {
+            return ImpactScriptModel.fromJson(decoded);
+          }
+        }
+        lastResponse = response;
+      } catch (e) {
+        debugPrint('[MONTHLY IMPACT SCRIPT API ($ep)] Exception: $e');
+      }
     }
+
+    if (lastResponse != null) {
+      throw Exception(apiService.extractErrorMessage(lastResponse));
+    }
+    throw Exception('Failed to fetch gratitude script.');
   }
 
   @override
   Future<LastMonthActivityModel> getLastMonthActivity() async {
-    final response = await apiService.get(
+    final endpoints = [
       ApiEndpoints.lastMonthActivity,
-      requiresAuth: true,
-    );
-    
-    debugPrint('****************************************************');
-    debugPrint('[LAST MONTH ACTIVITY API] Status Code: ${response.statusCode}');
-    debugPrint('[LAST MONTH ACTIVITY API] Response Body:\n${response.body}');
-    debugPrint('****************************************************');
-    
-    if (response.statusCode == 200) {
-      final decoded = jsonDecode(response.body);
-      return LastMonthActivityModel.fromJson(decoded);
-    } else {
-      throw Exception(apiService.extractErrorMessage(response));
+      '/profile/last-month-activity',
+      '/api/v1/profile/last-month-activity',
+      '/v1/profile/last-month-activity',
+    ];
+
+    http.Response? lastResponse;
+    for (final ep in endpoints) {
+      try {
+        final response = await apiService.get(ep, requiresAuth: true);
+        debugPrint('****************************************************');
+        debugPrint('[LAST MONTH ACTIVITY API ($ep)] Status Code: ${response.statusCode}');
+        debugPrint('[LAST MONTH ACTIVITY API ($ep)] Response Body:\n${response.body}');
+        debugPrint('****************************************************');
+
+        if (response.statusCode == 200) {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map<String, dynamic>) {
+            return LastMonthActivityModel.fromJson(decoded);
+          }
+        }
+        lastResponse = response;
+      } catch (e) {
+        debugPrint('[LAST MONTH ACTIVITY API ($ep)] Exception: $e');
+      }
     }
+
+    if (lastResponse != null) {
+      throw Exception(apiService.extractErrorMessage(lastResponse));
+    }
+    throw Exception('Failed to fetch last month activity.');
   }
 
   @override
