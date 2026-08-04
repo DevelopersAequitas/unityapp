@@ -5,11 +5,20 @@ import 'package:country_state_city/country_state_city.dart' as csc;
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/utils/region_utils.dart';
 
 class CitySearchBottomSheet extends StatefulWidget {
   final void Function(csc.City city, String countryName) onCitySelected;
+  final void Function(csc.City city, String countryName, String stateName)?
+  onCityAndStateSelected;
+  final String? selectedRegion;
 
-  const CitySearchBottomSheet({super.key, required this.onCitySelected});
+  const CitySearchBottomSheet({
+    super.key,
+    required this.onCitySelected,
+    this.onCityAndStateSelected,
+    this.selectedRegion,
+  });
 
   @override
   State<CitySearchBottomSheet> createState() => _CitySearchBottomSheetState();
@@ -22,10 +31,12 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
   bool _isLoading = false;
   String? _errorMessage;
   Timer? _debounceTimer;
+  String? _activeRegion;
 
   @override
   void initState() {
     super.initState();
+    _activeRegion = widget.selectedRegion;
     _searchController.addListener(_onSearchChanged);
     _fetchCities(''); // Load default list on open (page 1)
   }
@@ -66,8 +77,6 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
     });
 
     try {
-      // Title-case the query so backend case-sensitive search matches properly
-      // e.g., "mumbai" → "Mumbai", "new delhi" → "New Delhi"
       final titleCasedQuery = _toTitleCase(query.trim());
 
       final response = await _apiService.get(
@@ -82,7 +91,6 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
         if (data['success'] == true && data['data'] != null) {
           final items = data['data']['items'] as List? ?? [];
 
-          // If title-cased query returned results, use them
           if (items.isNotEmpty || query.trim().isEmpty) {
             setState(() {
               _cities = items;
@@ -91,7 +99,6 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
             return;
           }
 
-          // Fallback: try original query (in case user typed already-capitalized or mixed case)
           if (titleCasedQuery != query.trim()) {
             final fallbackResponse = await _apiService.get(
               '/cities?search=${Uri.encodeComponent(query.trim())}',
@@ -169,7 +176,7 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
-                'Select City of Residence',
+                'Select City',
                 style: AppTypography.titleSmall.medium.copyWith(
                   color: AppColor.headingtext,
                   fontSize: 18,
@@ -177,6 +184,58 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
                 ),
               ),
             ),
+            if (_activeRegion != null && _activeRegion!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColor.buttonbackgroundcolor.withOpacity(
+                            0.3,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.location_on,
+                            size: 14,
+                            color: AppColor.buttonbackgroundcolor,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Region: $_activeRegion',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColor.buttonbackgroundcolor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          GestureDetector(
+                            onTap: () => setState(() => _activeRegion = null),
+                            child: Icon(
+                              Icons.close,
+                              size: 14,
+                              color: AppColor.buttonbackgroundcolor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -254,7 +313,14 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
       );
     }
 
-    if (_cities.isEmpty) {
+    final filteredCities = (_activeRegion != null && _activeRegion!.isNotEmpty)
+        ? _cities.where((item) {
+            if (item is! Map<String, dynamic>) return false;
+            return RegionUtils.isCityInRegion(item, _activeRegion!);
+          }).toList()
+        : _cities;
+
+    if (filteredCities.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -269,16 +335,23 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
               'No cities found',
               style: AppTypography.body.withColor(Colors.grey.shade500),
             ),
+            if (_activeRegion != null) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => setState(() => _activeRegion = null),
+                child: const Text('Clear Region Filter'),
+              ),
+            ],
           ],
         ),
       );
     }
 
     return ListView.builder(
-      itemCount: _cities.length,
+      itemCount: filteredCities.length,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemBuilder: (context, index) {
-        final item = _cities[index];
+        final item = filteredCities[index];
         if (item is! Map<String, dynamic>) return const SizedBox.shrink();
 
         final name = item['name']?.toString() ?? '';
@@ -327,6 +400,7 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
               );
 
               widget.onCitySelected(city, country);
+              widget.onCityAndStateSelected?.call(city, country, stateCode);
               Navigator.pop(context);
             },
           ),
@@ -335,3 +409,4 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
     );
   }
 }
+

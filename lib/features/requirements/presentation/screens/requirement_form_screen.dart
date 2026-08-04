@@ -14,6 +14,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/utils/region_utils.dart';
 
 class RequirementFormScreen extends StatefulWidget {
   const RequirementFormScreen({super.key});
@@ -31,6 +32,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
 
   String? _selectedRegion;
   String? _selectedCategory;
+  String? _selectedCityState;
   File? _selectedImage;
   String? _uploadedMediaId;
   bool _isUploadingImage = false;
@@ -266,7 +268,20 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                       value: _selectedRegion,
                       items: _regions,
                       hint: 'Select Region (Required)',
-                      onChanged: (v) => setState(() => _selectedRegion = v),
+                      onChanged: (v) {
+                        setState(() {
+                          _selectedRegion = v;
+                          if (_selectedCityState != null && v != null) {
+                            final cityRegion = RegionUtils.getRegionForState(
+                              _selectedCityState,
+                            );
+                            if (cityRegion != null && cityRegion != v) {
+                              _cityController.clear();
+                              _selectedCityState = null;
+                            }
+                          }
+                        });
+                      },
                       validator: (v) => (v == null || v.isEmpty)
                           ? 'Region is required'
                           : null,
@@ -298,8 +313,27 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                               isScrollControlled: true,
                               backgroundColor: Colors.transparent,
                               builder: (context) => CitySearchBottomSheet(
+                                selectedRegion: _selectedRegion,
                                 onCitySelected: (city, countryName) {
-                                  _cityController.text = '${city.name}, ${city.countryCode}';
+                                  setState(() {
+                                    _cityController.text =
+                                        '${city.name}, ${city.countryCode}';
+                                  });
+                                },
+                                onCityAndStateSelected: (
+                                  city,
+                                  countryName,
+                                  stateName,
+                                ) {
+                                  _selectedCityState = stateName;
+                                  final detectedRegion =
+                                      RegionUtils.getRegionForState(stateName);
+                                  if (detectedRegion != null &&
+                                      _selectedRegion != detectedRegion) {
+                                    setState(() {
+                                      _selectedRegion = detectedRegion;
+                                    });
+                                  }
                                 },
                               ),
                             );

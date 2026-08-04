@@ -597,11 +597,14 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
   }
 
   void _handleBackNavigation() {
-    // Navigate to HomeScreen (which has the drawer) instead of just popping
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => MainLayoutScreen()),
-    );
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
+      );
+    }
   }
 
   @override

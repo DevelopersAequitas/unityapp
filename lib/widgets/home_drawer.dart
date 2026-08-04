@@ -583,7 +583,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
           );
           if (!context.mounted) return;
           try {
-            context.read<CoinBloc>().add(const RefreshCoinsEvent());
+            context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
           } catch (_) {}
         }
       },

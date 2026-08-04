@@ -171,8 +171,11 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocListener<TestimonialBloc, TestimonialState>(
+      listenWhen: (previous, current) =>
+          !previous.submissionSuccess && current.submissionSuccess,
       listener: (context, state) {
         if (state.submissionSuccess) {
+          context.read<TestimonialBloc>().add(const ResetTestimonialFormEvent());
           FirebaseAnalyticsService.logEvent(
             name: 'submit_testimonial_success',
             parameters: {'to_user_id': _selectedToUserId ?? ''},

@@ -10,7 +10,6 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import '../../domain/entities/circle_details_entity.dart';
-import 'circle_info_section.dart';
 
 class CircleLeadershipSection extends StatefulWidget {
   final CircleDetailsEntity circle;

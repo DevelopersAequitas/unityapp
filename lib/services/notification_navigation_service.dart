@@ -18,7 +18,6 @@ import 'package:unity/features/meetings/presentation/screens/meeting_schedule_sc
 import 'package:unity/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
-import 'package:unity/features/circle_details/presentation/screens/circle_join_requests_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';

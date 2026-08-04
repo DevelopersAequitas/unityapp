@@ -19,6 +19,9 @@ class CoinNotificationDialog extends StatelessWidget {
     this.message = 'Coins Earned',
   });
 
+  static bool _isShowing = false;
+  static DateTime? _lastShownTime;
+
   /// Play only the coin reward sound (no dialog).
   /// Respects the user's "Notification Sound" setting.
   static Future<void> playSoundOnly() async {
@@ -39,8 +42,21 @@ class CoinNotificationDialog extends StatelessWidget {
     required int coinsEarned,
     String message = 'Coins Earned',
   }) async {
+    final now = DateTime.now();
+    if (_isShowing) return;
+    if (_lastShownTime != null &&
+        now.difference(_lastShownTime!).inMilliseconds < 1500) {
+      return;
+    }
+
+    _isShowing = true;
+    _lastShownTime = now;
+
     await playSoundOnly();
-    if (!context.mounted) return;
+    if (!context.mounted) {
+      _isShowing = false;
+      return;
+    }
 
     return showDialog(
       context: context,
@@ -48,7 +64,9 @@ class CoinNotificationDialog extends StatelessWidget {
       barrierColor: Colors.black.withValues(alpha: 0.3),
       builder: (context) =>
           CoinNotificationDialog(coinsEarned: coinsEarned, message: message),
-    );
+    ).then((_) {
+      _isShowing = false;
+    });
   }
 
   @override

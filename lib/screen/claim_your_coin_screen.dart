@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/coin_service.dart';
+import 'package:unity/services/profile_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:intl/intl.dart';
@@ -881,10 +884,11 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
       for (final f in fields) {
         final map = f as Map<String, dynamic>?;
         if (map == null) continue;
-        final key = map['key']?.toString();
-        if (key == 'renewal_date') {
+        final key = map['key']?.toString() ?? '';
+        final type = map['type']?.toString() ?? '';
+        if (key == 'renewal_date' || type == 'date') {
           dateField = map;
-        } else if (key == 'payment_proof_file') {
+        } else if (type == 'file' || key.contains('proof') || key.contains('file') || key.contains('payment')) {
           fileField = map;
         }
       }
@@ -897,6 +901,11 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
       String formattedDate = selectedDate.toIso8601String().split('T').first;
       String? dateError;
 
+      XFile? pickedProofFile;
+      bool isUploadingProof = false;
+      String? uploadedProofFileId;
+      String? proofFileError;
+
       final shouldSubmit = await showDialog<bool>(
         context: context,
         builder: (dialogContext) {
@@ -908,119 +917,237 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
             ),
             content: StatefulBuilder(
               builder: (context, setStateDialog) {
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Select the date on which your membership was renewed.',
-                      style: AppTypography.bodySmall.withColor(
-                        AppColor.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      renewalDateLabel,
-                      style: AppTypography.captionSmall.withColor(
-                        AppColor.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    InkWell(
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: selectedDate,
-                          firstDate: DateTime(2020),
-                          lastDate: DateTime.now().add(
-                            const Duration(days: 365),
-                          ),
-                        );
-                        if (picked != null) {
-                          setStateDialog(() {
-                            selectedDate = picked;
-                            formattedDate = picked
-                                .toIso8601String()
-                                .split('T')
-                                .first;
-                            dateError = null;
-                          });
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: dateError == null
-                                ? Colors.grey.shade300
-                                : AppColor.error,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              formattedDate,
-                              style: AppTypography.bodySmall.withColor(
-                                AppColor.textPrimary,
-                              ),
-                            ),
-                            Icon(
-                              Icons.calendar_today_outlined,
-                              size: 18,
-                              color: AppColor.textSecondary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (dateError != null) ...[
-                      const SizedBox(height: 4),
+                return SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        dateError!,
-                        style: AppTypography.captionSmall.withColor(
-                          AppColor.error,
+                        'Select renewal date and attach payment proof screenshot/receipt.',
+                        style: AppTypography.bodySmall.withColor(
+                          AppColor.textSecondary,
                         ),
                       ),
-                    ],
-                    if (fileField != null) ...[
                       const SizedBox(height: 12),
                       Text(
-                        'Payment proof file can be requested in a later step if required by admin.',
+                        renewalDateLabel,
                         style: AppTypography.captionSmall.withColor(
                           AppColor.textSecondary,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: selectedDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime.now().add(
+                              const Duration(days: 365),
+                            ),
+                          );
+                          if (picked != null) {
+                            setStateDialog(() {
+                              selectedDate = picked;
+                              formattedDate = picked
+                                  .toIso8601String()
+                                  .split('T')
+                                  .first;
+                              dateError = null;
+                            });
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: dateError == null
+                                  ? Colors.grey.shade300
+                                  : AppColor.error,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                formattedDate,
+                                style: AppTypography.bodySmall.withColor(
+                                  AppColor.textPrimary,
+                                ),
+                              ),
+                              Icon(
+                                Icons.calendar_today_outlined,
+                                size: 18,
+                                color: AppColor.textSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (dateError != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          dateError!,
+                          style: AppTypography.captionSmall.withColor(
+                            AppColor.error,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Text(
+                        'Payment Proof File *',
+                        style: AppTypography.captionSmall.withColor(
+                          AppColor.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      InkWell(
+                        onTap: isUploadingProof
+                            ? null
+                            : () async {
+                                final picker = ImagePicker();
+                                final XFile? image = await picker.pickImage(
+                                  source: ImageSource.gallery,
+                                  imageQuality: 85,
+                                );
+                                if (image != null) {
+                                  setStateDialog(() {
+                                    pickedProofFile = image;
+                                    isUploadingProof = true;
+                                    proofFileError = null;
+                                  });
+                                  try {
+                                    final uploadResult = await ProfileService()
+                                        .uploadFile(File(image.path));
+                                    if (uploadResult['success'] == true) {
+                                      setStateDialog(() {
+                                        uploadedProofFileId =
+                                            uploadResult['file_id']?.toString() ??
+                                                uploadResult['file_url']?.toString();
+                                        isUploadingProof = false;
+                                      });
+                                    } else {
+                                      setStateDialog(() {
+                                        isUploadingProof = false;
+                                        proofFileError =
+                                            uploadResult['message']?.toString() ??
+                                                'Failed to upload proof file';
+                                      });
+                                    }
+                                  } catch (e) {
+                                    setStateDialog(() {
+                                      isUploadingProof = false;
+                                      proofFileError = 'Error uploading file: $e';
+                                    });
+                                  }
+                                }
+                              },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: proofFileError == null
+                                  ? Colors.grey.shade300
+                                  : AppColor.error,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  pickedProofFile != null
+                                      ? (isUploadingProof
+                                          ? 'Uploading ${pickedProofFile!.name}...'
+                                          : (uploadedProofFileId != null
+                                              ? 'Attached: ${pickedProofFile!.name}'
+                                              : pickedProofFile!.name))
+                                      : 'Tap to attach receipt / screenshot',
+                                  style: AppTypography.bodySmall.withColor(
+                                    pickedProofFile != null
+                                        ? AppColor.primary
+                                        : AppColor.textTertiary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (isUploadingProof)
+                                const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              else
+                                Icon(
+                                  uploadedProofFileId != null
+                                      ? Icons.check_circle
+                                      : Icons.upload_file,
+                                  size: 18,
+                                  color: uploadedProofFileId != null
+                                      ? AppColor.success
+                                      : AppColor.textSecondary,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (proofFileError != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          proofFileError!,
+                          style: AppTypography.captionSmall.withColor(
+                            AppColor.error,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                );
-              },
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  if (formattedDate.isEmpty) {
-                    dateError = 'Renewal date is required';
-                    (dialogContext as Element).markNeedsBuild();
-                    return;
-                  }
-                  Navigator.of(dialogContext).pop(true);
+                  ),
+                  );
                 },
-                child: const Text('Submit'),
               ),
-            ],
-          );
-        },
-      );
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: isUploadingProof
+                      ? null
+                      : () {
+                          bool hasError = false;
+                          if (formattedDate.isEmpty) {
+                            dateError = 'Renewal date is required';
+                            hasError = true;
+                          }
+                          if (uploadedProofFileId == null ||
+                              uploadedProofFileId!.isEmpty) {
+                            proofFileError =
+                                'Payment proof file is required. Please attach your receipt.';
+                            hasError = true;
+                          }
+                          if (hasError) {
+                            (dialogContext as Element).markNeedsBuild();
+                            return;
+                          }
+                          Navigator.of(dialogContext).pop(true);
+                        },
+                  child: const Text('Submit'),
+                ),
+              ],
+            );
+          },
+        );
 
       if (shouldSubmit != true) return;
 
@@ -1028,9 +1155,17 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         _submittingCode = code;
       });
 
+      final String fileFieldKey = fileField?['key']?.toString() ?? 'payment_proof_file';
+
+      final Map<String, dynamic> claimFields = {
+        'renewal_date': formattedDate,
+        fileFieldKey: uploadedProofFileId ?? '',
+      };
+
       final result = await _coinService.submitCoinClaim(
         activityCode: code,
-        fields: {'renewal_date': formattedDate},
+        fields: claimFields,
+        proofFile: pickedProofFile != null ? File(pickedProofFile!.path) : null,
       );
 
       if (!context.mounted) return;

@@ -553,6 +553,8 @@ class _AppBarTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tagline = circle.tagline.trim();
+
     return Row(
       children: [
         Container(
@@ -563,10 +565,7 @@ class _AppBarTitle extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           child: ClipOval(
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
-            ),
+            child: _buildLogo(circle.icon),
           ),
         ),
         const SizedBox(width: 12),
@@ -575,17 +574,42 @@ class _AppBarTitle extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(circle.name, style: AppTypography.bodyMedium.semiBold),
               Text(
-                circle.tagline,
-                style: AppTypography.captionSmall.withColor(
-                  AppColor.textSecondary,
-                ),
+                circle.name,
+                style: AppTypography.bodyMedium.semiBold,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
+              if (tagline.isNotEmpty)
+                Text(
+                  tagline,
+                  style: AppTypography.captionSmall.withColor(
+                    AppColor.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildLogo(String iconUrl) {
+    if (iconUrl.startsWith('http://') || iconUrl.startsWith('https://')) {
+      return Image.network(
+        iconUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
     );
   }
 }

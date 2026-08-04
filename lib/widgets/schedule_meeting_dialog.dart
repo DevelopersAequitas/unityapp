@@ -8,7 +8,6 @@ import '../features/meetings/presentation/bloc/meeting_bloc.dart';
 import '../features/meetings/presentation/bloc/meeting_event.dart';
 import '../features/meetings/presentation/bloc/meeting_state.dart';
 
-import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
@@ -181,24 +180,12 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
                     _FieldLabel('Place'),
                     TextFormField(
                       controller: _placeController,
-                      readOnly: true,
+                      readOnly: false,
                       decoration: const InputDecoration(
-                        hintText: 'Select meeting place (city)',
+                        hintText: 'Enter place name, cafe, or city',
                       ),
-                      onTap: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => CitySearchBottomSheet(
-                            onCitySelected: (city, countryName) {
-                              _placeController.text = '${city.name}, $countryName';
-                            },
-                          ),
-                        );
-                      },
                       validator: (val) =>
-                          (val == null || val.isEmpty) ? 'Required' : null,
+                          (val == null || val.trim().isEmpty) ? 'Required' : null,
                     ),
                     const SizedBox(height: 16),
                     Row(

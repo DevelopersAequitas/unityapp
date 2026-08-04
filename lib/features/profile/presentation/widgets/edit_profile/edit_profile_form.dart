@@ -754,7 +754,7 @@ Selected DOB: $_selectedDate
               message: 'Profile completed successfully!',
             );
             if (!context.mounted) return;
-            context.read<CoinBloc>().add(const RefreshCoinsEvent());
+            context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
           }
         } catch (e) {
           debugPrint('Error claiming profile completion coin: $e');

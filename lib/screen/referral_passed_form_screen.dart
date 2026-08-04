@@ -355,8 +355,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           final rootNavigator = Navigator.of(context, rootNavigator: true);
           final rootContext = rootNavigator.context;
 
-          // Close the form
-          Navigator.pop(context);
+          // Close the form with true result to indicate success
+          Navigator.pop(context, true);
 
           // After closing, refresh coins (BlocListener will show the appropriate coin popup)
           WidgetsBinding.instance.addPostFrameCallback((_) {

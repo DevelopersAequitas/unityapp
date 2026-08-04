@@ -223,13 +223,11 @@ class HomeScreen extends StatelessWidget {
       ],
       child: BlocListener<CoinBloc, CoinState>(
         listener: (context, state) {
-          if (state is CoinLoaded && state.hasIncreased) {
-            showDialog(
-              context: context,
-              barrierDismissible: false,
-              builder: (context) => CoinNotificationDialog(
-                coinsEarned: state.increaseAmount ?? 0,
-              ),
+          final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+          if (isCurrent && state is CoinLoaded && state.hasIncreased) {
+            CoinNotificationDialog.show(
+              context,
+              coinsEarned: state.increaseAmount ?? 0,
             );
           }
         },

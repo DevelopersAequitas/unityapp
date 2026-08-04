@@ -10,6 +10,7 @@ import '../widgets/circles_tab_bar.dart';
 import '../widgets/circle_card.dart';
 import '../widgets/circles_empty_state.dart';
 import '../widgets/join_circle_tab_view.dart';
+import '../widgets/join_circle_error_state.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/theme/color/app_color.dart';
 class CirclesScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _CirclesScreenState extends State<CirclesScreen>
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
+
 
   @override
   void initState() {
@@ -254,7 +256,14 @@ class _CirclesScreenState extends State<CirclesScreen>
             ),
           );
         } else if (state is CirclesError) {
-          return Center(child: Text(state.message));
+          return JoinCircleErrorState(
+            errorMessage: state.message,
+            onRetry: () => context.read<CirclesBloc>().add(
+              const FetchCirclesDataEvent(silent: false),
+            ),
+            scaleFor: scaleFor,
+            horizontalPadding: horizontalPadding,
+          );
         }
         return const SizedBox.shrink();
       },

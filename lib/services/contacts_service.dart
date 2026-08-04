@@ -266,13 +266,17 @@ class ContactsService {
   /// Returns list of [ContactPickResult] with display name, first phone (normalized digits),
   /// and optionally email and address if available.
   static Future<List<ContactPickResult>> getContactsWithPhone() async {
-    final status = await fc.FlutterContacts.permissions.request(
-      fc.PermissionType.read,
-    );
-    if (status != fc.PermissionStatus.granted) return [];
+    bool hasPerm = await hasPermission();
+    if (!hasPerm) {
+      final status = await fc.FlutterContacts.permissions.request(
+        fc.PermissionType.read,
+      );
+      if (status != fc.PermissionStatus.granted) return [];
+    }
 
     final contacts = await fc.FlutterContacts.getAll(
       properties: {
+        fc.ContactProperty.name,
         fc.ContactProperty.phone,
         fc.ContactProperty.email,
         fc.ContactProperty.address,
@@ -282,8 +286,15 @@ class ContactsService {
     final List<ContactPickResult> results = [];
     for (final c in contacts) {
       if (c.phones.isEmpty) continue;
-      final name = c.displayName!.trim();
+
+      String name = (c.displayName ?? '').trim();
+      if (name.isEmpty) {
+        final first = c.name?.first ?? '';
+        final last = c.name?.last ?? '';
+        name = '$first $last'.trim();
+      }
       if (name.isEmpty) continue;
+
       final phone = _normalizePhone(c.phones.first.number);
       if (phone.isEmpty) continue;
 
@@ -301,7 +312,10 @@ class ContactsService {
           a.state,
           a.postalCode,
           a.country,
-        ].where((s) => s!.trim().isNotEmpty).toList();
+        ]
+            .where((s) => s != null && s.trim().isNotEmpty)
+            .map((s) => s!.trim())
+            .toList();
         if (parts.isNotEmpty) address = parts.join(', ');
       }
 

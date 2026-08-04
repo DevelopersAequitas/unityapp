@@ -107,8 +107,10 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       },
       child: BlocListener<CoinBloc, CoinState>(
         listener: (context, state) async {
+          final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
           // Show notification when coins increase
-          if (state is CoinLoaded &&
+          if (isCurrent &&
+              state is CoinLoaded &&
               state.hasIncreased &&
               state.increaseAmount != null) {
             String message = 'Peers Global Coins';
@@ -219,7 +221,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                             context.mounted &&
                             result == true) {
                           context.read<CoinBloc>().add(
-                            const RefreshCoinsEvent(),
+                            const RefreshCoinsEvent(isSilent: true),
                           );
                         }
                       },
