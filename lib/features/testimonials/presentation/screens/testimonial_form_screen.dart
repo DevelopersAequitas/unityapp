@@ -20,7 +20,14 @@ import '../bloc/testimonial_event.dart';
 import '../bloc/testimonial_state.dart';
 
 class TestimonialFormScreen extends StatefulWidget {
-  const TestimonialFormScreen({super.key});
+  final String? toUserId;
+  final String? referralId;
+
+  const TestimonialFormScreen({
+    super.key,
+    this.toUserId,
+    this.referralId,
+  });
 
   @override
   State<TestimonialFormScreen> createState() => _TestimonialFormScreenState();
@@ -41,6 +48,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedToUserId = widget.toUserId;
     context.read<TestimonialBloc>().add(const ResetTestimonialFormEvent());
     _loadMembers();
     FirebaseAnalyticsService.logScreenView(screenName: 'TestimonialFormScreen');
@@ -56,7 +64,26 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   Future<void> _loadMembers() async {
     try {
       _members = await MembersCacheService.instance.getMembers();
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {
+          if (_selectedToUserId != null) {
+            final match = _members.firstWhere(
+              (m) => m['id']?.toString() == _selectedToUserId,
+              orElse: () => {},
+            );
+            if (match.isNotEmpty) {
+              final user = match['user'] is Map ? match['user'] as Map<String, dynamic> : null;
+              _selectedMemberName = (user?['name'] ??
+                      user?['display_name'] ??
+                      match['name'] ??
+                      match['display_name'] ??
+                      '')
+                  .toString();
+              _memberSearchController.text = _selectedMemberName ?? '';
+            }
+          }
+        });
+      }
     } catch (_) {}
   }
 
@@ -164,6 +191,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         toUserId: _selectedToUserId!,
         content: _testimonialController.text.trim(),
         mediaId: uploadedMediaId,
+        referralId: widget.referralId,
       ),
     );
   }

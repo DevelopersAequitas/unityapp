@@ -359,7 +359,7 @@ child: Column(
         ],
       ),
     ),
-                  ),
+        ] ),
                 ),
                 const SizedBox(height: 20),
 
@@ -417,12 +417,6 @@ child: Column(
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
         Positioned(
           top: 8,
           right: 8,

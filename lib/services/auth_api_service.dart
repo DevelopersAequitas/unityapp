@@ -120,9 +120,8 @@ class AuthApiService {
 
   /// Requests OTP for login
   ///
-  /// API Endpoint: POST https://peersunity.com/api/v1/auth/request-otp
-  /// Request body: either `{ "email": "..." }` or `{ "phone": "..." }`
-  /// (backend must accept the field you use — same route as email OTP).
+  /// API Endpoint: POST https://peersunity.com/api/v1/auth/request-otp (email)
+  /// or POST https://peersunity.com/api/v1/auth/request-whatsapp-otp (phone)
   ///
   /// Returns: Map with 'success' boolean and 'message' string
   Future<Map<String, dynamic>> requestOtp({
@@ -142,20 +141,24 @@ class AuthApiService {
         };
       }
 
-      final Map<String, dynamic> body = trimmedEmail.isNotEmpty
-          ? {'email': trimmedEmail}
-          : {'phone': trimmedPhone};
+      final isPhone = trimmedPhone.isNotEmpty;
+      final endpoint = isPhone ? '/auth/request-whatsapp-otp' : '/auth/request-otp';
+      final Map<String, dynamic> body = isPhone
+          ? {
+              'mobile': trimmedPhone,
+              'phone': trimmedPhone,
+            }
+          : {'email': trimmedEmail};
 
-      final resolvedUrl = '${AppEnvironment.baseUrl}/auth/request-otp';
+      final resolvedUrl = '${AppEnvironment.baseUrl}$endpoint';
       debugPrint('[AuthApiService] REQUEST OTP:');
       debugPrint('  - URL: $resolvedUrl');
       debugPrint('  - Method: POST');
       debugPrint('  - Body: $body');
 
-      // Call request OTP API endpoint: /auth/request-otp
-      // Full URL: https://peersunity.com/api/v1/auth/request-otp
+      // Call request OTP API endpoint
       final response = await _apiService.post(
-        '/auth/request-otp',
+        endpoint,
         body: body,
         requiresAuth: false, // OTP request doesn't require auth
       );
@@ -235,27 +238,29 @@ class AuthApiService {
       // Handle email with or without trailing space
       String otpToUse = otp.trim();
 
-      // Normal flow: Call verify OTP API endpoint: /auth/verify-otp
-      // Full URL: https://peersunity.com/api/v1/auth/verify-otp
-      // For demo account, otpToUse will be "0000", otherwise use provided OTP
-      final Map<String, dynamic> verifyBody = {
-        'otp': otpToUse,
-        'device_name': deviceName,
-      };
-      if (trimmedPhone.isNotEmpty) {
-        verifyBody['phone'] = trimmedPhone;
-      } else {
-        verifyBody['email'] = trimmedEmail;
-      }
+      // Normal flow: Call verify OTP API endpoint
+      final isPhone = trimmedPhone.isNotEmpty;
+      final endpoint = isPhone ? '/auth/verify-whatsapp-otp' : '/auth/verify-otp';
+      final Map<String, dynamic> verifyBody = isPhone
+          ? {
+              'mobile': trimmedPhone,
+              'phone': trimmedPhone,
+              'otp': otpToUse,
+            }
+          : {
+              'email': trimmedEmail,
+              'otp': otpToUse,
+              'device_name': deviceName,
+            };
 
-      final resolvedUrl = '${AppEnvironment.baseUrl}/auth/verify-otp';
+      final resolvedUrl = '${AppEnvironment.baseUrl}$endpoint';
       debugPrint('[AuthApiService] VERIFY OTP:');
       debugPrint('  - URL: $resolvedUrl');
       debugPrint('  - Method: POST');
       debugPrint('  - Body: $verifyBody');
 
       final response = await _apiService.post(
-        '/auth/verify-otp',
+        endpoint,
         body: verifyBody,
         requiresAuth: false, // OTP verification doesn't require auth
       );

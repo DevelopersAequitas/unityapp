@@ -14,6 +14,7 @@ abstract class TestimonialRemoteDataSource {
     required String toUserId,
     required String content,
     String? mediaId,
+    String? referralId,
   });
 }
 
@@ -67,6 +68,7 @@ class TestimonialRemoteDataSourceImpl implements TestimonialRemoteDataSource {
     required String toUserId,
     required String content,
     String? mediaId,
+    String? referralId,
   }) async {
     final authStorage = AuthStorage();
     final token = await authStorage.getToken();
@@ -78,6 +80,7 @@ class TestimonialRemoteDataSourceImpl implements TestimonialRemoteDataSource {
       'to_user_id': toUserId,
       'content': content.trim(),
       if (mediaId != null && mediaId.isNotEmpty) 'media_id': mediaId,
+      if (referralId != null && referralId.isNotEmpty) 'referral_id': referralId,
     };
 
     debugPrint('📝 TESTIMONIAL_SUBMIT_START: payload=$body');

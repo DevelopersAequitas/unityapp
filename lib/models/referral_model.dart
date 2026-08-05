@@ -17,6 +17,8 @@ class ReferralModel {
   final String otherUserName; // The name of the other user (given or received)
   final bool isGiven; // true if this is a referral given by current user
   final String? otherUserProfilePhotoUrl; // Profile photo URL of the other user
+  final int? statusId;
+  final String? status;
 
   ReferralModel({
     required this.id,
@@ -37,6 +39,8 @@ class ReferralModel {
     required this.otherUserName,
     required this.isGiven,
     this.otherUserProfilePhotoUrl,
+    this.statusId,
+    this.status,
   });
 
   String get formattedDate {

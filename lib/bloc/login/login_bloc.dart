@@ -57,73 +57,102 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     emit(const LoginLoading());
 
     try {
-      // Validate email format (basic check)
-      final email = event.email.trim();
-      if (email.isEmpty) {
-        emit(const LoginFailure('Email is required'));
+      // Validate input format (basic check)
+      final input = event.emailOrPhone.trim();
+      if (input.isEmpty) {
+        emit(const LoginFailure('Email or mobile number is required'));
         return;
       }
 
-      // Basic email validation regex
-      final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-      if (!emailRegex.hasMatch(email)) {
-        emit(const LoginFailure('Please enter a valid email address'));
-        return;
+      final isEmail = input.contains('@');
+      String? emailVal;
+      String? phoneVal;
+
+      if (isEmail) {
+        // Basic email validation regex
+        final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+        if (!emailRegex.hasMatch(input)) {
+          emit(const LoginFailure('Please enter a valid email address'));
+          return;
+        }
+        emailVal = input;
+      } else {
+        // Validate and format as phone number
+        String parsedPhone = input.replaceAll(RegExp(r'[^\d+]'), '');
+        if (parsedPhone.startsWith('+')) {
+          parsedPhone = parsedPhone.substring(1);
+        }
+        if (parsedPhone.startsWith('0')) {
+          parsedPhone = parsedPhone.substring(1);
+        }
+        if (parsedPhone.length == 10) {
+          parsedPhone = '91$parsedPhone';
+        }
+
+        final phoneRegex = RegExp(r'^\d{10,15}$');
+        if (!phoneRegex.hasMatch(parsedPhone)) {
+          emit(const LoginFailure('Please enter a valid email or 10-digit mobile number'));
+          return;
+        }
+        phoneVal = parsedPhone;
       }
 
       // Check if this is a developer bypass email
-      final lowerEmail = email.toLowerCase();
-      if (lowerEmail == 'malichirag1369@gmail.com' || lowerEmail == 'usera125@gmail.com') {
-        // Try direct bypass login using common demo OTPs
-        final otpList = ['0000', '1234', '123456', '1111'];
-        for (final bypassOtp in otpList) {
-          try {
-            final result = await authApiService.verifyOtp(
-              email: email,
-              otp: bypassOtp,
-              deviceName: 'dev_bypass',
-            );
-            if (result['success'] == true) {
-              String? finalToken = TokenHelper.extractToken(result['data']);
-              if (finalToken == null || finalToken.isEmpty) {
-                finalToken = await TokenHelper.getValidToken();
-              }
-              if (finalToken == null || finalToken.isEmpty) {
-                finalToken = await _authStorage.getToken();
-              }
-              
-              if (finalToken != null && finalToken.isNotEmpty) {
-                await AccessControlService.loadFromStorage();
-                final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
-                if (userData != null && userData['id'] != null) {
-                  final userIdStr = userData['id'].toString();
-                  await _authStorage.saveUserId(userIdStr);
-                  FirebaseAnalyticsService.setUserId(userIdStr);
-                  CrashlyticsService.setUserId(userIdStr);
+      if (isEmail) {
+        final lowerEmail = emailVal!.toLowerCase();
+        if (lowerEmail == 'malichirag1369@gmail.com' || lowerEmail == 'usera125@gmail.com') {
+          // Try direct bypass login using common demo OTPs
+          final otpList = ['0000', '1234', '123456', '1111'];
+          for (final bypassOtp in otpList) {
+            try {
+              final result = await authApiService.verifyOtp(
+                email: emailVal,
+                otp: bypassOtp,
+                deviceName: 'dev_bypass',
+              );
+              if (result['success'] == true) {
+                String? finalToken = TokenHelper.extractToken(result['data']);
+                if (finalToken == null || finalToken.isEmpty) {
+                  finalToken = await TokenHelper.getValidToken();
                 }
-                await _authStorage.saveUserEmail(email);
+                if (finalToken == null || finalToken.isEmpty) {
+                  finalToken = await _authStorage.getToken();
+                }
                 
-                emit(LoginSuccess(
-                  data: result['data'],
-                  token: finalToken,
-                ));
-                return; // Successful direct login bypass!
+                if (finalToken != null && finalToken.isNotEmpty) {
+                  await AccessControlService.loadFromStorage();
+                  final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
+                  if (userData != null && userData['id'] != null) {
+                    final userIdStr = userData['id'].toString();
+                    await _authStorage.saveUserId(userIdStr);
+                    FirebaseAnalyticsService.setUserId(userIdStr);
+                    CrashlyticsService.setUserId(userIdStr);
+                  }
+                  await _authStorage.saveUserEmail(emailVal);
+                  
+                  emit(LoginSuccess(
+                    data: result['data'],
+                    token: finalToken,
+                  ));
+                  return; // Successful direct login bypass!
+                }
               }
+            } catch (_) {
+              // Silently ignore individual bypass try and continue
             }
-          } catch (_) {
-            // Silently ignore individual bypass try and continue
           }
         }
       }
 
       // Normal flow: Call request OTP API
       final result = await authApiService.requestOtp(
-        email: email,
+        email: emailVal,
+        phone: phoneVal,
       );
 
       if (result['success'] == true) {
-        // Emit OTP sent state
-        emit(OtpSent(email: email));
+        // Emit OTP sent state with formatted email/phone
+        emit(OtpSent(emailOrPhone: isEmail ? emailVal! : phoneVal!));
       } else {
         // Emit failure state with error message
         emit(LoginFailure(result['message'] ?? 'Failed to send OTP'));
@@ -159,10 +188,32 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         return;
       }
 
-      // Validate email format (basic check)
-      if (event.email.trim().isEmpty) {
-        emit(const LoginFailure('Email is required'));
+      // Validate input format (basic check)
+      final input = event.emailOrPhone.trim();
+      if (input.isEmpty) {
+        emit(const LoginFailure('Email or mobile number is required'));
         return;
+      }
+
+      final isEmail = input.contains('@');
+      String? emailVal;
+      String? phoneVal;
+
+      if (isEmail) {
+        emailVal = input;
+      } else {
+        // Format phone number
+        String parsedPhone = input.replaceAll(RegExp(r'[^\d+]'), '');
+        if (parsedPhone.startsWith('+')) {
+          parsedPhone = parsedPhone.substring(1);
+        }
+        if (parsedPhone.startsWith('0')) {
+          parsedPhone = parsedPhone.substring(1);
+        }
+        if (parsedPhone.length == 10) {
+          parsedPhone = '91$parsedPhone';
+        }
+        phoneVal = parsedPhone;
       }
 
       // Get device name (default to 'mobile' if not provided)
@@ -182,7 +233,8 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       // Call verify OTP API
       // Token is automatically saved by AuthApiService on success
       final result = await authApiService.verifyOtp(
-        email: event.email.trim(),
+        email: emailVal,
+        phone: phoneVal,
         otp: event.otp.trim(),
         deviceName: deviceName,
       );
@@ -221,8 +273,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           CrashlyticsService.setUserId(userIdStr);
         }
 
-        // Save email to storage
-        await _authStorage.saveUserEmail(event.email);
+        // Save email/phone to storage (use real user email if available, otherwise input)
+        final userEmail = userData?['email']?.toString() ?? input;
+        await _authStorage.saveUserEmail(userEmail);
 
         // Emit success state with token
         emit(LoginSuccess(
@@ -231,17 +284,16 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         ));
 
         // Track User Login Event and Info
-        final user = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
-        if (user != null) {
+        if (userData != null) {
           PageSenseService.addUserInfo(
-            email: event.email.trim(),
-            firstName: user['name'] ?? user['first_name'] ?? '',
-            phone: user['phone'] ?? '',
+            email: userData['email'] ?? input,
+            firstName: userData['name'] ?? userData['first_name'] ?? '',
+            phone: userData['phone'] ?? '',
           );
         } else {
-          PageSenseService.addUserInfo(email: event.email.trim());
+          PageSenseService.addUserInfo(email: input);
         }
-        PageSenseService.addEvent('User_Login', attributes: {'email': event.email.trim()});
+        PageSenseService.addEvent('User_Login', attributes: {'email': input});
         FirebaseAnalyticsService.logLogin(loginMethod: 'otp');
       } else {
         // Emit failure state with error message
@@ -265,8 +317,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     emit(const LoginLoading());
 
     try {
-      if (event.email.trim().isEmpty) {
-        emit(const LoginFailure('Email is required'));
+      final input = event.emailOrPhone.trim();
+      if (input.isEmpty) {
+        emit(const LoginFailure('Email or phone is required'));
         return;
       }
       if (event.password.isEmpty) {
@@ -275,7 +328,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       }
 
       final result = await authApiService.loginWithPassword(
-        email: event.email.trim(),
+        email: input,
         password: event.password,
         deviceName: event.deviceName,
       );
@@ -313,7 +366,8 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         }
 
         // Save email to storage
-        await _authStorage.saveUserEmail(event.email);
+        final userEmail = userData?['email']?.toString() ?? input;
+        await _authStorage.saveUserEmail(userEmail);
 
         emit(LoginSuccess(
           data: result['data'],
@@ -321,17 +375,16 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         ));
 
         // Track User Login Event and Info
-        final user = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
-        if (user != null) {
+        if (userData != null) {
           PageSenseService.addUserInfo(
-            email: event.email.trim(),
-            firstName: user['name'] ?? user['first_name'] ?? '',
-            phone: user['phone'] ?? '',
+            email: userData['email'] ?? input,
+            firstName: userData['name'] ?? userData['first_name'] ?? '',
+            phone: userData['phone'] ?? '',
           );
         } else {
-          PageSenseService.addUserInfo(email: event.email.trim());
+          PageSenseService.addUserInfo(email: input);
         }
-        PageSenseService.addEvent('User_Login', attributes: {'email': event.email.trim()});
+        PageSenseService.addEvent('User_Login', attributes: {'email': input});
         FirebaseAnalyticsService.logLogin(loginMethod: 'password');
       } else {
         emit(LoginFailure(result['message'] ?? 'Login failed'));
