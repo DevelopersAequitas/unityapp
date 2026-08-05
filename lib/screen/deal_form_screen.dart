@@ -30,7 +30,14 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class DealFormScreen extends StatefulWidget {
-  const DealFormScreen({super.key});
+  final String? toUserId;
+  final String? referralId;
+
+  const DealFormScreen({
+    super.key,
+    this.toUserId,
+    this.referralId,
+  });
 
   @override
   State<DealFormScreen> createState() => _DealFormScreenState();
@@ -62,6 +69,11 @@ class _DealFormScreenState extends State<DealFormScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedToUserId = widget.toUserId;
+    if (widget.referralId != null) {
+      _selectedDate = DateTime.now();
+      _selectedBusinessType = 'new';
+    }
     _loadMembers();
     _loadCurrentUserProfile();
     _dealAmountController.addListener(_onAmountChanged);
@@ -106,6 +118,15 @@ class _DealFormScreenState extends State<DealFormScreen> {
         setState(() {
           _members = validMembers;
           _isLoadingMembers = false;
+          if (_selectedToUserId != null) {
+            final match = _members.firstWhere(
+              (m) => m['id']?.toString() == _selectedToUserId,
+              orElse: () => {},
+            );
+            if (match.isNotEmpty) {
+              _searchController.text = _getMemberProp(match, 'displayName') ?? '';
+            }
+          }
         });
 
         if (validMembers.isEmpty) {
@@ -339,6 +360,10 @@ class _DealFormScreenState extends State<DealFormScreen> {
         'business_type': _selectedBusinessType,
         'comment': _commentController.text.trim(),
       };
+
+      if (widget.referralId != null) {
+        body['referral_id'] = widget.referralId;
+      }
 
       if (mediaFileId != null) {
         body['media'] = [

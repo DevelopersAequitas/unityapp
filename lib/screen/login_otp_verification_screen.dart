@@ -15,15 +15,16 @@ import 'dart:io';
 
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 
 /// LoginOtpVerificationScreen - Modern OTP verification screen for login
 ///
 /// This screen is shown after user requests OTP for login.
 /// User enters 4-digit OTP to complete the login process.
 class LoginOtpVerificationScreen extends StatefulWidget {
-  final String email;
+  final String emailOrPhone;
 
-  const LoginOtpVerificationScreen({super.key, required this.email});
+  const LoginOtpVerificationScreen({super.key, required this.emailOrPhone});
 
   @override
   State<LoginOtpVerificationScreen> createState() =>
@@ -133,7 +134,7 @@ class _LoginOtpVerificationScreenState
     // Dispatch OtpVerified event to LoginBloc
     context.read<LoginBloc>().add(
       OtpVerified(
-        email: widget.email,
+        emailOrPhone: widget.emailOrPhone,
         otp: _completeOtp,
         deviceName: deviceName,
       ),
@@ -150,7 +151,7 @@ class _LoginOtpVerificationScreenState
     // Focus first box
     _otpFocusNodes[0].requestFocus();
     // Dispatch OtpRequested event to resend OTP
-    context.read<LoginBloc>().add(OtpRequested(email: widget.email));
+    context.read<LoginBloc>().add(OtpRequested(emailOrPhone: widget.emailOrPhone));
   }
 
   /// Builds a single OTP box - Professional design with centered cursor
@@ -347,24 +348,8 @@ class _LoginOtpVerificationScreenState
       listener: (context, state) {
         // Handle state changes
         if (state is OtpSent) {
-          // OTP resent successfully
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.check_circle, color: Colors.white, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text('OTP resent to ${widget.email}')),
-                ],
-              ),
-              backgroundColor: Colors.green,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              margin: const EdgeInsets.all(16),
-            ),
-          );
+          // OTP resent successfully using standard AppSnackBar
+          AppSnackBar.showSuccess(context, 'OTP resent to ${widget.emailOrPhone}');
         } else if (state is LoginSuccess) {
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).clearSnackBars();
@@ -399,27 +384,8 @@ class _LoginOtpVerificationScreenState
             errorMessage = 'The entered OTP is incorrect. Please try again';
           }
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(
-                    Icons.error_outline,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(errorMessage)),
-                ],
-              ),
-              backgroundColor: Colors.red,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              margin: const EdgeInsets.all(16),
-            ),
-          );
+          // Show error message using standard AppSnackBar
+          AppSnackBar.showError(context, errorMessage);
 
           // Clear OTP fields on error (reset to space placeholder)
           for (int i = 0; i < 4; i++) {
@@ -485,9 +451,9 @@ class _LoginOtpVerificationScreenState
 
                               SizedBox(height: 8),
 
-                              // Email - Centered
+                              // Email/Phone - Centered
                               Text(
-                                widget.email,
+                                widget.emailOrPhone,
                                 textAlign: TextAlign.center,
                                 style: AppTypography.body.semiBold.withColor(
                                   AppColor.buttonbackgroundcolor,

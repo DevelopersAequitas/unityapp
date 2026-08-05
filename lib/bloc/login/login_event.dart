@@ -13,48 +13,48 @@ abstract class LoginEvent extends Equatable {
 
 /// OtpRequested - Event fired when user requests OTP
 /// 
-/// Contains the email entered by the user.
+/// Contains the email or phone number entered by the user.
 /// This event triggers the OTP request API call.
 class OtpRequested extends LoginEvent {
-  final String email;
+  final String emailOrPhone;
 
   const OtpRequested({
-    required this.email,
+    required this.emailOrPhone,
   });
 
   @override
-  List<Object?> get props => [email];
+  List<Object?> get props => [emailOrPhone];
 }
 
 /// OtpVerified - Event fired when user verifies OTP
 /// 
-/// Contains the email and OTP entered by the user.
+/// Contains the email/phone and OTP entered by the user.
 /// This event triggers the OTP verification API call.
 class OtpVerified extends LoginEvent {
-  final String email;
+  final String emailOrPhone;
   final String otp;
   final String deviceName;
 
   const OtpVerified({
-    required this.email,
+    required this.emailOrPhone,
     required this.otp,
     required this.deviceName,
   });
 
   @override
-  List<Object?> get props => [email, otp, deviceName];
+  List<Object?> get props => [emailOrPhone, otp, deviceName];
 }
 class LoginSubmitted extends LoginEvent {
-  final String email;
+  final String emailOrPhone;
   final String password;
   final String deviceName;
 
   const LoginSubmitted({
-    required this.email,
+    required this.emailOrPhone,
     required this.password,
     required this.deviceName,
   });
 
   @override
-  List<Object?> get props => [email, password, deviceName];
+  List<Object?> get props => [emailOrPhone, password, deviceName];
 }

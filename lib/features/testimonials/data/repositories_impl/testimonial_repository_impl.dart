@@ -23,11 +23,13 @@ class TestimonialRepositoryImpl implements TestimonialRepository {
     required String toUserId,
     required String content,
     String? mediaId,
+    String? referralId,
   }) {
     return remoteDataSource.submitTestimonial(
       toUserId: toUserId,
       content: content,
       mediaId: mediaId,
+      referralId: referralId,
     );
   }
 }

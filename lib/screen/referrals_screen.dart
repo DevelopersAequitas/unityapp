@@ -8,6 +8,8 @@ import 'package:unity/models/referral_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
+import 'package:unity/screen/deal_form_screen.dart';
+import 'package:unity/features/testimonials/presentation/screens/testimonial_form_screen.dart';
 
 import 'dart:convert';
 
@@ -297,6 +299,30 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     return [];
   }
 
+  Color _getStatusColor(int? statusId) {
+    switch (statusId) {
+      case 1: // Not Contacted Yet
+        return Colors.grey.shade600;
+      case 2: // Contacted
+        return Colors.amber.shade700;
+      case 3: // No Response
+        return Colors.blue.shade600;
+      case 4: // Got The Business
+        return Colors.green.shade600;
+      case 5: // Got things done
+        return Colors.teal.shade600;
+      case 6: // Did Not Get The Business
+        return Colors.red.shade600;
+      case 7: // Not a Good Fit
+        return Colors.orange.shade700;
+      case 8: // Confidential
+        return Colors.blueGrey.shade800;
+      default:
+        return AppColor.textSecondary;
+    }
+  }
+
+
   ReferralModel? _mapToReferralModel(Map<String, dynamic> item, bool isGiven) {
     try {
       final id = item['id']?.toString() ?? '';
@@ -372,6 +398,21 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             '${ApiEndpoints.baseUrl}/files/$otherUserProfilePhotoUrl';
       }
 
+      final statusId = item['status_id'] is int
+          ? item['status_id'] as int
+          : (item['status_id'] is String
+                ? int.tryParse(item['status_id'].toString())
+                : null);
+
+      String? status;
+      if (item['status'] != null) {
+        if (item['status'] is Map) {
+          status = item['status']['name']?.toString();
+        } else {
+          status = item['status']?.toString();
+        }
+      }
+
       return ReferralModel(
         id: id,
         fromUserId: fromUserId,
@@ -391,6 +432,8 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         otherUserName: otherUserName,
         isGiven: isGiven,
         otherUserProfilePhotoUrl: otherUserProfilePhotoUrl,
+        statusId: statusId,
+        status: status,
       );
     } catch (e) {
       debugPrint('Error mapping referral: $e');
@@ -772,11 +815,8 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 ).then((_) {
                   // Refresh data after returning from form
                   _loadStats();
-                  if (_tabController.index == 0) {
-                    _loadGivenReferrals();
-                  } else {
-                    _loadReceivedReferrals();
-                  }
+                  _loadGivenReferrals();
+                  _loadReceivedReferrals();
                 });
               },
               child: Row(
@@ -1117,11 +1157,291 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                       ],
                     ),
                   ),
+                // Status Section
+                if (referral.status != null && referral.status!.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 12.0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 22.0,
+                          color: AppColor.iconSecondary,
+                        ),
+                        SizedBox(width: 10.0),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Status', style: AppTypography.labelSmall),
+                              SizedBox(height: 4.0),
+                              Text(
+                                referral.status!,
+                                style: AppTypography.listTitle.semiBold.copyWith(
+                                  color: _getStatusColor(referral.statusId),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                // Update Button for Received Referrals
+                if (!referral.isGiven) ...[
+                  SizedBox(height: 8.0),
+                  Divider(height: 1, thickness: 1.0, color: Colors.grey.shade200),
+                  SizedBox(height: 12.0),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      height: 38.0,
+                      child: OutlinedButton(
+                        onPressed: () => _showUpdateStatusBottomSheet(referral),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: AppColor.buttonbackgroundcolor, width: 1.0),
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8.0),
+                          ),
+                        ),
+                        child: Text(
+                          'Update Referral Status',
+                          style: AppTypography.bodyMedium.semiBold.copyWith(
+                            color: AppColor.buttonbackgroundcolor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  void _showUpdateStatusBottomSheet(ReferralModel referral) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
+      ),
+      builder: (context) {
+        List<Map<String, dynamic>> statusOptions = [];
+        bool isLoadingOptions = true;
+
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setSheetState) {
+            // Fetch status options if not loaded
+            if (isLoadingOptions && statusOptions.isEmpty) {
+              Future.microtask(() async {
+                try {
+                  final response = await _apiService.get(
+                    '/activities/referrals/statuses',
+                    requiresAuth: true,
+                  );
+                  if (response.statusCode == 200 || response.statusCode == 201) {
+                    final decoded = jsonDecode(response.body);
+                    if (decoded['success'] == true && decoded['data'] is List) {
+                      setSheetState(() {
+                        statusOptions = List<Map<String, dynamic>>.from(decoded['data']);
+                        isLoadingOptions = false;
+                      });
+                      return;
+                    }
+                  }
+                  throw Exception('Failed to load statuses');
+                } catch (e) {
+                  // Fallback to default options
+                  setSheetState(() {
+                    statusOptions = [
+                      { "id": 1, "name": "Not Contacted Yet" },
+                      { "id": 2, "name": "Contacted" },
+                      { "id": 3, "name": "No Response" },
+                      { "id": 4, "name": "Got The Business" },
+                      { "id": 5, "name": "Got things done" },
+                      { "id": 6, "name": "Did Not Get The Business" },
+                      { "id": 7, "name": "Not a Good Fit" },
+                      { "id": 8, "name": "Confidential" }
+                    ];
+                    isLoadingOptions = false;
+                  });
+                }
+              });
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.85,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Header Bar
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.arrow_back_ios, size: 20.0, color: Colors.black87),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          const Spacer(),
+                          Text(
+                            'UPDATE STATUS',
+                            style: AppTypography.title.copyWith(
+                              color: Colors.black87,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const Spacer(),
+                          const SizedBox(width: 48.0), // Spacer to balance back button
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+
+                    // Body
+                    if (isLoadingOptions)
+                      const SizedBox(
+                        height: 250,
+                        child: Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          physics: const ClampingScrollPhysics(),
+                          itemCount: statusOptions.length,
+                          separatorBuilder: (context, index) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final status = statusOptions[index];
+                            final statusId = status['id'] as int;
+                            final statusName = status['name']?.toString() ?? '';
+                            final isSelected = referral.statusId == statusId;
+                            final color = _getStatusColor(statusId);
+
+                             return InkWell(
+                              onTap: () async {
+                                final cleanName = statusName.trim().toLowerCase();
+                                if (statusId == 4 || cleanName == 'got the business') {
+                                  // Got The Business -> Business Deal Form
+                                  Navigator.pop(context);
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => DealFormScreen(
+                                        referralId: referral.id,
+                                        toUserId: referral.fromUserId,
+                                      ),
+                                    ),
+                                  ).then((val) {
+                                    if (val == true) {
+                                      _loadStats();
+                                      _loadGivenReferrals();
+                                      _loadReceivedReferrals();
+                                    }
+                                  });
+                                } else if (statusId == 5 || cleanName == 'got things done') {
+                                  // Got things done -> Testimonial Form
+                                  Navigator.pop(context);
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => TestimonialFormScreen(
+                                        referralId: referral.id,
+                                        toUserId: referral.fromUserId,
+                                      ),
+                                    ),
+                                  ).then((val) {
+                                    if (val == true) {
+                                      _loadStats();
+                                      _loadGivenReferrals();
+                                      _loadReceivedReferrals();
+                                    }
+                                  });
+                                } else {
+                                  // Other Status -> PATCH Update API
+                                  final scaffoldMessenger = ScaffoldMessenger.of(context);
+                                  Navigator.pop(context);
+                                  
+                                  try {
+                                    final response = await _apiService.patch(
+                                      '/activities/referrals/${referral.id}/status',
+                                      body: {'status_id': statusId},
+                                      requiresAuth: true,
+                                    );
+                                    if (response.statusCode == 200 || response.statusCode == 201) {
+                                      scaffoldMessenger.showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Status updated successfully!'),
+                                          backgroundColor: Colors.green,
+                                        ),
+                                      );
+                                      _loadStats();
+                                      _loadGivenReferrals();
+                                      _loadReceivedReferrals();
+                                    } else {
+                                      throw Exception('Failed to update status');
+                                    }
+                                  } catch (e) {
+                                    scaffoldMessenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text('Error updating status: ${e.toString()}'),
+                                        backgroundColor: Colors.red,
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
+                                      child: Text(
+                                        statusName,
+                                        style: AppTypography.body.copyWith(
+                                          color: Colors.black87,
+                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 50.0,
+                                    height: 50.0,
+                                    color: color,
+                                    child: isSelected
+                                        ? const Icon(Icons.check, color: Colors.white, size: 22.0)
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
