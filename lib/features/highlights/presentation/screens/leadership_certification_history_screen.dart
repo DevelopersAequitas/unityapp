@@ -220,7 +220,6 @@ class _LeadershipCertificationHistoryScreenState
     final level = s['certification_level'] as String?;
     final score = s['total_score']?.toString() ?? '—';
     final percentage = s['percentage']?.toString() ?? '—';
-    final status = s['status'] ?? '—';
     final dateStr = _formatDate(s['created_at']);
     final levelColor = _levelColor(level);
 
@@ -326,11 +325,6 @@ class _LeadershipCertificationHistoryScreenState
         ),
       ),
     );
-  }
-
-  String _capitalize(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1);
   }
 
   Widget _sectionHeader(String title) {

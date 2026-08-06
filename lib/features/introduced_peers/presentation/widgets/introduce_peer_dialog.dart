@@ -251,10 +251,12 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
       if (cats is List && cats.isNotEmpty && cats.first is Map) {
         final cat = cats.first as Map;
         final parts = <String>[];
-        if (cat['level1_category']?['name'] != null)
+        if (cat['level1_category']?['name'] != null) {
           parts.add(cat['level1_category']['name'].toString());
-        if (cat['level2_category']?['name'] != null)
+        }
+        if (cat['level2_category']?['name'] != null) {
           parts.add(cat['level2_category']['name'].toString());
+        }
         if (parts.isNotEmpty) return parts.join(' > ');
       }
       return (user?['category'] ?? m['category'] ?? '').toString();

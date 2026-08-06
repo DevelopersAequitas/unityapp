@@ -295,8 +295,9 @@ class _MemberSelectionBottomSheetState
     if (prop == 'cityName') {
       final cityVal =
           user?['city'] ?? m['city'] ?? user?['city_name'] ?? m['city_name'];
-      if (cityVal is Map)
+      if (cityVal is Map) {
         return (cityVal['name'] ?? cityVal['city_name'] ?? '').toString();
+      }
       return (cityVal ?? '').toString();
     }
     if (prop == 'category') {
@@ -308,10 +309,12 @@ class _MemberSelectionBottomSheetState
       if (cats is List && cats.isNotEmpty && cats.first is Map) {
         final cat = cats.first as Map;
         final parts = <String>[];
-        if (cat['level1_category']?['name'] != null)
+        if (cat['level1_category']?['name'] != null) {
           parts.add(cat['level1_category']['name'].toString());
-        if (cat['level2_category']?['name'] != null)
+        }
+        if (cat['level2_category']?['name'] != null) {
           parts.add(cat['level2_category']['name'].toString());
+        }
         if (parts.isNotEmpty) return parts.join(' > ');
       }
       return (user?['category'] ?? m['category'] ?? '').toString();

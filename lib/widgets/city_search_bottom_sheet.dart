@@ -196,11 +196,11 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                        color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColor.buttonbackgroundcolor.withOpacity(
-                            0.3,
+                          color: AppColor.buttonbackgroundcolor.withValues(
+                            alpha: 0.3,
                           ),
                         ),
                       ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
@@ -256,7 +257,7 @@ class HomeFeedState extends State<HomeFeed> {
                 },
                 child: ListView.builder(
                   controller: _scrollController,
-                  cacheExtent: 2000.0,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(2000.0),
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(bottom: 200),
                   itemCount: items.length + (state.isLoadingMore ? 1 : 0),

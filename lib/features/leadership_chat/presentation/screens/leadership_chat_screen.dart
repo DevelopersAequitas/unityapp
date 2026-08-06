@@ -627,7 +627,7 @@ class _AppBarTitle extends StatelessWidget {
       return Image.network(
         iconUrl,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Padding(
+        errorBuilder: (_, _, _) => Padding(
           padding: const EdgeInsets.all(8.0),
           child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
         ),

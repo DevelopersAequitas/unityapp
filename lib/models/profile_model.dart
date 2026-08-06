@@ -295,8 +295,9 @@ class UserProfile {
     if (phone != null && phone!.isNotEmpty) personalCompleted++;
     if (gender != null) personalCompleted++;
     if (experienceYears != null) personalCompleted++;
-    if (experienceSummary != null && experienceSummary!.isNotEmpty)
+    if (experienceSummary != null && experienceSummary!.isNotEmpty) {
       personalCompleted++;
+    }
     if (dob != null) personalCompleted++;
     if (introVideoId != null) personalCompleted++;
     final double personalPct = (personalCompleted / personalTotal) * 100;
@@ -305,28 +306,37 @@ class UserProfile {
     int businessCompleted = 0;
     const int businessTotal = 19;
     if (businessType != null && businessType!.isNotEmpty) businessCompleted++;
-    if (businessSubCategory != null && businessSubCategory!.isNotEmpty)
+    if (businessSubCategory != null && businessSubCategory!.isNotEmpty) {
       businessCompleted++;
+    }
     if (companyType != null && companyType!.isNotEmpty) businessCompleted++;
     if (yearOfEstablishment != null) businessCompleted++;
-    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty)
+    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty) {
       businessCompleted++;
-    if (numberOfEmployees != null && numberOfEmployees!.isNotEmpty)
+    }
+    if (numberOfEmployees != null && numberOfEmployees!.isNotEmpty) {
       businessCompleted++;
+    }
     if (gstNumber != null && gstNumber!.isNotEmpty) businessCompleted++;
-    if (businessWebsite != null && businessWebsite!.isNotEmpty)
+    if (businessWebsite != null && businessWebsite!.isNotEmpty) {
       businessCompleted++;
-    if (businessAddress != null && businessAddress!.isNotEmpty)
+    }
+    if (businessAddress != null && businessAddress!.isNotEmpty) {
       businessCompleted++;
-    if (businessPincode != null && businessPincode!.isNotEmpty)
+    }
+    if (businessPincode != null && businessPincode!.isNotEmpty) {
       businessCompleted++;
-    if (secondaryMobile != null && secondaryMobile!.isNotEmpty)
+    }
+    if (secondaryMobile != null && secondaryMobile!.isNotEmpty) {
       businessCompleted++;
+    }
     if (superpower != null && superpower!.isNotEmpty) businessCompleted++;
-    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty)
+    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty) {
       businessCompleted++;
-    if (preferredMeetingFormat != null && preferredMeetingFormat!.isNotEmpty)
+    }
+    if (preferredMeetingFormat != null && preferredMeetingFormat!.isNotEmpty) {
       businessCompleted++;
+    }
     if (iCanHelpWith.isNotEmpty) businessCompleted++;
     if (iAmLookingFor.isNotEmpty) businessCompleted++;
     if (businessKeywords.isNotEmpty) businessCompleted++;
@@ -342,12 +352,15 @@ class UserProfile {
 
     // 4. Social links completion (6 fields)
     int socialCompleted = 0;
-    if (linkedinProfile != null && linkedinProfile!.isNotEmpty)
+    if (linkedinProfile != null && linkedinProfile!.isNotEmpty) {
       socialCompleted++;
-    if (facebookProfile != null && facebookProfile!.isNotEmpty)
+    }
+    if (facebookProfile != null && facebookProfile!.isNotEmpty) {
       socialCompleted++;
-    if (instagramHandle != null && instagramHandle!.isNotEmpty)
+    }
+    if (instagramHandle != null && instagramHandle!.isNotEmpty) {
       socialCompleted++;
+    }
     if (twitterHandle != null && twitterHandle!.isNotEmpty) socialCompleted++;
     if (youtubeChannel != null && youtubeChannel!.isNotEmpty) socialCompleted++;
     if (otherWebsite != null && otherWebsite!.isNotEmpty) socialCompleted++;

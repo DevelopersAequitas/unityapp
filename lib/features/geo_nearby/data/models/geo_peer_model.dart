@@ -29,7 +29,7 @@ class GeoPeerModel extends GeoPeer {
     final directL4 = json['level4_category'] ?? json['level4Category'] ?? json['level4'];
     if (directL4 != null && directL4.toString().trim().isNotEmpty) {
       if (directL4 is Map) {
-        parsedCategory = directL4['name']?.toString()?.trim();
+        parsedCategory = directL4['name']?.toString().trim();
       } else {
         parsedCategory = directL4.toString().trim();
       }
