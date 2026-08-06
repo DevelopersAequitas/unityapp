@@ -9,11 +9,13 @@ class SubmitTestimonialUseCase {
     required String toUserId,
     required String content,
     String? mediaId,
+    String? referralId,
   }) {
     return repository.submitTestimonial(
       toUserId: toUserId,
       content: content,
       mediaId: mediaId,
+      referralId: referralId,
     );
   }
 }

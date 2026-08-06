@@ -8,5 +8,6 @@ abstract class TestimonialRepository {
     required String toUserId,
     required String content,
     String? mediaId,
+    String? referralId,
   });
 }

@@ -100,6 +100,7 @@ class TestimonialBloc extends Bloc<TestimonialEvent, TestimonialState> {
         toUserId: event.toUserId,
         content: event.content,
         mediaId: event.mediaId,
+        referralId: event.referralId,
       );
       emit(state.copyWith(
         isSubmitting: false,

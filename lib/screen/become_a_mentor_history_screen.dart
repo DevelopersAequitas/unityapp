@@ -108,7 +108,7 @@ class _BecomeAMentorHistoryScreenState
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: _submissions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final item = _submissions[index];
                       return _buildSubmissionCard(item);
@@ -128,7 +128,7 @@ class _BecomeAMentorHistoryScreenState
             Icon(
               Icons.assignment_outlined,
               size: 64,
-              color: AppColor.textSecondary.withOpacity(0.5),
+              color: AppColor.textSecondary.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 16),
             Text(
@@ -167,7 +167,7 @@ class _BecomeAMentorHistoryScreenState
         border: Border.all(color: AppColor.borderLight),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -190,7 +190,7 @@ class _BecomeAMentorHistoryScreenState
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.12),
+                    color: statusColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -232,61 +232,6 @@ class _BecomeAMentorHistoryScreenState
         ],
       ),
     );
-  }
-
-  Widget? _buildWorkRow(Map<String, dynamic> item) {
-    debugPrint('DEBUG Mentor item keys: ${item.keys.toList()} -> $item');
-
-    String? searchInObj(dynamic obj, List<String> keys) {
-      if (obj is Map) {
-        for (final k in keys) {
-          if (obj.containsKey(k) && obj[k] != null) {
-            final val = obj[k].toString().trim();
-            if (val.isNotEmpty && val != 'null' && val != '—' && val != '-') return val;
-          }
-        }
-        for (final entry in obj.entries) {
-          if (entry.value is Map) {
-            final found = searchInObj(entry.value, keys);
-            if (found != null) return found;
-          }
-        }
-      }
-      return null;
-    }
-
-    final designation = searchInObj(item, [
-      'designation',
-      'title',
-      'role',
-      'position',
-      'job_title',
-      'designation_name',
-      'designation_title',
-    ]) ?? '';
-
-    final company = searchInObj(item, [
-      'company',
-      'company_name',
-      'organization',
-      'company_title',
-      'workplace',
-      'business_name',
-      'organization_name',
-    ]) ?? '';
-
-    String text;
-    if (designation.isNotEmpty && company.isNotEmpty) {
-      text = '$designation at $company';
-    } else if (designation.isNotEmpty) {
-      text = designation;
-    } else if (company.isNotEmpty) {
-      text = company;
-    } else {
-      return null;
-    }
-
-    return _detailRow(Icons.work_outline, text);
   }
 
   Widget _detailRow(IconData icon, String text) {

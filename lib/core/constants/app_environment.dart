@@ -30,6 +30,11 @@ class AppEnvironment {
     'dev3@gmail.com',
   ];
 
+  static const List<String> devPhones = [
+    '916353025164',
+    '6353025164',
+  ];
+
   static String get baseUrl {
     if (product == Product.greenpreneur) {
       switch (flavor) {

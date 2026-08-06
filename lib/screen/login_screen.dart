@@ -20,6 +20,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 
 /// LoginScreen - User authentication screen with OTP-based login
 ///
@@ -65,18 +66,36 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _onEmailChanged() {
-    final email = _emailController.text.trim().toLowerCase();
-    final isDemo = _demoEmails.contains(email);
-    if (isDemo != _isDemoUser) {
+    final input = _emailController.text.trim().toLowerCase();
+    
+    // Check if it is a demo email (uses password login bypass)
+    final isDemoEmail = _demoEmails.contains(input);
+    
+    // Check if it is a demo phone (uses dev environment OTP flow)
+    String cleanedPhone = input.replaceAll(RegExp(r'[^\d+]'), '');
+    if (cleanedPhone.startsWith('+')) {
+      cleanedPhone = cleanedPhone.substring(1);
+    }
+    if (cleanedPhone.startsWith('0')) {
+      cleanedPhone = cleanedPhone.substring(1);
+    }
+    if (cleanedPhone.length == 10) {
+      cleanedPhone = '91$cleanedPhone';
+    }
+    final isDemoPhone = AppEnvironment.devPhones.contains(cleanedPhone);
+    
+    // Only show password fields for demo email users, not phone users
+    if (isDemoEmail != _isDemoUser) {
       setState(() {
-        _isDemoUser = isDemo;
+        _isDemoUser = isDemoEmail;
       });
-      // Switch environment dynamically based on email
-      if (isDemo) {
-        AppEnvironment.flavor = Flavor.dev;
-      } else {
-        AppEnvironment.flavor = _originalFlavor ?? AppEnvironment.flavor;
-      }
+    }
+
+    // Switch environment dynamically based on email or phone
+    final targetFlavor = (isDemoEmail || isDemoPhone) ? Flavor.dev : (_originalFlavor ?? Flavor.prod);
+    if (AppEnvironment.flavor != targetFlavor) {
+      AppEnvironment.flavor = targetFlavor;
+      debugPrint('[LoginScreen] Switched AppEnvironment.flavor to: $targetFlavor');
     }
   }
 
@@ -101,16 +120,28 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /// Validates email format
-  String? _validateEmail(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Email is required';
+  /// Validates email or phone format
+  String? _validateInput(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Email or mobile number is required';
     }
 
-    // Basic email validation regex
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (!emailRegex.hasMatch(value)) {
-      return 'Please enter a valid email address';
+    final trimmed = value.trim();
+    if (trimmed.contains('@')) {
+      // Basic email validation regex
+      final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+      if (!emailRegex.hasMatch(trimmed)) {
+        return 'Please enter a valid email address';
+      }
+    } else {
+      // Check if it is a phone number: clean digits should be between 10 and 15 digits
+      final digits = trimmed.replaceAll(RegExp(r'[^\d]'), '');
+      if (digits.length < 10) {
+        return 'Please enter a valid email or 10-digit mobile number';
+      }
+      if (trimmed.contains(RegExp(r'[a-zA-Z]'))) {
+        return 'Please enter a valid email or mobile number';
+      }
     }
 
     return null;
@@ -142,7 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
     // Dispatch LoginSubmitted event to LoginBloc
     context.read<LoginBloc>().add(
       LoginSubmitted(
-        email: _emailController.text.trim(),
+        emailOrPhone: _emailController.text.trim(),
         password: _passwordController.text,
         deviceName: deviceName,
       ),
@@ -151,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Handles send OTP button press (for normal users)
   void _handleSendOtp() {
-    // Validate email field only
+    // Validate fields
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -161,7 +192,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     // Dispatch OtpRequested event to LoginBloc
     context.read<LoginBloc>().add(
-      OtpRequested(email: _emailController.text.trim()),
+      OtpRequested(emailOrPhone: _emailController.text.trim()),
     );
   }
 
@@ -199,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
               context,
               MaterialPageRoute<void>(
                 builder: (context) =>
-                    LoginOtpVerificationScreen(email: state.email),
+                    LoginOtpVerificationScreen(emailOrPhone: state.emailOrPhone),
               ),
             );
           } else if (state is LoginSuccess) {
@@ -226,14 +257,8 @@ class _LoginScreenState extends State<LoginScreen> {
               (Route<dynamic> route) => false,
             );
           } else if (state is LoginFailure) {
-            // Show error message
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: Colors.red,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
+            // Show error message using standard AppSnackBar
+            AppSnackBar.showError(context, state.message);
           }
         },
         builder: (context, state) {
@@ -316,13 +341,13 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               SizedBox(height: screenHeight * 0.05),
 
-                              /// Email Field
+                              /// Email or Mobile Number Field
                               CustomTextField(
                                 controller: _emailController,
-                                label: "Email Address",
-                                hint: "Enter your email",
+                                label: "Email or Mobile Number",
+                                hint: "Enter your email or mobile number",
                                 keyboardType: TextInputType.emailAddress,
-                                validator: _validateEmail,
+                                validator: _validateInput,
                                 focusNode: _emailFocus,
                                 onSubmitted: (value) {
                                   if (_isDemoUser) {

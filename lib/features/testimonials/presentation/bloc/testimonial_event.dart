@@ -38,13 +38,15 @@ class SubmitTestimonialEvent extends TestimonialEvent {
   final String toUserId;
   final String content;
   final String? mediaId;
+  final String? referralId;
 
   const SubmitTestimonialEvent({
     required this.toUserId,
     required this.content,
     this.mediaId,
+    this.referralId,
   });
 
   @override
-  List<Object?> get props => [toUserId, content, mediaId];
+  List<Object?> get props => [toUserId, content, mediaId, referralId];
 }

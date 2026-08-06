@@ -619,8 +619,9 @@ DOB: ${p.dob} | Gender: ${p.gender}
   }
 
   void _submit() {
-    if (_formKey.currentState != null && !_formKey.currentState!.validate())
+    if (_formKey.currentState != null && !_formKey.currentState!.validate()) {
       return;
+    }
 
     final rawPhone = _phoneController.text.trim();
     String phoneToSubmit = '';
@@ -781,8 +782,9 @@ Selected DOB: $_selectedDate
     if (_experienceSummaryController.text.trim().isNotEmpty) completed++;
     if (_selectedDate != null) completed++;
     if (_introVideoId != null ||
-        (_media.isNotEmpty && _media.any((m) => m.type == 'video')))
+        (_media.isNotEmpty && _media.any((m) => m.type == 'video'))) {
       completed++;
+    }
     return ((completed / total) * 100).round().clamp(0, 100);
   }
 

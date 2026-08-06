@@ -52,7 +52,6 @@ import 'package:unity/screen/industry_insights_screen.dart';
 import 'package:unity/screen/newsletter_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/features/circles/presentation/screens/circle_categories_screen.dart';
-import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
 import 'package:unity/features/impact/presentation/screens/active_impact_cycle_screen.dart';
 import 'package:unity/features/brand_partners/presentation/screens/brand_partner_details_screen.dart';
@@ -468,7 +467,7 @@ class NotificationNavigationService {
       );
 
       if (isFromNotificationScreen) {
-        if (navigator.context.mounted) {
+        if (navigator.mounted) {
           ScaffoldMessenger.of(navigator.context).showSnackBar(
             const SnackBar(
               content: Text('Could not open details for this notification'),
@@ -741,7 +740,7 @@ class NotificationNavigationService {
           );
           try {
             final result = await PostService().fetchPostById(postId);
-            if (navigator.context.mounted) {
+            if (navigator.mounted) {
               Navigator.pop(navigator.context); // close loader
             }
             if (result['success'] == true && result['post'] != null) {
@@ -755,7 +754,7 @@ class NotificationNavigationService {
             }
           } catch (e) {
             debugPrint('[FCM-Nav] Error fetching post $postId: $e');
-            if (navigator.context.mounted) {
+            if (navigator.mounted) {
               Navigator.pop(navigator.context); // close loader
             }
           }
@@ -820,10 +819,6 @@ class NotificationNavigationService {
         );
         return true;
 
-      case '/explore-circles':
-        navigator.popUntil((r) => r.isFirst);
-        AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
-        return true;
 
       case '/recommendation':
         navigator.push(
@@ -917,6 +912,21 @@ class NotificationNavigationService {
         );
       } else {
         debugPrint('[FCM-Nav] Could not resolve chat, opening Notifications.');
+        if (navigator.mounted) {
+          final currentRoute = ModalRoute.of(navigator.context);
+          if (currentRoute?.settings.name != 'NotificationScreen') {
+            navigator.push(
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'NotificationScreen'),
+                builder: (_) => const NotificationScreen(),
+              ),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[FCM-Nav] Error navigating to chat: $e');
+      if (navigator.mounted) {
         final currentRoute = ModalRoute.of(navigator.context);
         if (currentRoute?.settings.name != 'NotificationScreen') {
           navigator.push(
@@ -926,17 +936,6 @@ class NotificationNavigationService {
             ),
           );
         }
-      }
-    } catch (e) {
-      debugPrint('[FCM-Nav] Error navigating to chat: $e');
-      final currentRoute = ModalRoute.of(navigator.context);
-      if (currentRoute?.settings.name != 'NotificationScreen') {
-        navigator.push(
-          MaterialPageRoute(
-            settings: const RouteSettings(name: 'NotificationScreen'),
-            builder: (_) => const NotificationScreen(),
-          ),
-        );
       }
     }
   }

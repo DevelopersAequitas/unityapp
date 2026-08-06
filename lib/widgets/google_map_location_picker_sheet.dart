@@ -46,7 +46,6 @@ class _GoogleMapLocationPickerSheetState
   String _placeName = '';
   bool _isLoadingAddress = false;
   bool _isLocatingUser = false;
-  bool _isSearching = false;
   bool _isUserSelectedPlace = false;
 
   List<Map<String, dynamic>> _searchResults = [];
@@ -343,13 +342,11 @@ class _GoogleMapLocationPickerSheetState
     if (query.trim().length < 2) {
       setState(() {
         _searchResults = [];
-        _isSearching = false;
       });
       return;
     }
 
     _debounceTimer = Timer(const Duration(milliseconds: 300), () async {
-      setState(() => _isSearching = true);
       List<Map<String, dynamic>> results = [];
 
       // 1. Try Google Places Autocomplete API
@@ -417,7 +414,6 @@ class _GoogleMapLocationPickerSheetState
       if (mounted) {
         setState(() {
           _searchResults = results;
-          _isSearching = false;
         });
       }
     });
@@ -613,7 +609,7 @@ class _GoogleMapLocationPickerSheetState
                   shrinkWrap: true,
                   padding: EdgeInsets.zero,
                   itemCount: _searchResults.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final item = _searchResults[index];
                     return ListTile(
