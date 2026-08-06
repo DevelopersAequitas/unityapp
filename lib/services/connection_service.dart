@@ -51,8 +51,16 @@ class ConnectionService {
           }
           if (cached != null) {
             final cachedItems = _extractItems(cached);
-            // Merge new items
-            final newItems = [...cachedItems, ...items];
+            // Merge new items avoiding duplicate IDs
+            final existingIds = cachedItems
+                .map((it) => it is Map ? (it['id']?.toString() ?? '') : '')
+                .where((id) => id.isNotEmpty)
+                .toSet();
+            final uniqueNewItems = items.where((it) {
+              final id = it is Map ? (it['id']?.toString() ?? '') : '';
+              return id.isNotEmpty && !existingIds.contains(id);
+            }).toList();
+            final newItems = [...cachedItems, ...uniqueNewItems];
             final mergedData = {
               'data': {'items': newItems},
             };
@@ -237,25 +245,32 @@ class ConnectionService {
         debugPrint(
           '\x1B[33m[DEBUG] ConnectionService: Retrieved ${items.length} members from cache\x1B[0m',
         );
-        return items
-            .map((item) {
-              if (item is Map<String, dynamic>) {
-                try {
-                  return MemberListItem.fromJson(item);
-                } catch (_) {
-                  return MemberListItem(
-                    id: item['id']?.toString() ?? '',
+        final Set<String> seenIds = {};
+        final List<MemberListItem> result = [];
+        for (final item in items) {
+          if (item is Map<String, dynamic>) {
+            try {
+              final member = MemberListItem.fromJson(item);
+              if (member.id.isNotEmpty && seenIds.add(member.id)) {
+                result.add(member);
+              }
+            } catch (_) {
+              final id = item['id']?.toString() ?? '';
+              if (id.isNotEmpty && seenIds.add(id)) {
+                result.add(
+                  MemberListItem(
+                    id: id,
                     displayName:
                         item['display_name']?.toString() ??
                         '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
                             .trim(),
-                  );
-                }
+                  ),
+                );
               }
-              return null;
-            })
-            .whereType<MemberListItem>()
-            .toList();
+            }
+          }
+        }
+        return result;
       }
     } catch (_) {}
     return [];
@@ -513,62 +528,14 @@ class ConnectionService {
         }
 
         return items.map((item) {
-          if (item is Map<String, dynamic>) {
+          if (item is Map<String, dynamic> || item is Map) {
             try {
-              final userData = item['user'];
-
-              if (userData == null || userData is! Map<String, dynamic>) {
-                throw Exception('Invalid user data format');
+              final mapItem = Map<String, dynamic>.from(item as Map);
+              final userData = mapItem['user'];
+              if (userData is Map) {
+                return MemberListItem.fromJson(Map<String, dynamic>.from(userData));
               }
-
-              final id = userData['id']?.toString() ?? '';
-              String displayName =
-                  userData['display_name']?.toString() ??
-                  '${userData['first_name'] ?? ''} ${userData['last_name'] ?? ''}'
-                      .trim();
-              if (displayName.isEmpty) {
-                displayName = 'Unknown User';
-              }
-
-              final profilePhotoUrl = userData['profile_photo_url']?.toString();
-              final companyName = userData['company_name']?.toString();
-
-              String? city;
-              if (userData['city'] != null) {
-                if (userData['city'] is String) {
-                  city = userData['city'] as String;
-                } else if (userData['city'] is Map &&
-                    userData['city']['name'] != null) {
-                  city = userData['city']['name'].toString();
-                }
-              }
-
-              final medalRank =
-                  userData['medal_rank']?.toString() ??
-                  userData['rank']?.toString() ??
-                  userData['medalRank']?.toString();
-
-              int? lifeImpactedCount;
-              if (userData['life_impacted_count'] != null) {
-                if (userData['life_impacted_count'] is num) {
-                  lifeImpactedCount = (userData['life_impacted_count'] as num)
-                      .toInt();
-                } else {
-                  lifeImpactedCount = int.tryParse(
-                    userData['life_impacted_count'].toString(),
-                  );
-                }
-              }
-
-              return MemberListItem(
-                id: id,
-                displayName: displayName,
-                companyName: companyName,
-                city: city,
-                profilePhotoUrl: profilePhotoUrl,
-                medalRank: medalRank,
-                lifeImpactedCount: lifeImpactedCount,
-              );
+              return MemberListItem.fromJson(mapItem);
             } catch (e) {
               rethrow;
             }

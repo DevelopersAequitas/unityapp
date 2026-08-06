@@ -574,9 +574,34 @@ dynamic _getProp(dynamic obj, String propName) {
         return rawCity?.toString();
       }
       if (propName == 'category') {
-        final l4 = user?['level4_category'] ?? obj['level4_category'];
-        if (l4 != null && l4.toString().trim().isNotEmpty) {
-          return l4.toString().trim();
+        final l4 = user?['level4_category'] ??
+            user?['level_4_category'] ??
+            user?['level4Category'] ??
+            user?['level4'] ??
+            user?['category'] ??
+            user?['business_sub_category'] ??
+            user?['business_type'] ??
+            user?['industry'] ??
+            obj['level4_category'] ??
+            obj['level_4_category'] ??
+            obj['level4Category'] ??
+            obj['level4'] ??
+            obj['category'] ??
+            obj['business_sub_category'] ??
+            obj['business_type'] ??
+            obj['industry'];
+        if (l4 != null && l4.toString().trim().isNotEmpty && l4.toString().trim() != 'null') {
+          if (l4 is Map) {
+            final name = l4['name']?.toString() ?? l4['category_name']?.toString();
+            if (name != null && name.trim().isNotEmpty && name.trim() != 'null') return name.trim();
+          }
+          final str = l4.toString().trim();
+          if (str.contains('>')) {
+            final parts = str.split('>').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            if (parts.length >= 4) return parts[3];
+            if (parts.isNotEmpty) return parts.last;
+          }
+          return str;
         }
         final cats = user?['categories'] ?? obj['categories'];
         if (cats is List && cats.isNotEmpty) {
@@ -748,14 +773,34 @@ dynamic _getProp(dynamic obj, String propName) {
     }
     if (propName == 'category') {
       try {
-        return obj.level4Category ?? obj.category;
-      } catch (_) {
-        try {
-          return obj.category;
-        } catch (_) {
-          return null;
+        final cat = obj.level4Category;
+        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') return cat.toString().trim();
+      } catch (_) {}
+      try {
+        final cat = obj.category;
+        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') {
+          final str = cat.toString().trim();
+          if (str.contains('>')) {
+            final parts = str.split('>').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            if (parts.length >= 4) return parts[3];
+            if (parts.isNotEmpty) return parts.last;
+          }
+          return str;
         }
-      }
+      } catch (_) {}
+      try {
+        final cat = obj.businessSubCategory;
+        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') return cat.toString().trim();
+      } catch (_) {}
+      try {
+        final cat = obj.businessType;
+        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') return cat.toString().trim();
+      } catch (_) {}
+      try {
+        final cat = (obj as dynamic).user?.category;
+        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') return cat.toString().trim();
+      } catch (_) {}
+      return null;
     }
     if (propName == 'isVerified') {
       try {

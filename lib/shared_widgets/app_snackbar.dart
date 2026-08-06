@@ -14,6 +14,20 @@ class AppSnackBar {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     scaffoldMessenger.hideCurrentSnackBar();
 
+    String displayMessage = message;
+    final lowerMsg = message.toLowerCase();
+    final isOffline = lowerMsg.contains('timed out') ||
+        lowerMsg.contains('timeout') ||
+        lowerMsg.contains('network') ||
+        lowerMsg.contains('connection') ||
+        lowerMsg.contains('host') ||
+        lowerMsg.contains('socket') ||
+        lowerMsg.contains('offline');
+
+    if (isOffline) {
+      displayMessage = "You are offline. Connect to network.";
+    }
+
     Color backgroundColor;
     IconData icon;
 
@@ -46,7 +60,7 @@ class AppSnackBar {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                message,
+                displayMessage,
                 style: AppTypography.bodySmall.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w500,

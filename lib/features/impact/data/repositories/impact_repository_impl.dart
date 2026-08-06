@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/features/impact/data/models/impact_member_model.dart';
 import 'package:unity/features/impact/data/models/last_month_activity_model.dart';
 import 'package:unity/features/impact/data/models/impact_script_model.dart';
 import 'package:unity/features/impact/data/datasources/impact_remote_data_source.dart';
@@ -8,12 +12,59 @@ import 'package:unity/features/impact/domain/repositories/impact_repository.dart
 
 class ImpactRepositoryImpl implements ImpactRepository {
   final ImpactRemoteDataSource remoteDataSource;
+  static const String _impactLeaderboardCacheKey = 'impact_leaderboard_cache_key';
 
   ImpactRepositoryImpl(this.remoteDataSource);
 
   @override
   Future<List<ImpactMember>> getImpactLeaderboard() async {
-    return await remoteDataSource.getImpactLeaderboard();
+    final members = await remoteDataSource.getImpactLeaderboard();
+    await cacheImpactLeaderboard(members);
+    return members;
+  }
+
+  @override
+  Future<List<ImpactMember>> getCachedImpactLeaderboard() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? jsonStr = prefs.getString(_impactLeaderboardCacheKey);
+      if (jsonStr != null && jsonStr.isNotEmpty) {
+        final List<dynamic> decoded = jsonDecode(jsonStr);
+        return decoded
+            .map((item) => ImpactMemberModel.fromJson(Map<String, dynamic>.from(item as Map)))
+            .toList();
+      }
+    } catch (e) {
+      debugPrint('Error loading impact leaderboard cache: $e');
+    }
+    return [];
+  }
+
+  @override
+  Future<void> cacheImpactLeaderboard(List<ImpactMember> members) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final listJson = members.map((m) {
+        if (m is ImpactMemberModel) {
+          return m.toJson();
+        }
+        return {
+          'rank': m.rank,
+          'id': m.id,
+          'display_name': m.displayName,
+          'company_name': m.companyName,
+          'category': m.category,
+          'profile_photo_url': m.profilePhotoUrl,
+          'life_impacted_count': m.lifeImpactedCount,
+          'coins_balance': m.coinsBalance,
+          'coin_medal_rank': m.coinMedalRank,
+          'city_name': m.cityName,
+        };
+      }).toList();
+      await prefs.setString(_impactLeaderboardCacheKey, jsonEncode(listJson));
+    } catch (e) {
+      debugPrint('Error saving impact leaderboard cache: $e');
+    }
   }
 
   @override

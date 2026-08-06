@@ -5,11 +5,43 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import '../widgets/latest_requirements_widget.dart';
 
-class IncompletedRequirementsScreen extends StatelessWidget {
+class IncompletedRequirementsScreen extends StatefulWidget {
   const IncompletedRequirementsScreen({super.key});
 
   @override
+  State<IncompletedRequirementsScreen> createState() =>
+      _IncompletedRequirementsScreenState();
+}
+
+class _IncompletedRequirementsScreenState
+    extends State<IncompletedRequirementsScreen> {
+  bool _isCheckingAccess = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshAccess();
+  }
+
+  Future<void> _refreshAccess() async {
+    await AccessControlService.refreshFromServerIfPossible();
+    if (mounted) {
+      setState(() {
+        _isCheckingAccess = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_isCheckingAccess) {
+      return Scaffold(
+        backgroundColor: AppColor.backgroundLight,
+        appBar: SharedAppBar(title: const Text('Open Requirements')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
     if (AccessControlService.isFreePeer) {
       return Scaffold(
         backgroundColor: AppColor.backgroundLight,

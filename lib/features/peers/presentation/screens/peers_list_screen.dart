@@ -38,9 +38,11 @@ class _PeersListScreenState extends State<PeersListScreen> {
     super.initState();
     final peersState = context.read<PeersBloc>().state;
     _resolvedCurrentUserId = (peersState is PeersLoaded) ? peersState.currentUserId : null;
+    final Set<String> seenIds = {};
     _filteredItems = widget.items.where((item) {
-      final memberId = _getProp(item, 'id');
-      return memberId != _resolvedCurrentUserId;
+      final memberId = _getProp(item, 'id')?.toString();
+      if (memberId == null || memberId.isEmpty || memberId == _resolvedCurrentUserId) return false;
+      return seenIds.add(memberId);
     }).toList();
     _resolveCurrentUserIdAndFilter();
   }
@@ -52,10 +54,12 @@ class _PeersListScreenState extends State<PeersListScreen> {
         if (id != null && id.isNotEmpty) {
           _resolvedCurrentUserId = id;
           if (mounted) {
+            final Set<String> seenIds = {};
             setState(() {
               _filteredItems = widget.items.where((item) {
-                final memberId = _getProp(item, 'id');
-                return memberId != _resolvedCurrentUserId;
+                final memberId = _getProp(item, 'id')?.toString();
+                if (memberId == null || memberId.isEmpty || memberId == _resolvedCurrentUserId) return false;
+                return seenIds.add(memberId);
               }).toList();
             });
           }
@@ -66,17 +70,20 @@ class _PeersListScreenState extends State<PeersListScreen> {
 
   void _filterItems(String query) {
     final currentUserId = _resolvedCurrentUserId;
+    final Set<String> seenIds = {};
     setState(() {
       if (query.isEmpty) {
         _filteredItems = widget.items.where((item) {
-          final memberId = _getProp(item, 'id');
-          return memberId != currentUserId;
+          final memberId = _getProp(item, 'id')?.toString();
+          if (memberId == null || memberId.isEmpty || memberId == currentUserId) return false;
+          return seenIds.add(memberId);
         }).toList();
       } else {
         final q = query.toLowerCase();
         _filteredItems = widget.items.where((item) {
-          final memberId = _getProp(item, 'id');
-          if (memberId == currentUserId) return false;
+          final memberId = _getProp(item, 'id')?.toString();
+          if (memberId == null || memberId.isEmpty || memberId == currentUserId) return false;
+          if (!seenIds.add(memberId)) return false;
 
           final name =
               (_getProp(item, 'displayName') ?? _getProp(item, 'name') ?? '')
@@ -346,9 +353,11 @@ class _PeersListScreenState extends State<PeersListScreen> {
                 // Update based on which list we are showing
                 if (widget.title == 'Incoming Requests') {
                   final oldLength = _filteredItems.length;
+                  final Set<String> seenIds = {};
                   _filteredItems = state.incomingRequests.where((item) {
-                    final memberId = _getProp(item, 'id');
-                    return memberId != currentUserId;
+                    final memberId = _getProp(item, 'id')?.toString();
+                    if (memberId == null || memberId.isEmpty || memberId == currentUserId) return false;
+                    return seenIds.add(memberId);
                   }).toList();
                   if (oldLength > _filteredItems.length) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -359,9 +368,11 @@ class _PeersListScreenState extends State<PeersListScreen> {
                     );
                   }
                 } else if (widget.title == 'My Connections') {
+                  final Set<String> seenIds = {};
                   _filteredItems = state.connections.where((item) {
-                    final memberId = _getProp(item, 'id');
-                    return memberId != currentUserId;
+                    final memberId = _getProp(item, 'id')?.toString();
+                    if (memberId == null || memberId.isEmpty || memberId == currentUserId) return false;
+                    return seenIds.add(memberId);
                   }).toList();
                 }
                 // Re-apply search filter if searching

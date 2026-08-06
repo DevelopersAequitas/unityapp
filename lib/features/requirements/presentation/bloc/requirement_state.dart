@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:unity/models/post_model.dart';
 import '../../domain/entities/requirement.dart';
 
 abstract class RequirementState extends Equatable {
@@ -50,4 +51,20 @@ class RequirementDetailLoaded extends RequirementState {
 
   @override
   List<Object?> get props => [requirement];
+}
+
+class RequirementCommentsLoaded extends RequirementState {
+  final List<CommentModel> comments;
+  const RequirementCommentsLoaded(this.comments);
+
+  @override
+  List<Object?> get props => [comments];
+}
+
+class RequirementCommentAdded extends RequirementState {
+  final CommentModel comment;
+  const RequirementCommentAdded(this.comment);
+
+  @override
+  List<Object?> get props => [comment];
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
@@ -11,6 +12,7 @@ import 'package:unity/features/peers/presentation/widgets/peers_list_widgets.dar
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
 import 'package:unity/services/app_navigation_service.dart';
@@ -61,6 +63,11 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   Timer? _searchDebounce;
   bool _shouldAutofocus = true;
 
+  // ── connectivity & offline handling
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  bool _wasOffline = false;
+  String? _lastShownError;
+
   // ── navigation guards (prevent double-push)
   bool _isShowingConnections = false;
   bool _isShowingRequests = false;
@@ -79,6 +86,17 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     widget.openConnectionsNotifier?.addListener(_onOpenConnectionsNotifier);
     AppNavigationService.instance.searchQueryNotifier.addListener(_onSearchQueryNotifier);
 
+    // Monitor connectivity status for auto-reconnect
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+      final isConnected = results.isNotEmpty && !results.contains(ConnectivityResult.none);
+      if (isConnected && _wasOffline) {
+        if (mounted) {
+          context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true));
+        }
+      }
+      _wasOffline = !isConnected;
+    });
+
     // Auto-load peers data if state is initial or error state (e.g. from app launch)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -92,6 +110,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   @override
   void dispose() {
+    _connectivitySubscription?.cancel();
     _searchDebounce?.cancel();
     widget.openConnectionsNotifier?.removeListener(_onOpenConnectionsNotifier);
     AppNavigationService.instance.searchQueryNotifier.removeListener(_onSearchQueryNotifier);
@@ -300,6 +319,27 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   void _blocListener(BuildContext context, PeersState state) {
     if (state is PeersLoaded) {
+      if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
+        if (state.errorMessage != _lastShownError) {
+          _lastShownError = state.errorMessage;
+          final msg = state.errorMessage!.toLowerCase();
+          final isOffline = msg.contains('timed out') ||
+              msg.contains('timeout') ||
+              msg.contains('network') ||
+              msg.contains('connection') ||
+              msg.contains('host') ||
+              msg.contains('socket');
+          
+          final displayMsg = isOffline 
+              ? "You are offline. Connect to network."
+              : state.errorMessage!;
+          
+          AppSnackBar.showWarning(context, displayMsg);
+        }
+      } else {
+        _lastShownError = null;
+      }
+
       if (widget.openRequests && !_hasOpenedInitialRequests) {
         _hasOpenedInitialRequests = true;
         _navigateToRequests(context, state);
@@ -326,6 +366,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     }
     if (state is PeersError) {
       return ErrorStateView(
+        errorMessage: state.message,
         onRetry: () => context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true)),
       );
     }

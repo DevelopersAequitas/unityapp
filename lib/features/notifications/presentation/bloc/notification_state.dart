@@ -13,9 +13,38 @@ class NotificationLoading extends NotificationState {}
 
 class NotificationsLoaded extends NotificationState {
   final List<NotificationItem> notifications;
-  const NotificationsLoaded(this.notifications);
+  final int currentPage;
+  final bool hasMore;
+  final bool isFetchingMore;
+
+  const NotificationsLoaded({
+    required this.notifications,
+    this.currentPage = 1,
+    this.hasMore = false,
+    this.isFetchingMore = false,
+  });
+
+  NotificationsLoaded copyWith({
+    List<NotificationItem>? notifications,
+    int? currentPage,
+    bool? hasMore,
+    bool? isFetchingMore,
+  }) {
+    return NotificationsLoaded(
+      notifications: notifications ?? this.notifications,
+      currentPage: currentPage ?? this.currentPage,
+      hasMore: hasMore ?? this.hasMore,
+      isFetchingMore: isFetchingMore ?? this.isFetchingMore,
+    );
+  }
+
   @override
-  List<Object?> get props => [notifications];
+  List<Object?> get props => [
+        notifications,
+        currentPage,
+        hasMore,
+        isFetchingMore,
+      ];
 }
 
 class NotificationError extends NotificationState {

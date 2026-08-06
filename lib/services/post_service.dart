@@ -438,53 +438,99 @@ class PostService {
   /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
   Future<Map<String, dynamic>> fetchComments(
     String postId, {
+    String? requirementId,
     int page = 1,
   }) async {
     try {
-      final response = await _apiService.get(
-        '/posts/$postId/comments?page=$page',
-        requiresAuth: true,
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final responseBody = response.body;
-        if (responseBody.isEmpty) {
-          return {'success': false, 'message': 'Response body is empty'};
-        }
-
-        final data = jsonDecode(responseBody);
-
-        // Extract items and pagination from response structure
-        Map<String, dynamic>? responseData;
-        if (data is Map<String, dynamic>) {
-          if (data.containsKey('data') && data['data'] is Map) {
-            responseData = data['data'] as Map<String, dynamic>;
-          } else {
-            responseData = data;
-          }
-        }
-
-        final items = responseData?['items'] as List<dynamic>? ?? [];
-        final pagination =
-            responseData?['pagination'] as Map<String, dynamic>? ?? {};
-
-        return {
-          'success': true,
-          'data': {'items': items, 'pagination': pagination},
-          'message': 'Comments fetched successfully',
-        };
-      } else {
-        final errorData = response.body.isNotEmpty
-            ? jsonDecode(response.body)
-            : <String, dynamic>{};
-        return {
-          'success': false,
-          'message':
-              errorData['message'] ??
-              errorData['error'] ??
-              'Failed to fetch comments',
-        };
+      final Set<String> cacheKeys = {'post_comments_$postId', 'req_comments_$postId'};
+      if (requirementId != null && requirementId.isNotEmpty) {
+        cacheKeys.add('post_comments_$requirementId');
+        cacheKeys.add('req_comments_$requirementId');
       }
+      List<dynamic> cachedItems = [];
+      for (final key in cacheKeys) {
+        try {
+          final cached = await DatabaseService.instance.get(key);
+          if (cached != null) {
+            if (cached is List) {
+              cachedItems.addAll(cached);
+            } else if (cached is String && cached.isNotEmpty) {
+              final decoded = jsonDecode(cached);
+              if (decoded is List) cachedItems.addAll(decoded);
+            }
+          }
+        } catch (_) {}
+      }
+
+      List<dynamic> remoteItems = [];
+      Map<String, dynamic> pagination = {};
+
+      final endpoints = <String>{'/posts/$postId/comments?page=$page'};
+      if (requirementId != null && requirementId.isNotEmpty) {
+        endpoints.add('/requirements/$requirementId/comments');
+        endpoints.add('/posts/$requirementId/comments');
+      }
+
+      for (final endpoint in endpoints) {
+        try {
+          final response = await _apiService.get(
+            endpoint,
+            requiresAuth: true,
+          );
+
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            final responseBody = response.body;
+            if (responseBody.isNotEmpty) {
+              final data = jsonDecode(responseBody);
+              Map<String, dynamic>? responseData;
+              if (data is Map<String, dynamic>) {
+                if (data.containsKey('data') && data['data'] is Map) {
+                  responseData = data['data'] as Map<String, dynamic>;
+                } else {
+                  responseData = data;
+                }
+              }
+              final items = responseData?['items'] as List<dynamic>? ??
+                  (responseData?['data'] is List ? responseData!['data'] as List<dynamic> : []);
+              if (items.isNotEmpty) {
+                remoteItems.addAll(items);
+              }
+              if (pagination.isEmpty && responseData?['pagination'] != null) {
+                pagination = responseData!['pagination'] as Map<String, dynamic>;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      final Map<String, dynamic> mergedMap = {};
+      for (var item in remoteItems) {
+        if (item is Map<String, dynamic>) {
+          final id = item['id']?.toString() ?? item.toString();
+          mergedMap[id] = item;
+        }
+      }
+      for (var item in cachedItems) {
+        if (item is Map<String, dynamic>) {
+          final id = item['id']?.toString();
+          if (id != null) mergedMap.putIfAbsent(id, () => item);
+        }
+      }
+
+      final finalItems = mergedMap.values.toList();
+      if (finalItems.isNotEmpty) {
+        try {
+          for (final key in cacheKeys) {
+            await DatabaseService.instance.set(key, finalItems);
+          }
+        } catch (_) {}
+      }
+
+      return {
+        'success': true,
+        'data': {'items': finalItems, 'pagination': pagination},
+        'message': 'Comments fetched successfully',
+      };
     } catch (e) {
       return {
         'success': false,
@@ -663,33 +709,66 @@ class PostService {
   /// [content] - The comment text
   ///
   /// Returns: Map with 'success' boolean and 'message' string
-  Future<Map<String, dynamic>> addComment(String postId, String content) async {
+  Future<Map<String, dynamic>> addComment(String postId, String content, {String? requirementId}) async {
     try {
       if (content.trim().isEmpty) {
         return {'success': false, 'message': 'Comment cannot be empty'};
       }
 
-      final response = await _apiService.post(
-        '/posts/$postId/comments',
-        body: {'content': content.trim()},
-        requiresAuth: true,
-      );
+      Map<String, dynamic>? createdCommentData;
+      String? successMessage;
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
+      final endpoints = <String>{'/posts/$postId/comments'};
+      if (requirementId != null && requirementId.isNotEmpty) {
+        endpoints.add('/requirements/$requirementId/comments');
+      }
+
+      for (final endpoint in endpoints) {
+        try {
+          final response = await _apiService.post(
+            endpoint,
+            body: {'content': content.trim()},
+            requiresAuth: true,
+          );
+
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            final data = jsonDecode(response.body);
+            successMessage ??= data['message'];
+            createdCommentData ??= data['data'] is Map<String, dynamic> ? data['data'] : data;
+          }
+        } catch (_) {}
+      }
+
+      if (createdCommentData != null) {
+        try {
+          final newCommentObj = CommentModel.fromJson(createdCommentData).toJson();
+          final keys = {'post_comments_$postId', 'req_comments_$postId'};
+          if (requirementId != null && requirementId.isNotEmpty) {
+            keys.add('post_comments_$requirementId');
+            keys.add('req_comments_$requirementId');
+          }
+          for (final key in keys) {
+            final cached = await DatabaseService.instance.get(key);
+            List currentList = [];
+            if (cached is List) {
+              currentList = cached;
+            } else if (cached is String && cached.isNotEmpty) {
+              currentList = jsonDecode(cached);
+            }
+            currentList.add(newCommentObj);
+            await DatabaseService.instance.set(key, currentList);
+          }
+        } catch (_) {}
+
         return {
           'success': true,
-          'message': data['message'] ?? 'Comment added successfully',
-          'data': data['data'],
+          'message': successMessage ?? 'Comment added successfully',
+          'data': createdCommentData,
         };
       } else {
-        final errorData = jsonDecode(response.body);
         return {
           'success': false,
-          'message':
-              errorData['message'] ??
-              errorData['error'] ??
-              'Failed to add comment',
+          'message': 'Failed to add comment',
         };
       }
     } catch (e) {

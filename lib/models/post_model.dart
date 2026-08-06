@@ -185,11 +185,13 @@ class PostModel {
   final AcceptedBy? acceptedBy;
   final bool isVerifiedPeer;
 
+  final String? requirementId;
   final double? mediaWidth;
   final double? mediaHeight;
 
   PostModel({
     required this.id,
+    this.requirementId,
     required this.userId,
     required this.userName,
     required this.userAvatar,
@@ -361,8 +363,15 @@ class PostModel {
         author['is_verified_member'] == true ||
         authorFields['is_verified_member'] == true;
 
+    final requirementId =
+        json['requirement_id']?.toString() ??
+        json['requirementId']?.toString() ??
+        json['activity_id']?.toString() ??
+        (json['requirement'] is Map ? json['requirement']['id']?.toString() : null);
+
     return PostModel(
       id: json['id']?.toString() ?? '',
+      requirementId: requirementId,
       userId: authorId,
       userName: displayName,
       userAvatar: profilePhotoUrl ?? '',
@@ -392,6 +401,7 @@ class PostModel {
 
   PostModel copyWith({
     String? id,
+    String? requirementId,
     String? userId,
     String? userName,
     String? userAvatar,
@@ -412,6 +422,7 @@ class PostModel {
   }) {
     return PostModel(
       id: id ?? this.id,
+      requirementId: requirementId ?? this.requirementId,
       userId: userId ?? this.userId,
       userName: userName ?? this.userName,
       userAvatar: userAvatar ?? this.userAvatar,
@@ -495,13 +506,27 @@ class CommentModel {
         json['user_id']?.toString() ??
         json['userId']?.toString() ??
         '';
-    final displayName = _resolveDisplayName(userLike);
-    final profilePhotoUrl = _resolveProfilePhotoUrl(userLike);
+    final rawName = _resolveDisplayName(userLike);
+    final displayName = rawName.isNotEmpty
+        ? rawName
+        : json['display_name']?.toString() ??
+            json['displayName']?.toString() ??
+            json['userName']?.toString() ??
+            json['user_name']?.toString() ??
+            json['name']?.toString() ??
+            'You';
+    final profilePhotoUrl = _resolveProfilePhotoUrl(userLike) ??
+        json['profile_photo_url']?.toString() ??
+        json['userAvatar']?.toString() ??
+        json['avatar']?.toString();
 
     // Parse timestamp
     DateTime timestamp;
     try {
-      final createdAt = json['created_at']?.toString() ?? '';
+      final createdAt = json['created_at']?.toString() ??
+          json['createdAt']?.toString() ??
+          json['timestamp']?.toString() ??
+          '';
       timestamp = DateTimeUtils.parseToUtc(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
@@ -517,8 +542,8 @@ class CommentModel {
       userAvatar: profilePhotoUrl ?? '',
       content: contentText,
       timestamp: timestamp,
-      likes: 0, // API doesn't provide likes for comments in the response
-      isLiked: false, // API doesn't provide is_liked for comments
+      likes: json['likes'] is int ? json['likes'] as int : 0,
+      isLiked: json['is_liked'] == true || json['isLiked'] == true,
     );
   }
 
@@ -542,6 +567,19 @@ class CommentModel {
       likes: likes ?? this.likes,
       isLiked: isLiked ?? this.isLiked,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'display_name': userName,
+      'profile_photo_url': userAvatar,
+      'content': content,
+      'created_at': timestamp.toIso8601String(),
+      'likes': likes,
+      'is_liked': isLiked,
+    };
   }
 
   String get timeAgo {

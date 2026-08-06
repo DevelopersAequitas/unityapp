@@ -144,6 +144,7 @@ class MyApp extends StatelessWidget {
             ),
             navigatorKey: rootNavigatorKey,
             navigatorObservers: [FirebaseAnalyticsService.observer],
+            // Enforce consistent app font sizing across all devices by disabling system text/font scaling.
             builder: (context, child) {
               return MediaQuery(
                 data: MediaQuery.of(

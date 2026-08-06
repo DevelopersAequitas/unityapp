@@ -3,7 +3,9 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/features/auth/presentation/screens/register_screen.dart';
 import 'package:unity/main.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
@@ -272,6 +274,14 @@ class DeepLinkService {
 
       if (token == null || token.isEmpty) {
         debugPrint('[DeepLink] User is not logged in, cannot view requirement');
+        return;
+      }
+
+      await AccessControlService.refreshFromServerIfPossible();
+      if (AccessControlService.isFreePeer) {
+        if (navigator.context.mounted) {
+          await showSubscriptionBottomSheet(navigator.context);
+        }
         return;
       }
 

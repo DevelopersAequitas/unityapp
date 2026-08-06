@@ -10,6 +10,8 @@ import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/auth_storage.dart';
 
 import 'package:unity/main.dart' show rootNavigatorKey;
@@ -370,6 +372,10 @@ class NotificationNavigationService {
             payload['id']?.toString();
 
         if (reqId != null && reqId.isNotEmpty) {
+          if (AccessControlService.isFreePeer) {
+            showSubscriptionBottomSheet(navigator.context);
+            return;
+          }
           navigator.push(
             MaterialPageRoute(
               builder: (_) => RequirementDetailScreen(requirementId: reqId),
@@ -703,6 +709,10 @@ class NotificationNavigationService {
             data['id']?.toString();
 
         if (reqId != null && reqId.isNotEmpty) {
+          if (AccessControlService.isFreePeer) {
+            showSubscriptionBottomSheet(navigator.context);
+            return true;
+          }
           navigator.push(
             MaterialPageRoute(
               builder: (_) => RequirementDetailScreen(requirementId: reqId),

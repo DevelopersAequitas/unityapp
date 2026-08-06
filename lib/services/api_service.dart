@@ -356,18 +356,17 @@ class ApiService {
   }
 
   Exception _handleException(dynamic e) {
-    if (AppEnvironment.flavor == Flavor.dev) {
-      return Exception(e.toString());
-    }
     final errStr = e.toString().toLowerCase();
     if (errStr.contains('socketexception') ||
         errStr.contains('network') ||
         errStr.contains('connection') ||
-        errStr.contains('failed host lookup')) {
-      return Exception('Network connection error. Please check your internet connection.');
+        errStr.contains('failed host lookup') ||
+        errStr.contains('timeout') ||
+        errStr.contains('timed out')) {
+      return Exception('You are offline. Connect to network.');
     }
-    if (errStr.contains('timeout') || errStr.contains('timed out')) {
-      return Exception('Request timed out. Please check your network and try again.');
+    if (AppEnvironment.flavor == Flavor.dev) {
+      return Exception(e.toString());
     }
     return Exception('Request failed. Please try again later.');
   }

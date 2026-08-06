@@ -93,9 +93,17 @@ class AuthApiService {
         };
       }
     } catch (e) {
+      final errStr = e.toString().toLowerCase();
+      final isOffline = errStr.contains('socketexception') ||
+          errStr.contains('network') ||
+          errStr.contains('connection') ||
+          errStr.contains('failed host lookup') ||
+          errStr.contains('timeout') ||
+          errStr.contains('timed out') ||
+          errStr.contains('offline');
       return {
         'success': false,
-        'message': AppEnvironment.flavor == Flavor.dev ? e.toString() : 'Network error. Please check your connection.',
+        'message': isOffline ? 'You are offline. Connect to network.' : (AppEnvironment.flavor == Flavor.dev ? e.toString() : 'Network error. Please check your connection.'),
       };
     }
   }
@@ -187,15 +195,21 @@ class AuthApiService {
       }
     } catch (e) {
       // Handle network or parsing errors
+      final errStr = e.toString().toLowerCase();
+      final isOffline = errStr.contains('socketexception') ||
+          errStr.contains('network') ||
+          errStr.contains('connection') ||
+          errStr.contains('failed host lookup') ||
+          errStr.contains('timeout') ||
+          errStr.contains('timed out') ||
+          errStr.contains('offline');
+      if (isOffline) {
+        return {'success': false, 'message': 'You are offline. Connect to network.'};
+      }
       if (AppEnvironment.flavor == Flavor.dev) {
         return {'success': false, 'message': e.toString()};
       }
-      String message = 'Network error. Please check your connection.';
-      if (e.toString().contains('timeout') ||
-          e.toString().contains('timed out')) {
-        message = 'Request timed out. Please check your network and try again.';
-      }
-      return {'success': false, 'message': message};
+      return {'success': false, 'message': 'Network error. Please check your connection.'};
     }
   }
 
@@ -362,15 +376,21 @@ class AuthApiService {
       }
     } catch (e) {
       // Handle network or parsing errors
+      final errStr = e.toString().toLowerCase();
+      final isOffline = errStr.contains('socketexception') ||
+          errStr.contains('network') ||
+          errStr.contains('connection') ||
+          errStr.contains('failed host lookup') ||
+          errStr.contains('timeout') ||
+          errStr.contains('timed out') ||
+          errStr.contains('offline');
+      if (isOffline) {
+        return {'success': false, 'message': 'You are offline. Connect to network.'};
+      }
       if (AppEnvironment.flavor == Flavor.dev) {
         return {'success': false, 'message': e.toString()};
       }
-      String message = 'Network error. Please check your connection.';
-      if (e.toString().contains('timeout') ||
-          e.toString().contains('timed out')) {
-        message = 'Request timed out. Please check your network and try again.';
-      }
-      return {'success': false, 'message': message};
+      return {'success': false, 'message': 'Network error. Please check your connection.'};
     }
   }
 
@@ -512,15 +532,21 @@ class AuthApiService {
       }
     } catch (e, stackTrace) {
       debugPrint('loginWithPassword Exception: $e\n$stackTrace');
+      final errStr = e.toString().toLowerCase();
+      final isOffline = errStr.contains('socketexception') ||
+          errStr.contains('network') ||
+          errStr.contains('connection') ||
+          errStr.contains('failed host lookup') ||
+          errStr.contains('timeout') ||
+          errStr.contains('timed out') ||
+          errStr.contains('offline');
+      if (isOffline) {
+        return {'success': false, 'message': 'You are offline. Connect to network.'};
+      }
       if (AppEnvironment.flavor == Flavor.dev) {
         return {'success': false, 'message': e.toString()};
       }
-      String message = 'Network error. Please check your connection.';
-      if (e.toString().contains('timeout') ||
-          e.toString().contains('timed out')) {
-        message = 'Request timed out. Please check your network and try again.';
-      }
-      return {'success': false, 'message': message};
+      return {'success': false, 'message': 'Network error. Please check your connection.'};
     }
   }
 

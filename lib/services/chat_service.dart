@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/api_service.dart';
@@ -16,6 +17,19 @@ class ChatService {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+
+      // DEBUG: Print raw other_user fields for each chat
+      final rawData = decoded['data'] ?? decoded;
+      if (rawData is List) {
+        for (final item in rawData) {
+          if (item is Map<String, dynamic>) {
+            final otherUser = item['other_user'];
+            debugPrint('=== CHAT other_user fields ===');
+            debugPrint('  other_user: $otherUser');
+          }
+        }
+      }
+
       final data = decoded['data'] ?? decoded;
       List items = [];
       if (data is List) {
@@ -36,17 +50,21 @@ class ChatService {
         requiresAuth: true,
       );
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
+      // 200/201 = created, 409 = already exists — all mean we have a chat
+      if (response.statusCode == 200 ||
+          response.statusCode == 201 ||
+          response.statusCode == 409) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         final chatJson = decoded['data'] ?? decoded['chat'] ?? decoded;
-        return Chat.fromJson(chatJson);
+        if (chatJson is Map<String, dynamic> && chatJson.containsKey('id')) {
+          return Chat.fromJson(chatJson);
+        }
       }
     } catch (_) {
-      // Ignore first error and try to recover from the backend writing it anyway
+      // Ignore first error and try to recover by fetching existing chats
     }
 
-    // Wait 1.0 second and try to find the chat from the existing chats list
-    await Future.delayed(const Duration(milliseconds: 1000));
+    // Fallback: fetch existing chats and find the one with this user
     try {
       final chats = await getChats();
       final existingChat = chats.firstWhere(
@@ -57,7 +75,7 @@ class ChatService {
       );
       return existingChat;
     } catch (_) {
-      // If not found in existing list, try POST one final time
+      // Final attempt: POST one more time
       final response = await _apiService.post(
         '/chats',
         body: {'user_id': otherUserId},
@@ -148,20 +166,6 @@ class ChatService {
           contentType: mediaType,
         ),
       );
-
-      if (files.length == 1) {
-        final fallbackFields = ['file', 'video', 'media', 'attachment'];
-        for (final field in fallbackFields) {
-          request.files.add(
-            await http.MultipartFile.fromPath(
-              field,
-              file.path,
-              filename: fileName,
-              contentType: mediaType,
-            ),
-          );
-        }
-      }
     }
 
     final streamedResponse = await request.send();

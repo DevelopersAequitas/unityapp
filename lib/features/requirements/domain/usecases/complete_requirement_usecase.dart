@@ -5,7 +5,7 @@ class CompleteRequirementUseCase {
 
   CompleteRequirementUseCase(this.repository);
 
-  Future<void> execute(String id) {
-    return repository.completeRequirement(id);
+  Future<void> execute(String id, {String? subject}) {
+    return repository.completeRequirement(id, subject: subject);
   }
 }

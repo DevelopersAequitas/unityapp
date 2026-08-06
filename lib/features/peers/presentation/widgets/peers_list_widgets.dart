@@ -311,9 +311,14 @@ class PeersListBody extends StatelessWidget {
       ...state.incomingRequests.map((r) => r.memberId),
       ...state.blockedUserIds,
     };
-    return state.discoverMembers
-        .where((m) => !excluded.contains(m.id))
-        .toList();
+    final Set<String> seenIds = {};
+    final List<dynamic> result = [];
+    for (final m in state.discoverMembers) {
+      if (m.id.isNotEmpty && !excluded.contains(m.id) && seenIds.add(m.id)) {
+        result.add(m);
+      }
+    }
+    return result;
   }
 
   String _memberId(dynamic item) {

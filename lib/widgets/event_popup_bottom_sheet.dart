@@ -2,8 +2,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:unity/models/event_popup_model.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
+import 'package:unity/screen/circular_detail_screen.dart';
+import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class EventPopupBottomSheet extends StatefulWidget {
   final EventPopupModel popup;
@@ -393,18 +396,51 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                         child: SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
-                            onPressed: () {
+                            onPressed: () async {
                               Navigator.of(context).pop();
                               widget.onClose();
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => EventsScreen(
-                                    filterCircleId: popup.circleId,
-                                    filterCircleName: popup.circleName,
+
+                              if (popup.eventType == 'Circular') {
+                                if (popup.eventId.isNotEmpty) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => CircularDetailScreen(
+                                        circularId: popup.eventId,
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const CircularsScreen(),
+                                    ),
+                                  );
+                                }
+                              } else if (popup.eventType == 'Ad') {
+                                final url = popup.popupActionUrl;
+                                if (url != null && url.isNotEmpty) {
+                                  try {
+                                    final uri = Uri.parse(url);
+                                    if (await canLaunchUrl(uri)) {
+                                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                    }
+                                  } catch (e) {
+                                    debugPrint('[EventPopupBottomSheet] Error launching ad URL: $e');
+                                  }
+                                }
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => EventsScreen(
+                                      filterCircleId: popup.circleId,
+                                      filterCircleName: popup.circleName,
+                                    ),
                                   ),
-                                ),
-                              );
+                                );
+                              }
                             },
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 16),
@@ -417,9 +453,13 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                                 alpha: 0.4,
                               ),
                             ),
-                            child: const Text(
-                              'Book Seat Now',
-                              style: TextStyle(
+                            child: Text(
+                              popup.eventType == 'Circular'
+                                  ? 'View Circular'
+                                  : (popup.eventType == 'Ad'
+                                      ? 'Learn More'
+                                      : 'Book Seat Now'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,

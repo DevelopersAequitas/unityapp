@@ -324,9 +324,15 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       try {
         final cachedMembers = await repository.getCachedDiscoverPeers();
         if (cachedMembers.isNotEmpty) {
-          final initialList = cachedMembers.toList();
+          final Set<String> seenCacheIds = {};
+          final List<MemberListItem> initialList = [];
+          for (final m in cachedMembers) {
+            if (m.id.isNotEmpty && seenCacheIds.add(m.id)) {
+              initialList.add(m);
+            }
+          }
           debugPrint(
-            '\x1B[33m[DEBUG] PeersBloc: Initial load from cache yielded ${initialList.length} items\x1B[0m',
+            '\x1B[33m[DEBUG] PeersBloc: Initial load from cache yielded ${initialList.length} unique items\x1B[0m',
           );
           final currentUserId = await getCurrentUserIdUseCase();
           final bookmarkedPeers = await _loadLocallyBookmarkedPeers();
@@ -353,8 +359,10 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
                 .where((m) => m.id != currentUserId)
                 .toList();
           }
+          final Set<String> seenMatchIds = {};
           final matches = filteredInitialList.where((m) {
-            return m.profileMatch == null || m.profileMatch!.percentage >= 10;
+            return (m.profileMatch == null || m.profileMatch!.percentage >= 10) &&
+                seenMatchIds.add(m.id);
           }).toList();
 
           emit(
@@ -394,8 +402,14 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
 
       final currentUserId = await getCurrentUserIdUseCase();
 
-      List<MemberListItem> discoverMembers = (results[0] as List)
-          .cast<MemberListItem>();
+      final rawDiscover = (results[0] as List).cast<MemberListItem>();
+      final Set<String> discoverIds = {};
+      List<MemberListItem> discoverMembers = [];
+      for (final m in rawDiscover) {
+        if (m.id.isNotEmpty && discoverIds.add(m.id)) {
+          discoverMembers.add(m);
+        }
+      }
 
       int newDiscoverPage = 1;
 
@@ -403,17 +417,22 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       if (!event.forceRefresh && state is PeersLoaded) {
         final oldMembers = (state as PeersLoaded).discoverMembers;
         if (oldMembers.length > discoverMembers.length) {
-          final newIds = discoverMembers.map((m) => m.id).toSet();
           final remainingOld = oldMembers
-              .where((m) => !newIds.contains(m.id))
+              .where((m) => m.id.isNotEmpty && discoverIds.add(m.id))
               .toList();
           discoverMembers = [...discoverMembers, ...remainingOld];
           newDiscoverPage = (state as PeersLoaded).discoverPage;
         }
       }
 
-      List<ConnectionModel> connections = (results[1] as List)
-          .cast<ConnectionModel>();
+      final rawConnections = (results[1] as List).cast<ConnectionModel>();
+      final Set<String> seenConnIds = {};
+      List<ConnectionModel> connections = [];
+      for (final c in rawConnections) {
+        if (c.id.isNotEmpty && seenConnIds.add(c.id)) {
+          connections.add(c);
+        }
+      }
 
       if (currentUserId != null) {
         discoverMembers = discoverMembers
@@ -468,9 +487,11 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       }).toList();
 
       // Locally filter discover members for matches (>= 10%) and exclude existing connections
+      final Set<String> seenMatchIds = {};
       final matches = discoverMembers.where((m) {
         return (m.profileMatch == null || m.profileMatch!.percentage >= 10) &&
-            !excludedIds.contains(m.id);
+            !excludedIds.contains(m.id) &&
+            seenMatchIds.add(m.id);
       }).toList();
 
       emit(
@@ -490,7 +511,14 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         ),
       );
     } catch (e) {
-      emit(PeersError(e.toString()));
+      if (state is PeersLoaded) {
+        emit((state as PeersLoaded).copyWith(
+          errorMessage: e.toString(),
+          isLoadingMore: false,
+        ));
+      } else {
+        emit(PeersError(e.toString()));
+      }
     }
   }
 
@@ -516,6 +544,9 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           .map((m) => m.id)
           .toSet();
 
+      final existingDiscoverIds = currentState.discoverMembers.map((m) => m.id).toSet();
+      final Set<String> seenNewIds = {};
+
       var filteredNewMembers = newMembers.map((m) {
         return MemberListItem(
           id: m.id,
@@ -530,6 +561,10 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           lifeImpactedCount: m.lifeImpactedCount,
           isBookmark: bookmarkedIds.contains(m.id),
         );
+      }).where((m) {
+        return m.id.isNotEmpty &&
+            !existingDiscoverIds.contains(m.id) &&
+            seenNewIds.add(m.id);
       }).toList();
 
       if (currentUserId != null) {
@@ -538,16 +573,20 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
             .toList();
       }
 
-      final existingIds = {
+      final excludedIds = {
         ...currentState.connections.map((c) => c.id),
         ...currentState.incomingRequests.map((r) => r.memberId),
         ...currentState.blockedUserIds,
       };
 
       // Update matches from new members as well, excluding existing connections
+      final existingMatchIds = currentState.matches.map((m) => m.id).toSet();
+      final Set<String> seenMatchIds = {};
       final newMatches = filteredNewMembers.where((m) {
         return (m.profileMatch == null || m.profileMatch!.percentage >= 10) &&
-            !existingIds.contains(m.id);
+            !excludedIds.contains(m.id) &&
+            !existingMatchIds.contains(m.id) &&
+            seenMatchIds.add(m.id);
       }).toList();
 
       debugPrint(

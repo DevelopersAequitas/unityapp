@@ -5,6 +5,8 @@ import '../../domain/usecases/complete_requirement_usecase.dart';
 import '../../domain/usecases/fulfill_requirement_usecase.dart';
 import '../../domain/usecases/create_requirement_usecase.dart';
 import '../../domain/usecases/get_requirement_by_id_usecase.dart';
+import '../../domain/usecases/get_requirement_comments_usecase.dart';
+import '../../domain/usecases/add_requirement_comment_usecase.dart';
 import 'requirement_event.dart';
 import 'requirement_state.dart';
 
@@ -15,6 +17,8 @@ class RequirementBloc extends Bloc<RequirementEvent, RequirementState> {
   final FulfillRequirementUseCase fulfillRequirementUseCase;
   final CreateRequirementUseCase createRequirementUseCase;
   final GetRequirementByIdUseCase getRequirementByIdUseCase;
+  final GetRequirementCommentsUseCase? getRequirementCommentsUseCase;
+  final AddRequirementCommentUseCase? addRequirementCommentUseCase;
 
   RequirementBloc({
     required this.getIncompletedRequirementsUseCase,
@@ -23,6 +27,8 @@ class RequirementBloc extends Bloc<RequirementEvent, RequirementState> {
     required this.fulfillRequirementUseCase,
     required this.createRequirementUseCase,
     required this.getRequirementByIdUseCase,
+    this.getRequirementCommentsUseCase,
+    this.addRequirementCommentUseCase,
   }) : super(RequirementInitial()) {
     on<FetchIncompletedRequirementsEvent>(_onFetchIncompletedRequirements);
     on<FetchMyRequirementsEvent>(_onFetchMyRequirements);
@@ -30,6 +36,8 @@ class RequirementBloc extends Bloc<RequirementEvent, RequirementState> {
     on<FulfillRequirementEvent>(_onFulfillRequirement);
     on<CreateRequirementEvent>(_onCreateRequirement);
     on<FetchRequirementByIdEvent>(_onFetchRequirementById);
+    on<FetchRequirementCommentsEvent>(_onFetchRequirementComments);
+    on<AddRequirementCommentEvent>(_onAddRequirementComment);
   }
 
   Future<void> _onFetchIncompletedRequirements(
@@ -64,9 +72,8 @@ class RequirementBloc extends Bloc<RequirementEvent, RequirementState> {
   ) async {
     emit(RequirementLoading());
     try {
-      await completeRequirementUseCase.execute(event.id);
-      emit(const RequirementSuccess('Requirement completed successfully'));
-      // Re-fetch list
+      await completeRequirementUseCase.execute(event.id, subject: event.subject);
+      emit(const RequirementSuccess('Requirement completed and posted to timeline successfully'));
       add(FetchMyRequirementsEvent());
     } catch (e) {
       emit(RequirementError(e.toString()));
@@ -116,6 +123,32 @@ class RequirementBloc extends Bloc<RequirementEvent, RequirementState> {
       emit(RequirementDetailLoaded(requirement));
     } catch (e) {
       emit(RequirementError(e.toString()));
+    }  
+  }
+
+  Future<void> _onFetchRequirementComments(
+    FetchRequirementCommentsEvent event,
+    Emitter<RequirementState> emit,
+  ) async {
+    if (getRequirementCommentsUseCase == null) return;
+    try {
+      final comments = await getRequirementCommentsUseCase!.execute(event.id, postId: event.postId);
+      emit(RequirementCommentsLoaded(comments));
+    } catch (e) {
+      // Keep quiet or emit failure gracefully
+    }
+  }
+
+  Future<void> _onAddRequirementComment(
+    AddRequirementCommentEvent event,
+    Emitter<RequirementState> emit,
+  ) async {
+    if (addRequirementCommentUseCase == null) return;
+    try {
+      final newComment = await addRequirementCommentUseCase!.execute(event.id, event.comment, postId: event.postId);
+      emit(RequirementCommentAdded(newComment));
+    } catch (_) {
+      // Gracefully silent to prevent requirement bloc error state mutation
     }
   }
 }

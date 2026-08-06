@@ -4,6 +4,7 @@ import '../../domain/entities/requirement.dart';
 class RequirementModel extends Requirement {
   RequirementModel({
     required super.id,
+    super.postId,
     required super.subject,
     required super.description,
     required super.media,
@@ -16,6 +17,16 @@ class RequirementModel extends Requirement {
   });
 
   factory RequirementModel.fromJson(Map<String, dynamic> json) {
+    // Extract post_id if available
+    String? postId = json['post_id']?.toString() ?? json['postId']?.toString();
+    if (postId == null && json['post'] != null) {
+      if (json['post'] is Map) {
+        postId = json['post']['id']?.toString();
+      } else if (json['post'] is String) {
+        postId = json['post'];
+      }
+    }
+
     // Handle region_filter
     String? cityName;
     String? regionLabel;
@@ -76,15 +87,23 @@ class RequirementModel extends Requirement {
     if (json['user'] != null && json['user'] is Map) {
       final userData = json['user'] as Map<String, dynamic>;
       user = RequirementUser(
-        id: userData['id']?.toString() ?? '',
-        fullName: userData['full_name']?.toString() ?? userData['display_name']?.toString() ?? 'Unknown User',
+        id: userData['id']?.toString() ?? userData['user_id']?.toString() ?? '',
+        fullName: userData['full_name']?.toString() ?? userData['display_name']?.toString() ?? userData['user_name']?.toString() ?? 'Unknown User',
         avatar: userData['profile_photo_url']?.toString() ?? userData['avatar']?.toString(),
         isConnected: userData['is_connected'] == true || userData['is_connected'] == 1,
+      );
+    } else if (json['user_name'] != null || json['user_id'] != null) {
+      user = RequirementUser(
+        id: json['user_id']?.toString() ?? json['user_guid']?.toString() ?? json['id']?.toString() ?? '',
+        fullName: json['user_name']?.toString() ?? 'Unknown User',
+        avatar: json['profile_photo_url']?.toString() ?? json['avatar']?.toString(),
+        isConnected: json['is_connected'] == true || json['is_connected'] == 1,
       );
     }
 
     return RequirementModel(
       id: json['id'] ?? '',
+      postId: postId,
       subject: json['subject'] ?? '',
       description: json['description'] ?? '',
       media: media,

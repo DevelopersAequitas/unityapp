@@ -156,7 +156,11 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
               id: otherId,
               displayName: chat.otherUser?.displayName ?? 'User',
               profilePhotoUrl: chat.otherUser?.profilePhotoUrl,
-              companyName: chat.lastMessage?.content ?? '',
+              city: chat.otherUser?.city,
+              companyName: chat.otherUser?.companyName,
+              designation: chat.otherUser?.designation,
+              category: chat.otherUser?.category,
+              lifeImpactedCount: chat.otherUser?.lifeImpactedCount,
             ),
           );
           existingUserIds.add(otherId);

@@ -36,8 +36,8 @@ class NotificationTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: isUnread ? const Color(0xFFF0F3FF) : Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -56,8 +56,8 @@ class NotificationTile extends StatelessWidget {
               children: [
                 // Icon Container
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     color: isUnread ? Colors.white : const Color(0xFFF0F3FF),
                     shape: BoxShape.circle,
@@ -66,11 +66,11 @@ class NotificationTile extends StatelessWidget {
                     child: Icon(
                       Icons.notifications_active,
                       color: blueAccent,
-                      size: 24,
+                      size: 20,
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 // Content
                 Expanded(
                   child: Column(
@@ -83,14 +83,14 @@ class NotificationTile extends StatelessWidget {
                           fontSize: 15,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 3),
                       Text(
                         item.body,
                         style: AppTypography.bodyMedium.withColor(
                           AppColor.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 6),
                       Text(
                         _formatTime(item.createdAt),
                         style: AppTypography.bodySmall.withColor(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/models/event_popup_model.dart';
@@ -151,44 +152,147 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     }
   }
 
-  Future<void> _checkAndShowAdPopup() async {
-    if (_hasShownEventPopupThisSession) return;
-    debugPrint('[MainLayoutScreen] Checking for fallback Ad Popups...');
+  // ---------------------------------------------------------------------------
+  // Individual popup fetchers — each returns a popup or null if unavailable.
+  // ---------------------------------------------------------------------------
+
+  Future<EventPopupModel?> _fetchNextEventPopup() async {
+    try {
+      final popups = await EventService().fetchEventPopups();
+      final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
+      if (activePopups.isEmpty) return null;
+
+      final prefs = await SharedPreferences.getInstance();
+      final lastIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
+      final int nextIndex = ((lastIndex + 1) % activePopups.length).toInt();
+      await prefs.setInt('event_popup_cycle_index', nextIndex);
+
+      debugPrint('[MainLayoutScreen] Event popup: index $nextIndex / ${activePopups.length}');
+      return activePopups[nextIndex];
+    } catch (e) {
+      debugPrint('[MainLayoutScreen] _fetchNextEventPopup error: $e');
+      return null;
+    }
+  }
+
+  Future<EventPopupModel?> _fetchNextCircularPopup() async {
+    try {
+      final response = await ApiService().get('/circulars', requiresAuth: true);
+      if (response.statusCode != 200) return null;
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (body['success'] != true) return null;
+
+      final data = body['data'] as Map<String, dynamic>?;
+      final items = data?['items'] as List<dynamic>? ?? [];
+      final circulars = items.whereType<Map<String, dynamic>>().toList();
+      if (circulars.isEmpty) return null;
+
+      final prefs = await SharedPreferences.getInstance();
+      final lastIndex = prefs.getInt('circular_popup_cycle_index') ?? -1;
+      final int nextIndex = ((lastIndex + 1) % circulars.length).toInt();
+      await prefs.setInt('circular_popup_cycle_index', nextIndex);
+
+      final circular = circulars[nextIndex];
+      final circularId = (circular['id'] ?? '').toString();
+      final title = (circular['title'] ?? 'Official Circular').toString();
+      final summary = (circular['summary'] ?? circular['content'] ?? '').toString();
+      final category = (circular['category'] ?? 'Official Circular').toString();
+      final imageUrl = circular['imageUrl']?.toString() ?? circular['image_url']?.toString();
+
+      debugPrint('[MainLayoutScreen] Circular popup: index $nextIndex / ${circulars.length}: $title');
+      return EventPopupModel(
+        eventId: circularId,
+        eventName: title,
+        circleName: category,
+        eventType: 'Circular',
+        circleId: '',
+        imageUrl: imageUrl,
+        showPopup: true,
+        realtimePopup: false,
+        popupTitle: title,
+        popupMessage: summary,
+        popupActionUrl: null,
+        popupVersion: 1,
+        alreadySeen: false,
+        updatedAt: DateTime.now(),
+      );
+    } catch (e) {
+      debugPrint('[MainLayoutScreen] _fetchNextCircularPopup error: $e');
+      return null;
+    }
+  }
+
+  Future<EventPopupModel?> _fetchNextAdPopup() async {
     try {
       final ads = await AdsRepositoryImpl().getAds();
-      if (!mounted || _hasShownEventPopupThisSession) return;
-      if (ads.isNotEmpty) {
-        final prefs = await SharedPreferences.getInstance();
-        final lastAdIndex = prefs.getInt('ad_popup_cycle_index') ?? -1;
-        final int nextAdIndex = ((lastAdIndex + 1) % ads.length).toInt();
-        await prefs.setInt('ad_popup_cycle_index', nextAdIndex);
+      if (ads.isEmpty) return null;
 
-        final ad = ads[nextAdIndex];
-        final adPopup = EventPopupModel(
-          eventId: ad.id,
-          eventName: ad.title,
-          circleName: 'Sponsored',
-          eventType: 'Ad',
-          circleId: '',
-          imageUrl: ad.imageUrl,
-          showPopup: true,
-          realtimePopup: false,
-          popupTitle: ad.title.isNotEmpty ? ad.title : 'Sponsored Announcement',
-          popupMessage: ad.description,
-          popupActionUrl: ad.actionUrl,
-          popupVersion: 1,
-          alreadySeen: false,
-          updatedAt: DateTime.now(),
-        );
+      final prefs = await SharedPreferences.getInstance();
+      final lastIndex = prefs.getInt('ad_popup_cycle_index') ?? -1;
+      final int nextIndex = ((lastIndex + 1) % ads.length).toInt();
+      await prefs.setInt('ad_popup_cycle_index', nextIndex);
 
-        debugPrint('[MainLayoutScreen] Displaying Ad Popup index $nextAdIndex: ${ad.title}');
-        if (mounted && !_hasShownEventPopupThisSession) {
-          _showEventPopupIfReady(adPopup);
-        }
-      }
+      final ad = ads[nextIndex];
+      debugPrint('[MainLayoutScreen] Ad popup: index $nextIndex / ${ads.length}: ${ad.title}');
+      return EventPopupModel(
+        eventId: ad.id,
+        eventName: ad.title,
+        circleName: 'Sponsored',
+        eventType: 'Ad',
+        circleId: '',
+        imageUrl: ad.imageUrl,
+        showPopup: true,
+        realtimePopup: false,
+        popupTitle: ad.title.isNotEmpty ? ad.title : 'Sponsored Announcement',
+        popupMessage: ad.description,
+        popupActionUrl: ad.actionUrl,
+        popupVersion: 1,
+        alreadySeen: false,
+        updatedAt: DateTime.now(),
+      );
     } catch (e) {
-      debugPrint('[MainLayoutScreen] Error fetching fallback ad popups: $e');
+      debugPrint('[MainLayoutScreen] _fetchNextAdPopup error: $e');
+      return null;
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Round-robin master rotation: Event(0) → Circular(1) → Ad(2) → repeat.
+  // Each app open advances the master index by 1 and tries that type first.
+  // If that type has no data, falls through to the remaining types in order.
+  // ---------------------------------------------------------------------------
+  Future<void> _showRotatingPopup() async {
+    if (_hasShownEventPopupThisSession) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final lastMasterIndex = prefs.getInt('popup_master_type_index') ?? -1;
+    // 0 = Event, 1 = Circular, 2 = Ad
+    final int masterIndex = (lastMasterIndex + 1) % 3;
+    await prefs.setInt('popup_master_type_index', masterIndex);
+
+    debugPrint('[MainLayoutScreen] Popup rotation master index: $masterIndex (0=Event,1=Circular,2=Ad)');
+
+    // Build the ordered list of fetchers starting from the current master type.
+    final fetchers = <Future<EventPopupModel?> Function()>[
+      _fetchNextEventPopup,
+      _fetchNextCircularPopup,
+      _fetchNextAdPopup,
+    ];
+
+    // Try each fetcher starting from masterIndex, wrap around if needed.
+    for (int offset = 0; offset < fetchers.length; offset++) {
+      final idx = (masterIndex + offset) % fetchers.length;
+      if (!mounted || _hasShownEventPopupThisSession) return;
+
+      final popup = await fetchers[idx]();
+      if (popup != null && mounted && !_hasShownEventPopupThisSession) {
+        _showEventPopupIfReady(popup);
+        return;
+      }
+    }
+
+    debugPrint('[MainLayoutScreen] No popup available from any source.');
   }
 
   @override
@@ -210,36 +314,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       // Wait 2s for other startup modals (permission flow, welcome dialog) to settle.
       await Future.delayed(const Duration(seconds: 2));
       if (!mounted || _hasShownEventPopupThisSession) return;
-      // Fetch the current popup configuration via HTTP on app start.
-      debugPrint('[MainLayoutScreen] Fetching event popups...');
-      final popups = await EventService().fetchEventPopups();
-      debugPrint(
-        '[MainLayoutScreen] fetchEventPopups result count: ${popups.length}',
-      );
-      if (!mounted || _hasShownEventPopupThisSession) return;
-      if (popups.isNotEmpty) {
-        final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
-        if (activePopups.isNotEmpty) {
-          final prefs = await SharedPreferences.getInstance();
-          final lastCycleIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
-          final int nextCycleIndex = ((lastCycleIndex + 1) % activePopups.length).toInt();
-
-          await prefs.setInt('event_popup_cycle_index', nextCycleIndex);
-
-          final popupToShow = activePopups[nextCycleIndex];
-          debugPrint(
-            '[MainLayoutScreen] Cycling event popups: showing index $nextCycleIndex out of ${activePopups.length} active events: ${popupToShow.eventName}',
-          );
-
-          if (mounted && !_hasShownEventPopupThisSession) {
-            _showEventPopupIfReady(popupToShow);
-          }
-        } else {
-          await _checkAndShowAdPopup();
-        }
-      } else {
-        await _checkAndShowAdPopup();
-      }
+      // Show the next popup in round-robin rotation: Event → Circular → Ad → Event...
+      debugPrint('[MainLayoutScreen] Starting rotating popup selection...');
+      await _showRotatingPopup();
     });
 
     // Register with AppNavigationService so any screen can switch tabs.

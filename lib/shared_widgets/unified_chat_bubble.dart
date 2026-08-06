@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
 import 'package:unity/widgets/voice_message_player.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
@@ -247,6 +248,11 @@ class UnifiedChatBubble extends StatelessWidget {
       );
     }
 
+    final resolvedUrl = (senderAvatar != null && senderAvatar!.isNotEmpty)
+        ? MediaUrlUtils.resolveMediaUrl(senderAvatar)
+        : '';
+    final hasImage = resolvedUrl.isNotEmpty && resolvedUrl.startsWith('http');
+
     return Container(
       width: 34,
       height: 34,
@@ -261,14 +267,14 @@ class UnifiedChatBubble extends StatelessWidget {
             offset: const Offset(0, 2),
           ),
         ],
-        image: senderAvatar != null && senderAvatar!.isNotEmpty
+        image: hasImage
             ? DecorationImage(
-                image: NetworkImage(senderAvatar!),
+                image: NetworkImage(resolvedUrl),
                 fit: BoxFit.cover,
               )
             : null,
       ),
-      child: senderAvatar == null || senderAvatar!.isEmpty
+      child: !hasImage
           ? Icon(Icons.person, size: 20, color: AppColor.textSecondary)
           : null,
     );
@@ -373,6 +379,7 @@ class ChatVideoThumbnail extends StatefulWidget {
 }
 
 class _ChatVideoThumbnailState extends State<ChatVideoThumbnail> {
+  static final Map<String, VideoPlayerController> _cachedControllers = {};
   VideoPlayerController? _controller;
   bool _isInitialized = false;
 
@@ -392,15 +399,29 @@ class _ChatVideoThumbnailState extends State<ChatVideoThumbnail> {
   }
 
   Future<void> _initThumbnail() async {
-    if (widget.url.isEmpty) return;
+    final url = widget.url.trim();
+    if (url.isEmpty) return;
+
+    final resolvedUrl = url.startsWith('http') ? url : MediaUrlUtils.resolveMediaUrl(url);
+
+    if (_cachedControllers.containsKey(resolvedUrl) &&
+        _cachedControllers[resolvedUrl]!.value.isInitialized) {
+      _controller = _cachedControllers[resolvedUrl];
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+        });
+      }
+      return;
+    }
 
     try {
       final isNetwork =
-          widget.url.startsWith('http://') || widget.url.startsWith('https://');
+          resolvedUrl.startsWith('http://') || resolvedUrl.startsWith('https://');
       if (isNetwork) {
-        _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+        _controller = VideoPlayerController.networkUrl(Uri.parse(resolvedUrl));
       } else {
-        final filePath = widget.url.replaceFirst('file://', '');
+        final filePath = resolvedUrl.replaceFirst('file://', '');
         _controller = VideoPlayerController.file(File(filePath));
       }
 
@@ -411,6 +432,8 @@ class _ChatVideoThumbnailState extends State<ChatVideoThumbnail> {
         await _controller!.seekTo(const Duration(milliseconds: 100));
       }
       await _controller!.pause();
+
+      _cachedControllers[resolvedUrl] = _controller!;
 
       if (mounted) {
         setState(() {
@@ -423,7 +446,10 @@ class _ChatVideoThumbnailState extends State<ChatVideoThumbnail> {
   }
 
   void _disposeController() {
-    _controller?.dispose();
+    final resolvedUrl = widget.url.startsWith('http') ? widget.url : MediaUrlUtils.resolveMediaUrl(widget.url);
+    if (!_cachedControllers.containsKey(resolvedUrl) && _controller != null) {
+      _controller?.dispose();
+    }
     _controller = null;
   }
 

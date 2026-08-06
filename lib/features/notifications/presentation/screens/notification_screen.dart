@@ -21,14 +21,35 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _fetch();
   }
 
-  void _fetch() {
-    context.read<NotificationBloc>().add(FetchNotificationsEvent());
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    if (maxScroll - currentScroll <= 200) {
+      context.read<NotificationBloc>().add(const LoadMoreNotificationsEvent());
+    }
+  }
+
+  void _fetch({bool isRefresh = false}) {
+    context.read<NotificationBloc>().add(
+          FetchNotificationsEvent(isRefresh: isRefresh),
+        );
   }
 
   Future<void> _openTarget(NotificationItem item) async {
@@ -160,7 +181,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
             if (state is NotificationError && state is! NotificationsLoaded) {
               return ErrorStateView(
-                onRetry: _fetch,
+                onRetry: () => _fetch(isRefresh: true),
               );
             }
 
@@ -172,23 +193,41 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
               final grouped = _groupNotificationsByDate(items);
               final dates = grouped.keys.toList();
+              final isFetchingMore = state.isFetchingMore;
 
               return RefreshIndicator(
-                onRefresh: () async => _fetch(),
+                onRefresh: () async => _fetch(isRefresh: true),
                 color: AppColor.primary,
                 child: ListView.builder(
+                  controller: _scrollController,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: dates.length,
-                  itemBuilder: (context, dateIndex) {
-                    final date = dates[dateIndex];
+                  itemCount: dates.length + (isFetchingMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == dates.length) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColor.primary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    final date = dates[index];
                     final dateItems = grouped[date]!;
-                    final isFirst = dateIndex == 0;
+                    final isFirst = index == 0;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -196,7 +235,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                 date,
                                 style: AppTypography.bodyLarge.bold.copyWith(
                                   color: AppColor.textPrimary,
-                                  fontSize: 18,
+                                  fontSize: 16,
                                 ),
                               ),
                               if (isFirst)
@@ -239,13 +278,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   },
                 ),
               );
-            }
-
-            final currentBlocState = context.read<NotificationBloc>().state;
-            if (currentBlocState is NotificationsLoaded) {
-              if (currentBlocState.notifications.isEmpty) {
-                return _buildEmptyState();
-              }
             }
 
             return _buildEmptyState();

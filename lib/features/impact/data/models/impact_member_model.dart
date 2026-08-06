@@ -1,4 +1,5 @@
 import 'package:unity/features/impact/domain/entities/impact_member.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 class ImpactMemberModel extends ImpactMember {
   ImpactMemberModel({
@@ -15,17 +16,151 @@ class ImpactMemberModel extends ImpactMember {
   });
 
   factory ImpactMemberModel.fromJson(Map<String, dynamic> json) {
+    final userMap = json['user'] is Map<String, dynamic>
+        ? json['user'] as Map<String, dynamic>
+        : (json['user'] is Map ? Map<String, dynamic>.from(json['user'] as Map) : null);
+
+    final String id = (json['id'] ??
+            json['userId'] ??
+            json['user_id'] ??
+            json['member_id'] ??
+            userMap?['id'] ??
+            userMap?['userId'] ??
+            userMap?['user_id'] ??
+            '')
+        .toString();
+
+    final String firstName = (json['first_name'] ??
+            json['firstName'] ??
+            userMap?['first_name'] ??
+            userMap?['firstName'] ??
+            '')
+        .toString();
+
+    final String lastName = (json['last_name'] ??
+            json['lastName'] ??
+            userMap?['last_name'] ??
+            userMap?['lastName'] ??
+            '')
+        .toString();
+
+    String displayName = (json['display_name'] ??
+            json['displayName'] ??
+            json['name'] ??
+            json['full_name'] ??
+            userMap?['display_name'] ??
+            userMap?['displayName'] ??
+            userMap?['name'] ??
+            userMap?['full_name'] ??
+            '')
+        .toString();
+
+    if (displayName.trim().isEmpty) {
+      displayName = '$firstName $lastName'.trim();
+    }
+    if (displayName.trim().isEmpty) {
+      displayName = 'Anonymous';
+    }
+
+    final String? companyName = json['company_name']?.toString() ??
+        json['company']?.toString() ??
+        json['business_name']?.toString() ??
+        userMap?['company_name']?.toString() ??
+        userMap?['company']?.toString() ??
+        userMap?['business_name']?.toString();
+
+    String? category;
+    final rawCat = json['level4_category'] ??
+        json['level_4_category'] ??
+        json['level4Category'] ??
+        json['category'] ??
+        json['business_sub_category'] ??
+        userMap?['level4_category'] ??
+        userMap?['level_4_category'] ??
+        userMap?['level4Category'] ??
+        userMap?['category'] ??
+        userMap?['business_sub_category'];
+    if (rawCat != null) {
+      if (rawCat is Map) {
+        category = rawCat['name']?.toString();
+      } else {
+        final str = rawCat.toString().trim();
+        if (str.contains('>')) {
+          final parts = str.split('>').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+          category = parts.length >= 4 ? parts[3] : parts.last;
+        } else {
+          category = str.isNotEmpty ? str : null;
+        }
+      }
+    }
+
+    String? rawPhoto;
+    if (json['profile_photo'] is Map) {
+      rawPhoto = (json['profile_photo'] as Map)['url']?.toString();
+    } else if (json['profile_photo'] != null) {
+      rawPhoto = json['profile_photo'].toString();
+    }
+    rawPhoto ??= json['profile_photo_url']?.toString() ??
+        json['profile_photo_image']?.toString() ??
+        json['avatar_url']?.toString() ??
+        json['avatar']?.toString() ??
+        json['photo_url']?.toString() ??
+        json['image']?.toString();
+
+    if (rawPhoto == null && userMap != null) {
+      if (userMap['profile_photo'] is Map) {
+        rawPhoto = (userMap['profile_photo'] as Map)['url']?.toString();
+      } else if (userMap['profile_photo'] != null) {
+        rawPhoto = userMap['profile_photo'].toString();
+      }
+      rawPhoto ??= userMap['profile_photo_url']?.toString() ??
+          userMap['profile_photo_image']?.toString() ??
+          userMap['avatar_url']?.toString() ??
+          userMap['avatar']?.toString() ??
+          userMap['photo_url']?.toString() ??
+          userMap['image']?.toString();
+    }
+
+    final String? profilePhotoUrl = MediaUrlUtils.resolveMediaUrl(rawPhoto);
+
+    final int rank = int.tryParse(json['rank']?.toString() ?? '0') ?? 0;
+    final int coinsBalance = int.tryParse((json['coins_balance'] ?? json['coins'] ?? userMap?['coins_balance'])?.toString() ?? '0') ?? 0;
+    final int lifeImpactedCount = int.tryParse((json['life_impacted_count'] ?? json['total_life_impact'] ?? userMap?['life_impacted_count'])?.toString() ?? '0') ?? 0;
+
+    String? cityName;
+    final cityObj = json['city'] ?? userMap?['city'];
+    if (cityObj is Map) {
+      cityName = cityObj['name']?.toString();
+    } else {
+      cityName = cityObj?.toString() ?? json['city_name']?.toString() ?? userMap?['city_name']?.toString();
+    }
+
     return ImpactMemberModel(
-      rank: json['rank'] ?? 0,
-      id: json['id'] ?? '',
-      displayName: json['display_name'] ?? 'Anonymous',
-      companyName: json['company_name'],
-      category: json['category'],
-      profilePhotoUrl: json['profile_photo']?['url'],
-      lifeImpactedCount: json['life_impacted_count'] ?? 0,
-      coinsBalance: json['coins_balance'] ?? 0,
-      coinMedalRank: json['coin_medal_rank'],
-      cityName: json['city']?['name']?.toString() ?? json['city_name']?.toString(),
+      rank: rank,
+      id: id,
+      displayName: displayName,
+      companyName: companyName,
+      category: category,
+      profilePhotoUrl: profilePhotoUrl != null && profilePhotoUrl.isNotEmpty ? profilePhotoUrl : null,
+      lifeImpactedCount: lifeImpactedCount,
+      coinsBalance: coinsBalance,
+      coinMedalRank: json['coin_medal_rank']?.toString() ?? userMap?['medal_rank']?.toString(),
+      cityName: cityName,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'rank': rank,
+      'id': id,
+      'display_name': displayName,
+      'company_name': companyName,
+      'category': category,
+      'profile_photo_url': profilePhotoUrl,
+      'life_impacted_count': lifeImpactedCount,
+      'coins_balance': coinsBalance,
+      'coin_medal_rank': coinMedalRank,
+      'city_name': cityName,
+    };
   }
 }

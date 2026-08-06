@@ -19,6 +19,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     required this.clearAllNotificationsUseCase,
   }) : super(NotificationInitial()) {
     on<FetchNotificationsEvent>(_onFetchNotifications);
+    on<LoadMoreNotificationsEvent>(_onLoadMoreNotifications);
     on<MarkNotificationAsReadEvent>(_onMarkAsRead);
     on<MarkAllNotificationsAsReadEvent>(_onMarkAllAsRead);
     on<MarkNotificationsByChatIdEvent>(_onMarkByChatId);
@@ -29,12 +30,64 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     FetchNotificationsEvent event,
     Emitter<NotificationState> emit,
   ) async {
-    emit(NotificationLoading());
+    if (state is! NotificationsLoaded || event.isRefresh) {
+      emit(NotificationLoading());
+    }
     try {
-      final notifications = await getNotificationsUseCase.execute();
-      emit(NotificationsLoaded(notifications));
+      final res = await getNotificationsUseCase.execute(page: 1, limit: 20);
+      emit(
+        NotificationsLoaded(
+          notifications: res.items,
+          currentPage: res.pagination.currentPage,
+          hasMore: res.hasMore,
+          isFetchingMore: false,
+        ),
+      );
     } catch (e) {
-      emit(NotificationError(_getUserFriendlyErrorMessage(e)));
+      if (state is! NotificationsLoaded) {
+        emit(NotificationError(_getUserFriendlyErrorMessage(e)));
+      }
+    }
+  }
+
+  Future<void> _onLoadMoreNotifications(
+    LoadMoreNotificationsEvent event,
+    Emitter<NotificationState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is! NotificationsLoaded) return;
+    if (currentState.isFetchingMore || !currentState.hasMore) return;
+
+    emit(currentState.copyWith(isFetchingMore: true));
+
+    final nextPage = currentState.currentPage + 1;
+    try {
+      final res = await getNotificationsUseCase.execute(
+        page: nextPage,
+        limit: 20,
+      );
+
+      final existingIds = currentState.notifications.map((n) => n.id).toSet();
+      final newItems =
+          res.items.where((n) => !existingIds.contains(n.id)).toList();
+      final updatedNotifications = [
+        ...currentState.notifications,
+        ...newItems,
+      ];
+
+      emit(
+        NotificationsLoaded(
+          notifications: updatedNotifications,
+          currentPage: res.pagination.currentPage > nextPage
+              ? res.pagination.currentPage
+              : nextPage,
+          hasMore: res.hasMore,
+          isFetchingMore: false,
+        ),
+      );
+    } catch (e) {
+      emit(currentState.copyWith(isFetchingMore: false));
+      emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
     }
   }
 
@@ -44,27 +97,47 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   ) async {
     final currentState = state;
     List<NotificationItem> currentNotifications = [];
+    int page = 1;
     if (currentState is NotificationsLoaded) {
       currentNotifications = currentState.notifications;
+      page = currentState.currentPage;
       // Optimistic update: mark all as read locally
       final updated = currentNotifications
           .map((n) => n.copyWith(isRead: true))
           .toList();
-      emit(NotificationsLoaded(updated));
+      emit(currentState.copyWith(notifications: updated));
     }
 
     try {
       await markAllNotificationsAsReadUseCase.execute();
-      final notifications = await getNotificationsUseCase.execute();
+      final fetchLimit = currentNotifications.isNotEmpty
+          ? currentNotifications.length
+          : 20;
+      final res = await getNotificationsUseCase.execute(
+        page: 1,
+        limit: fetchLimit,
+      );
 
       // Signal HomeBloc to refresh counts
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
 
-      emit(NotificationsLoaded(notifications));
+      emit(
+        NotificationsLoaded(
+          notifications: res.items,
+          currentPage: page,
+          hasMore: res.hasMore,
+          isFetchingMore: false,
+        ),
+      );
     } catch (e) {
       emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
       if (currentNotifications.isNotEmpty) {
-        emit(NotificationsLoaded(currentNotifications));
+        emit(
+          NotificationsLoaded(
+            notifications: currentNotifications,
+            currentPage: page,
+          ),
+        );
       }
     }
   }
@@ -75,8 +148,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   ) async {
     final currentState = state;
     List<NotificationItem> currentNotifications = [];
+    int page = 1;
     if (currentState is NotificationsLoaded) {
       currentNotifications = currentState.notifications;
+      page = currentState.currentPage;
       // Optimistic update: immediately mark target notification as read
       final updated = currentNotifications.map((n) {
         if (n.id == event.id) {
@@ -84,21 +159,39 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
         }
         return n;
       }).toList();
-      emit(NotificationsLoaded(updated));
+      emit(currentState.copyWith(notifications: updated));
     }
 
     try {
       await markNotificationAsReadUseCase.execute(event.id);
-      final notifications = await getNotificationsUseCase.execute();
+      final fetchLimit = currentNotifications.isNotEmpty
+          ? currentNotifications.length
+          : 20;
+      final res = await getNotificationsUseCase.execute(
+        page: 1,
+        limit: fetchLimit,
+      );
 
       // Signal HomeBloc to refresh counts
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
 
-      emit(NotificationsLoaded(notifications));
+      emit(
+        NotificationsLoaded(
+          notifications: res.items,
+          currentPage: page,
+          hasMore: res.hasMore,
+          isFetchingMore: false,
+        ),
+      );
     } catch (e) {
       emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
       if (currentNotifications.isNotEmpty) {
-        emit(NotificationsLoaded(currentNotifications));
+        emit(
+          NotificationsLoaded(
+            notifications: currentNotifications,
+            currentPage: page,
+          ),
+        );
       }
     }
   }
@@ -109,9 +202,11 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   ) async {
     final currentState = state;
     List<NotificationItem> currentNotifications = [];
+    int page = 1;
 
     if (currentState is NotificationsLoaded) {
       currentNotifications = currentState.notifications;
+      page = currentState.currentPage;
       // Optimistic update: mark matching chat notifications as read
       final updated = currentNotifications.map((n) {
         final chatId = n.payload['chat_id']?.toString();
@@ -120,10 +215,11 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
         }
         return n;
       }).toList();
-      emit(NotificationsLoaded(updated));
+      emit(currentState.copyWith(notifications: updated));
     } else {
       try {
-        currentNotifications = await getNotificationsUseCase.execute();
+        final res = await getNotificationsUseCase.execute(page: 1, limit: 20);
+        currentNotifications = res.items;
       } catch (e) {
         emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
         return;
@@ -136,7 +232,12 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     }).toList();
 
     if (toMark.isEmpty) {
-      emit(NotificationsLoaded(currentNotifications));
+      emit(
+        NotificationsLoaded(
+          notifications: currentNotifications,
+          currentPage: page,
+        ),
+      );
       return;
     }
 
@@ -145,15 +246,33 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
         toMark.map((n) => markNotificationAsReadUseCase.execute(n.id)),
       );
 
-      final notifications = await getNotificationsUseCase.execute();
+      final fetchLimit = currentNotifications.isNotEmpty
+          ? currentNotifications.length
+          : 20;
+      final res = await getNotificationsUseCase.execute(
+        page: 1,
+        limit: fetchLimit,
+      );
 
       // Signal HomeBloc to refresh counts
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
 
-      emit(NotificationsLoaded(notifications));
+      emit(
+        NotificationsLoaded(
+          notifications: res.items,
+          currentPage: page,
+          hasMore: res.hasMore,
+          isFetchingMore: false,
+        ),
+      );
     } catch (e) {
       emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
-      emit(NotificationsLoaded(currentNotifications));
+      emit(
+        NotificationsLoaded(
+          notifications: currentNotifications,
+          currentPage: page,
+        ),
+      );
     }
   }
 
@@ -166,23 +285,37 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     if (currentState is NotificationsLoaded) {
       currentNotifications = currentState.notifications;
       // Optimistic update: clear notifications locally immediately
-      emit(const NotificationsLoaded([]));
+      emit(
+        const NotificationsLoaded(
+          notifications: [],
+          currentPage: 1,
+          hasMore: false,
+          isFetchingMore: false,
+        ),
+      );
     }
 
     try {
       await clearAllNotificationsUseCase.execute();
-      final notifications = await getNotificationsUseCase.execute();
+      final res = await getNotificationsUseCase.execute(page: 1, limit: 20);
 
       // Signal HomeBloc to refresh counts
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
 
-      emit(NotificationsLoaded(notifications));
+      emit(
+        NotificationsLoaded(
+          notifications: res.items,
+          currentPage: res.pagination.currentPage,
+          hasMore: res.hasMore,
+          isFetchingMore: false,
+        ),
+      );
       emit(const NotificationActionSuccess('All notifications cleared'));
     } catch (e) {
       final userFriendlyMsg = _getUserFriendlyErrorMessage(e);
       emit(NotificationActionError(userFriendlyMsg));
       if (currentNotifications.isNotEmpty) {
-        emit(NotificationsLoaded(currentNotifications));
+        emit(NotificationsLoaded(notifications: currentNotifications));
       } else {
         emit(NotificationError(userFriendlyMsg));
       }
