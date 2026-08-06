@@ -34,7 +34,9 @@ class HighlightsScreen extends StatefulWidget {
   State<HighlightsScreen> createState() => _HighlightsScreenState();
 }
 
-class _HighlightsScreenState extends State<HighlightsScreen> {
+class _HighlightsScreenState extends State<HighlightsScreen> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   late CollaborationsBloc _collaborationsBloc;
   bool _isSearching = false;
   String _searchQuery = '';
@@ -88,6 +90,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final profileState = context.watch<ProfileBloc>().state;
     final profile = profileState is ProfileSuccess
         ? profileState.profile

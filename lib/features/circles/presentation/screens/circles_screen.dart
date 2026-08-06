@@ -27,7 +27,9 @@ class CirclesScreen extends StatefulWidget {
 }
 
 class _CirclesScreenState extends State<CirclesScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
@@ -93,24 +95,24 @@ class _CirclesScreenState extends State<CirclesScreen>
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final width = MediaQuery.of(context).size.width;
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     final double horizontalPadding = scaleFor(16);
     final double verticalPadding = scaleFor(16);
 
     return PopScope(
-      canPop: false,
+      canPop: !_isSearching && widget.isNestedTab,
       onPopInvokedWithResult: (didPop, result) async {
-        if (!didPop) {
-          if (_isSearching) {
-            setState(() {
-              _isSearching = false;
-              _searchController.clear();
-            });
-            context.read<CirclesBloc>().add(const SearchCirclesEvent(''));
-          } else {
-            await _onWillPop();
-          }
+        if (didPop) return;
+        if (_isSearching) {
+          setState(() {
+            _isSearching = false;
+            _searchController.clear();
+          });
+          context.read<CirclesBloc>().add(const SearchCirclesEvent(''));
+        } else {
+          await _onWillPop();
         }
       },
       child: Container(
@@ -126,21 +128,46 @@ class _CirclesScreenState extends State<CirclesScreen>
                 horizontalPadding: horizontalPadding,
               ),
               Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildMyCirclesTab(
-                      scaleFor,
-                      horizontalPadding,
-                      verticalPadding,
-                    ),
-                    JoinCircleTabView(
-                      scaleFor: scaleFor,
-                      horizontalPadding: horizontalPadding,
-                      verticalPadding: verticalPadding,
-                      searchController: _searchController,
-                    ),
-                  ],
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (ScrollNotification notification) {
+                    if (notification is OverscrollNotification && notification.depth == 0) {
+                      final parentState = context.findAncestorStateOfType<MainLayoutScreenState>();
+                      final parentController = parentState?.pageController;
+                      if (parentController != null && parentController.hasClients) {
+                        final page = parentController.page;
+                        if (page != null && page == page.roundToDouble()) {
+                          if (notification.overscroll < -2.0) {
+                            parentController.previousPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                          } else if (notification.overscroll > 2.0) {
+                            parentController.nextPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                          }
+                        }
+                      }
+                    }
+                    return false;
+                  },
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildMyCirclesTab(
+                        scaleFor,
+                        horizontalPadding,
+                        verticalPadding,
+                      ),
+                      JoinCircleTabView(
+                        scaleFor: scaleFor,
+                        horizontalPadding: horizontalPadding,
+                        verticalPadding: verticalPadding,
+                        searchController: _searchController,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               SizedBox(height: scaleFor(30)),

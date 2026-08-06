@@ -51,7 +51,9 @@ class MyPeersScreen extends StatefulWidget {
   State<MyPeersScreen> createState() => _MyPeersScreenState();
 }
 
-class _MyPeersScreenState extends State<MyPeersScreen> {
+class _MyPeersScreenState extends State<MyPeersScreen> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   // ── controllers
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -286,6 +288,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return PopScope(
       canPop: !_isSearching,
       onPopInvokedWithResult: (didPop, _) {
