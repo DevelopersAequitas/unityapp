@@ -360,36 +360,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       // Wait 2s for other startup modals (permission flow, welcome dialog) to settle.
       await Future.delayed(const Duration(seconds: 2));
       if (!mounted || _hasShownEventPopupThisSession) return;
-      // Fetch the current popup configuration via HTTP on app start.
-      debugPrint('[MainLayoutScreen] Fetching event popups...');
-      final popups = await EventService().fetchEventPopups();
-      debugPrint(
-        '[MainLayoutScreen] fetchEventPopups result count: ${popups.length}',
-      );
-      if (!mounted || _hasShownEventPopupThisSession) return;
-      if (popups.isNotEmpty) {
-        final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
-        if (activePopups.isNotEmpty) {
-          final prefs = await SharedPreferences.getInstance();
-          final lastCycleIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
-          final int nextCycleIndex = ((lastCycleIndex + 1) % activePopups.length).toInt();
 
-          await prefs.setInt('event_popup_cycle_index', nextCycleIndex);
-
-          final popupToShow = activePopups[nextCycleIndex];
-          debugPrint(
-            '[MainLayoutScreen] Cycling event popups: showing index $nextCycleIndex out of ${activePopups.length} active events: ${popupToShow.eventName}',
-          );
-
-          if (mounted && !_hasShownEventPopupThisSession) {
-            await _showEventPopupIfReady(popupToShow);
-          }
-        } else {
-          await _checkAndShowAdPopup();
-        }
-      } else {
-        await _checkAndShowAdPopup();
-      }
+      // Show rotating popup (handles events, circulars, and ads with rotation)
+      await _showRotatingPopup();
     });
 
     // Register with AppNavigationService so any screen can switch tabs.

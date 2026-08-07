@@ -310,9 +310,7 @@ listener: (context, state) async {
     );
   }
 },
-            );
-          }
-        },
+            
         child: BlocBuilder<HomeBloc, HomeState>(
           builder: (context, homeState) {
             return BlocBuilder<CoinBloc, CoinState>(
