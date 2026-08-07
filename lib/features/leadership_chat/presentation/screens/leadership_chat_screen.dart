@@ -410,7 +410,7 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
               ),
               const SizedBox(height: 12),
               Text(
-                'This chat is reserved for Circle Directors, Founders, and Leadership Members.',
+                'This chat is reserved for Circle Directors, Founders, and Leadership Peers.',
                 style: AppTypography.bodyMedium.copyWith(
                   color: AppColor.textSecondary,
                 ),

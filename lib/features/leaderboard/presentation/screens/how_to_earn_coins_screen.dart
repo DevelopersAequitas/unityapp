@@ -20,12 +20,12 @@ class HowToEarnCoinsScreen extends StatelessWidget {
       ('Register visitor', 1000),
       ('Attend circle meeting', 1000),
       ('Vyapaar jagat story', 2000),
-      ('Host member spotlight', 1500),
+      ('Host peer spotlight', 1500),
       ('Bring speaker', 1500),
       ('Join circle', 1000),
       ('Renew membership', 2500),
       ('Invite visitor', 1000),
-      ('New member addition', 5000),
+      ('New peer addition', 5000),
     ];
 
     return Scaffold(

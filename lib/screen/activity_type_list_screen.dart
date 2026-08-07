@@ -47,7 +47,7 @@ class ActivityTypeListScreen extends StatelessWidget {
             context,
             icon: Icons.people,
             title: 'Peer Meeting',
-            description: 'Log a one-on-one meeting with a community member.',
+            description: 'Log a one-on-one meeting with a community peer.',
             onTap: () {
               Navigator.push(
                 context,
@@ -75,7 +75,7 @@ class ActivityTypeListScreen extends StatelessWidget {
             context,
             icon: Icons.arrow_upward,
             title: 'Referral Passed',
-            description: 'Submit a referral given to another member.',
+            description: 'Submit a referral given to another peer.',
             onTap: () {
               Navigator.push(
                 context,
@@ -90,7 +90,7 @@ class ActivityTypeListScreen extends StatelessWidget {
             context,
             icon: Icons.arrow_downward,
             title: 'Referral Received',
-            description: 'Acknowledge a referral received from a member.',
+            description: 'Acknowledge a referral received from a peer.',
             onTap: () {
               Navigator.push(
                 context,
@@ -105,7 +105,7 @@ class ActivityTypeListScreen extends StatelessWidget {
             context,
             icon: Icons.star,
             title: 'Testimonial',
-            description: 'Write a positive review for another member.',
+            description: 'Write a positive review for another peer.',
             onTap: () {
               Navigator.push(
                 context,

@@ -32,7 +32,7 @@ class BlockedUserCard extends StatelessWidget {
         style: AppTypography.body.semiBold,
       ),
       subtitle: Text(
-        peer['designation'] ?? 'Member',
+        peer['designation'] ?? 'Peer',
         style: AppTypography.caption.withColor(Colors.grey),
       ),
       trailing: OutlinedButton(

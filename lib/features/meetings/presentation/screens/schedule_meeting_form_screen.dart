@@ -188,7 +188,7 @@ class _ScheduleMeetingFormScreenState
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedPeerId == null) {
-      AppSnackBar.showError(context, 'Please select a member to meet with');
+      AppSnackBar.showError(context, 'Please select a peer to meet with');
       return;
     }
     if (_selectedDate == null || _selectedTime == null) {
@@ -348,7 +348,7 @@ class _ScheduleMeetingFormScreenState
           readOnly: true,
           onTap: _showMemberSelectionSheet,
           decoration: InputDecoration(
-            hintText: 'Select a member to meet with...',
+            hintText: 'Select a peer to meet with...',
             hintStyle: AppTypography.inputHint,
             prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary),
             suffixIcon: _selectedPeerId != null
@@ -395,7 +395,7 @@ class _ScheduleMeetingFormScreenState
             ),
           ),
           validator: (_) =>
-              _selectedPeerId == null ? 'Please select a member' : null,
+              _selectedPeerId == null ? 'Please select a peer' : null,
         ),
         if (_selectedPeerId != null && _selectedPeerName != null)
           Container(

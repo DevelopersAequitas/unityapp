@@ -247,7 +247,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select a member for Thank You To'),
+          content: Text('Please select a peer for Thank You To'),
           backgroundColor: Colors.red,
         ),
       );
@@ -650,7 +650,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           onTap: _showThankYouToSheet,
           style: const TextStyle(color: Colors.black87),
           decoration: InputDecoration(
-            hintText: 'Select Member To Thank...',
+            hintText: 'Select Peer To Thank...',
             hintStyle: const TextStyle(color: Colors.grey),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -694,7 +694,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           ),
           validator: (value) {
             if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
-              return 'Please select a member';
+              return 'Please select a peer';
             }
             return null;
           },

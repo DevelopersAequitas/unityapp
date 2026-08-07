@@ -24,7 +24,7 @@ class ChatListEmptyState extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Text(
-              'Connect with members from My Peers to message them.',
+              'Connect with peers from My Peers to message them.',
               style: AppTypography.bodySmall.withColor(textMuted),
               textAlign: TextAlign.center,
             ),

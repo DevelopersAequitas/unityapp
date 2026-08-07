@@ -68,7 +68,7 @@ class _LeadershipCertificationScreenState
   static const List<Map<String, dynamic>> _questions = [
     {
       'field': 'team_struggling_action',
-      'question': 'What do you do when a team member is struggling?',
+      'question': 'What do you do when a team peer is struggling?',
       'options': [
         'Offer help and ask what\'s stopping them',
         'Tell them to figure it out',
@@ -149,7 +149,7 @@ class _LeadershipCertificationScreenState
     },
     {
       'field': 'team_conflict_action',
-      'question': 'Two team members are in conflict. What do you do?',
+      'question': 'Two team peers are in conflict. What do you do?',
       'options': [
         'Listen to both and solve calmly',
         'Take one side',

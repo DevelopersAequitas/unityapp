@@ -221,7 +221,7 @@ class _NewsletterScreenState extends State<NewsletterScreen> {
                       const SizedBox(height: 8),
                       Text('$newMembers', style: AppTypography.title.bold),
                       const SizedBox(height: 2),
-                      Text('New Members', style: AppTypography.captionSmall),
+                      Text('New Peers', style: AppTypography.captionSmall),
                     ],
                   ),
                 ),

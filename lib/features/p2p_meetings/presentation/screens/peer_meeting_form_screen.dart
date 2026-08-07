@@ -394,7 +394,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           readOnly: true,
           onTap: _showMemberSelectionSheet,
           decoration: InputDecoration(
-            hintText: 'Select A Member To Meet With...',
+            hintText: 'Select A Peer To Meet With...',
             hintStyle: AppTypography.inputHint,
             prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary),
             suffixIcon: _selectedPeerId != null
@@ -419,7 +419,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             ),
           ),
           validator: (v) =>
-              _selectedPeerId == null ? 'Please select a member' : null,
+              _selectedPeerId == null ? 'Please select a peer' : null,
         ),
         if (_selectedPeerId != null && _selectedPeerName != null)
           Container(
@@ -855,7 +855,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       return;
     }
     if (_selectedPeerId == null) {
-      AppSnackBar.showError(context, 'Please Select A Member To Meet With');
+      AppSnackBar.showError(context, 'Please Select A Peer To Meet With');
       return;
     }
 

@@ -223,6 +223,15 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
     }
   }
 
+  String _replaceMemberToPeer(String text) {
+    if (text.isEmpty) return text;
+    return text
+        .replaceAll('members', 'peers')
+        .replaceAll('Members', 'Peers')
+        .replaceAll('member', 'peer')
+        .replaceAll('Member', 'Peer');
+  }
+
   void _onStartQuest(String code) {
     if (code.isEmpty) return;
     setState(() {
@@ -528,9 +537,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final memberNameLabel = nameField != null
-          ? (nameField['label']?.toString() ?? 'Member Name')
-          : 'Member Name';
+      final memberNameLabel = _replaceMemberToPeer(nameField != null
+          ? (nameField['label']?.toString() ?? 'Peer Name')
+          : 'Peer Name');
       final spotlightDateLabel = dateField != null
           ? (dateField['label']?.toString() ?? 'Spotlight Date')
           : 'Spotlight Date';
@@ -556,7 +565,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
           return AlertDialog(
             backgroundColor: Colors.white,
             title: Text(
-              'Host Member Spotlight',
+              'Host Peer Spotlight',
               style: AppTypography.title.withColor(AppColor.textHeading),
             ),
             content: StatefulBuilder(
@@ -567,7 +576,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Provide the details of the member spotlight session to claim coins.',
+                        'Provide the details of the peer spotlight session to claim coins.',
                         style: AppTypography.bodySmall.withColor(
                           AppColor.textSecondary,
                         ),
@@ -577,7 +586,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                         controller: nameController,
                         decoration: InputDecoration(
                           labelText: memberNameLabel,
-                          hintText: 'Enter member name',
+                          hintText: 'Enter peer name',
                           errorText: nameError,
                         ),
                         onChanged: (value) {
@@ -700,7 +709,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
 
                   if (trimmedName.isEmpty) {
                     hasError = true;
-                    nameError = 'Member name is required';
+                    nameError = 'Peer name is required';
                   }
                   if (trimmedLink.isEmpty) {
                     hasError = true;
@@ -888,7 +897,10 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         final type = map['type']?.toString() ?? '';
         if (key == 'renewal_date' || type == 'date') {
           dateField = map;
-        } else if (type == 'file' || key.contains('proof') || key.contains('file') || key.contains('payment')) {
+        } else if (type == 'file' ||
+            key.contains('proof') ||
+            key.contains('file') ||
+            key.contains('payment')) {
           fileField = map;
         }
       }
@@ -1027,22 +1039,26 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                     if (uploadResult['success'] == true) {
                                       setStateDialog(() {
                                         uploadedProofFileId =
-                                            uploadResult['file_id']?.toString() ??
-                                                uploadResult['file_url']?.toString();
+                                            uploadResult['file_id']
+                                                ?.toString() ??
+                                            uploadResult['file_url']
+                                                ?.toString();
                                         isUploadingProof = false;
                                       });
                                     } else {
                                       setStateDialog(() {
                                         isUploadingProof = false;
                                         proofFileError =
-                                            uploadResult['message']?.toString() ??
-                                                'Failed to upload proof file';
+                                            uploadResult['message']
+                                                ?.toString() ??
+                                            'Failed to upload proof file';
                                       });
                                     }
                                   } catch (e) {
                                     setStateDialog(() {
                                       isUploadingProof = false;
-                                      proofFileError = 'Error uploading file: $e';
+                                      proofFileError =
+                                          'Error uploading file: $e';
                                     });
                                   }
                                 }
@@ -1068,10 +1084,10 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                 child: Text(
                                   pickedProofFile != null
                                       ? (isUploadingProof
-                                          ? 'Uploading ${pickedProofFile!.name}...'
-                                          : (uploadedProofFileId != null
-                                              ? 'Attached: ${pickedProofFile!.name}'
-                                              : pickedProofFile!.name))
+                                            ? 'Uploading ${pickedProofFile!.name}...'
+                                            : (uploadedProofFileId != null
+                                                  ? 'Attached: ${pickedProofFile!.name}'
+                                                  : pickedProofFile!.name))
                                       : 'Tap to attach receipt / screenshot',
                                   style: AppTypography.bodySmall.withColor(
                                     pickedProofFile != null
@@ -1086,7 +1102,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                 const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               else
                                 Icon(
@@ -1113,41 +1131,41 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       ],
                     ],
                   ),
-                  );
-                },
+                );
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: isUploadingProof
-                      ? null
-                      : () {
-                          bool hasError = false;
-                          if (formattedDate.isEmpty) {
-                            dateError = 'Renewal date is required';
-                            hasError = true;
-                          }
-                          if (uploadedProofFileId == null ||
-                              uploadedProofFileId!.isEmpty) {
-                            proofFileError =
-                                'Payment proof file is required. Please attach your receipt.';
-                            hasError = true;
-                          }
-                          if (hasError) {
-                            (dialogContext as Element).markNeedsBuild();
-                            return;
-                          }
-                          Navigator.of(dialogContext).pop(true);
-                        },
-                  child: const Text('Submit'),
-                ),
-              ],
-            );
-          },
-        );
+              ElevatedButton(
+                onPressed: isUploadingProof
+                    ? null
+                    : () {
+                        bool hasError = false;
+                        if (formattedDate.isEmpty) {
+                          dateError = 'Renewal date is required';
+                          hasError = true;
+                        }
+                        if (uploadedProofFileId == null ||
+                            uploadedProofFileId!.isEmpty) {
+                          proofFileError =
+                              'Payment proof file is required. Please attach your receipt.';
+                          hasError = true;
+                        }
+                        if (hasError) {
+                          (dialogContext as Element).markNeedsBuild();
+                          return;
+                        }
+                        Navigator.of(dialogContext).pop(true);
+                      },
+                child: const Text('Submit'),
+              ),
+            ],
+          );
+        },
+      );
 
       if (shouldSubmit != true) return;
 
@@ -1155,7 +1173,8 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         _submittingCode = code;
       });
 
-      final String fileFieldKey = fileField?['key']?.toString() ?? 'payment_proof_file';
+      final String fileFieldKey =
+          fileField?['key']?.toString() ?? 'payment_proof_file';
 
       final Map<String, dynamic> claimFields = {
         'renewal_date': formattedDate,
@@ -1611,15 +1630,15 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final memberNameLabel = nameField != null
-          ? (nameField['label']?.toString() ?? 'New Member Name')
-          : 'New Member Name';
-      final memberMobileLabel = mobileField != null
-          ? (mobileField['label']?.toString() ?? 'New Member Mobile')
-          : 'New Member Mobile';
-      final memberEmailLabel = emailField != null
-          ? (emailField['label']?.toString() ?? 'New Member Email')
-          : 'New Member Email';
+      final memberNameLabel = _replaceMemberToPeer(nameField != null
+          ? (nameField['label']?.toString() ?? 'New Peer Name')
+          : 'New Peer Name');
+      final memberMobileLabel = _replaceMemberToPeer(mobileField != null
+          ? (mobileField['label']?.toString() ?? 'New Peer Mobile')
+          : 'New Peer Mobile');
+      final memberEmailLabel = _replaceMemberToPeer(emailField != null
+          ? (emailField['label']?.toString() ?? 'New Peer Email')
+          : 'New Peer Email');
       final joiningDateLabel = dateField != null
           ? (dateField['label']?.toString() ?? 'Joining Date')
           : 'Joining Date';
@@ -1645,7 +1664,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
           return AlertDialog(
             backgroundColor: Colors.white,
             title: Text(
-              'New Member Addition',
+              'New Peer Addition',
               style: AppTypography.title.withColor(AppColor.textHeading),
             ),
             content: StatefulBuilder(
@@ -1656,7 +1675,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Enter the details of the new member you added to claim coins.',
+                        'Enter the details of the new peer you added to claim coins.',
                         style: AppTypography.bodySmall.withColor(
                           AppColor.textSecondary,
                         ),
@@ -1666,7 +1685,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                         controller: nameController,
                         decoration: InputDecoration(
                           labelText: memberNameLabel,
-                          hintText: 'e.g. New Member Test',
+                          hintText: 'e.g. New Peer Test',
                           errorText: nameError,
                         ),
                         onChanged: (value) {
@@ -1807,11 +1826,11 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
 
                   if (trimmedName.isEmpty) {
                     hasError = true;
-                    nameError = 'Member name is required';
+                    nameError = 'Peer name is required';
                   }
                   if (trimmedMobile.isEmpty) {
                     hasError = true;
-                    mobileError = 'Member mobile is required';
+                    mobileError = 'Peer mobile is required';
                   }
                   if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
                     hasError = true;
@@ -1925,10 +1944,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
           title: Text('Claim Coins'),
           actions: [
             IconButton(
-              icon: Icon(
-                Icons.info_outline,
-                color: AppColor.textSecondary,
-              ),
+              icon: Icon(Icons.info_outline, color: AppColor.textSecondary),
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -2099,8 +2115,8 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       itemBuilder: (context, index) {
                         final activity =
                             _activities[index] as Map<String, dynamic>;
-                        final label =
-                            activity['label']?.toString() ?? 'Activity';
+                        final label = _replaceMemberToPeer(
+                            activity['label']?.toString() ?? 'Activity');
                         final coins = activity['coins']?.toString() ?? '0';
                         final code = activity['code']?.toString() ?? '';
                         final status =
@@ -2437,7 +2453,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                         final status =
                             (wrapper['status'] as String?) ?? 'pending';
 
-                        final label = item['activity_label']?.toString() ?? '';
+                        final label = _replaceMemberToPeer(item['activity_label']?.toString() ?? '');
                         final coinsAwarded =
                             item['coins_awarded']?.toString() ??
                             item['coins']?.toString() ??
@@ -2453,7 +2469,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
 
                         String subtitle = '';
                         if (fields.containsKey('new_member_name')) {
-                          subtitle = 'New member: ${fields['new_member_name']}';
+                          subtitle = 'New peer: ${fields['new_member_name']}';
                         } else if (fields.containsKey('visitor_name')) {
                           subtitle = 'Visitor: ${fields['visitor_name']}';
                         } else if (fields.containsKey('circle_name')) {
