@@ -24,6 +24,11 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
     final designation = _getProp(member, 'designation');
     final city = _getProp(member, 'city');
     final category = _getProp(member, 'category');
+    final int lifeImpacted =
+        int.tryParse(
+          (_getProp(member, 'lifeImpactedCount') ?? '0').toString(),
+        ) ??
+        0;
 
     final userId = _getProp(member, 'id') ?? _getProp(member, 'userId') ?? '';
 
@@ -41,6 +46,7 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                   size: 50,
                   userId: userId,
                   userName: displayName,
+                  backgroundColor: const Color.fromARGB(255, 4, 78, 236),
                 ),
                 if (rank != null)
                   Positioned(
@@ -49,8 +55,16 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: AppColor.primary,
+                        color: const Color.fromARGB(255, 144, 139, 139),
                         shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x33000000),
+                            blurRadius: 3,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
                       ),
                       constraints: const BoxConstraints(
                         minWidth: 20,
@@ -76,16 +90,39 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // User Name
-                  Text(
-                    displayName.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: AppColor.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  // User Name + Impact Score
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          displayName.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Image.asset(
+                        'assets/coin.png',
+                        width: 12,
+                        height: 12,
+                        fit: BoxFit.contain,
+                        color: const Color(0xFF6366F1),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '$lifeImpacted',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF6366F1),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
 
                   // City
@@ -103,15 +140,16 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                     ),
                   ],
 
-                  // Category (Business Type)
-                  if (category != null && category.toString().trim().isNotEmpty) ...[
+                  // Category (Level 4)
+                  if (category != null &&
+                      category.toString().trim().isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
-                      category.toString().split('>').first.trim(),
-                      style: TextStyle(
+                      category.toString().trim(),
+                      style: const TextStyle(
                         fontSize: 12.5,
-                        color: AppColor.textPrimary,
-                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF6366F1),
+                        fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -119,7 +157,8 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                   ],
 
                   // Business Name (Company)
-                  if (companyName != null && companyName.toString().trim().isNotEmpty) ...[
+                  if (companyName != null &&
+                      companyName.toString().trim().isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       companyName.toString().trim(),
@@ -134,7 +173,8 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                   ],
 
                   // Designation
-                  if (designation != null && designation.toString().trim().isNotEmpty) ...[
+                  if (designation != null &&
+                      designation.toString().trim().isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       designation.toString().trim(),
@@ -160,45 +200,155 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
   dynamic _getProp(dynamic obj, String propName) {
     try {
       if (obj == null) return null;
-      if (obj is Map<String, dynamic>) {
-        final user = (obj['user'] is Map)
-            ? obj['user'] as Map<String, dynamic>
+      if (obj is Map<String, dynamic> || obj is Map) {
+        final mapObj = obj as Map;
+        final user = (mapObj['user'] is Map)
+            ? mapObj['user'] as Map<dynamic, dynamic>
             : null;
         if (propName == 'displayName') {
           return user?['name'] ??
               user?['display_name'] ??
               user?['full_name'] ??
               user?['fullName'] ??
-              obj['name'] ??
-              obj['display_name'] ??
-              obj['full_name'] ??
-              obj['fullName'];
+              mapObj['name'] ??
+              mapObj['display_name'] ??
+              mapObj['full_name'] ??
+              mapObj['fullName'];
         }
         if (propName == 'profilePhotoUrl') {
-          return user?['profile_photo_url'] ??
-              obj['profile_photo_url'] ??
+          final photoMap = (user?['profile_photo'] is Map)
+              ? user!['profile_photo'] as Map
+              : ((mapObj['profile_photo'] is Map)
+                    ? mapObj['profile_photo'] as Map
+                    : null);
+          return photoMap?['url'] ??
+              user?['profile_photo_url'] ??
+              (user?['profile_photo'] is String
+                  ? user!['profile_photo']
+                  : null) ??
+              user?['profile_photo_image'] ??
+              user?['avatar'] ??
+              mapObj['profile_photo_url'] ??
+              (mapObj['profile_photo'] is String
+                  ? mapObj['profile_photo']
+                  : null) ??
+              mapObj['profile_photo_image'] ??
+              mapObj['avatar'] ??
               user?['image'] ??
-              obj['image'];
+              mapObj['image'];
+        }
+        if (propName == 'companyName') {
+          return user?['business_name'] ??
+              user?['business'] ??
+              user?['company_name'] ??
+              user?['company'] ??
+              mapObj['business_name'] ??
+              mapObj['business'] ??
+              mapObj['company_name'] ??
+              mapObj['company'];
         }
         if (propName == 'id' || propName == 'userId') {
-          return obj['id'] ?? obj['userId'] ?? user?['id'] ?? user?['userId'] ?? obj['memberId'];
+          return mapObj['id'] ??
+              mapObj['userId'] ??
+              user?['id'] ??
+              user?['userId'] ??
+              mapObj['memberId'];
         }
         if (propName == 'city') {
-          final rawCity = obj['city'] ?? obj['cityName'] ?? obj['city_name'] ?? obj['description'] ?? user?['city'] ?? user?['cityName'] ?? user?['city_name'] ?? user?['description'];
+          final rawCity =
+              mapObj['city'] ??
+              mapObj['cityName'] ??
+              mapObj['city_name'] ??
+              mapObj['description'] ??
+              user?['city'] ??
+              user?['cityName'] ??
+              user?['city_name'] ??
+              user?['description'];
           if (rawCity is Map) {
-            return rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+            return rawCity['name']?.toString() ??
+                rawCity['city_name']?.toString();
           }
-          return rawCity;
+          return rawCity?.toString();
         }
-        if (propName == 'designation') return obj['designation'] ?? obj['position'] ?? user?['designation'] ?? user?['position'];
+        if (propName == 'designation')
+          return mapObj['designation'] ??
+              mapObj['position'] ??
+              user?['designation'] ??
+              user?['position'];
         if (propName == 'category') {
-          return obj['category'] ??
+          final directL4 =
+              user?['level4_category'] ??
+              user?['level_4_category'] ??
+              mapObj['level4_category'] ??
+              mapObj['level_4_category'] ??
+              user?['level4Category'] ??
+              mapObj['level4Category'] ??
+              user?['level4'] ??
+              mapObj['level4'] ??
+              user?['business_sub_category'] ??
+              mapObj['business_sub_category'];
+          if (directL4 != null && directL4.toString().trim().isNotEmpty) {
+            if (directL4 is Map) {
+              final name = directL4['name']?.toString();
+              if (name != null && name.trim().isNotEmpty) return name.trim();
+            }
+            return directL4.toString().trim();
+          }
+          final cats = user?['categories'] ?? mapObj['categories'];
+          if (cats is List && cats.isNotEmpty) {
+            final cat = cats.first;
+            if (cat is Map) {
+              final l4 = cat['level4_category'] ?? cat['level4'];
+              if (l4 is Map && l4['name'] != null) {
+                return l4['name'].toString().trim();
+              } else if (l4 != null && l4.toString().trim().isNotEmpty) {
+                return l4.toString().trim();
+              }
+              final l3 = cat['level3_category'];
+              if (l3 is Map && l3['name'] != null)
+                return l3['name'].toString().trim();
+              final l2 = cat['level2_category'];
+              if (l2 is Map && l2['name'] != null)
+                return l2['name'].toString().trim();
+              final l1 = cat['level1_category'];
+              if (l1 is Map && l1['name'] != null)
+                return l1['name'].toString().trim();
+            }
+          }
+          final rawCat =
+              mapObj['category'] ??
               user?['category'] ??
-              obj['business_type'] ??
+              mapObj['business_type'] ??
               user?['business_type'];
+          if (rawCat != null && rawCat.toString().trim().isNotEmpty) {
+            final str = rawCat.toString().trim();
+            if (str.contains('>')) {
+              final parts = str
+                  .split('>')
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+              if (parts.length >= 4) return parts[3];
+              if (parts.isNotEmpty) return parts.last;
+            }
+            return str;
+          }
+          return null;
         }
-        
-        return obj[propName] ?? user?[propName];
+        if (propName == 'lifeImpactedCount') {
+          return user?['life_impacted_count'] ??
+              user?['total_life_impact'] ??
+              user?['lifeImpactedCount'] ??
+              user?['coins_balance'] ??
+              user?['impact_score'] ??
+              mapObj['life_impacted_count'] ??
+              mapObj['total_life_impact'] ??
+              mapObj['lifeImpactedCount'] ??
+              mapObj['coins_balance'] ??
+              mapObj['impact_score'];
+        }
+
+        return mapObj[propName] ?? user?[propName];
       }
       // Try reflection-like access for objects
       if (propName == 'displayName') {
@@ -217,15 +367,37 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
         }
       }
       if (propName == 'profilePhotoUrl') {
-        return obj.profilePhotoUrl ?? obj.image;
+        try {
+          return obj.profilePhotoUrl;
+        } catch (_) {
+          try {
+            return obj.image;
+          } catch (_) {
+            return null;
+          }
+        }
       }
-      if (propName == 'companyName') return obj.companyName ?? obj.company;
-      if (propName == 'designation') return obj.designation;
+      if (propName == 'companyName') {
+        try {
+          return obj.businessName;
+        } catch (_) {
+          try {
+            return obj.companyName;
+          } catch (_) {
+            try {
+              return obj.company;
+            } catch (_) {
+              return null;
+            }
+          }
+        }
+      }
       if (propName == 'city') {
         try {
           final rawCity = obj.city;
           if (rawCity is Map) {
-            return rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+            return rawCity['name']?.toString() ??
+                rawCity['city_name']?.toString();
           }
           if (rawCity != null) {
             try {
@@ -243,23 +415,73 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
         } catch (_) {}
         return null;
       }
-      if (propName == 'designation') return obj.designation ?? obj.position;
-      if (propName == 'category') {
+      if (propName == 'designation') {
         try {
-          return obj.category;
+          return obj.designation;
         } catch (_) {
           try {
-            return (obj as dynamic).businessType;
+            return obj.position;
           } catch (_) {
             return null;
           }
         }
       }
-      
+      if (propName == 'category') {
+        try {
+          final l4 = obj.level4Category;
+          if (l4 != null && l4.toString().trim().isNotEmpty)
+            return l4.toString().trim();
+        } catch (_) {}
+        try {
+          final cat = obj.category;
+          if (cat != null && cat.toString().trim().isNotEmpty) {
+            final str = cat.toString().trim();
+            if (str.contains('>')) {
+              final parts = str
+                  .split('>')
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+              if (parts.length >= 4) return parts[3];
+              if (parts.isNotEmpty) return parts.last;
+            }
+            return str;
+          }
+        } catch (_) {}
+        try {
+          return (obj as dynamic).businessType;
+        } catch (_) {
+          return null;
+        }
+      }
+      if (propName == 'lifeImpactedCount') {
+        try {
+          return obj.lifeImpactedCount;
+        } catch (_) {
+          try {
+            return obj.totalLifeImpact;
+          } catch (_) {
+            try {
+              return obj.coinsBalance;
+            } catch (_) {
+              return null;
+            }
+          }
+        }
+      }
+
       if (propName == 'id' || propName == 'userId') {
-        try { return obj.id; } catch (_) {
-          try { return obj.userId; } catch (_) {
-            try { return obj.memberId; } catch (_) { return null; }
+        try {
+          return obj.id;
+        } catch (_) {
+          try {
+            return obj.userId;
+          } catch (_) {
+            try {
+              return obj.memberId;
+            } catch (_) {
+              return null;
+            }
           }
         }
       }
@@ -269,4 +491,3 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
     }
   }
 }
-

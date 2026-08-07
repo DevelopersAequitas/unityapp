@@ -38,7 +38,10 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     });
 
     try {
-      final result = await _postService.fetchComments(widget.post.id);
+      final result = await _postService.fetchComments(
+        widget.post.id,
+        requirementId: widget.post.requirementId,
+      );
 
       if (mounted) {
         if (result['success'] == true) {
@@ -115,7 +118,11 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     });
 
     try {
-      final result = await _postService.addComment(widget.post.id, commentText);
+      final result = await _postService.addComment(
+        widget.post.id,
+        commentText,
+        requirementId: widget.post.requirementId,
+      );
 
       if (mounted) {
         if (result['success'] == true) {

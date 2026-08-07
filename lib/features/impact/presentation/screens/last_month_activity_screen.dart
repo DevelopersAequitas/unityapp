@@ -215,9 +215,7 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
   }
 
   Widget _buildScriptCard(LastMonthActivityData data) {
-    final dateStr = DateFormat('MMMM yyyy').format(
-      DateTime(data.period.year, _monthNumberFromName(data.period.month)),
-    );
+    final dateStr = _formatPeriodDate(data.period);
 
     final p2p = data.activities['p2p_meetings'];
     final deals = data.activities['business_deals_received'];
@@ -248,13 +246,18 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'MONTHLY PEER PERFORMANCE',
-                style: AppTypography.bodySmall.bold.copyWith(
-                  color: AppColor.primary,
-                  letterSpacing: 1.5,
+              Expanded(
+                child: Text(
+                  'MONTHLY PEER PERFORMANCE',
+                  style: AppTypography.bodySmall.bold.copyWith(
+                    color: AppColor.primary,
+                    letterSpacing: 1.0,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 dateStr,
                 style: AppTypography.bodySmall.copyWith(
@@ -362,12 +365,16 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
             Expanded(
               child: ElevatedButton.icon(
                 onPressed: () => _generateAndSharePdf(data),
-                icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: const Text('Share PDF'),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: const Text(
+                  'Share PDF',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColor.primary,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -376,13 +383,17 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
             Expanded(
               child: ElevatedButton.icon(
                 onPressed: _generateAndShareCard,
-                icon: const Icon(Icons.image_outlined),
-                label: const Text('Share Image'),
+                icon: const Icon(Icons.image_outlined, size: 18),
+                label: const Text(
+                  'Share Image',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: AppColor.primary,
                   side: BorderSide(color: AppColor.primary),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -417,8 +428,8 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           category: data.activities['p2p_meetings'],
           itemBuilder: (item) => ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold),
-            subtitle: Text('Date: ${item.date ?? "N/A"}'),
+            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('Date: ${item.date ?? "N/A"}', maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: Icon(Iconsax.arrow_right, size: 16, color: AppColor.primary),
           ),
         ),
@@ -428,8 +439,8 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           category: data.activities['business_deals_received'],
           itemBuilder: (item) => ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold),
-            subtitle: Text('Received Date: ${item.date ?? "N/A"}'),
+            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('Received Date: ${item.date ?? "N/A"}', maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: Text(
               item.amount != null
                   ? NumberFormat.currency(symbol: '₹', decimalDigits: 0).format(item.amount)
@@ -444,9 +455,9 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           category: data.activities['referrals_given'],
           itemBuilder: (item) => ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold),
-            subtitle: Text('Connected with: ${item.details ?? "N/A"}'),
-            trailing: Text(item.date ?? ''),
+            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('Connected with: ${item.details ?? "N/A"}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: Text(item.date ?? '', style: AppTypography.caption),
           ),
         ),
         _buildBreakdownCard(
@@ -455,8 +466,8 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           category: data.activities['testimonials_given'],
           itemBuilder: (item) => ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold),
-            subtitle: Text(item.description ?? 'Testimonial posted successfully'),
+            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(item.description ?? 'Testimonial posted successfully', maxLines: 2, overflow: TextOverflow.ellipsis),
             trailing: const Icon(Iconsax.tick_circle5, color: Colors.green, size: 20),
           ),
         ),
@@ -466,9 +477,9 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           category: data.activities['registered_visitors'],
           itemBuilder: (item) => ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold),
-            subtitle: Text(item.companyName ?? 'Visitor'),
-            trailing: Text(item.date ?? ''),
+            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(item.companyName ?? 'Visitor', maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: Text(item.date ?? '', style: AppTypography.caption),
           ),
         ),
         _buildBreakdownCard(
@@ -480,8 +491,8 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
             final statusColor = isJoined ? Colors.green : Colors.orange;
             return ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(item.displayName, style: AppTypography.bodyMedium.bold),
-              subtitle: Text(item.email ?? 'Invitation link shared'),
+              title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(item.email ?? 'Invitation link shared', maxLines: 1, overflow: TextOverflow.ellipsis),
               trailing: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -491,6 +502,8 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
                 child: Text(
                   item.status ?? 'Sent',
                   style: AppTypography.bodySmall.bold.copyWith(color: statusColor),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             );
@@ -502,8 +515,8 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           category: data.activities['listed_requirements'],
           itemBuilder: (item) => ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold),
-            subtitle: Text('Listed on: ${item.date ?? "N/A"}'),
+            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('Listed on: ${item.date ?? "N/A"}', maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: Icon(Iconsax.arrow_right_3, size: 16, color: AppColor.primary),
           ),
         ),
@@ -562,6 +575,19 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
     );
   }
 
+  String _formatPeriodDate(ActivityPeriod period) {
+    final now = DateTime.now();
+    final lastMonthDate = DateTime(now.year, now.month - 1);
+
+    int year = period.year > 0 ? period.year : lastMonthDate.year;
+    int monthNum = _monthNumberFromName(period.month);
+    if (monthNum <= 0) {
+      monthNum = lastMonthDate.month;
+    }
+
+    return DateFormat('MMMM yyyy').format(DateTime(year, monthNum));
+  }
+
   int _monthNumberFromName(String name) {
     switch (name.toLowerCase()) {
       case 'january': return 1;
@@ -585,9 +611,7 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
     try {
       final pdf = pw.Document();
       final user = data.user;
-      final dateStr = DateFormat('MMMM yyyy').format(
-        DateTime(data.period.year, _monthNumberFromName(data.period.month)),
-      );
+      final dateStr = _formatPeriodDate(data.period);
 
       final regularFont = pw.Font.ttf(
         await rootBundle.load("assets/fonts/Libre_Franklin/static/LibreFranklin-Regular.ttf"),

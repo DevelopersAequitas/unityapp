@@ -119,17 +119,53 @@ class PeerCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.location_on, size: 14, color: AppColor.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${peer.distanceKm.toStringAsFixed(1)} KM away',
-                        style: AppTypography.labelSmall.copyWith(
-                          color: AppColor.primary,
-                          fontWeight: FontWeight.w600,
+                      Icon(Icons.location_on, size: 12, color: AppColor.primary),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          '${peer.city != null && peer.city!.trim().isNotEmpty ? '${peer.city!.trim()} • ' : ''}${peer.distanceKm.toStringAsFixed(1)} KM away',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColor.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
+                  // Category (Level 4)
+                  if (peer.category != null && peer.category!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      peer.category!.trim(),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColor.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  // Business Name (Company) & Designation
+                  if (peer.companyName != null && peer.companyName!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      peer.companyName!.trim(),
+                      style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if (peer.designation != null && peer.designation!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      peer.designation!.trim(),
+                      style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ],
               ),
             ),

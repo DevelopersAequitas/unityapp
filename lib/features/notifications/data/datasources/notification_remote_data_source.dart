@@ -3,10 +3,14 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/models/pagination_model.dart';
 import '../models/notification_model.dart';
 
 abstract class NotificationRemoteDataSource {
-  Future<List<NotificationModel>> getNotifications();
+  Future<PaginatedResponse<NotificationModel>> getNotifications({
+    int page = 1,
+    int limit = 20,
+  });
   Future<void> markAsRead(String id);
   Future<void> markAllAsRead();
   Future<void> clearAll();
@@ -19,34 +23,83 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
   static const String _clearedIdsKey = 'cleared_notification_ids';
 
   @override
-  Future<List<NotificationModel>> getNotifications() async {
+  Future<PaginatedResponse<NotificationModel>> getNotifications({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final endpoint = '${ApiEndpoints.notifications}?page=$page&limit=$limit';
     final response = await apiService.get(
-      ApiEndpoints.notifications,
+      endpoint,
       requiresAuth: true,
     );
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(response.body);
       dynamic data = decoded;
+      Map<String, dynamic>? metaJson;
+
       if (decoded is Map<String, dynamic>) {
         data = decoded['data'] ?? decoded;
+        if (decoded['pagination'] is Map<String, dynamic>) {
+          metaJson = decoded['pagination'] as Map<String, dynamic>;
+        } else if (decoded['meta'] is Map<String, dynamic>) {
+          metaJson = decoded['meta'] as Map<String, dynamic>;
+        }
       }
 
       List<dynamic> items = [];
-      if (data is Map<String, dynamic> && data['items'] is List) {
-        items = data['items'];
+      if (data is Map<String, dynamic>) {
+        if (metaJson == null) {
+          if (data['pagination'] is Map<String, dynamic>) {
+            metaJson = data['pagination'] as Map<String, dynamic>;
+          } else if (data['meta'] is Map<String, dynamic>) {
+            metaJson = data['meta'] as Map<String, dynamic>;
+          }
+        }
+        if (data['items'] is List) {
+          items = data['items'];
+        } else if (data['data'] is List) {
+          items = data['data'];
+        }
       } else if (data is List) {
         items = data;
-      } else if (data is Map<String, dynamic> && data['data'] is List) {
-        items = data['data'];
       }
 
       final prefs = await SharedPreferences.getInstance();
       final clearedIds = prefs.getStringList(_clearedIdsKey) ?? [];
 
-      return items
+      final parsedItems = items
           .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
           .where((item) => !clearedIds.contains(item.id))
           .toList();
+
+      PaginationInfo paginationInfo;
+      if (metaJson != null) {
+        paginationInfo = PaginationInfo.fromJson(metaJson);
+      } else if (data is Map<String, dynamic> &&
+          (data.containsKey('current_page') ||
+              data.containsKey('last_page') ||
+              data.containsKey('total'))) {
+        paginationInfo = PaginationInfo.fromJson(data);
+      } else if (decoded is Map<String, dynamic> &&
+          (decoded.containsKey('current_page') ||
+              decoded.containsKey('last_page') ||
+              decoded.containsKey('total'))) {
+        paginationInfo = PaginationInfo.fromJson(decoded);
+      } else {
+        final hasNext = items.length >= limit;
+        paginationInfo = PaginationInfo(
+          currentPage: page,
+          perPage: limit,
+          total: parsedItems.length,
+          lastPage: hasNext ? page + 1 : page,
+        );
+      }
+
+      return PaginatedResponse<NotificationModel>(
+        items: parsedItems,
+        pagination: paginationInfo,
+        success: true,
+      );
     } else {
       throw Exception(apiService.extractErrorMessage(response));
     }
@@ -80,8 +133,8 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
   Future<void> clearAll() async {
     // 1. Fetch current notifications to collect all active IDs
     try {
-      final currentList = await getNotifications();
-      final currentIds = currentList.map((e) => e.id).where((id) => id.isNotEmpty).toList();
+      final currentRes = await getNotifications(page: 1, limit: 100);
+      final currentIds = currentRes.items.map((e) => e.id).where((id) => id.isNotEmpty).toList();
 
       final prefs = await SharedPreferences.getInstance();
       final existingCleared = prefs.getStringList(_clearedIdsKey) ?? [];

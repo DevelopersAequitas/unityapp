@@ -319,11 +319,13 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
   }
 
   int _getGivenCount() {
-    return _businessDealsGivenCount ?? _givenDeals.length;
+    final count = _businessDealsGivenCount ?? _givenDeals.length;
+    return count > _givenDeals.length ? count : _givenDeals.length;
   }
 
   int _getReceivedCount() {
-    return _businessDealsReceivedCount ?? _receivedDeals.length;
+    final count = _businessDealsReceivedCount ?? _receivedDeals.length;
+    return count > _receivedDeals.length ? count : _receivedDeals.length;
   }
 
   String _formatCurrency(String amount) {
@@ -595,11 +597,14 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
   }
 
   void _handleBackNavigation() {
-    // Navigate to HomeScreen (which has the drawer) instead of just popping
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => MainLayoutScreen()),
-    );
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
+      );
+    }
   }
 
   @override
@@ -693,72 +698,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
               child: TabBarView(
                       controller: _tabController,
                 children: [
-                  // Given Deals Tab (Tab 0)
-                  Builder(
-                    builder: (context) {
-                      if (_isLoadingGiven) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (_errorGiven != null) {
-                        return _buildErrorState(_errorGiven!, _loadGivenDeals);
-                      }
-                      final filtered = _getFilteredGivenDeals();
-                      if (filtered.isEmpty && _givenDeals.isNotEmpty) {
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.search_off,
-                                  size: 64,
-                                  color: AppColor.textTertiary,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'No deals found',
-                                  style: AppTypography.h4.copyWith(
-                                    color: AppColor.textHeading,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Try adjusting your search',
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: AppColor.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
-                      if (filtered.isEmpty) {
-                        return RefreshIndicator(
-                          onRefresh: _loadGivenDeals,
-                          child: SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            child: SizedBox(
-                              height: MediaQuery.of(context).size.height * 0.5,
-                              child: _buildEmptyState('No Deals Given Yet'),
-                            ),
-                          ),
-                        );
-                      }
-                      return RefreshIndicator(
-                        onRefresh: _loadGivenDeals,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: filtered.length,
-                          itemBuilder: (context, index) {
-                            return _buildDealCard(filtered[index]);
-                          },
-                        ),
-                      );
-                    },
-                  ),
-                  // Received Deals Tab (Tab 1)
+                  // Received Deals Tab (Tab 0)
                   Builder(
                     builder: (context) {
                       if (_isLoadingReceived) {
@@ -816,6 +756,71 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                       }
                       return RefreshIndicator(
                         onRefresh: _loadReceivedDeals,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            return _buildDealCard(filtered[index]);
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                  // Given Deals Tab (Tab 1)
+                  Builder(
+                    builder: (context) {
+                      if (_isLoadingGiven) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (_errorGiven != null) {
+                        return _buildErrorState(_errorGiven!, _loadGivenDeals);
+                      }
+                      final filtered = _getFilteredGivenDeals();
+                      if (filtered.isEmpty && _givenDeals.isNotEmpty) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.search_off,
+                                  size: 64,
+                                  color: AppColor.textTertiary,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'No deals found',
+                                  style: AppTypography.h4.copyWith(
+                                    color: AppColor.textHeading,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Try adjusting your search',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColor.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+                      if (filtered.isEmpty) {
+                        return RefreshIndicator(
+                          onRefresh: _loadGivenDeals,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.5,
+                              child: _buildEmptyState('No Deals Given Yet'),
+                            ),
+                          ),
+                        );
+                      }
+                      return RefreshIndicator(
+                        onRefresh: _loadGivenDeals,
                         child: ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           itemCount: filtered.length,

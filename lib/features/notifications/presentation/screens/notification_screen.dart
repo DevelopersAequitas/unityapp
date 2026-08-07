@@ -6,16 +6,6 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
-import 'package:unity/screen/chat_screen.dart';
-import 'package:unity/models/chat_models.dart';
-import 'package:unity/screen/business_deals_screen.dart';
-import 'package:unity/screen/referrals_screen.dart';
-import 'package:unity/features/circle_details/presentation/screens/circle_join_requests_screen.dart';
-import 'package:unity/screen/register_visitor_history_screen.dart';
-import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
-import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
-import 'package:unity/services/chat_service.dart';
-import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/services/notification_navigation_service.dart';
 import '../bloc/notification_bloc.dart';
@@ -31,20 +21,42 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _fetch();
   }
 
-  void _fetch() {
-    context.read<NotificationBloc>().add(FetchNotificationsEvent());
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    if (maxScroll - currentScroll <= 200) {
+      context.read<NotificationBloc>().add(const LoadMoreNotificationsEvent());
+    }
+  }
+
+  void _fetch({bool isRefresh = false}) {
+    context.read<NotificationBloc>().add(
+      FetchNotificationsEvent(isRefresh: isRefresh),
+    );
   }
 
   Future<void> _openTarget(NotificationItem item) async {
     // Mark as read immediately when opened
     if (item.isMessage) {
-      final chatId = item.payload['chat_id']?.toString() ??
+      final chatId =
+          item.payload['chat_id']?.toString() ??
           (item.payload['data'] is Map
               ? item.payload['data']['chat_id']?.toString()
               : null);
@@ -106,8 +118,23 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return SharedAppBar(titleText: 'Notification', isTransparent: true);
+  PreferredSizeWidget _buildAppBar(BuildContext context, bool hasUnread) {
+    return SharedAppBar(
+      titleText: 'Notification',
+      isTransparent: true,
+      actions: [
+        if (hasUnread)
+          IconButton(
+            icon: Icon(Icons.done_all_rounded, color: AppColor.primary),
+            tooltip: 'Mark all as read',
+            onPressed: () {
+              context.read<NotificationBloc>().add(
+                MarkAllNotificationsAsReadEvent(),
+              );
+            },
+          ),
+      ],
+    );
   }
 
   Map<String, List<NotificationItem>> _groupNotificationsByDate(
@@ -121,6 +148,22 @@ class _NotificationScreenState extends State<NotificationScreen> {
       }
       grouped[dateStr]!.add(item);
     }
+
+    // Sort items within each date group: unread first, then read.
+    // Within each status, sort chronologically descending (newest first).
+    for (final key in grouped.keys) {
+      grouped[key]!.sort((a, b) {
+        if (a.isRead != b.isRead) {
+          return a.isRead
+              ? 1
+              : -1; // Unread (false) comes first, read (true) comes last
+        }
+        final aTime = DateTimeUtils.parseToUtc(a.createdAt);
+        final bTime = DateTimeUtils.parseToUtc(b.createdAt);
+        return bTime.compareTo(aTime);
+      });
+    }
+
     return grouped;
   }
 
@@ -137,12 +180,20 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        gradient: AppColor.screenGradient,
-      ),
+      decoration: BoxDecoration(gradient: AppColor.screenGradient),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: _buildAppBar(context),
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(kToolbarHeight),
+          child: BlocBuilder<NotificationBloc, NotificationState>(
+            builder: (context, state) {
+              final hasUnread =
+                  state is NotificationsLoaded &&
+                  state.notifications.any((n) => !n.isRead);
+              return _buildAppBar(context, hasUnread);
+            },
+          ),
+        ),
         body: BlocConsumer<NotificationBloc, NotificationState>(
           listener: (context, state) {
             if (state is NotificationActionSuccess) {
@@ -169,9 +220,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             }
 
             if (state is NotificationError && state is! NotificationsLoaded) {
-              return ErrorStateView(
-                onRetry: _fetch,
-              );
+              return ErrorStateView(onRetry: () => _fetch(isRefresh: true));
             }
 
             if (state is NotificationsLoaded) {
@@ -182,32 +231,81 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
               final grouped = _groupNotificationsByDate(items);
               final dates = grouped.keys.toList();
+              final isFetchingMore = state.isFetchingMore;
 
               return RefreshIndicator(
-                onRefresh: () async => _fetch(),
+                onRefresh: () async => _fetch(isRefresh: true),
                 color: AppColor.primary,
                 child: ListView.builder(
+                  controller: _scrollController,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: dates.length,
-                  itemBuilder: (context, dateIndex) {
-                    final date = dates[dateIndex];
+                  itemCount: dates.length + (isFetchingMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == dates.length) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColor.primary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    final date = dates[index];
                     final dateItems = grouped[date]!;
-                    final isFirst = dateIndex == 0;
+                    final unreadCount = dateItems
+                        .where((n) => !n.isRead)
+                        .length;
+                    final isFirst = index == 0;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.only(top: 20, bottom: 10),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                date,
-                                style: AppTypography.bodyLarge.bold.copyWith(
-                                  color: AppColor.textPrimary,
-                                  fontSize: 18,
-                                ),
+                              Row(
+                                children: [
+                                  Text(
+                                    date,
+                                    style: AppTypography.bodyLarge.bold
+                                        .copyWith(
+                                          color: AppColor.textPrimary,
+                                          fontSize: 15,
+                                        ),
+                                  ),
+                                  if (unreadCount > 0) ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColor.primary.withOpacity(
+                                          0.1,
+                                        ),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        '$unreadCount new',
+                                        style: AppTypography.bodySmall.bold
+                                            .copyWith(
+                                              color: AppColor.primary,
+                                              fontSize: 11,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                               if (isFirst)
                                 GestureDetector(
@@ -218,18 +316,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                   },
                                   child: Row(
                                     children: [
-                                      const Icon(
-                                        Icons.done_all,
-                                        size: 18,
-                                        color: Color(0xFF3F51B5),
+                                      Icon(
+                                        Icons.done_all_rounded,
+                                        size: 16,
+                                        color: AppColor.primary,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
-                                        'Clear All Notifications',
-                                        style: AppTypography.bodySmall.semiBold
-                                            .copyWith(
-                                              color: const Color(0xFF3F51B5),
-                                            ),
+                                        'Clear All',
+                                        style: AppTypography.bodySmall.bold
+                                            .copyWith(color: AppColor.primary),
                                       ),
                                     ],
                                   ),
@@ -251,13 +347,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
               );
             }
 
-            final currentBlocState = context.read<NotificationBloc>().state;
-            if (currentBlocState is NotificationsLoaded) {
-              if (currentBlocState.notifications.isEmpty) {
-                return _buildEmptyState();
-              }
-            }
-
             return _buildEmptyState();
           },
         ),
@@ -267,33 +356,49 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   Widget _buildEmptyState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.5),
-              shape: BoxShape.circle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.notifications_off_outlined,
+                size: 56,
+                color: AppColor.primary.withOpacity(0.4),
+              ),
             ),
-            child: Icon(
-              Icons.notifications_none_rounded,
-              size: 64,
-              color: Colors.grey.shade400,
+            const SizedBox(height: 24),
+            Text(
+              'All Caught Up!',
+              style: AppTypography.bodyLarge.bold.copyWith(
+                color: AppColor.textPrimary,
+                fontSize: 18,
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'No notifications yet',
-            style: AppTypography.titleSmall.withColor(Colors.grey.shade600),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'We\'ll notify you when something important happens.',
-            style: AppTypography.bodySmall.withColor(Colors.grey.shade500),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              'You have no new notifications. We will let you know when there\'s something new!',
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColor.textSecondary,
+                height: 1.4,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

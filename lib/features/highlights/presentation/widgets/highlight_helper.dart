@@ -86,7 +86,7 @@ class HighlightHelper {
       );
       if (refreshCoins && context.mounted) {
         try {
-          context.read<CoinBloc>().add(const RefreshCoinsEvent());
+          context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
         } catch (_) {}
       }
     }

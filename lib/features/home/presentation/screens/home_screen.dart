@@ -31,13 +31,22 @@ import 'package:unity/services/circle_chat_cache_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/coin_service.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final bool isNestedTab;
   final GlobalKey<HomeFeedState>? feedKey;
+
+  const HomeScreen({super.key, this.isNestedTab = false, this.feedKey});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMixin {
   final GlobalKey<HomeFeedState> _feedKey = GlobalKey<HomeFeedState>();
   final ApiService _apiService = ApiService();
 
-  HomeScreen({super.key, this.isNestedTab = false, this.feedKey});
+  @override
+  bool get wantKeepAlive => true;
 
   void _handleLike(BuildContext context, PostModel post) {
     context.read<PostFeedBloc>().add(
@@ -213,6 +222,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return MultiBlocProvider(
       providers: [
         BlocProvider(
@@ -224,78 +234,82 @@ class HomeScreen extends StatelessWidget {
         ),
       ],
       child: BlocListener<CoinBloc, CoinState>(
-        listener: (context, state) async {
-          if (state is CoinLoaded && state.hasIncreased) {
-            String message = 'Peers Global Coins';
-            String? activityName;
-            int? impactEarned;
-            final coinService = CoinService();
-            try {
-              final result = await coinService.fetchCoinHistory();
-              if (result['success'] == true && result['data'] != null) {
-                final data = result['data'] as Map<String, dynamic>;
-                final items = data['items'] as List<dynamic>? ?? [];
-                if (items.isNotEmpty) {
-                  final latestItem = items.first as Map<String, dynamic>;
-                  final activityType =
-                      latestItem['activity_type']?.toString().toLowerCase() ??
-                      '';
-                  final reasonLabel =
-                      latestItem['reason_label']?.toString().toLowerCase() ??
-                      '';
-                  final activityTitle =
-                      latestItem['activity_title']?.toString().toLowerCase() ??
-                      '';
-                  final rawActivityTitle = latestItem['activity_title']?.toString();
-                  final rawReasonLabel = latestItem['reason_label']?.toString();
-                  
-                  activityName = rawActivityTitle ?? rawReasonLabel;
-                  if (activityName != null && activityName.toLowerCase().startsWith('activity:')) {
-                    activityName = activityName.substring(9).trim();
-                  }
+listener: (context, state) async {
+  final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+  if (isCurrent && state is CoinLoaded && state.hasIncreased) {
+    String message = 'Peers Global Coins';
+    String? activityName;
+    int? impactEarned;
+    final coinService = CoinService();
+    try {
+      final result = await coinService.fetchCoinHistory();
+      if (result['success'] == true && result['data'] != null) {
+        final data = result['data'] as Map<String, dynamic>;
+        final items = data['items'] as List<dynamic>? ?? [];
+        if (items.isNotEmpty) {
+          final latestItem = items.first as Map<String, dynamic>;
+          final activityType =
+              latestItem['activity_type']?.toString().toLowerCase() ??
+              '';
+          final reasonLabel =
+              latestItem['reason_label']?.toString().toLowerCase() ??
+              '';
+          final activityTitle =
+              latestItem['activity_title']?.toString().toLowerCase() ??
+              '';
+          final rawActivityTitle = latestItem['activity_title']?.toString();
+          final rawReasonLabel = latestItem['reason_label']?.toString();
+          
+          activityName = rawActivityTitle ?? rawReasonLabel;
+          if (activityName != null && activityName.toLowerCase().startsWith('activity:')) {
+            activityName = activityName.substring(9).trim();
+          }
 
-                  final combined = '$activityType $reasonLabel $activityTitle';
-                  if (combined.contains('business') ||
-                      combined.contains('deal') ||
-                      combined.contains('thank')) {
-                    message = 'Peers Global Coins for Business Deal';
-                  } else if (combined.contains('p2p') ||
-                      combined.contains('meeting')) {
-                    message = 'Peers Global Coins for P2P Meeting';
-                  } else if (combined.contains('referral')) {
-                    message = 'Peers Global Coins for Referral Passed';
-                  } else if (combined.contains('testimonial')) {
-                    message = 'Peers Global Coins for Testimonial';
-                  } else if (combined.contains('requirement')) {
-                    message = 'Peers Global Coins for Requirement';
-                  }
+          final combined = '$activityType $reasonLabel $activityTitle';
+          if (combined.contains('business') ||
+              combined.contains('deal') ||
+              combined.contains('thank')) {
+            message = 'Peers Global Coins for Business Deal';
+          } else if (combined.contains('p2p') ||
+              combined.contains('meeting')) {
+            message = 'Peers Global Coins for P2P Meeting';
+          } else if (combined.contains('referral')) {
+            message = 'Peers Global Coins for Referral Passed';
+          } else if (combined.contains('testimonial')) {
+            message = 'Peers Global Coins for Testimonial';
+          } else if (combined.contains('requirement')) {
+            message = 'Peers Global Coins for Requirement';
+          }
 
-                  if (combined.contains('business') ||
-                      combined.contains('deal') ||
-                      combined.contains('thank') ||
-                      combined.contains('p2p') ||
-                      combined.contains('meeting') ||
-                      combined.contains('referral') ||
-                      combined.contains('testimonial')) {
-                    impactEarned = 1;
-                  }
+          if (combined.contains('business') ||
+              combined.contains('deal') ||
+              combined.contains('thank') ||
+              combined.contains('p2p') ||
+              combined.contains('meeting') ||
+              combined.contains('referral') ||
+              combined.contains('testimonial')) {
+            impactEarned = 1;
+          }
 
-                  if (latestItem['impact_delta'] != null) {
-                    impactEarned = int.tryParse(latestItem['impact_delta'].toString());
-                  } else if (latestItem['impact'] != null) {
-                    impactEarned = int.tryParse(latestItem['impact'].toString());
-                  }
-                }
-              }
-            } catch (_) {}
+          if (latestItem['impact_delta'] != null) {
+            impactEarned = int.tryParse(latestItem['impact_delta'].toString());
+          } else if (latestItem['impact'] != null) {
+            impactEarned = int.tryParse(latestItem['impact'].toString());
+          }
+        }
+      }
+    } catch (_) {}
 
-            if (!context.mounted) return;
-            await CoinNotificationDialog.show(
-              context,
-              coinsEarned: state.increaseAmount ?? 0,
-              message: message,
-              activityName: activityName,
-              impactEarned: impactEarned,
+    if (!context.mounted) return;
+    await CoinNotificationDialog.show(
+      context,
+      coinsEarned: state.increaseAmount ?? 0,
+      message: message,
+      activityName: activityName,
+      impactEarned: impactEarned,
+    );
+  }
+},
             );
           }
         },
@@ -322,7 +336,7 @@ class HomeScreen extends StatelessWidget {
                           HomeMembershipBanner(profile: homeState.profile!),
                         Expanded(
                           child: HomeFeed(
-                            key: feedKey ?? _feedKey,
+                            key: widget.feedKey ?? _feedKey,
                             profile: homeState.profile,
                             livesImpacted: homeState.totalImpactCount,
                             coins: coins,

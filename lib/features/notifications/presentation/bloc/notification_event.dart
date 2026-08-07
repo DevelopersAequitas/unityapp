@@ -6,7 +6,16 @@ abstract class NotificationEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-class FetchNotificationsEvent extends NotificationEvent {}
+class FetchNotificationsEvent extends NotificationEvent {
+  final bool isRefresh;
+  const FetchNotificationsEvent({this.isRefresh = false});
+  @override
+  List<Object?> get props => [isRefresh];
+}
+
+class LoadMoreNotificationsEvent extends NotificationEvent {
+  const LoadMoreNotificationsEvent();
+}
 
 class MarkNotificationAsReadEvent extends NotificationEvent {
   final String id;
@@ -18,6 +27,7 @@ class MarkNotificationAsReadEvent extends NotificationEvent {
 class ClearAllNotificationsEvent extends NotificationEvent {}
 
 class MarkAllNotificationsAsReadEvent extends NotificationEvent {}
+
 class MarkNotificationsByChatIdEvent extends NotificationEvent {
   final String chatId;
   const MarkNotificationsByChatIdEvent(this.chatId);

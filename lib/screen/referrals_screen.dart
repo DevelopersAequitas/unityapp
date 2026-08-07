@@ -272,11 +272,13 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   }
 
   int _getGivenCount() {
-    return _referralsGivenCount ?? _givenReferrals.length;
+    final count = _referralsGivenCount ?? 0;
+    return count > _givenReferrals.length ? count : _givenReferrals.length;
   }
 
   int _getReceivedCount() {
-    return _referralsReceivedCount ?? _receivedReferrals.length;
+    final count = _referralsReceivedCount ?? 0;
+    return count > _receivedReferrals.length ? count : _receivedReferrals.length;
   }
 
   List<dynamic> _extractItems(dynamic data) {

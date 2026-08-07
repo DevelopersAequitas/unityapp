@@ -1,3 +1,4 @@
+import 'package:unity/models/post_model.dart';
 import '../../domain/entities/requirement.dart';
 import '../../domain/repositories/requirement_repository.dart';
 import '../datasources/requirement_remote_data_source.dart';
@@ -18,8 +19,8 @@ class RequirementRepositoryImpl implements RequirementRepository {
   }
 
   @override
-  Future<void> completeRequirement(String id) {
-    return remoteDataSource.completeRequirement(id);
+  Future<void> completeRequirement(String id, {String? subject}) {
+    return remoteDataSource.completeRequirement(id, subject: subject);
   }
 
   @override
@@ -49,5 +50,15 @@ class RequirementRepositoryImpl implements RequirementRepository {
   @override
   Future<Requirement> getRequirementById(String id) {
     return remoteDataSource.getRequirementById(id);
+  }
+
+  @override
+  Future<List<CommentModel>> getRequirementComments(String id, {String? postId}) {
+    return remoteDataSource.getRequirementComments(id, postId: postId);
+  }
+
+  @override
+  Future<CommentModel> addRequirementComment(String id, String comment, {String? postId}) {
+    return remoteDataSource.addRequirementComment(id, comment, postId: postId);
   }
 }

@@ -109,7 +109,7 @@ class _BecomeASpeakerHistoryScreenState
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: _submissions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final item = _submissions[index];
                       return _buildSubmissionCard(item);
@@ -129,7 +129,7 @@ class _BecomeASpeakerHistoryScreenState
             Icon(
               Icons.mic_none_outlined,
               size: 64,
-              color: AppColor.textSecondary.withOpacity(0.5),
+              color: AppColor.textSecondary.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 16),
             Text(
@@ -174,7 +174,7 @@ class _BecomeASpeakerHistoryScreenState
         border: Border.all(color: AppColor.borderLight),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -195,7 +195,7 @@ class _BecomeASpeakerHistoryScreenState
                     width: 40,
                     height: 40,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -210,7 +210,7 @@ class _BecomeASpeakerHistoryScreenState
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.12),
+                    color: statusColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(

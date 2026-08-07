@@ -152,9 +152,7 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
           final Map<String, dynamic> profileMap = json.decode(profileRes.body);
           final profileData = (profileMap['data'] is Map)
               ? profileMap['data'] as Map<String, dynamic>
-              : (profileMap is Map
-                    ? profileMap as Map<String, dynamic>
-                    : <String, dynamic>{});
+              : profileMap;
 
           final videoUrl = _extractVideoUrl(profileData);
           if (videoUrl.isNotEmpty) {
@@ -834,13 +832,13 @@ class _PeerVideoTile extends StatelessWidget {
                     ? Image.network(
                         thumbnailUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
+                        errorBuilder: (_, _, _) =>
                             _VideoFrameThumbnail(videoUrl: videoUrl),
                       )
                     : Image.file(
                         File(thumbnailUrl.replaceFirst('file://', '')),
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
+                        errorBuilder: (_, _, _) =>
                             _VideoFrameThumbnail(videoUrl: videoUrl),
                       )
               else if (videoUrl.isNotEmpty)
@@ -965,7 +963,6 @@ class _VideoFrameThumbnailState extends State<_VideoFrameThumbnail> {
     }
 
     try {
-      final isNetwork = url.startsWith('http://') || url.startsWith('https://');
       final cleanPath = url.replaceFirst('file://', '');
       final isFile =
           url.startsWith('file://') ||

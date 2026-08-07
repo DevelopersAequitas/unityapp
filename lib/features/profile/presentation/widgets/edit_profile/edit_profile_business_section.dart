@@ -62,20 +62,32 @@ class EditProfileBusinessSection extends StatelessWidget {
           suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
         ),
         SizedBox(height: 16.0),
-        CustomTextField(
-          controller: businessSubCategoryController,
-          label: 'Sub Business Category',
-          hint: selectedMainCategory == null
-              ? 'Select Main Category first'
-              : (isLoadingSubCategories
-                    ? 'Loading...'
-                    : 'Select Sub Business Category'),
-          readOnly: true,
-          enabled: selectedMainCategory != null && !isLoadingSubCategories,
-          onTap: onTapSubCategory,
-          prefixIcon: const Icon(Iconsax.status_up, size: 20),
-          suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
-        ),
+        if ((selectedMainCategory != null &&
+                (selectedMainCategory!.name.trim().toLowerCase() == 'other' ||
+                    selectedMainCategory!.name.trim().toLowerCase() == 'others')) ||
+            (businessTypeController.text.trim().toLowerCase() == 'other' ||
+                businessTypeController.text.trim().toLowerCase() == 'others'))
+          CustomTextField(
+            controller: businessSubCategoryController,
+            label: 'Sub Business Category',
+            hint: 'Enter your sub business category',
+            prefixIcon: const Icon(Iconsax.status_up, size: 20),
+          )
+        else
+          CustomTextField(
+            controller: businessSubCategoryController,
+            label: 'Sub Business Category',
+            hint: selectedMainCategory == null
+                ? 'Select Main Category first'
+                : (isLoadingSubCategories
+                      ? 'Loading...'
+                      : 'Select Sub Business Category'),
+            readOnly: true,
+            enabled: selectedMainCategory != null && !isLoadingSubCategories,
+            onTap: onTapSubCategory,
+            prefixIcon: const Icon(Iconsax.status_up, size: 20),
+            suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
+          ),
         SizedBox(height: 16.0),
         CustomTextField(
           controller: companyTypeController,

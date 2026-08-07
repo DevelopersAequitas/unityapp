@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:intl/intl.dart';
 
 class LastMonthActivityModel extends Equatable {
   final bool success;
@@ -12,10 +13,13 @@ class LastMonthActivityModel extends Equatable {
   });
 
   factory LastMonthActivityModel.fromJson(Map<String, dynamic> json) {
+    final payload = (json['data'] is Map<String, dynamic>)
+        ? json['data'] as Map<String, dynamic>
+        : json;
     return LastMonthActivityModel(
-      success: json['success'] ?? false,
-      message: json['message'] ?? '',
-      data: LastMonthActivityData.fromJson(json['data'] ?? {}),
+      success: json['success'] ?? true,
+      message: json['message']?.toString() ?? '',
+      data: LastMonthActivityData.fromJson(payload),
     );
   }
 
@@ -35,20 +39,47 @@ class LastMonthActivityData extends Equatable {
   });
 
   factory LastMonthActivityData.fromJson(Map<String, dynamic> json) {
+    final dataMap = (json['data'] is Map<String, dynamic>)
+        ? json['data'] as Map<String, dynamic>
+        : json;
+
     final activityMap = <String, ActivityCategory>{};
-    if (json['activities'] is Map<String, dynamic>) {
-      (json['activities'] as Map<String, dynamic>).forEach((key, value) {
+
+    final rawActivities = dataMap['activities'] ?? dataMap['activity_summary'] ?? dataMap['metrics'];
+    if (rawActivities is Map<String, dynamic>) {
+      rawActivities.forEach((key, value) {
         if (value is Map<String, dynamic>) {
           activityMap[key] = ActivityCategory.fromJson(value);
         }
       });
+    } else if (rawActivities is List) {
+      for (var item in rawActivities) {
+        if (item is Map<String, dynamic>) {
+          final catKey = item['category']?.toString() ??
+              item['type']?.toString() ??
+              item['key']?.toString() ??
+              item['name']?.toString();
+          if (catKey != null && catKey.isNotEmpty) {
+            activityMap[catKey] = ActivityCategory.fromJson(item);
+          }
+        }
+      }
     }
 
-    // Helper helper function to alias keys if backend uses slightly different names
+    // Also check direct top-level keys if activities map was empty or missing keys
+    dataMap.forEach((key, value) {
+      if (value is Map<String, dynamic> && !activityMap.containsKey(key)) {
+        if (value.containsKey('count') || value.containsKey('items') || value.containsKey('display_text') || value.containsKey('displayText')) {
+          activityMap[key] = ActivityCategory.fromJson(value);
+        }
+      }
+    });
+
+    // Helper function to alias keys if backend uses different naming
     void aliasKey(String primaryKey, List<String> aliases) {
-      if (!activityMap.containsKey(primaryKey)) {
+      if (!activityMap.containsKey(primaryKey) || activityMap[primaryKey]!.count == 0) {
         for (var alias in aliases) {
-          if (activityMap.containsKey(alias)) {
+          if (activityMap.containsKey(alias) && (activityMap[alias]!.count > 0 || activityMap[alias]!.displayText.isNotEmpty)) {
             activityMap[primaryKey] = activityMap[alias]!;
             break;
           }
@@ -56,17 +87,28 @@ class LastMonthActivityData extends Equatable {
       }
     }
 
-    aliasKey('p2p_meetings', ['p2p_meeting', 'p2p', 'meetings']);
-    aliasKey('business_deals_received', ['business_deals', 'business_deals_given', 'deals_received', 'deals']);
-    aliasKey('referrals_given', ['referrals', 'referral_given', 'referrals_received']);
-    aliasKey('testimonials_given', ['testimonials', 'testimonial_given']);
-    aliasKey('registered_visitors', ['visitors', 'registered_visitor']);
-    aliasKey('recommended_peers', ['recommended_friends', 'invited_friends', 'recommendations']);
-    aliasKey('listed_requirements', ['requirements', 'listed_requirement']);
+    aliasKey('p2p_meetings', ['p2p_meeting', 'p2p', 'meetings', 'p2pMeetings', 'peer_to_peer_meetings', 'p2p_meetings_count']);
+    aliasKey('business_deals_received', ['business_deals', 'business_deals_given', 'deals_received', 'deals', 'businessDealsReceived', 'businessDeals']);
+    aliasKey('referrals_given', ['referrals', 'referral_given', 'referrals_received', 'referralsGiven']);
+    aliasKey('testimonials_given', ['testimonials', 'testimonial_given', 'testimonialsGiven']);
+    aliasKey('registered_visitors', ['visitors', 'registered_visitor', 'registeredVisitors']);
+    aliasKey('recommended_peers', ['recommended_friends', 'invited_friends', 'recommendations', 'recommendedPeers']);
+    aliasKey('listed_requirements', ['requirements', 'listed_requirement', 'listedRequirements', 'my_requirements']);
+    aliasKey('success_story', ['success_story', 'story', 'collaboration_story', 'successStory']);
+
+    final userMap = (dataMap['user'] is Map<String, dynamic>)
+        ? dataMap['user'] as Map<String, dynamic>
+        : ((dataMap['member'] is Map<String, dynamic>)
+            ? dataMap['member'] as Map<String, dynamic>
+            : dataMap);
+
+    final periodMap = (dataMap['period'] is Map<String, dynamic>)
+        ? dataMap['period'] as Map<String, dynamic>
+        : dataMap;
 
     return LastMonthActivityData(
-      user: ActivityUser.fromJson(json['user'] ?? {}),
-      period: ActivityPeriod.fromJson(json['period'] ?? {}),
+      user: ActivityUser.fromJson(userMap),
+      period: ActivityPeriod.fromJson(periodMap),
       activities: activityMap,
     );
   }
@@ -90,10 +132,10 @@ class ActivityUser extends Equatable {
 
   factory ActivityUser.fromJson(Map<String, dynamic> json) {
     return ActivityUser(
-      userId: json['user_id'] ?? '',
-      displayName: json['display_name'] ?? '',
-      businessName: json['business_name'] ?? json['company_name'],
-      profilePhotoUrl: json['profile_photo_url'],
+      userId: json['user_id']?.toString() ?? json['id']?.toString() ?? json['userId']?.toString() ?? '',
+      displayName: json['display_name']?.toString() ?? json['name']?.toString() ?? json['full_name']?.toString() ?? json['displayName']?.toString() ?? '',
+      businessName: json['business_name']?.toString() ?? json['company_name']?.toString() ?? json['company']?.toString() ?? json['business']?.toString(),
+      profilePhotoUrl: json['profile_photo_url']?.toString() ?? json['profile_photo']?.toString() ?? json['avatar']?.toString(),
     );
   }
 
@@ -111,9 +153,22 @@ class ActivityPeriod extends Equatable {
   });
 
   factory ActivityPeriod.fromJson(Map<String, dynamic> json) {
+    final now = DateTime.now();
+    final lastMonthDate = DateTime(now.year, now.month - 1);
+
+    String m = json['month']?.toString() ?? json['month_name']?.toString() ?? '';
+    if (m.trim().isEmpty) {
+      m = DateFormat('MMMM').format(lastMonthDate);
+    }
+
+    int y = (json['year'] as num?)?.toInt() ?? int.tryParse(json['year']?.toString() ?? '') ?? 0;
+    if (y <= 0) {
+      y = lastMonthDate.year;
+    }
+
     return ActivityPeriod(
-      month: json['month'] ?? '',
-      year: json['year'] ?? 0,
+      month: m,
+      year: y,
     );
   }
 
@@ -139,10 +194,26 @@ class ActivityCategory extends Equatable {
             .toList() ??
         [];
 
+    int parsedCount = (json['count'] as num?)?.toInt() ?? 0;
+    if (parsedCount == 0 && json['total'] != null) {
+      parsedCount = (json['total'] as num?)?.toInt() ?? 0;
+    }
+    if (parsedCount == 0 && parsedItems.isNotEmpty) {
+      parsedCount = parsedItems.length;
+    }
+
+    String text = json['display_text']?.toString() ?? json['displayText']?.toString() ?? json['summary']?.toString() ?? '';
+    if (text.trim().isEmpty && parsedItems.isNotEmpty) {
+      final names = parsedItems.map((e) => e.displayName).where((name) => name != 'N/A' && name.isNotEmpty).toList();
+      if (names.isNotEmpty) {
+        text = names.join(', ');
+      }
+    }
+
     return ActivityCategory(
-      count: json['count'] ?? 0,
+      count: parsedCount,
       items: parsedItems,
-      displayText: json['display_text'] ?? json['displayText'] ?? '',
+      displayText: text,
     );
   }
 
@@ -185,19 +256,27 @@ class ActivityItem extends Equatable {
 
   factory ActivityItem.fromJson(Map<String, dynamic> json) {
     return ActivityItem(
-      peerId: json['peer_id']?.toString(),
-      peerName: json['peer_name']?.toString() ?? json['display_name']?.toString(),
-      visitorName: json['visitor_name']?.toString(),
-      companyName: json['company_name']?.toString() ?? json['business_name']?.toString(),
-      friendName: json['friend_name']?.toString(),
+      peerId: json['peer_id']?.toString() ?? json['user_id']?.toString() ?? json['id']?.toString(),
+      peerName: json['peer_name']?.toString() ?? json['display_name']?.toString() ?? json['name']?.toString() ?? json['full_name']?.toString() ?? json['user_name']?.toString(),
+      visitorName: json['visitor_name']?.toString() ?? json['visitor_display_name']?.toString(),
+      companyName: json['company_name']?.toString() ?? json['business_name']?.toString() ?? json['company']?.toString() ?? json['business']?.toString(),
+      friendName: json['friend_name']?.toString() ?? json['invited_user_name']?.toString(),
       requirementId: json['requirement_id']?.toString(),
       requirementTitle: json['requirement_title']?.toString() ?? json['title']?.toString(),
-      title: json['title']?.toString(),
-      description: json['description']?.toString(),
-      details: json['details']?.toString() ?? json['connected_with_name']?.toString(),
-      amount: (json['amount'] as num?)?.toDouble(),
-      date: json['date']?.toString() ?? json['meeting_date']?.toString() ?? json['deal_date']?.toString() ?? json['visit_date']?.toString() ?? json['invite_date']?.toString() ?? json['created_at']?.toString() ?? json['shared_date']?.toString(),
-      status: json['status']?.toString(),
+      title: json['title']?.toString() ?? json['subject']?.toString(),
+      description: json['description']?.toString() ?? json['story']?.toString() ?? json['notes']?.toString(),
+      details: json['details']?.toString() ?? json['connected_with_name']?.toString() ?? json['connected_with']?.toString() ?? json['resource_name']?.toString(),
+      amount: (json['amount'] as num?)?.toDouble() ?? (json['deal_amount'] as num?)?.toDouble() ?? (json['value'] as num?)?.toDouble(),
+      date: json['date']?.toString() ??
+          json['meeting_date']?.toString() ??
+          json['deal_date']?.toString() ??
+          json['visit_date']?.toString() ??
+          json['invite_date']?.toString() ??
+          json['created_at']?.toString() ??
+          json['shared_date']?.toString() ??
+          json['given_date']?.toString() ??
+          json['received_date']?.toString(),
+      status: json['status']?.toString() ?? json['state']?.toString() ?? json['approval_status']?.toString(),
       email: json['email']?.toString(),
     );
   }

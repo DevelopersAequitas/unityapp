@@ -248,7 +248,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        'UNITY MEMBER',
+                        'UNITY PEER',
                         style: AppTypography.caption.copyWith(
                           color: AppColor.primary,
                           fontWeight: FontWeight.w900,

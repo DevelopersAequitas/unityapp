@@ -85,6 +85,14 @@ class ApiEndpoints {
   static const String profilePosts = '/profile/posts';
   static String userPosts(String userId) => '/users/$userId/posts';
 
+  // Requirements
+  static const String incompletedRequirements = '/requirements/incompleted';
+  static const String myRequirements = '/activities/requirements?filter=my';
+  static const String createRequirement = '/activities/requirements';
+  static String requirementDetail(String id) => '/requirements/$id';
+  static String requirementClose(String id) => '/requirements/$id/close';
+  static String requirementComments(String id) => '/requirements/$id/comments';
+
   // Geo / Nearby
   static const String updateLocation = '/geo/update-location';
   static const String geoVisibility = '/geo/visibility';

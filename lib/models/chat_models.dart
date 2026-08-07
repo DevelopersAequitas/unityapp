@@ -7,6 +7,11 @@ class ChatUser {
   final String? firstName;
   final String? lastName;
   final String? profilePhotoUrl;
+  final String? city;
+  final String? companyName;
+  final String? designation;
+  final String? category;
+  final int? lifeImpactedCount;
 
   ChatUser({
     required this.id,
@@ -14,16 +19,54 @@ class ChatUser {
     this.firstName,
     this.lastName,
     this.profilePhotoUrl,
+    this.city,
+    this.companyName,
+    this.designation,
+    this.category,
+    this.lifeImpactedCount,
   });
 
   factory ChatUser.fromJson(Map<String, dynamic> json) {
+    String? cityName;
+    if (json['city'] != null) {
+      if (json['city'] is Map) {
+        cityName = json['city']['name']?.toString();
+      } else {
+        cityName = json['city']?.toString();
+      }
+    }
+
+    int? lifeImpactedCount;
+    final lifeImpactValue = json['life_impacted_count'] ?? json['total_life_impact'];
+    if (lifeImpactValue != null) {
+      if (lifeImpactValue is num) {
+        lifeImpactedCount = lifeImpactValue.toInt();
+      } else {
+        lifeImpactedCount = int.tryParse(lifeImpactValue.toString());
+      }
+    }
+
     return ChatUser(
       id: json['id']?.toString() ?? '',
       displayName: json['display_name']?.toString() ??
           '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim(),
       firstName: json['first_name']?.toString(),
       lastName: json['last_name']?.toString(),
-      profilePhotoUrl: json['profile_photo_url']?.toString(),
+      profilePhotoUrl: json['profile_photo_url']?.toString() ??
+          json['profile_photo_image']?.toString() ??
+          json['profile_photo']?.toString() ??
+          json['avatar']?.toString() ??
+          json['avatar_url']?.toString() ??
+          json['photo_url']?.toString(),
+      city: cityName,
+      companyName: json['company_name']?.toString() ??
+          json['company']?.toString() ??
+          json['business_name']?.toString(),
+      designation: json['designation']?.toString(),
+      category: json['category']?.toString() ??
+          json['business_category']?.toString() ??
+          json['level_4_category']?.toString(),
+      lifeImpactedCount: lifeImpactedCount,
     );
   }
 
@@ -33,6 +76,11 @@ class ChatUser {
     String? firstName,
     String? lastName,
     String? profilePhotoUrl,
+    String? city,
+    String? companyName,
+    String? designation,
+    String? category,
+    int? lifeImpactedCount,
   }) {
     return ChatUser(
       id: id ?? this.id,
@@ -40,6 +88,11 @@ class ChatUser {
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
+      city: city ?? this.city,
+      companyName: companyName ?? this.companyName,
+      designation: designation ?? this.designation,
+      category: category ?? this.category,
+      lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
     );
   }
 
@@ -50,6 +103,11 @@ class ChatUser {
       'first_name': firstName,
       'last_name': lastName,
       'profile_photo_url': profilePhotoUrl,
+      'city': city,
+      'company_name': companyName,
+      'designation': designation,
+      'category': category,
+      'life_impacted_count': lifeImpactedCount,
     };
   }
 }

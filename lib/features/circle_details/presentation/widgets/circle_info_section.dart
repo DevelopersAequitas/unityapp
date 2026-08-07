@@ -85,6 +85,7 @@ class CircleDetailInfoRow extends StatelessWidget {
               label,
               style: AppTypography.labelSmall.copyWith(
                 color: AppColor.textSecondary,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -94,8 +95,86 @@ class CircleDetailInfoRow extends StatelessWidget {
               value,
               style: AppTypography.bodySmall.copyWith(
                 color: AppColor.textPrimary,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w700,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CircleDetailInfoPair extends StatelessWidget {
+  final String label1;
+  final String value1;
+  final String label2;
+  final String value2;
+
+  const CircleDetailInfoPair({
+    super.key,
+    required this.label1,
+    required this.value1,
+    required this.label2,
+    required this.value2,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label1,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColor.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value1,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label2,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColor.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value2,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
         ],

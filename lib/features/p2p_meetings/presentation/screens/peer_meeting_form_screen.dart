@@ -15,7 +15,6 @@ import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
-import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import '../bloc/p2p_meeting_bloc.dart';
 import '../bloc/p2p_meeting_event.dart';
@@ -29,6 +28,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/p2p_meetings/presentation/widgets/p2p_meeting_creative_card.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:unity/widgets/google_map_location_picker_sheet.dart';
 
 class PeerMeetingFormScreen extends StatefulWidget {
   final String? prefilledPeerName;
@@ -72,6 +73,8 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       MembersCacheService.instance.cachedMembers;
 
 
+  String _meetingType = 'In-Person'; // 'In-Person' or 'Virtual'
+
   final ImagePicker _imagePicker = ImagePicker();
   File? _pickedImage;
 
@@ -91,8 +94,16 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     if (widget.prefilledDate != null) {
       _selectedDate = widget.prefilledDate;
     }
-    if (widget.prefilledPlace != null) {
+    if (widget.prefilledPlace != null && widget.prefilledPlace!.isNotEmpty) {
       _placeController.text = widget.prefilledPlace!;
+      final lower = widget.prefilledPlace!.toLowerCase();
+      if (lower.contains('meet') ||
+          lower.contains('zoom') ||
+          lower.contains('teams') ||
+          lower.contains('virtual') ||
+          lower.contains('http')) {
+        _meetingType = 'Virtual';
+      }
     }
   }
 
@@ -240,8 +251,11 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocListener<P2PMeetingBloc, P2PMeetingState>(
+      listenWhen: (previous, current) =>
+          !previous.submissionSuccess && current.submissionSuccess,
       listener: (context, state) {
         if (state.submissionSuccess) {
+          context.read<P2PMeetingBloc>().add(const ResetP2PMeetingFormEvent());
           FirebaseAnalyticsService.logEvent(
             name: 'submit_peer_meeting_success',
             parameters: {'peer_user_id': _selectedPeerId ?? ''},
@@ -306,12 +320,14 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 const SizedBox(height: 8),
                 _buildDateField(),
                 const SizedBox(height: 16),
+                _buildMeetingTypeSelector(),
+                const SizedBox(height: 16),
                 _buildMeetingPlaceField(),
                 const SizedBox(height: 16),
                 _buildTextArea(
                   controller: _remarksController,
-                  label: 'Remarks',
-                  hint: 'Enter Meeting Remarks (E.g., First P2P Sync...)',
+                  label: 'Meeting Discussion & Key Takeaways',
+                  hint: 'Summarize key discussion points, outcomes, or agreed action items...',
                 ),
                 const SizedBox(height: 16),
                 _buildLabel('Media Attachment'),
@@ -381,7 +397,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           readOnly: true,
           onTap: _showMemberSelectionSheet,
           decoration: InputDecoration(
-            hintText: 'Select A Member To Meet With...',
+            hintText: 'Select A Peer To Meet With...',
             hintStyle: AppTypography.inputHint,
             prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary),
             suffixIcon: _selectedPeerId != null
@@ -406,7 +422,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             ),
           ),
           validator: (v) =>
-              _selectedPeerId == null ? 'Please select a member' : null,
+              _selectedPeerId == null ? 'Please select a peer' : null,
         ),
         if (_selectedPeerId != null && _selectedPeerName != null)
           Container(
@@ -516,31 +532,265 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           ),
         ),
         validator: (v) =>
-            v == null || v.isEmpty ? 'Please enter remarks' : null,
+            v == null || v.isEmpty ? 'Please enter meeting discussion details' : null,
       ),
     ],
   );
 
-  Widget _buildMeetingPlaceField() {
+  Future<void> _openGoogleMapPicker() async {
+    var status = await Permission.location.status;
+    if (status.isDenied) {
+      status = await Permission.location.request();
+    }
+
+    if (!mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => GoogleMapLocationPickerSheet(
+        initialLocation: _placeController.text,
+        autoLocateOnOpen: true,
+        onLocationSelected: (locationName, lat, lng) {
+          setState(() {
+            _placeController.text = locationName;
+          });
+        },
+      ),
+    );
+  }
+
+  Widget _buildMeetingTypeSelector() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildLabel('Meeting Place'),
+        _buildLabel('Meeting Mode'),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColor.borderLight),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    if (_meetingType != 'In-Person') {
+                      setState(() {
+                        _meetingType = 'In-Person';
+                        _placeController.clear();
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: _meetingType == 'In-Person'
+                          ? AppColor.buttonbackgroundcolor
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.location_on,
+                          size: 18,
+                          color: _meetingType == 'In-Person'
+                              ? Colors.white
+                              : AppColor.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'In-Person',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: _meetingType == 'In-Person'
+                                ? Colors.white
+                                : AppColor.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    if (_meetingType != 'Virtual') {
+                      setState(() {
+                        _meetingType = 'Virtual';
+                        _placeController.text = 'Google Meet';
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: _meetingType == 'Virtual'
+                          ? AppColor.buttonbackgroundcolor
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.videocam,
+                          size: 18,
+                          color: _meetingType == 'Virtual'
+                              ? Colors.white
+                              : AppColor.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Virtual / Online',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: _meetingType == 'Virtual'
+                                ? Colors.white
+                                : AppColor.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMeetingPlaceField() {
+    if (_meetingType == 'Virtual') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildLabel('Virtual Platform / Meeting Link'),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildVirtualChip('Google Meet', Icons.video_call),
+                const SizedBox(width: 8),
+                _buildVirtualChip('Zoom Meeting', Icons.videocam),
+                const SizedBox(width: 8),
+                _buildVirtualChip('MS Teams', Icons.groups),
+                const SizedBox(width: 8),
+                _buildVirtualChip('WhatsApp Call', Icons.call),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _placeController,
+            readOnly: false,
+            decoration: InputDecoration(
+              hintText: 'Select platform above or type custom link...',
+              hintStyle: AppTypography.inputHint.copyWith(
+                color: Colors.grey.shade400,
+              ),
+              prefixIcon: Icon(
+                Icons.link,
+                color: AppColor.buttonbackgroundcolor,
+              ),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppColor.borderLight),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppColor.borderLight),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: AppColor.buttonbackgroundcolor,
+                  width: 2,
+                ),
+              ),
+            ),
+            validator: (v) =>
+                v == null || v.trim().isEmpty ? 'Please enter meeting platform/link' : null,
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _buildLabel('Meeting Place'),
+            GestureDetector(
+              onTap: _openGoogleMapPicker,
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.map_outlined,
+                    size: 16,
+                    color: AppColor.buttonbackgroundcolor,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Pick on Google Map',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.buttonbackgroundcolor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: _placeController,
-          readOnly: true,
+          readOnly: false,
           decoration: InputDecoration(
-            hintText: 'Select meeting place (city)',
+            hintText: 'Type cafe/place name or pick on Google Map...',
             hintStyle: AppTypography.inputHint.copyWith(
               color: Colors.grey.shade400,
+            ),
+            prefixIcon: Icon(
+              Icons.location_on,
+              color: AppColor.buttonbackgroundcolor,
+            ),
+            suffixIcon: IconButton(
+              icon: Icon(
+                Icons.map,
+                color: AppColor.buttonbackgroundcolor,
+              ),
+              onPressed: _openGoogleMapPicker,
+              tooltip: 'Select on Google Map',
             ),
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 16,
-              ),
+              horizontal: 16,
+              vertical: 16,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: AppColor.borderLight),
@@ -557,22 +807,47 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               ),
             ),
           ),
-          onTap: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (context) => CitySearchBottomSheet(
-                onCitySelected: (city, countryName) {
-                  _placeController.text = '${city.name}, $countryName';
-                },
-              ),
-            );
-          },
           validator: (v) =>
-              v == null || v.isEmpty ? 'Please enter meeting place' : null,
+              v == null || v.trim().isEmpty ? 'Please enter meeting place' : null,
         ),
       ],
+    );
+  }
+
+  Widget _buildVirtualChip(String label, IconData icon) {
+    final isSelected = _placeController.text.startsWith(label);
+    return ChoiceChip(
+      avatar: Icon(
+        icon,
+        size: 16,
+        color: isSelected ? Colors.white : AppColor.buttonbackgroundcolor,
+      ),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: isSelected ? Colors.white : AppColor.textPrimary,
+        ),
+      ),
+      selected: isSelected,
+      selectedColor: AppColor.buttonbackgroundcolor,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: isSelected
+              ? AppColor.buttonbackgroundcolor
+              : AppColor.borderLight,
+        ),
+      ),
+      onSelected: (selected) {
+        if (selected) {
+          setState(() {
+            _placeController.text = label;
+          });
+        }
+      },
     );
   }
 
@@ -583,7 +858,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       return;
     }
     if (_selectedPeerId == null) {
-      AppSnackBar.showError(context, 'Please Select A Member To Meet With');
+      AppSnackBar.showError(context, 'Please Select A Peer To Meet With');
       return;
     }
 

@@ -10,6 +10,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/widgets/peer_details_leaderboard_tile.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 class ImpactLeaderboardScreen extends StatefulWidget {
   const ImpactLeaderboardScreen({super.key});
@@ -260,18 +261,13 @@ class ImpactPodiumWidget extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: isFirst ? 45 : 38,
-            backgroundColor: Colors.grey[300],
-            backgroundImage: user.profilePhotoUrl != null
-                ? NetworkImage(user.profilePhotoUrl!)
-                : null,
-            child: user.profilePhotoUrl == null
-                ? Text(
-                    user.displayName[0],
-                    style: TextStyle(fontSize: isFirst ? 30 : 24),
-                  )
-                : null,
+          UserStatusAvatar(
+            userId: (user.id ?? '').toString(),
+            avatarUrl: user.profilePhotoUrl ?? '',
+            userName: user.displayName ?? '',
+            size: isFirst ? 90 : 76,
+            showRank: false,
+            showOnlineStatus: true,
           ),
           const SizedBox(height: 8),
           SizedBox(

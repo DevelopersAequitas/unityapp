@@ -117,6 +117,7 @@ class MemberListItem {
         json['profile_photo_image']?.toString() ??
         json['profile_photo']?.toString() ??
         json['avatar']?.toString() ??
+        json['avatar_url']?.toString() ??
         json['photo_url']?.toString();
 
     int? lifeImpactedCount;
@@ -150,12 +151,26 @@ class MemberListItem {
       designation:
           json['designation']?.toString() ??
           json['professional_summary']?.toString(),
-      category:
-          json['level4_category']?.toString() ??
-          json['category']?.toString() ??
-          json['business_type']?.toString() ??
-          json['business_sub_category']?.toString() ??
-          json['industry']?.toString(),
+      category: (() {
+        final rawCat = json['level4_category'] ??
+            json['level_4_category'] ??
+            json['level4Category'] ??
+            json['level4'] ??
+            json['business_sub_category'] ??
+            json['category'] ??
+            json['business_type'] ??
+            json['industry'];
+        if (rawCat == null) return null;
+        if (rawCat is Map) {
+          return rawCat['name']?.toString() ?? rawCat['category_name']?.toString();
+        }
+        final str = rawCat.toString().trim();
+        if (str.contains('>')) {
+          final parts = str.split('>').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+          return parts.length >= 4 ? parts[3] : parts.last;
+        }
+        return str.isNotEmpty ? str : null;
+      })(),
       lifeImpactedCount: lifeImpactedCount,
       isBookmark: json['is_bookmark'] == true || json['is_bookmarked'] == true,
       isVerified: isVerified,

@@ -1,7 +1,13 @@
+
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/services/database_service.dart';
+import 'package:unity/models/post_model.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/requirement_share_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -15,7 +21,8 @@ import '../bloc/requirement_bloc.dart';
 import '../bloc/requirement_event.dart';
 import '../bloc/requirement_state.dart';
 import '../widgets/requirement_attachments.dart';
-import '../widgets/requirement_info_chip.dart';
+import '../widgets/requirement_comments_section.dart';
+import '../widgets/requirement_detail_widgets.dart';
 import '../widgets/requirement_user_section.dart';
 
 class RequirementDetailScreen extends StatefulWidget {
@@ -28,7 +35,10 @@ class RequirementDetailScreen extends StatefulWidget {
     this.requirement,
     this.requirementId,
     this.isOwner = false,
-  });
+  }) : assert(
+          requirement != null || requirementId != null,
+          'Either requirement or requirementId must be provided',
+        );
 
   @override
   State<RequirementDetailScreen> createState() => _RequirementDetailScreenState();
@@ -36,7 +46,11 @@ class RequirementDetailScreen extends StatefulWidget {
 
 class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
   final GlobalKey _shareKey = GlobalKey();
+  final TextEditingController _commentController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final List<CommentModel> _comments = [];
   bool _isProcessing = false;
+  bool _isSubmittingComment = false;
   Requirement? _localRequirement;
   String? _errorMessage;
 
@@ -44,13 +58,89 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
   void initState() {
     super.initState();
     _localRequirement = widget.requirement;
-    if (_localRequirement == null && widget.requirementId != null) {
-      _fetchRequirement();
-    }
+    _refreshAccessAndFetch();
   }
 
-  void _fetchRequirement() {
-    context.read<RequirementBloc>().add(FetchRequirementByIdEvent(widget.requirementId!));
+  @override
+  void dispose() {
+    _commentController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshAccessAndFetch() async {
+    await AccessControlService.refreshFromServerIfPossible();
+    final reqId = _localRequirement?.id ?? widget.requirementId;
+    final postId = _localRequirement?.postId;
+    if (_localRequirement == null && reqId != null) {
+      // Bloc will fetch requirement, and on RequirementDetailLoaded it will fire comments fetch
+      context.read<RequirementBloc>().add(FetchRequirementByIdEvent(reqId));
+    } else if (reqId != null) {
+      // Requirement already available, just load comments via bloc
+      try {
+        context.read<RequirementBloc>().add(FetchRequirementCommentsEvent(reqId, postId: postId));
+      } catch (e) {
+        debugPrint('Comments event notification: $e');
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _handleSendComment() async {
+    final text = _commentController.text.trim();
+    final reqId = _localRequirement?.id ?? widget.requirementId;
+    final postId = _localRequirement?.postId;
+    if (text.isEmpty || reqId == null || _isSubmittingComment) return;
+
+    setState(() => _isSubmittingComment = true);
+
+    await MembersCacheService.instance.getCurrentUserProfile();
+    final currentUserId = MembersCacheService.instance.currentUserId ?? '';
+    final currentUserName = MembersCacheService.instance.currentUserDisplayName ?? 'You';
+    final currentUserAvatar = MembersCacheService.instance.currentUserAvatarUrl ?? '';
+
+    final optimisticComment = CommentModel(
+      id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
+      userId: currentUserId,
+      userName: currentUserName.isNotEmpty ? currentUserName : 'You',
+      userAvatar: currentUserAvatar,
+      content: text,
+      timestamp: DateTime.now(),
+    );
+
+    setState(() {
+      _comments.removeWhere((c) => c.id.startsWith('temp_') && c.content == text);
+      _comments.add(optimisticComment);
+      _commentController.clear();
+    });
+    _scrollToBottom();
+
+    try {
+      context.read<RequirementBloc>().add(AddRequirementCommentEvent(reqId, text, postId: postId));
+    } catch (e) {
+      debugPrint('Add comment event notification: $e');
+    }
+
+    try {
+      final jsonList = _comments.map((c) => c.toJson()).toList();
+      DatabaseService.instance.set('req_comments_$reqId', jsonList);
+      if (postId != null && postId.isNotEmpty) {
+        DatabaseService.instance.set('req_comments_$postId', jsonList);
+        DatabaseService.instance.set('post_comments_$postId', jsonList);
+      }
+    } catch (_) {}
   }
 
   Future<void> _handleShare() async {
@@ -97,12 +187,12 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
             Text('Share Requirement', style: AppTypography.title.bold),
             const SizedBox(height: 24),
             ListTile(
-              leading: _buildIconContainer(Iconsax.share, AppColor.primary),
+              leading: Icon(Iconsax.share, color: AppColor.primary),
               title: const Text('Share as Image Card'),
               onTap: () { Navigator.pop(context); _handleShare(); },
             ),
             ListTile(
-              leading: _buildIconContainer(Iconsax.document_download, AppColor.info),
+              leading: Icon(Iconsax.document_download, color: AppColor.info),
               title: const Text('Save Image Card to Device'),
               onTap: () { Navigator.pop(context); _handleSave(); },
             ),
@@ -112,22 +202,23 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
     );
   }
 
-  Widget _buildIconContainer(IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
-      child: Icon(icon, color: color),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    if (AccessControlService.isFreePeer && !widget.isOwner) {
+      return const RequirementBlockedView();
+    }
+
     return BlocConsumer<RequirementBloc, RequirementState>(
       listener: (context, state) {
         if (state is RequirementSuccess) {
           AppSnackBar.show(context, message: state.message, type: SnackBarType.success);
-          if (state.message.contains('completed')) Navigator.pop(context);
+          if (state.message.contains('completed')) {
+            setState(() {
+              _localRequirement = _localRequirement?.copyWith(status: 'completed');
+            });
+          }
         } else if (state is RequirementError) {
+          setState(() => _isSubmittingComment = false);
           if (_localRequirement == null) {
             setState(() => _errorMessage = state.message);
           } else {
@@ -138,49 +229,65 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
             _localRequirement = state.requirement;
             _errorMessage = null;
           });
+          // Only fetch comments if we don't already have them loaded
+          if (_comments.isEmpty) {
+            context.read<RequirementBloc>().add(FetchRequirementCommentsEvent(state.requirement.id, postId: state.requirement.postId));
+          }
+        } else if (state is RequirementCommentsLoaded) {
+          setState(() {
+            // Merge server comments with current list, deduplicating by id
+            final Map<String, CommentModel> merged = {
+              for (var c in _comments.where((c) => !c.id.startsWith('temp_'))) c.id: c,
+            };
+            for (var c in state.comments) {
+              merged[c.id] = c; // server wins for real ids
+            }
+            // Re-add any pending temp (optimistic) comments that aren't yet confirmed
+            final tempComments = _comments.where((c) => c.id.startsWith('temp_') && !state.comments.any((s) => s.content == c.content && s.userName == c.userName)).toList();
+            _comments
+              ..clear()
+              ..addAll(merged.values)
+              ..addAll(tempComments);
+          });
+        } else if (state is RequirementCommentAdded) {
+          setState(() {
+            _isSubmittingComment = false;
+            // Remove the optimistic temp comment and any duplicate with same content+author
+            _comments.removeWhere((c) =>
+                c.id.startsWith('temp_') ||
+                (c.content == state.comment.content && c.userName == state.comment.userName && c.id != state.comment.id));
+            if (!_comments.any((c) => c.id == state.comment.id)) {
+              _comments.add(state.comment);
+            }
+          });
+          _scrollToBottom();
+          AppSnackBar.show(context, message: 'Comment added successfully', type: SnackBarType.success);
         }
       },
       builder: (context, state) {
         if (_errorMessage != null) {
-          return _buildErrorState();
+          return Scaffold(
+            appBar: SharedAppBar(titleText: 'Error'),
+            body: ErrorStateView(
+              onRetry: () {
+                setState(() => _errorMessage = null);
+                if (widget.requirementId != null) {
+                  context.read<RequirementBloc>().add(FetchRequirementByIdEvent(widget.requirementId!));
+                }
+              },
+            ),
+          );
         }
 
         if (_localRequirement == null) {
-          return _buildLoadingState();
+          return Scaffold(
+            appBar: SharedAppBar(titleText: 'Loading...'),
+            body: Center(child: CircularProgressIndicator(color: AppColor.primary)),
+          );
         }
 
         return _buildMainContent(_localRequirement!);
       },
-    );
-  }
-
-  Widget _buildLoadingState() {
-    return Scaffold(
-      appBar: SharedAppBar(titleText: 'Loading...'),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(color: AppColor.primary),
-            SizedBox(height: 16),
-            Text('Fetching requirement details...', style: TextStyle(color: AppColor.textSecondary)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildErrorState() {
-    return Scaffold(
-      appBar: SharedAppBar(titleText: 'Error'),
-      body: ErrorStateView(
-        onRetry: () {
-          setState(() {
-            _errorMessage = null;
-          });
-          _fetchRequirement();
-        },
-      ),
     );
   }
 
@@ -195,7 +302,6 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
       ),
       body: Stack(
         children: [
-          // Hidden share card for Image generation
           if (_isProcessing)
             Positioned(
               left: -9999,
@@ -207,8 +313,8 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
                 ),
               ),
             ),
-
           SingleChildScrollView(
+            controller: _scrollController,
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +329,7 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(child: Text(requirement.subject, style: AppTypography.title.bold)),
-                    _buildStatusBadge(requirement),
+                    RequirementStatusBadge(requirement: requirement),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -232,14 +338,39 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
                   style: AppTypography.caption,
                 ),
                 const SizedBox(height: 24),
-                _buildInfoChips(requirement),
+                RequirementDetailInfoChips(requirement: requirement),
                 const SizedBox(height: 24),
                 Text('Description', style: AppTypography.titleSmall.bold),
                 const SizedBox(height: 8),
                 Text(requirement.description, style: AppTypography.body),
                 RequirementAttachments(media: requirement.media),
+                const SizedBox(height: 32),
+                const Divider(),
+                const SizedBox(height: 24),
+                RequirementCommentsSection(
+                  comments: _comments,
+                  controller: _commentController,
+                  isSubmitting: _isSubmittingComment,
+                  onSend: _handleSendComment,
+                ),
                 const SizedBox(height: 48),
-                if (widget.isOwner && requirement.isOpen) _buildCompleteButton(requirement),
+                if (widget.isOwner && requirement.isOpen)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        context.read<RequirementBloc>().add(
+                              CompleteRequirementEvent(requirement.id, subject: requirement.subject),
+                            );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.success,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text('Mark as Completed', style: AppTypography.button),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -249,52 +380,6 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
               child: Center(child: CircularProgressIndicator(color: AppColor.primary)),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge(Requirement requirement) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: requirement.isOpen ? AppColor.successLight : AppColor.textTertiary.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        requirement.status.toUpperCase(),
-        style: AppTypography.labelSmall.semiBold.withColor(requirement.isOpen ? AppColor.success : AppColor.textSecondary),
-      ),
-    );
-  }
-
-  Widget _buildInfoChips(Requirement requirement) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        if (requirement.category != null)
-          RequirementInfoChip(icon: Icons.category, label: requirement.category!, color: AppColor.primary),
-        if (requirement.cityName != null)
-          RequirementInfoChip(
-            icon: Icons.location_on,
-            label: '${requirement.cityName}${requirement.regionLabel != null ? ', ${requirement.regionLabel}' : ''}',
-            color: AppColor.info,
-          ),
-      ],
-    );
-  }
-
-  Widget _buildCompleteButton(Requirement requirement) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: () { context.read<RequirementBloc>().add(CompleteRequirementEvent(requirement.id)); },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColor.success,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        child: Text('Mark as Completed', style: AppTypography.button),
       ),
     );
   }

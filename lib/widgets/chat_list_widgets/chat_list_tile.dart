@@ -4,6 +4,7 @@ import 'package:unity/models/member_model.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 class ChatListTile extends StatelessWidget {
   final MemberListItem user;
@@ -42,25 +43,25 @@ class ChatListTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: AppAvatarSizes.large,
-              backgroundColor: AppColor.primary.withValues(alpha: 0.1),
-              backgroundImage:
-                  (user.profilePhotoUrl != null &&
-                      user.profilePhotoUrl!.isNotEmpty)
-                  ? NetworkImage(user.profilePhotoUrl!)
-                  : null,
-              child:
-                  (user.profilePhotoUrl == null ||
-                      user.profilePhotoUrl!.isEmpty)
-                  ? Text(
-                      title.isNotEmpty ? title[0].toUpperCase() : '?',
-                      style: AppTypography.headingMedium.withColor(
-                        textSecondary,
-                      ),
-                    )
-                  : null,
-            ),
+            (() {
+              final resolvedUrl = (user.profilePhotoUrl != null && user.profilePhotoUrl!.isNotEmpty)
+                  ? MediaUrlUtils.resolveMediaUrl(user.profilePhotoUrl)
+                  : '';
+              final hasImage = resolvedUrl.isNotEmpty && resolvedUrl.startsWith('http');
+              return CircleAvatar(
+                radius: AppAvatarSizes.large,
+                backgroundColor: AppColor.primary.withValues(alpha: 0.1),
+                backgroundImage: hasImage ? NetworkImage(resolvedUrl) : null,
+                child: !hasImage
+                    ? Text(
+                        title.isNotEmpty ? title[0].toUpperCase() : '?',
+                        style: AppTypography.headingMedium.withColor(
+                          textSecondary,
+                        ),
+                      )
+                    : null,
+              );
+            })(),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

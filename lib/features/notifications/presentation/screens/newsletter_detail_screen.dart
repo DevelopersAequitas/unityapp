@@ -99,7 +99,7 @@ class NewsletterDetailScreen extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${newsletter.newMembersCount} New Members Joined This Week',
+                          '${newsletter.newMembersCount} New Peers Joined This Week',
                           style: AppTypography.bodyMedium.copyWith(
                             color: AppColor.textBody,
                             fontWeight: FontWeight.w600,

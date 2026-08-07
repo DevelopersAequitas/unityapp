@@ -75,7 +75,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
           if (!context.mounted) return;
           if (activity.refreshCoins) {
             try {
-              context.read<CoinBloc>().add(const RefreshCoinsEvent());
+              context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
             } catch (_) {}
           }
         });

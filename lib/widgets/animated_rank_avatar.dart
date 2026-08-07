@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:unity/utils/media_url_utils.dart';
-import 'package:unity/theme/color/app_color.dart';
 
 /// Instagram-style animated profile avatar.
 ///
@@ -95,7 +94,7 @@ class AnimatedRankAvatar extends StatelessWidget {
             height: avatarRadius * 2,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: backgroundColor ?? AppColor.primary,
+              color: backgroundColor ?? const Color.fromARGB(255, 0, 76, 241),
             ),
             child: ClipOval(
               child: !isDefault

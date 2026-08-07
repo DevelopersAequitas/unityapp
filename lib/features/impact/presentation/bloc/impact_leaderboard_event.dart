@@ -5,4 +5,10 @@ abstract class ImpactLeaderboardEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-class FetchImpactLeaderboard extends ImpactLeaderboardEvent {}
+class FetchImpactLeaderboard extends ImpactLeaderboardEvent {
+  final bool isSilent;
+  FetchImpactLeaderboard({this.isSilent = false});
+
+  @override
+  List<Object?> get props => [isSilent];
+}

@@ -415,6 +415,15 @@ class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
               ],
             ),
           ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: IconButton(
+            icon: Icon(
+              Icons.close,
+              color: isDark ? Colors.white70 : Colors.black54,
+            ),
+          ),
         ],
       ),
     );

@@ -37,7 +37,15 @@ class CircleMemberTile extends StatelessWidget {
     if (member.category != null && member.category!.isNotEmpty) {
       categoryClean = member.category!
           .split('\n')
-          .map((path) => path.split(RegExp(r'\s*>\s*')).last.trim())
+          .map((path) {
+            final parts = path
+                .split(RegExp(r'\s*>\s*'))
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+            if (parts.length >= 4) return parts[3];
+            return parts.isNotEmpty ? parts.last : '';
+          })
           .where((s) => s.isNotEmpty)
           .join(' | ');
     }

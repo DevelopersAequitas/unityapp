@@ -15,6 +15,8 @@ import 'package:unity/features/subscription/presentation/widgets/billing_logs_ta
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/services/access_control_service.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   final void Function(String planCode)? onPurchased;
@@ -35,18 +37,21 @@ class SubscriptionScreen extends StatefulWidget {
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
 }
 
-class _SubscriptionScreenState extends State<SubscriptionScreen> {
+class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBindingObserver {
   late final ValueNotifier<String?> _selectedPlanCodeNotifier;
   List<SubscriptionHistory>? _cachedHistory;
+  bool _hasLaunchedCheckout = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _selectedPlanCodeNotifier = ValueNotifier<String?>(null);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _selectedPlanCodeNotifier.dispose();
     super.dispose();
   }
@@ -151,6 +156,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       if (uri != null && await canLaunchUrl(uri)) {
         final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
         if (launched) {
+          _hasLaunchedCheckout = true;
           widget.onPurchased?.call(_selectedPlanCodeNotifier.value ?? '');
         } else if (context.mounted) {
           AppSnackBar.showError(context, 'Unable to open checkout page.');
@@ -173,6 +179,41 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       }
     } else if (state is SubscriptionError) {
       AppSnackBar.showError(context, state.message);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (state == AppLifecycleState.resumed && _hasLaunchedCheckout) {
+      _hasLaunchedCheckout = false;
+      
+      // Show overlay loader while processing webhook update
+      if (mounted) {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => const Center(
+            child: CircularProgressIndicator(),
+          ),
+        );
+      }
+
+      // Trigger Zoho webhook
+      final apiService = ApiService();
+      await apiService.triggerZohoWebhook();
+      
+      // Wait for backend processing
+      await Future.delayed(const Duration(seconds: 2));
+
+      if (mounted) {
+        Navigator.pop(context); // Close loader
+        
+        // Reload subscription info & history
+        context.read<SubscriptionBloc>().add(const FetchSubscriptionPlansEvent());
+        
+        // Refresh local user permissions/membership status
+        AccessControlService.refreshFromServerIfPossible();
+      }
     }
   }
 

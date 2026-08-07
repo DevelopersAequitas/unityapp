@@ -297,7 +297,7 @@ class RequirementShareCard extends StatelessWidget {
                 style: AppTypography.bodySmall.bold.copyWith(color: AppColor.textHeading),
               ),
               Text(
-                'Member of Peers Global',
+                'Peer of Peers Global',
                 style: AppTypography.caption.copyWith(fontSize: 10),
               ),
             ],

@@ -212,7 +212,7 @@ class _GlobalPeerCertificateScreenState
       await SharePlus.instance.share(
         ShareParams(
           text:
-              'Verified Member Certification: Connect with $displayName on Peers Global Unity! 🚀\n\n$websiteLink\n\n$hashtag #UnityPeer #GlobalCommunity',
+              'Verified Peer Certification: Connect with $displayName on Peers Global Unity! 🚀\n\n$websiteLink\n\n$hashtag #UnityPeer #GlobalCommunity',
           files: [XFile(path)],
         ),
       );

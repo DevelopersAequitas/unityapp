@@ -98,12 +98,14 @@ class SpeechRecognitionServiceImpl implements SpeechRecognitionService {
 
       await _speechToText.listen(
         onResult: (result) => onResult(result.recognizedWords),
-        listenFor: const Duration(minutes: 10),
-        pauseFor: const Duration(seconds: 8), // User can pause naturally
-        partialResults: true,
-        cancelOnError: false,
-        listenMode: ListenMode.dictation,
-        localeId: targetLocale,
+        listenOptions: SpeechListenOptions(
+          listenFor: const Duration(minutes: 10),
+          pauseFor: const Duration(seconds: 8),
+          partialResults: true,
+          cancelOnError: false,
+          listenMode: ListenMode.dictation,
+          localeId: targetLocale,
+        ),
       );
     } catch (e) {
       debugPrint('Error starting SpeechToText listening: $e');

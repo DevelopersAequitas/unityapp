@@ -1,3 +1,4 @@
+import 'package:unity/models/pagination_model.dart';
 import '../entities/notification_item.dart';
 import '../repositories/notification_repository.dart';
 
@@ -5,8 +6,11 @@ class GetNotificationsUseCase {
   final NotificationRepository repository;
   GetNotificationsUseCase(this.repository);
 
-  Future<List<NotificationItem>> execute() {
-    return repository.getNotifications();
+  Future<PaginatedResponse<NotificationItem>> execute({
+    int page = 1,
+    int limit = 20,
+  }) {
+    return repository.getNotifications(page: page, limit: limit);
   }
 }
 

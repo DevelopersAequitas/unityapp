@@ -167,7 +167,9 @@ class VoiceInputBloc extends Bloc<VoiceInputEvent, VoiceInputState>
     Emitter<VoiceInputState> emit,
   ) async {
     if (state.status != VoiceInputStatus.recording &&
-        state.status != VoiceInputStatus.restarting) return;
+        state.status != VoiceInputStatus.restarting) {
+      return;
+    }
 
     _recordingTimer?.cancel();
     emit(state.copyWith(status: VoiceInputStatus.stopping));

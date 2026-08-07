@@ -11,11 +11,13 @@ class PremiumPackageBottomSheet extends StatelessWidget {
   /// When false, this sheet only shows the plan details and
   /// does not expose the "Proceed to Secure Payment" action.
   final bool enableCheckout;
+  final VoidCallback? onCheckoutLaunched;
 
   const PremiumPackageBottomSheet({
     super.key,
     required this.package,
     this.enableCheckout = true,
+    this.onCheckoutLaunched,
   });
 
   @override
@@ -188,7 +190,9 @@ class PremiumPackageBottomSheet extends StatelessWidget {
                         mode: LaunchMode.externalApplication,
                       );
 
-                      if (!launched) {
+                      if (launched) {
+                        onCheckoutLaunched?.call();
+                      } else {
                         scaffoldMsg.showSnackBar(
                           const SnackBar(
                             content: Text('Could not launch payment gateway. Please try again.'),

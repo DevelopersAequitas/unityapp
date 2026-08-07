@@ -361,7 +361,7 @@ class _BecomeAMentorFormScreenState extends State<BecomeAMentorFormScreen> {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle:
-                AppTypography.body.withColor(AppColor.textSecondary.withOpacity(0.6)),
+                AppTypography.body.withColor(AppColor.textSecondary.withValues(alpha: 0.6)),
             filled: true,
             fillColor: Colors.grey.shade50,
             contentPadding:

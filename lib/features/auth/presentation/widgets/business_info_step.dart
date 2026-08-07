@@ -78,11 +78,13 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
 
   void _onRegister() {
     if (_formKey.currentState!.validate()) {
+      final subCategoryId = _selectedLevel4Category?.id.toString() ??
+          _level4CategoryController.text.trim();
       context.read<RegisterBloc>().add(
         UpdateBusinessInfo(
           businessName: _businessNameController.text.trim(),
           mainBusinessCategoryId: _selectedMainCategory?.id.toString() ?? '',
-          businessCategoryId: _selectedLevel4Category?.id.toString() ?? '',
+          businessCategoryId: subCategoryId,
           referralCode: _referralController.text.trim(),
         ),
       );
@@ -151,32 +153,44 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                     : null,
               ),
               const SizedBox(height: 16),
-              _buildSelectionField(
-                label: 'Sub Business Category',
-                hint: _selectedMainCategory == null
-                    ? 'Select Main Category first'
-                    : (_isLoadingLevel4
-                          ? 'Loading...'
-                          : 'Select Sub Business Category'),
-                controller: _level4CategoryController,
-                enabled: _selectedMainCategory != null && !_isLoadingLevel4,
-                onTap: () {
-                  _showSearchableSelectionBottomSheet(
-                    title: 'Select Sub Business Category',
-                    isSubCategory: true,
-                    items: _level4Categories,
-                    onSelected: (category) {
-                      setState(() {
-                        _selectedLevel4Category = category;
-                        _level4CategoryController.text = category.name;
-                      });
-                    },
-                  );
-                },
-                validator: (val) => _selectedLevel4Category == null
-                    ? 'Sub category is required'
-                    : null,
-              ),
+              if (_selectedMainCategory != null &&
+                  (_selectedMainCategory!.name.trim().toLowerCase() == 'other' ||
+                      _selectedMainCategory!.name.trim().toLowerCase() == 'others'))
+                CustomTextField(
+                  controller: _level4CategoryController,
+                  label: 'Sub Business Category',
+                  hint: 'Enter your sub business category',
+                  validator: (value) =>
+                      value?.trim().isEmpty ?? true ? 'Sub category is required' : null,
+                )
+              else
+                _buildSelectionField(
+                  label: 'Sub Business Category',
+                  hint: _selectedMainCategory == null
+                      ? 'Select Main Category first'
+                      : (_isLoadingLevel4
+                            ? 'Loading...'
+                            : 'Select Sub Business Category'),
+                  controller: _level4CategoryController,
+                  enabled: _selectedMainCategory != null && !_isLoadingLevel4,
+                  onTap: () {
+                    _showSearchableSelectionBottomSheet(
+                      title: 'Select Sub Business Category',
+                      isSubCategory: true,
+                      items: _level4Categories,
+                      onSelected: (category) {
+                        setState(() {
+                          _selectedLevel4Category = category;
+                          _level4CategoryController.text = category.name;
+                        });
+                      },
+                    );
+                  },
+                  validator: (val) => (_selectedLevel4Category == null &&
+                          _level4CategoryController.text.trim().isEmpty)
+                      ? 'Sub category is required'
+                      : null,
+                ),
               const SizedBox(height: 16),
               CustomTextField(
                 controller: _referralController,

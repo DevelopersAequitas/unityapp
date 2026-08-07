@@ -2,6 +2,7 @@ import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/full_screen_image_viewer.dart';
 import '../../domain/entities/requirement.dart';
 
 class RequirementAttachments extends StatelessWidget {
@@ -28,6 +29,8 @@ class RequirementAttachments extends StatelessWidget {
               final item = media[index];
               final imageUrl =
                   item.url ?? '${ApiEndpoints.baseUrl}/files/${item.id}';
+              final heroTag = 'req_media_${item.id}_$index';
+
               return Container(
                 margin: const EdgeInsets.only(right: 12),
                 width: 150,
@@ -38,15 +41,34 @@ class RequirementAttachments extends StatelessWidget {
                     color: AppColor.divider.withValues(alpha: 0.3),
                   ),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(11),
-                  child: Image.network(
-                    imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Center(
-                      child: Icon(
-                        Icons.broken_image,
-                        color: AppColor.textTertiary,
+                child: InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => FullScreenImageViewer(
+                          imageUrl: imageUrl,
+                          heroTag: heroTag,
+                          isNetworkImage: true,
+                          showShareAndSave: true,
+                        ),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Hero(
+                    tag: heroTag,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Center(
+                          child: Icon(
+                            Icons.broken_image,
+                            color: AppColor.textTertiary,
+                          ),
+                        ),
                       ),
                     ),
                   ),

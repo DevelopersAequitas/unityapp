@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/models/event_popup_model.dart';
@@ -29,6 +30,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 
 import 'package:unity/features/circles/presentation/screens/circles_screen.dart';
 import 'package:unity/features/circles/presentation/bloc/circles_bloc.dart';
@@ -100,6 +102,70 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   /// Fires the sub-tab index whenever we want the Circles tab to switch to a specific sub-tab.
   final ValueNotifier<int?> _circlesSubTabNotifier = ValueNotifier<int?>(null);
 
+  late final PageController _pageController = PageController(
+    initialPage: _tabIndexToPageIndex(widget.initialIndex),
+  );
+
+  PageController get pageController => _pageController;
+
+  bool _isPushingProfile = false;
+
+  void _openOwnProfile() async {
+    if (_isPushingProfile) return;
+    _isPushingProfile = true;
+    HapticFeedback.mediumImpact();
+    await Navigator.push(
+      context,
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 350),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const ProfileScreen(isOwnProfile: true),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(-1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeOutCubic;
+
+          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+
+          return SlideTransition(
+            position: animation.drive(tween),
+            child: child,
+          );
+        },
+      ),
+    );
+    _isPushingProfile = false;
+  }
+
+  int _tabIndexToPageIndex(int tabIndex) {
+    if (tabIndex <= 1) return tabIndex;
+    if (tabIndex >= 3) return tabIndex - 1;
+    return 0; // Fallback/default for Plus (index 2)
+  }
+
+  int _pageIndexToTabIndex(int pageIndex) {
+    if (pageIndex <= 1) return pageIndex;
+    return pageIndex + 1; // Skips index 2
+  }
+
+  void _onPageChanged(int pageIndex) {
+    final tabIndex = _pageIndexToTabIndex(pageIndex);
+    if (_currentIndex == tabIndex) return;
+    setState(() {
+      _currentIndex = tabIndex;
+    });
+
+    final tabNames = {
+      0: 'HomeFeedScreen',
+      1: 'MyPeersScreen',
+      3: 'CirclesScreen',
+      4: 'HighlightsScreen',
+    };
+    final screenName = tabNames[tabIndex] ?? 'UnknownTab';
+    FirebaseAnalyticsService.logScreenView(screenName: screenName);
+  }
+
   Future<void> _showEventPopupIfReady(EventPopupModel popup) async {
     if (_hasShownEventPopupThisSession) return;
 
@@ -159,44 +225,152 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     }
   }
 
-  Future<void> _checkAndShowAdPopup() async {
-    if (_hasShownEventPopupThisSession) return;
-    debugPrint('[MainLayoutScreen] Checking for fallback Ad Popups...');
+  // ---------------------------------------------------------------------------
+  // Individual popup fetchers — each returns a popup or null if unavailable.
+  // ---------------------------------------------------------------------------
+
+  Future<EventPopupModel?> _fetchNextEventPopup() async {
+    try {
+      final popups = await EventService().fetchEventPopups();
+      final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
+      if (activePopups.isEmpty) return null;
+
+      final prefs = await SharedPreferences.getInstance();
+      final lastIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
+      final int nextIndex = ((lastIndex + 1) % activePopups.length).toInt();
+      await prefs.setInt('event_popup_cycle_index', nextIndex);
+
+      debugPrint('[MainLayoutScreen] Event popup: index $nextIndex / ${activePopups.length}');
+      return activePopups[nextIndex];
+    } catch (e) {
+      debugPrint('[MainLayoutScreen] _fetchNextEventPopup error: $e');
+      return null;
+    }
+  }
+
+  Future<EventPopupModel?> _fetchNextCircularPopup() async {
+    try {
+      final response = await ApiService().get('/circulars', requiresAuth: true);
+      if (response.statusCode != 200) return null;
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (body['success'] != true) return null;
+
+      final data = body['data'] as Map<String, dynamic>?;
+      final items = data?['items'] as List<dynamic>? ?? [];
+      final circulars = items.whereType<Map<String, dynamic>>().toList();
+      if (circulars.isEmpty) return null;
+
+      final prefs = await SharedPreferences.getInstance();
+      final lastIndex = prefs.getInt('circular_popup_cycle_index') ?? -1;
+      final int nextIndex = ((lastIndex + 1) % circulars.length).toInt();
+      await prefs.setInt('circular_popup_cycle_index', nextIndex);
+
+      final circular = circulars[nextIndex];
+      final circularId = (circular['id'] ?? '').toString();
+      final title = (circular['title'] ?? 'Official Circular').toString();
+      final summary = (circular['summary'] ?? circular['content'] ?? '').toString();
+      final category = (circular['category'] ?? 'Official Circular').toString();
+      final imageUrl = circular['imageUrl']?.toString() ?? circular['image_url']?.toString();
+
+      debugPrint('[MainLayoutScreen] Circular popup: index $nextIndex / ${circulars.length}: $title');
+      return EventPopupModel(
+        eventId: circularId,
+        eventName: title,
+        circleName: category,
+        eventType: 'Circular',
+        circleId: '',
+        imageUrl: imageUrl,
+        showPopup: true,
+        realtimePopup: false,
+        popupTitle: title,
+        popupMessage: summary,
+        popupActionUrl: null,
+        popupVersion: 1,
+        alreadySeen: false,
+        updatedAt: DateTime.now(),
+      );
+    } catch (e) {
+      debugPrint('[MainLayoutScreen] _fetchNextCircularPopup error: $e');
+      return null;
+    }
+  }
+
+  Future<EventPopupModel?> _fetchNextAdPopup() async {
     try {
       final ads = await AdsRepositoryImpl().getAds();
-      if (!mounted || _hasShownEventPopupThisSession) return;
-      if (ads.isNotEmpty) {
-        final prefs = await SharedPreferences.getInstance();
-        final lastAdIndex = prefs.getInt('ad_popup_cycle_index') ?? -1;
-        final int nextAdIndex = ((lastAdIndex + 1) % ads.length).toInt();
-        await prefs.setInt('ad_popup_cycle_index', nextAdIndex);
+      if (ads.isEmpty) return null;
 
-        final ad = ads[nextAdIndex];
-        final adPopup = EventPopupModel(
-          eventId: ad.id,
-          eventName: ad.title,
-          circleName: 'Sponsored',
-          eventType: 'Ad',
-          circleId: '',
-          imageUrl: ad.imageUrl,
-          showPopup: true,
-          realtimePopup: false,
-          popupTitle: ad.title.isNotEmpty ? ad.title : 'Sponsored Announcement',
-          popupMessage: ad.description,
-          popupActionUrl: ad.actionUrl,
-          popupVersion: 1,
-          alreadySeen: false,
-          updatedAt: DateTime.now(),
-        );
+      final prefs = await SharedPreferences.getInstance();
+      final lastIndex = prefs.getInt('ad_popup_cycle_index') ?? -1;
+      final int nextIndex = ((lastIndex + 1) % ads.length).toInt();
+      await prefs.setInt('ad_popup_cycle_index', nextIndex);
 
-        debugPrint('[MainLayoutScreen] Displaying Ad Popup index $nextAdIndex: ${ad.title}');
-        if (mounted && !_hasShownEventPopupThisSession) {
-          await _showEventPopupIfReady(adPopup);
-        }
+      final ad = ads[nextIndex];
+      debugPrint('[MainLayoutScreen] Ad popup: index $nextIndex / ${ads.length}: ${ad.title}');
+      final adPopup = EventPopupModel(
+        eventId: ad.id,
+        eventName: ad.title,
+        circleName: 'Sponsored',
+        eventType: 'Ad',
+        circleId: '',
+        imageUrl: ad.imageUrl,
+        showPopup: true,
+        realtimePopup: false,
+        popupTitle: ad.title.isNotEmpty ? ad.title : 'Sponsored Announcement',
+        popupMessage: ad.description,
+        popupActionUrl: ad.actionUrl,
+        popupVersion: 1,
+        alreadySeen: false,
+        updatedAt: DateTime.now(),
+      );
+      debugPrint('[MainLayoutScreen] Displaying Ad Popup index $nextIndex: ${ad.title}');
+      if (mounted && !_hasShownEventPopupThisSession) {
+        await _showEventPopupIfReady(adPopup);
       }
+      return adPopup;
     } catch (e) {
-      debugPrint('[MainLayoutScreen] Error fetching fallback ad popups: $e');
+      debugPrint('[MainLayoutScreen] _fetchNextAdPopup error: $e');
+      return null;
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Round-robin master rotation: Event(0) → Circular(1) → Ad(2) → repeat.
+  // Each app open advances the master index by 1 and tries that type first.
+  // If that type has no data, falls through to the remaining types in order.
+  // ---------------------------------------------------------------------------
+  Future<void> _showRotatingPopup() async {
+    if (_hasShownEventPopupThisSession) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final lastMasterIndex = prefs.getInt('popup_master_type_index') ?? -1;
+    // 0 = Event, 1 = Circular, 2 = Ad
+    final int masterIndex = (lastMasterIndex + 1) % 3;
+    await prefs.setInt('popup_master_type_index', masterIndex);
+
+    debugPrint('[MainLayoutScreen] Popup rotation master index: $masterIndex (0=Event,1=Circular,2=Ad)');
+
+    // Build the ordered list of fetchers starting from the current master type.
+    final fetchers = <Future<EventPopupModel?> Function()>[
+      _fetchNextEventPopup,
+      _fetchNextCircularPopup,
+      _fetchNextAdPopup,
+    ];
+
+    // Try each fetcher starting from masterIndex, wrap around if needed.
+    for (int offset = 0; offset < fetchers.length; offset++) {
+      final idx = (masterIndex + offset) % fetchers.length;
+      if (!mounted || _hasShownEventPopupThisSession) return;
+
+      final popup = await fetchers[idx]();
+      if (popup != null && mounted && !_hasShownEventPopupThisSession) {
+        _showEventPopupIfReady(popup);
+        return;
+      }
+    }
+
+    debugPrint('[MainLayoutScreen] No popup available from any source.');
   }
 
   @override
@@ -271,7 +445,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
         isNestedTab: true,
         openConnectionsNotifier: _openConnectionsNotifier,
       ),
-      const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
       BlocProvider(
         create: (context) {
           final remoteDataSource = CircleRemoteDataSourceImpl(ApiService());
@@ -427,6 +600,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   @override
   void dispose() {
+    _pageController.dispose();
     NotificationNavigationService.instance.setAppReadyForNavigation(false);
     _eventPopupSubscription?.cancel();
     _eventSubscription?.cancel();
@@ -483,6 +657,16 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     if (index == 1) {
       AppNavigationService.instance.searchQueryNotifier.value = '';
     }
+
+    final pageIndex = _tabIndexToPageIndex(index);
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        pageIndex,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+
     setState(() {
       _currentIndex = index;
     });
@@ -498,6 +682,10 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   }
 
   void changeTab(int index, {int? connectionsTab, bool? connectionsShowOnly}) {
+    final pageIndex = _tabIndexToPageIndex(index);
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(pageIndex);
+    }
     setState(() {
       _currentIndex = index;
       if (connectionsTab != null) if (connectionsShowOnly != null) {}
@@ -523,11 +711,15 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     int? circlesSubTab,
     String? searchQuery,
   }) {
+    final pageIndex = _tabIndexToPageIndex(index);
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(pageIndex);
+    }
     setState(() {
       _currentIndex = index;
     });
     if (openConnections) {
-      // Fire the notifier; MyPeersScreen is already alive in the IndexedStack
+      // Fire the notifier; MyPeersScreen is already alive in the PageView
       // and will react to this in its ValueNotifier listener.
       _openConnectionsNotifier.value = true;
       // Reset after one frame so repeated taps work correctly.
@@ -561,6 +753,14 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     final now = DateTime.now();
 
     if (_currentIndex != 0) {
+      final pageIndex = _tabIndexToPageIndex(0);
+      if (_pageController.hasClients) {
+        _pageController.animateToPage(
+          pageIndex,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        );
+      }
       setState(() {
         _currentIndex = 0;
       });
@@ -611,9 +811,21 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
                     },
                   )
                 : null,
-            body: IndexedStack(
-              index: _currentIndex == 2 ? 0 : _currentIndex,
-              children: _screens,
+            body: NotificationListener<ScrollNotification>(
+              onNotification: (ScrollNotification notification) {
+                if (notification is OverscrollNotification && notification.depth == 0) {
+                  if (_currentIndex == 0 && notification.overscroll < -5.0) {
+                    _openOwnProfile();
+                  }
+                }
+                return false;
+              },
+              child: PageView(
+                controller: _pageController,
+                onPageChanged: _onPageChanged,
+                physics: const ClampingScrollPhysics(),
+                children: _screens,
+              ),
             ),
             bottomNavigationBar: BottomNavBar(
               currentIndex: _currentIndex,

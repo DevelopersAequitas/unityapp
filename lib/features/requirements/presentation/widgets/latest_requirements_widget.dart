@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +21,8 @@ class LatestRequirementsWidget extends StatefulWidget {
 }
 
 class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
+  List<Requirement> _cachedRequirements = [];
+
   @override
   void initState() {
     super.initState();
@@ -27,9 +31,16 @@ class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<RequirementBloc, RequirementState>(
+    return BlocConsumer<RequirementBloc, RequirementState>(
+      listener: (context, state) {
+        if (state is IncompletedRequirementsLoaded) {
+          setState(() {
+            _cachedRequirements = state.requirements;
+          });
+        }
+      },
       builder: (context, state) {
-        if (state is RequirementLoading) {
+        if (state is RequirementLoading && _cachedRequirements.isEmpty) {
           return const Center(
             child: Padding(
               padding: EdgeInsets.all(20),
@@ -38,7 +49,7 @@ class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
           );
         }
 
-        if (state is RequirementError) {
+        if (state is RequirementError && _cachedRequirements.isEmpty) {
           return ErrorStateView(
             onRetry: () {
               context.read<RequirementBloc>().add(FetchIncompletedRequirementsEvent());
@@ -46,29 +57,27 @@ class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
           );
         }
 
-        if (state is IncompletedRequirementsLoaded) {
-          final requirements = state.requirements;
+        final displayRequirements = (state is IncompletedRequirementsLoaded)
+            ? state.requirements
+            : _cachedRequirements;
 
-          if (requirements.isEmpty) {
-            return const SizedBox.shrink();
-          }
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: requirements.length > 5 ? 5 : requirements.length,
-                itemBuilder: (context, index) {
-                  return _buildRequirementCard(context, requirements[index]);
-                },
-              ),
-            ],
-          );
+        if (displayRequirements.isEmpty) {
+          return const SizedBox.shrink();
         }
 
-        return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: displayRequirements.length > 5 ? 5 : displayRequirements.length,
+              itemBuilder: (context, index) {
+                return _buildRequirementCard(context, displayRequirements[index]);
+              },
+            ),
+          ],
+        );
       },
     );
   }
@@ -89,14 +98,27 @@ class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
         ],
       ),
       child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  RequirementDetailScreen(requirement: requirement),
-            ),
-          );
+        onTap: () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            if (context.mounted) {
+              await showSubscriptionBottomSheet(context);
+            }
+            return;
+          }
+          if (context.mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    RequirementDetailScreen(requirement: requirement),
+              ),
+            ).then((_) {
+              if (context.mounted) {
+                context.read<RequirementBloc>().add(FetchIncompletedRequirementsEvent());
+              }
+            });
+          }
         },
         borderRadius: BorderRadius.circular(16),
         child: Padding(

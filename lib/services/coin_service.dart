@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/api_service.dart';
 
@@ -131,8 +133,113 @@ class CoinService {
   Future<Map<String, dynamic>> submitCoinClaim({
     required String activityCode,
     required Map<String, dynamic> fields,
+    File? proofFile,
   }) async {
     try {
+      final token = await _apiService.getToken();
+      final uri = Uri.parse('${ApiService.baseUrl}/coin-claims');
+
+      // 1. If proofFile is provided and exists, perform Multipart request so server 'file' validator succeeds
+      if (proofFile != null && await proofFile.exists()) {
+        try {
+          final request = http.MultipartRequest('POST', uri);
+          if (token != null && token.isNotEmpty) {
+            request.headers['Authorization'] = 'Bearer $token';
+          }
+          request.headers['Accept'] = 'application/json';
+
+          request.fields['activity_code'] = activityCode;
+
+          fields.forEach((k, v) {
+            if (v != null) {
+              request.fields['fields[$k]'] = v.toString();
+            }
+          });
+
+          final bytes = await proofFile.readAsBytes();
+          final filename = proofFile.path.split(Platform.pathSeparator).last;
+
+          fields.forEach((k, v) {
+            if (k.contains('proof') || k.contains('file') || k.contains('payment')) {
+              request.files.add(http.MultipartFile.fromBytes(
+                'files[$k]',
+                bytes,
+                filename: filename,
+              ));
+              request.files.add(http.MultipartFile.fromBytes(
+                'fields[$k]',
+                bytes,
+                filename: filename,
+              ));
+              request.files.add(http.MultipartFile.fromBytes(
+                k,
+                bytes,
+                filename: filename,
+              ));
+            }
+          });
+
+          request.files.add(http.MultipartFile.fromBytes(
+            'files[payment_proof_file]',
+            bytes,
+            filename: filename,
+          ));
+          request.files.add(http.MultipartFile.fromBytes(
+            'fields[payment_proof_file]',
+            bytes,
+            filename: filename,
+          ));
+          request.files.add(http.MultipartFile.fromBytes(
+            'payment_proof_file',
+            bytes,
+            filename: filename,
+          ));
+
+          final streamedResponse = await request.send();
+          final response = await http.Response.fromStream(streamedResponse);
+
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            final data = jsonDecode(response.body);
+            return {
+              'success': true,
+              'data': data['data'] ?? data,
+              'message': data['message'] ?? 'Coin claim submitted successfully.',
+            };
+          } else {
+            final errorData = jsonDecode(response.body);
+            String errorMessage = 'Failed to submit coin claim';
+
+            if (errorData['errors'] != null && errorData['errors'] is Map) {
+              final errorsMap = errorData['errors'] as Map;
+              final messages = <String>[];
+              for (final val in errorsMap.values) {
+                if (val is List && val.isNotEmpty) {
+                  messages.add(val.first.toString());
+                } else if (val != null) {
+                  messages.add(val.toString());
+                }
+              }
+              if (messages.isNotEmpty) {
+                errorMessage = messages.join('\n');
+              } else if (errorData['message'] != null) {
+                errorMessage = errorData['message'].toString();
+              }
+            } else if (errorData['message'] != null) {
+              errorMessage = errorData['message'].toString();
+            }
+
+            return {
+              'success': false,
+              'data': null,
+              'message': errorMessage,
+            };
+          }
+        } catch (_) {
+          // Fall back to JSON POST if multipart request threw network error
+        }
+      }
+
+      // 2. JSON POST Request
       final response = await _apiService.post(
         '/coin-claims',
         requiresAuth: true,
@@ -152,11 +259,31 @@ class CoinService {
         };
       } else {
         final errorData = jsonDecode(response.body);
+        String errorMessage = 'Failed to submit coin claim';
+
+        if (errorData['errors'] != null && errorData['errors'] is Map) {
+          final errorsMap = errorData['errors'] as Map;
+          final messages = <String>[];
+          for (final val in errorsMap.values) {
+            if (val is List && val.isNotEmpty) {
+              messages.add(val.first.toString());
+            } else if (val != null) {
+              messages.add(val.toString());
+            }
+          }
+          if (messages.isNotEmpty) {
+            errorMessage = messages.join('\n');
+          } else if (errorData['message'] != null) {
+            errorMessage = errorData['message'].toString();
+          }
+        } else if (errorData['message'] != null) {
+          errorMessage = errorData['message'].toString();
+        }
+
         return {
           'success': false,
           'data': null,
-          'message':
-              errorData['message'] ?? 'Failed to submit coin claim',
+          'message': errorMessage,
         };
       }
     } catch (e) {

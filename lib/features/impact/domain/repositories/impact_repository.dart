@@ -6,6 +6,8 @@ import 'package:unity/features/impact/domain/entities/my_impacts_response.dart';
 
 abstract class ImpactRepository {
   Future<List<ImpactMember>> getImpactLeaderboard();
+  Future<List<ImpactMember>> getCachedImpactLeaderboard();
+  Future<void> cacheImpactLeaderboard(List<ImpactMember> members);
   Future<List<ImpactHistory>> getImpactHistory();
   Future<ImpactScriptModel> getMonthlyImpactScript();
   Future<LastMonthActivityModel> getLastMonthActivity();

@@ -118,7 +118,7 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
             Text('Not Authorized', style: AppTypography.bodyLarge.semiBold),
             const SizedBox(height: 8),
             Text(
-              'Only leadership members of this circle can view and participate in this chat.',
+              'Only leadership peers of this circle can view and participate in this chat.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColor.textSecondary),
             ),

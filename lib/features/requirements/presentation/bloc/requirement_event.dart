@@ -13,10 +13,11 @@ class FetchMyRequirementsEvent extends RequirementEvent {}
 
 class CompleteRequirementEvent extends RequirementEvent {
   final String id;
-  const CompleteRequirementEvent(this.id);
+  final String? subject;
+  const CompleteRequirementEvent(this.id, {this.subject});
 
   @override
-  List<Object?> get props => [id];
+  List<Object?> get props => [id, subject];
 }
 
 class FulfillRequirementEvent extends RequirementEvent {
@@ -55,4 +56,23 @@ class FetchRequirementByIdEvent extends RequirementEvent {
 
   @override
   List<Object?> get props => [id];
+}
+
+class FetchRequirementCommentsEvent extends RequirementEvent {
+  final String id;
+  final String? postId;
+  const FetchRequirementCommentsEvent(this.id, {this.postId});
+
+  @override
+  List<Object?> get props => [id, postId];
+}
+
+class AddRequirementCommentEvent extends RequirementEvent {
+  final String id;
+  final String comment;
+  final String? postId;
+  const AddRequirementCommentEvent(this.id, this.comment, {this.postId});
+
+  @override
+  List<Object?> get props => [id, comment, postId];
 }

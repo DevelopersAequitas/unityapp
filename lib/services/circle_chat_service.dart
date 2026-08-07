@@ -81,20 +81,6 @@ class CircleChatService {
           contentType: mediaType,
         ),
       );
-
-      if (files.length == 1) {
-        final fallbackFields = ['file', 'video', 'media', 'attachment'];
-        for (final field in fallbackFields) {
-          request.files.add(
-            await http.MultipartFile.fromPath(
-              field,
-              file.path,
-              filename: fileName,
-              contentType: mediaType,
-            ),
-          );
-        }
-      }
     }
 
     final streamedResponse = await request.send();

@@ -77,7 +77,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Members',
+          'Peers',
           style: AppTypography.title.withColor(Colors.black),
         ),
       ),
@@ -89,7 +89,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search members...',
+                hintText: 'Search peers...',
                 prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -130,7 +130,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'You are not a member of this circle. Join the circle to view member profiles.',
+                            'You are not a peer of this circle. Join the circle to view peer profiles.',
                           ),
                           backgroundColor: AppColor.buttonbackgroundcolor,
                         ),

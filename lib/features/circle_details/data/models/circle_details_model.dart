@@ -1,5 +1,6 @@
 import '../../domain/entities/circle_details_entity.dart';
 import '../../../circle_join/data/models/circle_category_model.dart';
+import '../../../../utils/media_url_utils.dart';
 
 class CircleDetailsModel extends CircleDetailsEntity {
   const CircleDetailsModel({
@@ -32,14 +33,15 @@ class CircleDetailsModel extends CircleDetailsEntity {
     super.industryDirectorCompany = '',
     super.industryDirectorId = '',
     super.dedName = '',
+    super.dedId = '',
     super.dedCity = '',
     super.dedCompany = '',
-    super.dedId = '',
     super.stage = '',
     super.ranking = '',
     super.rankingTitle = '',
-    super.members = const [],
     super.categories = const [],
+    super.regionalLeadership = const [],
+    super.circleLeadership = const [],
   });
 
   factory CircleDetailsModel.fromJson(Map<String, dynamic> json) {
@@ -90,6 +92,293 @@ class CircleDetailsModel extends CircleDetailsEntity {
         findCity(dedJson is Map ? dedJson['city'] : null) ??
         (json['ded_city'] ?? '').toString();
 
+    final founderNameStr = founderJson is Map<String, dynamic>
+        ? (founderJson['display_name'] ?? founderJson['name'] ?? '').toString()
+        : (json['founder_name'] ?? '').toString();
+    final founderIdStr = founderJson is Map<String, dynamic>
+        ? (founderJson['id'] ??
+                  json['founder_user_id'] ??
+                  json['circle_founder_user_id'] ??
+                  '')
+              .toString()
+        : (json['founder_user_id'] ?? json['circle_founder_user_id'] ?? '')
+              .toString();
+    final founderCompanyStr = founderJson is Map<String, dynamic>
+        ? (founderJson['company_name'] ?? '').toString()
+        : (json['founder_company'] ?? '').toString();
+
+    final directorNameStr = directorJson is Map<String, dynamic>
+        ? (directorJson['name'] ?? directorJson['display_name'] ?? '')
+              .toString()
+        : (json['director_name'] ?? '').toString();
+    final directorIdStr = directorJson is Map<String, dynamic>
+        ? (directorJson['id'] ??
+                  json['director_user_id'] ??
+                  json['circle_director_user_id'] ??
+                  '')
+              .toString()
+        : (json['director_user_id'] ?? json['circle_director_user_id'] ?? '')
+              .toString();
+    final directorCompanyStr = directorJson is Map<String, dynamic>
+        ? (directorJson['company_name'] ?? '').toString()
+        : (json['director_company'] ?? '').toString();
+
+    final industryDirectorNameStr = industryDirectorJson is Map<String, dynamic>
+        ? (industryDirectorJson['name'] ??
+                  industryDirectorJson['display_name'] ??
+                  '')
+              .toString()
+        : (json['industry_director_name'] ?? '').toString();
+    final industryDirectorIdStr = industryDirectorJson is Map<String, dynamic>
+        ? (industryDirectorJson['id'] ??
+                  json['industry_director_user_id'] ??
+                  '')
+              .toString()
+        : (json['industry_director_user_id'] ?? '').toString();
+    final industryDirectorCompanyStr =
+        industryDirectorJson is Map<String, dynamic>
+        ? (industryDirectorJson['company_name'] ?? '').toString()
+        : (json['industry_director_company'] ?? '').toString();
+
+    final dedNameStr = dedJson is Map<String, dynamic>
+        ? (dedJson['name'] ?? dedJson['display_name'] ?? '').toString()
+        : (json['ded_name'] ?? '').toString();
+    final dedIdStr = dedJson is Map<String, dynamic>
+        ? (dedJson['id'] ?? json['ded_user_id'] ?? '').toString()
+        : (json['ded_user_id'] ?? '').toString();
+    final dedCompanyStr = dedJson is Map<String, dynamic>
+        ? (dedJson['company_name'] ?? '').toString()
+        : (json['ded_company'] ?? '').toString();
+
+    String extractAvatar(dynamic item) {
+      if (item == null) return '';
+      String raw = '';
+      if (item is String) {
+        raw = item.trim();
+      } else if (item is Map<String, dynamic> || item is Map) {
+        final direct =
+            item['profile_photo_url'] ??
+            item['profile_photo_image'] ??
+            item['avatar_url'] ??
+            item['avatar'] ??
+            item['photo'] ??
+            item['photo_url'] ??
+            item['image'];
+        if (direct is String &&
+            direct.isNotEmpty &&
+            direct.toLowerCase() != 'null') {
+          raw = direct.trim();
+        } else if (direct is Map) {
+          final url = direct['url'] ?? direct['src'] ?? direct['path'];
+          if (url != null &&
+              url.toString().isNotEmpty &&
+              url.toString().toLowerCase() != 'null') {
+            raw = url.toString().trim();
+          }
+        } else {
+          final profPhoto = item['profile_photo'];
+          if (profPhoto is Map) {
+            final url =
+                profPhoto['url'] ?? profPhoto['src'] ?? profPhoto['path'];
+            if (url != null &&
+                url.toString().isNotEmpty &&
+                url.toString().toLowerCase() != 'null') {
+              raw = url.toString().trim();
+            }
+          } else if (profPhoto is String &&
+              profPhoto.isNotEmpty &&
+              profPhoto.toLowerCase() != 'null') {
+            raw = profPhoto.trim();
+          } else {
+            final userObj = item['user'] ?? item['profile'];
+            if (userObj is Map) {
+              return extractAvatar(userObj);
+            }
+          }
+        }
+      }
+      return MediaUrlUtils.resolveMediaUrl(raw);
+    }
+
+    List<CircleLeaderEntity> parseLeaderData(dynamic rawData) {
+      final List<CircleLeaderEntity> result = [];
+
+      void addLeaderFromMap(Map<String, dynamic> item, [String? fallbackRole]) {
+        String name = (item['name'] ?? item['display_name'] ?? '')
+            .toString()
+            .trim();
+        if (name.isEmpty) {
+          final fname = (item['first_name'] ?? '').toString().trim();
+          final lname = (item['last_name'] ?? '').toString().trim();
+          name = [fname, lname].where((s) => s.isNotEmpty).join(' ');
+        }
+
+        if (name.isNotEmpty && name.toLowerCase() != 'null') {
+          final id = (item['id'] ?? item['user_id'] ?? '').toString();
+          final role =
+              (item['role'] ??
+                      item['designation'] ??
+                      item['title'] ??
+                      fallbackRole ??
+                      'Leader')
+                  .toString();
+          final company =
+              (item['company'] ??
+                      item['company_name'] ??
+                      item['business_name'] ??
+                      '')
+                  .toString();
+          final cty =
+              findCity(item['city']) ??
+              findCity(item['region']) ??
+              (item['city_name'] ?? item['region'] ?? '').toString();
+          final avatar = extractAvatar(item);
+
+          result.add(
+            CircleLeaderEntity(
+              id: id,
+              role: role,
+              name: name,
+              city: cty,
+              company: company,
+              avatar: avatar,
+            ),
+          );
+        }
+      }
+
+      if (rawData is List) {
+        for (var item in rawData) {
+          if (item is Map<String, dynamic>) {
+            addLeaderFromMap(item);
+          }
+        }
+      } else if (rawData is Map<String, dynamic>) {
+        rawData.forEach((key, value) {
+          if (value is Map<String, dynamic>) {
+            final String humanizedRole = key
+                .replaceAll('_', ' ')
+                .split(' ')
+                .map(
+                  (w) =>
+                      w.isNotEmpty ? w[0].toUpperCase() + w.substring(1) : '',
+                )
+                .join(' ');
+            addLeaderFromMap(value, humanizedRole);
+          } else if (value is List) {
+            for (var subItem in value) {
+              if (subItem is Map<String, dynamic>) {
+                addLeaderFromMap(subItem);
+              }
+            }
+          }
+        });
+      }
+
+      return result;
+    }
+
+    dynamic regionalRaw =
+        json['regional_leaders'] ??
+        json['regional_leadership'] ??
+        json['regional_team'] ??
+        json['regional_board'];
+    dynamic circleRaw =
+        json['circle_leaders'] ??
+        json['circle_leadership'] ??
+        json['circle_team'] ??
+        json['circle_board'];
+
+    if (json['leadership'] is Map<String, dynamic>) {
+      final leadershipMap = json['leadership'] as Map<String, dynamic>;
+      regionalRaw ??=
+          leadershipMap['regional'] ??
+          leadershipMap['regional_leaders'] ??
+          leadershipMap['regional_leadership'] ??
+          leadershipMap['regional_team'];
+      circleRaw ??=
+          leadershipMap['circle'] ??
+          leadershipMap['circle_leaders'] ??
+          leadershipMap['circle_leadership'] ??
+          leadershipMap['circle_team'];
+    } else if (json['leadership'] is List) {
+      circleRaw ??= json['leadership'];
+    }
+
+    final parsedRegional = parseLeaderData(regionalRaw);
+    final parsedCircle = parseLeaderData(circleRaw);
+
+    List<CircleLeaderEntity> deduplicate(List<CircleLeaderEntity> input) {
+      final List<CircleLeaderEntity> unique = [];
+      final Set<String> keys = {};
+      for (var l in input) {
+        final key =
+            '${l.name.toLowerCase().trim()}_${l.role.toLowerCase().trim()}';
+        if (!keys.contains(key)) {
+          keys.add(key);
+          unique.add(l);
+        }
+      }
+      return unique;
+    }
+
+    List<CircleLeaderEntity> finalRegional = deduplicate(parsedRegional);
+    List<CircleLeaderEntity> finalCircle = deduplicate(parsedCircle);
+
+    if (finalRegional.isEmpty) {
+      if (founderNameStr.isNotEmpty) {
+        finalRegional.add(
+          CircleLeaderEntity(
+            id: founderIdStr,
+            role: 'Founder',
+            name: founderNameStr,
+            city: founderCity,
+            company: founderCompanyStr,
+            avatar: extractAvatar(founderJson),
+          ),
+        );
+      }
+      if (dedNameStr.isNotEmpty) {
+        finalRegional.add(
+          CircleLeaderEntity(
+            id: dedIdStr,
+            role: 'DED',
+            name: dedNameStr,
+            city: dedCity,
+            company: dedCompanyStr,
+            avatar: extractAvatar(dedJson),
+          ),
+        );
+      }
+    }
+
+    if (finalCircle.isEmpty) {
+      if (directorNameStr.isNotEmpty) {
+        finalCircle.add(
+          CircleLeaderEntity(
+            id: directorIdStr,
+            role: 'Circle Director',
+            name: directorNameStr,
+            city: directorCity,
+            company: directorCompanyStr,
+            avatar: extractAvatar(directorJson),
+          ),
+        );
+      }
+      if (industryDirectorNameStr.isNotEmpty) {
+        finalCircle.add(
+          CircleLeaderEntity(
+            id: industryDirectorIdStr,
+            role: 'Industry Director',
+            name: industryDirectorNameStr,
+            city: industryDirectorCity,
+            company: industryDirectorCompanyStr,
+            avatar: extractAvatar(industryDirectorJson),
+          ),
+        );
+      }
+    }
+
     return CircleDetailsModel(
       id: (json['id'] ?? json['circle_id'] ?? '').toString(),
       name: (json['name'] ?? json['title'] ?? 'Circle').toString(),
@@ -106,7 +395,8 @@ class CircleDetailsModel extends CircleDetailsEntity {
           (json['meeting_frequency'] ?? json['activity_frequency'] ?? '')
               .toString(),
       description: (json['description'] ?? json['details'] ?? '').toString(),
-      isJoined: json['is_member'] == true ||
+      isJoined:
+          json['is_member'] == true ||
           json['is_member']?.toString() == 'true' ||
           json['is_member']?.toString() == '1' ||
           json['is_joined'] == true ||
@@ -135,48 +425,22 @@ class CircleDetailsModel extends CircleDetailsEntity {
                 .join(', ')
           : (findCity(cityObj) ?? json['city_state'] ?? json['location'] ?? '')
                 .toString(),
-      founderName: founderJson is Map<String, dynamic>
-          ? (founderJson['display_name'] ?? founderJson['name'] ?? '')
-          : (json['founder_name'] ?? '').toString(),
-      founderId: founderJson is Map<String, dynamic>
-          ? (founderJson['id'] ?? json['founder_user_id'] ?? json['circle_founder_user_id'] ?? '').toString()
-          : (json['founder_user_id'] ?? json['circle_founder_user_id'] ?? '').toString(),
+      founderName: founderNameStr,
+      founderId: founderIdStr,
       founderCity: founderCity,
-      founderCompany: founderJson is Map<String, dynamic>
-          ? (founderJson['company_name'] ?? '')
-          : (json['founder_company'] ?? '').toString(),
-      directorName: directorJson is Map<String, dynamic>
-          ? (directorJson['name'] ?? directorJson['display_name'] ?? '')
-          : (json['director_name'] ?? '').toString(),
-      directorId: directorJson is Map<String, dynamic>
-          ? (directorJson['id'] ?? json['director_user_id'] ?? json['circle_director_user_id'] ?? '').toString()
-          : (json['director_user_id'] ?? json['circle_director_user_id'] ?? '').toString(),
+      founderCompany: founderCompanyStr,
+      directorName: directorNameStr,
+      directorId: directorIdStr,
       directorCity: directorCity,
-      directorCompany: directorJson is Map<String, dynamic>
-          ? (directorJson['company_name'] ?? '')
-          : (json['director_company'] ?? '').toString(),
-      industryDirectorName: industryDirectorJson is Map<String, dynamic>
-          ? (industryDirectorJson['name'] ??
-                industryDirectorJson['display_name'] ??
-                '')
-          : (json['industry_director_name'] ?? '').toString(),
-      industryDirectorId: industryDirectorJson is Map<String, dynamic>
-          ? (industryDirectorJson['id'] ?? json['industry_director_user_id'] ?? '').toString()
-          : (json['industry_director_user_id'] ?? '').toString(),
+      directorCompany: directorCompanyStr,
+      industryDirectorName: industryDirectorNameStr,
+      industryDirectorId: industryDirectorIdStr,
       industryDirectorCity: industryDirectorCity,
-      industryDirectorCompany: industryDirectorJson is Map<String, dynamic>
-          ? (industryDirectorJson['company_name'] ?? '')
-          : (json['industry_director_company'] ?? '').toString(),
-      dedName: dedJson is Map<String, dynamic>
-          ? (dedJson['name'] ?? dedJson['display_name'] ?? '')
-          : (json['ded_name'] ?? '').toString(),
-      dedId: dedJson is Map<String, dynamic>
-          ? (dedJson['id'] ?? json['ded_user_id'] ?? '').toString()
-          : (json['ded_user_id'] ?? '').toString(),
+      industryDirectorCompany: industryDirectorCompanyStr,
+      dedName: dedNameStr,
+      dedId: dedIdStr,
       dedCity: dedCity,
-      dedCompany: dedJson is Map<String, dynamic>
-          ? (dedJson['company_name'] ?? '')
-          : (json['ded_company'] ?? '').toString(),
+      dedCompany: dedCompanyStr,
       stage: (json['circle_stage'] ?? json['stage'] ?? '').toString(),
       ranking: rankingJson is Map<String, dynamic>
           ? (rankingJson['rank'] ?? '').toString()
@@ -190,7 +454,9 @@ class CircleDetailsModel extends CircleDetailsEntity {
                 (e) => CircleCategoryModel.fromJson(e as Map<String, dynamic>),
               )
               .toList() ??
-          const [],
+          <CircleCategoryModel>[],
+      regionalLeadership: finalRegional,
+      circleLeadership: finalCircle,
     );
   }
 

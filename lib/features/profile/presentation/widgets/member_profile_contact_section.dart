@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/services/permission_flow_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -112,7 +114,21 @@ class MemberProfileContactSection extends StatelessWidget {
                     value: canShowContact ? member.phone! : _maskPhone(member.phone!),
                     actionIcon: canShowContact ? Icons.call : null,
                     actionTooltip: 'Call Phone',
-                    onAction: canShowContact ? () => _launchUrl('tel:${member.phone}') : null,
+                    onAction: canShowContact
+                        ? () async {
+                            final granted = await PermissionFlowService.requestFeaturePermission(
+                              context,
+                              permission: Permission.phone,
+                              featureName: 'Phone Call',
+                            );
+                            if (granted || await Permission.phone.isGranted) {
+                              _launchUrl('tel:${member.phone}');
+                            } else {
+                              // Fallback direct launch if system handles dialer without phone permission
+                              _launchUrl('tel:${member.phone}');
+                            }
+                          }
+                        : null,
                     isLocked: !canShowContact,
                     scaleFor: scaleFor,
                   ),

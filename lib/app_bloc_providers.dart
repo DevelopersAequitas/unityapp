@@ -61,6 +61,8 @@ import 'package:unity/features/requirements/domain/usecases/fulfill_requirement_
 import 'package:unity/features/requirements/domain/usecases/get_incompleted_requirements_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/get_my_requirements_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/get_requirement_by_id_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/get_requirement_comments_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/add_requirement_comment_usecase.dart';
 import 'package:unity/features/requirements/presentation/bloc/requirement_bloc.dart';
 
 import 'package:unity/features/notifications/data/datasources/notification_remote_data_source.dart';
@@ -231,6 +233,8 @@ List<BlocProvider> get appBlocProviders => [
         fulfillRequirementUseCase: FulfillRequirementUseCase(repository),
         completeRequirementUseCase: CompleteRequirementUseCase(repository),
         getRequirementByIdUseCase: GetRequirementByIdUseCase(repository),
+        getRequirementCommentsUseCase: GetRequirementCommentsUseCase(repository),
+        addRequirementCommentUseCase: AddRequirementCommentUseCase(repository),
       );
     },
   ),
@@ -338,6 +342,7 @@ List<BlocProvider> get appBlocProviders => [
         getCoinLeaderboardUseCase: GetCoinLeaderboardUseCase(
           repository: repository,
         ),
+        leaderboardRepository: repository,
       );
     },
   ),
@@ -362,6 +367,7 @@ List<BlocProvider> get appBlocProviders => [
       final repository = ImpactRepositoryImpl(dataSource);
       return ImpactLeaderboardBloc(
         getImpactLeaderboardUseCase: GetImpactLeaderboardUseCase(repository),
+        impactRepository: repository,
       );
     },
   ),

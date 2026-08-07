@@ -404,11 +404,14 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
+                            horizontal: 10,
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
@@ -419,15 +422,14 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                             categoryName,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 12.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
+                            horizontal: 8,
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
@@ -464,27 +466,35 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Icon(
-                          Iconsax.location,
-                          size: 12,
-                          color: Colors.white70,
-                        ),
-                        const SizedBox(width: 3),
-                        Flexible(
-                          child: Text(
-                            location,
-                            style: const TextStyle(
-                              fontSize: 12,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Iconsax.location,
+                              size: 12,
                               color: Colors.white70,
-                              fontWeight: FontWeight.w400,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            const SizedBox(width: 3),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 120),
+                              child: Text(
+                                location,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
                         const Text(
                           '·',
                           style: TextStyle(
@@ -493,32 +503,37 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        const Icon(
-                          Iconsax.link,
-                          size: 12,
-                          color: Colors.white70,
-                        ),
-                        const SizedBox(width: 3),
-                        Flexible(
-                          child: InkWell(
-                            onTap: () {
-                              final validUrl = website.startsWith('http')
-                                  ? website
-                                  : 'https://$website';
-                              _launchUrl(validUrl);
-                            },
-                            child: Text(
-                              website,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.white70,
-                                fontWeight: FontWeight.w400,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Iconsax.link,
+                              size: 12,
+                              color: Colors.white70,
                             ),
-                          ),
+                            const SizedBox(width: 3),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 130),
+                              child: InkWell(
+                                onTap: () {
+                                  final validUrl = website.startsWith('http')
+                                      ? website
+                                      : 'https://$website';
+                                  _launchUrl(validUrl);
+                                },
+                                child: Text(
+                                  website,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white70,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -989,7 +1004,7 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
             partner.offerDescription!.trim().isNotEmpty)
         ? partner.offerDescription!
         : (partner.rawJson['offer_description']?.toString() ??
-              'Get exclusive 20% discount on first consultation session for Unity members.');
+              'Get exclusive 20% discount on first consultation session for Unity peers.');
 
     final String coupon =
         (partner.couponCode != null && partner.couponCode!.trim().isNotEmpty)
@@ -1033,10 +1048,15 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     width: 28,
@@ -1053,7 +1073,6 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
                   const Text(
                     'EXCLUSIVE OFFER',
                     style: TextStyle(
@@ -1063,7 +1082,6 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                       letterSpacing: 1.1,
                     ),
                   ),
-                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,

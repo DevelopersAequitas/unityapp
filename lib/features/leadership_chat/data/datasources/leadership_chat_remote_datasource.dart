@@ -106,43 +106,6 @@ class LeadershipChatRemoteDataSourceImpl
               : null,
         );
         request.files.add(multipartFile);
-
-        // Extensive fallbacks for single file uploads
-        if (files.length == 1) {
-          final fieldName = (msgType == 'voice' || msgType == 'audio')
-              ? 'audio'
-              : msgType;
-          request.files.add(
-            await http.MultipartFile.fromPath(
-              fieldName,
-              file.path,
-              filename: fileName,
-              contentType: mimeType != null
-                  ? http_parser.MediaType.parse(mimeType)
-                  : null,
-            ),
-          );
-
-          final genericFields = [
-            'file',
-            'attachment',
-            'media',
-            'voice',
-            'voice_note',
-          ];
-          for (final field in genericFields) {
-            request.files.add(
-              await http.MultipartFile.fromPath(
-                field,
-                file.path,
-                filename: fileName,
-                contentType: mimeType != null
-                    ? http_parser.MediaType.parse(mimeType)
-                    : null,
-              ),
-            );
-          }
-        }
       }
     } else {
       request.fields['message_type'] = 'text';
