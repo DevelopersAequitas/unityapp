@@ -9,6 +9,7 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -23,6 +24,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
+    // Registration must always target Production environment (https://peersunity.com/api/v1)
+    AppEnvironment.flavor = Flavor.prod;
+    debugPrint('[RegisterScreen] Set AppEnvironment.flavor to Flavor.prod (${AppEnvironment.baseUrl})');
+
     if (widget.referralCode != null && widget.referralCode!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {

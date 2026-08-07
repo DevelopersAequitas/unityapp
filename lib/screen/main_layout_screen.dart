@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/models/event_popup_model.dart';
@@ -15,7 +14,7 @@ import 'package:unity/features/ads/data/repositories_impl/ads_repository_impl.da
 import 'package:shared_preferences/shared_preferences.dart'; 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart' hide BlocBuilder;
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
@@ -229,72 +228,72 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   // Individual popup fetchers — each returns a popup or null if unavailable.
   // ---------------------------------------------------------------------------
 
-  Future<EventPopupModel?> _fetchNextEventPopup() async {
-    try {
-      final popups = await EventService().fetchEventPopups();
-      final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
-      if (activePopups.isEmpty) return null;
+  // Future<EventPopupModel?> _fetchNextEventPopup() async {
+  //   try {
+  //     final popups = await EventService().fetchEventPopups();
+  //     final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
+  //     if (activePopups.isEmpty) return null;
 
-      final prefs = await SharedPreferences.getInstance();
-      final lastIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
-      final int nextIndex = ((lastIndex + 1) % activePopups.length).toInt();
-      await prefs.setInt('event_popup_cycle_index', nextIndex);
+  //     final prefs = await SharedPreferences.getInstance();
+  //     final lastIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
+  //     final int nextIndex = ((lastIndex + 1) % activePopups.length).toInt();
+  //     await prefs.setInt('event_popup_cycle_index', nextIndex);
 
-      debugPrint('[MainLayoutScreen] Event popup: index $nextIndex / ${activePopups.length}');
-      return activePopups[nextIndex];
-    } catch (e) {
-      debugPrint('[MainLayoutScreen] _fetchNextEventPopup error: $e');
-      return null;
-    }
-  }
+  //     debugPrint('[MainLayoutScreen] Event popup: index $nextIndex / ${activePopups.length}');
+  //     return activePopups[nextIndex];
+  //   } catch (e) {
+  //     debugPrint('[MainLayoutScreen] _fetchNextEventPopup error: $e');
+  //     return null;
+  //   }
+  // }
 
-  Future<EventPopupModel?> _fetchNextCircularPopup() async {
-    try {
-      final response = await ApiService().get('/circulars', requiresAuth: true);
-      if (response.statusCode != 200) return null;
+  // Future<EventPopupModel?> _fetchNextCircularPopup() async {
+  //   try {
+  //     final response = await ApiService().get('/circulars', requiresAuth: true);
+  //     if (response.statusCode != 200) return null;
 
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
-      if (body['success'] != true) return null;
+  //     final body = jsonDecode(response.body) as Map<String, dynamic>;
+  //     if (body['success'] != true) return null;
 
-      final data = body['data'] as Map<String, dynamic>?;
-      final items = data?['items'] as List<dynamic>? ?? [];
-      final circulars = items.whereType<Map<String, dynamic>>().toList();
-      if (circulars.isEmpty) return null;
+  //     final data = body['data'] as Map<String, dynamic>?;
+  //     final items = data?['items'] as List<dynamic>? ?? [];
+  //     final circulars = items.whereType<Map<String, dynamic>>().toList();
+  //     if (circulars.isEmpty) return null;
 
-      final prefs = await SharedPreferences.getInstance();
-      final lastIndex = prefs.getInt('circular_popup_cycle_index') ?? -1;
-      final int nextIndex = ((lastIndex + 1) % circulars.length).toInt();
-      await prefs.setInt('circular_popup_cycle_index', nextIndex);
+  //     final prefs = await SharedPreferences.getInstance();
+  //     final lastIndex = prefs.getInt('circular_popup_cycle_index') ?? -1;
+  //     final int nextIndex = ((lastIndex + 1) % circulars.length).toInt();
+  //     await prefs.setInt('circular_popup_cycle_index', nextIndex);
 
-      final circular = circulars[nextIndex];
-      final circularId = (circular['id'] ?? '').toString();
-      final title = (circular['title'] ?? 'Official Circular').toString();
-      final summary = (circular['summary'] ?? circular['content'] ?? '').toString();
-      final category = (circular['category'] ?? 'Official Circular').toString();
-      final imageUrl = circular['imageUrl']?.toString() ?? circular['image_url']?.toString();
+  //     final circular = circulars[nextIndex];
+  //     final circularId = (circular['id'] ?? '').toString();
+  //     final title = (circular['title'] ?? 'Official Circular').toString();
+  //     final summary = (circular['summary'] ?? circular['content'] ?? '').toString();
+  //     final category = (circular['category'] ?? 'Official Circular').toString();
+  //     final imageUrl = circular['imageUrl']?.toString() ?? circular['image_url']?.toString();
 
-      debugPrint('[MainLayoutScreen] Circular popup: index $nextIndex / ${circulars.length}: $title');
-      return EventPopupModel(
-        eventId: circularId,
-        eventName: title,
-        circleName: category,
-        eventType: 'Circular',
-        circleId: '',
-        imageUrl: imageUrl,
-        showPopup: true,
-        realtimePopup: false,
-        popupTitle: title,
-        popupMessage: summary,
-        popupActionUrl: null,
-        popupVersion: 1,
-        alreadySeen: false,
-        updatedAt: DateTime.now(),
-      );
-    } catch (e) {
-      debugPrint('[MainLayoutScreen] _fetchNextCircularPopup error: $e');
-      return null;
-    }
-  }
+  //     debugPrint('[MainLayoutScreen] Circular popup: index $nextIndex / ${circulars.length}: $title');
+  //     return EventPopupModel(
+  //       eventId: circularId,
+  //       eventName: title,
+  //       circleName: category,
+  //       eventType: 'Circular',
+  //       circleId: '',
+  //       imageUrl: imageUrl,
+  //       showPopup: true,
+  //       realtimePopup: false,
+  //       popupTitle: title,
+  //       popupMessage: summary,
+  //       popupActionUrl: null,
+  //       popupVersion: 1,
+  //       alreadySeen: false,
+  //       updatedAt: DateTime.now(),
+  //     );
+  //   } catch (e) {
+  //     debugPrint('[MainLayoutScreen] _fetchNextCircularPopup error: $e');
+  //     return null;
+  //   }
+  // }
 
   Future<EventPopupModel?> _fetchNextAdPopup() async {
     try {
