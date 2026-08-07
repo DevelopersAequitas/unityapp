@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
@@ -24,11 +23,6 @@ import 'package:unity/bloc/my_circles/my_circles_state.dart';
 import 'package:unity/features/brand_partners/presentation/widgets/brand_partners_carousel.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/services/notification_navigation_service.dart';
-import 'package:unity/features/home/presentation/widgets/top_milestone_achiver_card.dart';
-import 'package:unity/features/leaderboard/domain/entities/leaderboard_member.dart';
-import 'package:unity/features/leaderboard/data/datasources/leaderboard_remote_data_source.dart';
-import 'package:unity/services/api_service.dart';
-
 // Ads feature integration
 import 'package:unity/features/ads/presentation/bloc/ads_bloc.dart';
 import 'package:unity/features/ads/presentation/bloc/ads_state.dart';
@@ -68,30 +62,12 @@ class HomeFeed extends StatefulWidget {
 class HomeFeedState extends State<HomeFeed> {
   final ScrollController _scrollController = ScrollController();
   bool _showChecklist = false;
-  List<LeaderboardMember> _milestoneAchievers = [];
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
     _checkChecklistVisibility();
-    _fetchMilestoneAchievers();
-  }
-
-  Future<void> _fetchMilestoneAchievers() async {
-    try {
-      final remoteDS = LeaderboardRemoteDataSourceImpl(apiService: ApiService());
-      final response = await remoteDS.getCoinLeaderboard();
-      if (response.success && response.members.isNotEmpty) {
-        if (mounted) {
-          setState(() {
-            _milestoneAchievers = response.members;
-          });
-        }
-      }
-    } catch (e) {
-      debugPrint('Error fetching top milestone achievers: $e');
-    }
   }
 
   Future<void> _checkChecklistVisibility() async {
@@ -197,19 +173,12 @@ class HomeFeedState extends State<HomeFeed> {
                int postCount = 0;
               int adIndex = 0;
               int suggestionsOffset = 0;
-              int achieverIndex = 0;
               // First suggestion is after post 1. Next is after a random interval of 20 to 30 posts.
               int nextSuggestionPostCount = 1;
 
               for (final post in state.posts) {
                 items.add(post);
                 postCount++;
-
-                // Interleave top milestone achievers: after every 5 posts, starting after post 3
-                if (postCount > 0 && (postCount - 3) % 5 == 0 && achieverIndex < _milestoneAchievers.length) {
-                  items.add('milestone_achiever_$achieverIndex');
-                  achieverIndex++;
-                }
 
                 // Insert match suggestions: first one is after the first post, then randomly every 20 to 30 posts
                 if (postCount == nextSuggestionPostCount) {
@@ -270,14 +239,6 @@ class HomeFeedState extends State<HomeFeed> {
                     }
 
                     final item = items[index];
-
-                    if (item is String && item.startsWith('milestone_achiever_')) {
-                      final parts = item.split('_');
-                      final idx = int.tryParse(parts.last) ?? 0;
-                      if (idx < _milestoneAchievers.length) {
-                        return TopMilestoneAchiverCard(member: _milestoneAchievers[idx]);
-                      }
-                    }
 
                     if (item == 'stats_cards') {
                       return HomeStatsCards(
