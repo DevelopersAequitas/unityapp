@@ -30,6 +30,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 
 import 'package:unity/features/circles/presentation/screens/circles_screen.dart';
 import 'package:unity/features/circles/presentation/bloc/circles_bloc.dart';
@@ -99,6 +100,70 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   /// Fires the sub-tab index whenever we want the Circles tab to switch to a specific sub-tab.
   final ValueNotifier<int?> _circlesSubTabNotifier = ValueNotifier<int?>(null);
+
+  late final PageController _pageController = PageController(
+    initialPage: _tabIndexToPageIndex(widget.initialIndex),
+  );
+
+  PageController get pageController => _pageController;
+
+  bool _isPushingProfile = false;
+
+  void _openOwnProfile() async {
+    if (_isPushingProfile) return;
+    _isPushingProfile = true;
+    HapticFeedback.mediumImpact();
+    await Navigator.push(
+      context,
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 350),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const ProfileScreen(isOwnProfile: true),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(-1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeOutCubic;
+
+          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+
+          return SlideTransition(
+            position: animation.drive(tween),
+            child: child,
+          );
+        },
+      ),
+    );
+    _isPushingProfile = false;
+  }
+
+  int _tabIndexToPageIndex(int tabIndex) {
+    if (tabIndex <= 1) return tabIndex;
+    if (tabIndex >= 3) return tabIndex - 1;
+    return 0; // Fallback/default for Plus (index 2)
+  }
+
+  int _pageIndexToTabIndex(int pageIndex) {
+    if (pageIndex <= 1) return pageIndex;
+    return pageIndex + 1; // Skips index 2
+  }
+
+  void _onPageChanged(int pageIndex) {
+    final tabIndex = _pageIndexToTabIndex(pageIndex);
+    if (_currentIndex == tabIndex) return;
+    setState(() {
+      _currentIndex = tabIndex;
+    });
+
+    final tabNames = {
+      0: 'HomeFeedScreen',
+      1: 'MyPeersScreen',
+      3: 'CirclesScreen',
+      4: 'HighlightsScreen',
+    };
+    final screenName = tabNames[tabIndex] ?? 'UnknownTab';
+    FirebaseAnalyticsService.logScreenView(screenName: screenName);
+  }
 
   void _showEventPopupIfReady(EventPopupModel popup) {
     if (_hasShownEventPopupThisSession) return;
@@ -340,7 +405,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
         isNestedTab: true,
         openConnectionsNotifier: _openConnectionsNotifier,
       ),
-      const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
       BlocProvider(
         create: (context) {
           final remoteDataSource = CircleRemoteDataSourceImpl(ApiService());
@@ -502,6 +566,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   @override
   void dispose() {
+    _pageController.dispose();
     NotificationNavigationService.instance.setAppReadyForNavigation(false);
     _eventPopupSubscription?.cancel();
     _eventSubscription?.cancel();
@@ -558,6 +623,16 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     if (index == 1) {
       AppNavigationService.instance.searchQueryNotifier.value = '';
     }
+
+    final pageIndex = _tabIndexToPageIndex(index);
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        pageIndex,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+
     setState(() {
       _currentIndex = index;
     });
@@ -573,6 +648,10 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   }
 
   void changeTab(int index, {int? connectionsTab, bool? connectionsShowOnly}) {
+    final pageIndex = _tabIndexToPageIndex(index);
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(pageIndex);
+    }
     setState(() {
       _currentIndex = index;
       if (connectionsTab != null) if (connectionsShowOnly != null) {}
@@ -598,11 +677,15 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     int? circlesSubTab,
     String? searchQuery,
   }) {
+    final pageIndex = _tabIndexToPageIndex(index);
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(pageIndex);
+    }
     setState(() {
       _currentIndex = index;
     });
     if (openConnections) {
-      // Fire the notifier; MyPeersScreen is already alive in the IndexedStack
+      // Fire the notifier; MyPeersScreen is already alive in the PageView
       // and will react to this in its ValueNotifier listener.
       _openConnectionsNotifier.value = true;
       // Reset after one frame so repeated taps work correctly.
@@ -636,6 +719,14 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     final now = DateTime.now();
 
     if (_currentIndex != 0) {
+      final pageIndex = _tabIndexToPageIndex(0);
+      if (_pageController.hasClients) {
+        _pageController.animateToPage(
+          pageIndex,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        );
+      }
       setState(() {
         _currentIndex = 0;
       });
@@ -686,9 +777,21 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
                     },
                   )
                 : null,
-            body: IndexedStack(
-              index: _currentIndex == 2 ? 0 : _currentIndex,
-              children: _screens,
+            body: NotificationListener<ScrollNotification>(
+              onNotification: (ScrollNotification notification) {
+                if (notification is OverscrollNotification && notification.depth == 0) {
+                  if (_currentIndex == 0 && notification.overscroll < -5.0) {
+                    _openOwnProfile();
+                  }
+                }
+                return false;
+              },
+              child: PageView(
+                controller: _pageController,
+                onPageChanged: _onPageChanged,
+                physics: const ClampingScrollPhysics(),
+                children: _screens,
+              ),
             ),
             bottomNavigationBar: BottomNavBar(
               currentIndex: _currentIndex,

@@ -29,13 +29,22 @@ import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/services/circle_chat_cache_service.dart';
 import 'package:unity/services/api_service.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final bool isNestedTab;
   final GlobalKey<HomeFeedState>? feedKey;
+
+  const HomeScreen({super.key, this.isNestedTab = false, this.feedKey});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMixin {
   final GlobalKey<HomeFeedState> _feedKey = GlobalKey<HomeFeedState>();
   final ApiService _apiService = ApiService();
 
-  HomeScreen({super.key, this.isNestedTab = false, this.feedKey});
+  @override
+  bool get wantKeepAlive => true;
 
   void _handleLike(BuildContext context, PostModel post) {
     context.read<PostFeedBloc>().add(
@@ -211,6 +220,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return MultiBlocProvider(
       providers: [
         BlocProvider(
@@ -254,7 +264,7 @@ class HomeScreen extends StatelessWidget {
                           HomeMembershipBanner(profile: homeState.profile!),
                         Expanded(
                           child: HomeFeed(
-                            key: feedKey ?? _feedKey,
+                            key: widget.feedKey ?? _feedKey,
                             profile: homeState.profile,
                             livesImpacted: homeState.totalImpactCount,
                             coins: coins,
