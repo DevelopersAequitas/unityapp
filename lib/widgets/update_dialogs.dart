@@ -322,98 +322,102 @@ class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
         children: [
-          // Upper spaceship/rocket header
-          _buildHeaderIllustration(context, isDark),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Center(
-                  child: Text(
-                    'Update Required',
-                    style: TextStyle(
-                      color: isDark ? AppColor.white : AppColor.textPrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'For a better, faster, and more secure experience, install the latest version of the application.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isDark
-                        ? AppColor.white.withValues(alpha: 0.7)
-                        : AppColor.textSecondary,
-                    fontSize: 14,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // ── Dynamic Feature Bullet Points ──────────────────────────
-                _isLoading
-                    ? _buildLoadingBullets(isDark)
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: _features
-                            .map((f) => _buildBulletPoint(f, isDark))
-                            .toList(),
-                      ),
-
-                // ───────────────────────────────────────────────────────────
-                const SizedBox(height: 24),
-                // Update Application button (gradient matching design system)
-                Container(
-                  width: double.infinity,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      colors: [AppColor.primary, AppColor.primaryLight],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColor.primary.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Upper spaceship/rocket header
+              _buildHeaderIllustration(context, isDark),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Center(
+                      child: Text(
+                        'Update Required',
+                        style: TextStyle(
+                          color: isDark ? AppColor.white : AppColor.textPrimary,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    onPressed: () {
-                      UpdateDialogs._openStoreLink(
-                        widget.appStoreUrl,
-                        widget.playStoreUrl,
-                      );
-                    },
-                    child: Text(
-                      'Update Application',
+                    const SizedBox(height: 12),
+                    Text(
+                      'For a better, faster, and more secure experience, install the latest version of the application.',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColor.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
+                        color: isDark
+                            ? AppColor.white.withValues(alpha: 0.7)
+                            : AppColor.textSecondary,
+                        fontSize: 14,
+                        height: 1.4,
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 20),
+
+                    // ── Dynamic Feature Bullet Points ──────────────────────────
+                    _isLoading
+                        ? _buildLoadingBullets(isDark)
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: _features
+                                .map((f) => _buildBulletPoint(f, isDark))
+                                .toList(),
+                          ),
+
+                    // ───────────────────────────────────────────────────────────
+                    const SizedBox(height: 24),
+                    // Update Application button (gradient matching design system)
+                    Container(
+                      width: double.infinity,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          colors: [AppColor.primary, AppColor.primaryLight],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColor.primary.withValues(alpha: 0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: () {
+                          UpdateDialogs._openStoreLink(
+                            widget.appStoreUrl,
+                            widget.playStoreUrl,
+                          );
+                        },
+                        child: Text(
+                          'Update Application',
+                          style: TextStyle(
+                            color: AppColor.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           Positioned(
             top: 8,
