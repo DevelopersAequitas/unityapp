@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:unity/utils/media_url_utils.dart';
-import 'package:unity/theme/color/app_color.dart';
 
 /// Instagram-style animated profile avatar.
 ///

@@ -5,6 +5,7 @@ import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/widgets/app_block_dialog.dart';
+import 'package:flutter/foundation.dart';
 
 /// ApiService - Centralized API service with automatic token injection
 /// 
@@ -388,6 +389,52 @@ class ApiService {
     }
     
     return false;
+  }
+
+  /// Triggers the Zoho webhook to sync membership status after a payment is made.
+  Future<void> triggerZohoWebhook() async {
+    try {
+      final email = await _authStorage.getUserEmail() ?? '';
+      final phone = await _authStorage.getUserPhone() ?? '';
+      final userId = await _authStorage.getUserId() ?? '';
+      
+      final webhookUrl = '$baseUrl/billing/zoho/webhook?secret=5cf6c4939bc233c4117c9c585e1c890c11c9a8e1b3';
+      
+      final body = {
+        'email': email,
+        'phone': phone,
+        'user_id': userId,
+        'is_manual_trigger': true,
+        'event_type': 'payment_success',
+        'payload': {
+          'subscription': {
+            'customer': {
+              'email': email,
+              'phone': phone,
+            },
+          },
+          'payment': {
+            'customer': {
+              'email': email,
+              'phone': phone,
+            },
+          },
+        },
+      };
+
+      debugPrint('Triggering Zoho webhook: $webhookUrl with body: $body');
+      
+      // Send a POST request to trigger the webhook
+      final response = await post(
+        webhookUrl,
+        body: body,
+        requiresAuth: false,
+      );
+
+      debugPrint('Zoho webhook response: status=${response.statusCode}, body=${response.body}');
+    } catch (e) {
+      debugPrint('Error triggering Zoho webhook: $e');
+    }
   }
 }
 

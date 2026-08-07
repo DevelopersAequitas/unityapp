@@ -38,6 +38,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
   String? _requestsError;
   String? _circlesError;
   Timer? _refreshTimer;
+  bool _hasLaunchedCheckout = false;
 
   @override
   void initState() {
@@ -65,8 +66,37 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
     if (state == AppLifecycleState.resumed) {
+      if (_hasLaunchedCheckout) {
+        _hasLaunchedCheckout = false;
+        
+        // Show overlay loader while processing webhook update
+        if (mounted) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppColor.buttonbackgroundcolor,
+                ),
+              ),
+            ),
+          );
+        }
+
+        // Call the webhook to sync membership status
+        await ApiService().triggerZohoWebhook();
+
+        // Wait for backend processing
+        await Future.delayed(const Duration(seconds: 2));
+
+        if (mounted) {
+          Navigator.pop(context); // Close loader
+        }
+      }
+
       _loadRequests(silent: true);
       _loadCircles(silent: true);
       _startAutoRefresh();
@@ -186,8 +216,15 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (context) =>
-            PremiumPackageBottomSheet(package: package, enableCheckout: false),
+        builder: (context) => PremiumPackageBottomSheet(
+          package: package,
+          enableCheckout: true,
+          onCheckoutLaunched: () {
+            setState(() {
+              _hasLaunchedCheckout = true;
+            });
+          },
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
