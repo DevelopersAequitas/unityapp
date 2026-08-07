@@ -385,10 +385,10 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
             await _showEventPopupIfReady(popupToShow);
           }
         } else {
-          await _checkAndShowAdPopup();
+          await _fetchNextAdPopup();
         }
       } else {
-        await _checkAndShowAdPopup();
+        await _fetchNextAdPopup();
       }
     });
 
