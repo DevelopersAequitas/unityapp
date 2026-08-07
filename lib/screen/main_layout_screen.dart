@@ -15,7 +15,7 @@ import 'package:unity/features/ads/data/repositories_impl/ads_repository_impl.da
 import 'package:shared_preferences/shared_preferences.dart'; 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart' hide BlocBuilder;
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
@@ -340,38 +340,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   // Each app open advances the master index by 1 and tries that type first.
   // If that type has no data, falls through to the remaining types in order.
   // ---------------------------------------------------------------------------
-  Future<void> _showRotatingPopup() async {
-    if (_hasShownEventPopupThisSession) return;
-
-    final prefs = await SharedPreferences.getInstance();
-    final lastMasterIndex = prefs.getInt('popup_master_type_index') ?? -1;
-    // 0 = Event, 1 = Circular, 2 = Ad
-    final int masterIndex = (lastMasterIndex + 1) % 3;
-    await prefs.setInt('popup_master_type_index', masterIndex);
-
-    debugPrint('[MainLayoutScreen] Popup rotation master index: $masterIndex (0=Event,1=Circular,2=Ad)');
-
-    // Build the ordered list of fetchers starting from the current master type.
-    final fetchers = <Future<EventPopupModel?> Function()>[
-      _fetchNextEventPopup,
-      _fetchNextCircularPopup,
-      _fetchNextAdPopup,
-    ];
-
-    // Try each fetcher starting from masterIndex, wrap around if needed.
-    for (int offset = 0; offset < fetchers.length; offset++) {
-      final idx = (masterIndex + offset) % fetchers.length;
-      if (!mounted || _hasShownEventPopupThisSession) return;
-
-      final popup = await fetchers[idx]();
-      if (popup != null && mounted && !_hasShownEventPopupThisSession) {
-        _showEventPopupIfReady(popup);
-        return;
-      }
-    }
-
-    debugPrint('[MainLayoutScreen] No popup available from any source.');
-  }
 
   @override
   void initState() {

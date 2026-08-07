@@ -19,10 +19,12 @@ class UpdateDialogs {
   }) async {
     return showDialog<void>(
       context: context,
-      barrierDismissible: false, // Force update cannot be dismissed by tapping outside
+      barrierDismissible:
+          false, // Force update cannot be dismissed by tapping outside
       builder: (BuildContext context) {
         return PopScope(
-          canPop: false, // Force update cannot be dismissed using system back button
+          canPop:
+              false, // Force update cannot be dismissed using system back button
           child: Dialog(
             // backgroundColor: Colors.transparent,
             insetPadding: const EdgeInsets.symmetric(
@@ -224,9 +226,7 @@ class UpdateDialogs {
             'https://apps.apple.com/in/app/peers-global-unity/id6739198477';
       } else if (Platform.isAndroid) {
         // Android: Use Play Store URL
-        url =
-            playStoreUrl ??
-            AppEnvironment.playStoreUrl;
+        url = playStoreUrl ?? AppEnvironment.playStoreUrl;
       } else {
         // Fallback for other platforms
         url =
@@ -366,8 +366,8 @@ class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
                             .map((f) => _buildBulletPoint(f, isDark))
                             .toList(),
                       ),
-                // ───────────────────────────────────────────────────────────
 
+                // ───────────────────────────────────────────────────────────
                 const SizedBox(height: 24),
                 // Update Application button (gradient matching design system)
                 Container(
@@ -415,13 +415,15 @@ class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
               ],
             ),
           ),
-        Positioned(
-          top: 8,
-          right: 8,
-          child: IconButton(
-            icon: Icon(
-              Icons.close,
-              color: isDark ? Colors.white70 : Colors.black54,
+          Positioned(
+            top: 8,
+            right: 8,
+            child: IconButton(
+              onPressed: () => Navigator.pop(context),
+              icon: Icon(
+                Icons.close,
+                color: isDark ? Colors.white70 : Colors.black54,
+              ),
             ),
           ),
         ],
@@ -450,9 +452,7 @@ class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
                 child: Container(
                   height: 12,
                   decoration: BoxDecoration(
-                    color: (isDark
-                            ? AppColor.white
-                            : AppColor.textSecondary)
+                    color: (isDark ? AppColor.white : AppColor.textSecondary)
                         .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),

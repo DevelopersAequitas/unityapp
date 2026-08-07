@@ -37,9 +37,6 @@ class CoinNotificationDialog extends StatelessWidget {
     this.activityName,
   });
 
-  static bool _isShowing = false;
-  static DateTime? _lastShownTime;
-
   /// Play only the coin reward sound (no dialog).
   /// Respects the user's "Notification Sound" setting.
   /// Creates a local player instance and disposes it after completion to prevent Android memory crashes.
