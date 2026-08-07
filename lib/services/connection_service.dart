@@ -285,6 +285,7 @@ class ConnectionService {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        debugPrint('DEBUG [/members/$memberId] RAW RESPONSE: ${response.body}');
         final data = jsonDecode(response.body);
         if (data is Map<String, dynamic> && data.containsKey('data')) {
           final payload = data['data'];

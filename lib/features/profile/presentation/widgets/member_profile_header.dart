@@ -89,13 +89,15 @@ class MemberProfileHeader extends StatelessWidget {
     final hasCoverImage = coverImageUrl.isNotEmpty;
 
     final videoMedia = member.media.firstWhere(
-      (m) => m.type == 'video',
+      (m) => m.type.toLowerCase().contains('video'),
       orElse: () => const ProfileMediaEntity(id: '', url: '', type: 'video'),
     );
-    final videoUrl = videoMedia.url.isNotEmpty
+    final rawVideoUrl = videoMedia.url.isNotEmpty
         ? videoMedia.url
         : (member.introVideoUrl ?? '');
+    final videoUrl = MediaUrlUtils.resolveMediaUrl(rawVideoUrl);
     final hasVideo = videoUrl.isNotEmpty;
+    debugPrint('[MemberProfileHeader] member.id: ${member.id}, rawVideoUrl: "$rawVideoUrl", resolved videoUrl: "$videoUrl", hasVideo: $hasVideo, mediaCount: ${member.media.length}');
 
     final coverHeight = scaleFor(165);
     final avatarRadius = scaleFor(46);
