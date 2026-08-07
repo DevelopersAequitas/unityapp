@@ -68,12 +68,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       );
 
       final existingIds = currentState.notifications.map((n) => n.id).toSet();
-      final newItems =
-          res.items.where((n) => !existingIds.contains(n.id)).toList();
-      final updatedNotifications = [
-        ...currentState.notifications,
-        ...newItems,
-      ];
+      final newItems = res.items
+          .where((n) => !existingIds.contains(n.id))
+          .toList();
+      final updatedNotifications = [...currentState.notifications, ...newItems];
 
       emit(
         NotificationsLoaded(
@@ -359,8 +357,9 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     super.onChange(change);
     final nextState = change.nextState;
     if (nextState is NotificationsLoaded) {
-      final unreadCount =
-          nextState.notifications.where((n) => !n.isRead).length;
+      final unreadCount = nextState.notifications
+          .where((n) => !n.isRead)
+          .length;
       NotificationBadgeHelper.updateBadgeCount(unreadCount);
     }
   }

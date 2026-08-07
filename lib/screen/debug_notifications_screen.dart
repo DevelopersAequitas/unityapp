@@ -34,7 +34,7 @@ class DebugNotificationsScreen extends StatelessWidget {
     {
       "id": 3,
       "title": "This Circle Is Buzzing!",
-      "body": "Design Thinkers added 12 new members this week. See what's trending.",
+      "body": "Design Thinkers added 12 new peers this week. See what's trending.",
       "trigger_timing": "Daily, midday slot",
       "data": {
         "click_action": "FLUTTER_NOTIFICATION_CLICK",
@@ -203,7 +203,7 @@ class DebugNotificationsScreen extends StatelessWidget {
     {
       "id": 17,
       "title": "This Week in Peers Global",
-      "body": "Top deals, new members, and circle highlights — all in this week's digest.",
+      "body": "Top deals, new peers, and circle highlights — all in this week's digest.",
       "trigger_timing": "Once weekly, Monday morning",
       "data": {
         "click_action": "FLUTTER_NOTIFICATION_CLICK",

@@ -59,7 +59,7 @@ class WelcomeCreativePreviewHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'This creative is shown when a member upgrades from Free Peer to a paid membership.',
+                      'This creative is shown when a peer upgrades from Free Peer to a paid membership.',
                       style: AppTypography.captionSmall.copyWith(
                         color: AppColor.textSecondary,
                         height: 1.4,

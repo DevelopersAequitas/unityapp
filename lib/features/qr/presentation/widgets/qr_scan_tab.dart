@@ -172,7 +172,7 @@ class _QrScanTabState extends State<QrScanTab> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 12),
               Text(
-                'To scan QR codes and connect with other members, please enable camera access in your device settings.',
+                'To scan QR codes and connect with other peers, please enable camera access in your device settings.',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(
                   color: AppColor.textSecondary,

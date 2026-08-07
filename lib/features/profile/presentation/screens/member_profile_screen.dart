@@ -272,7 +272,7 @@ Visibility: $visibility | Connection Status: $status
         },
         child: BlocBuilder<ProfileBloc, ProfileState>(
           builder: (context, state) {
-            String title = widget.displayName ?? 'Member Profile';
+            String title = widget.displayName ?? 'Peer Profile';
             List<Widget>? appBarActions;
 
             if (state is ProfileSuccess) {

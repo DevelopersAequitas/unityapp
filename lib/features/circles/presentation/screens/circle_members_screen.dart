@@ -148,7 +148,7 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
                     if (state.filteredMembers.isEmpty) {
                       return Center(
                         child: Text(
-                          'No members found',
+                          'No peers found',
                           style: AppTypography.bodyMedium.copyWith(
                             color: AppColor.textTertiary,
                           ),
@@ -211,7 +211,7 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'Join the circle to view member profiles.',
+                                          'Join the circle to view peer profiles.',
                                         ),
                                         backgroundColor:
                                             AppColor.buttonbackgroundcolor,

@@ -177,7 +177,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   void _onSubmit(String? uploadedMediaId) {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedToUserId == null) {
-      AppSnackBar.showError(context, 'Please select a member for Thank You To');
+      AppSnackBar.showError(context, 'Please select a peer for Thank You To');
       return;
     }
 
@@ -293,7 +293,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           readOnly: true,
           onTap: _showMemberSelectionSheet,
           decoration: InputDecoration(
-            hintText: 'Select A Member To Thank...',
+            hintText: 'Select A Peer To Thank...',
             hintStyle: AppTypography.inputHint,
             prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary),
             suffixIcon: _selectedToUserId != null
@@ -311,7 +311,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColor.borderLight)),
           ),
-          validator: (v) => _selectedToUserId == null ? 'Please select a member' : null,
+          validator: (v) => _selectedToUserId == null ? 'Please select a peer' : null,
         ),
         if (_selectedToUserId != null && _selectedMemberName != null)
           Container(

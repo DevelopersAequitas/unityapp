@@ -1004,7 +1004,7 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
             partner.offerDescription!.trim().isNotEmpty)
         ? partner.offerDescription!
         : (partner.rawJson['offer_description']?.toString() ??
-              'Get exclusive 20% discount on first consultation session for Unity members.');
+              'Get exclusive 20% discount on first consultation session for Unity peers.');
 
     final String coupon =
         (partner.couponCode != null && partner.couponCode!.trim().isNotEmpty)
