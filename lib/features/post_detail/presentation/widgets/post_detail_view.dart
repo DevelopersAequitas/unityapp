@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
+import 'package:unity/screen/edit_post_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/features/post_detail/presentation/bloc/post_detail_bloc.dart';
 import 'package:unity/features/post_detail/presentation/bloc/post_detail_event.dart';
@@ -100,6 +101,17 @@ class _PostDetailViewState extends State<PostDetailView> {
                         onDelete: () => context.read<PostDetailBloc>().add(
                           const DeletePostRequested(),
                         ),
+                        onEdit: () async {
+                          final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => EditPostScreen(post: state.post),
+                            ),
+                          );
+                          if (result == true && context.mounted) {
+                            context.read<PostDetailBloc>().add(const LoadPostDetails());
+                          }
+                        },
                         currentUserId: state.currentUserId,
                         currentUserDisplayName: state.currentUserDisplayName,
                       ),

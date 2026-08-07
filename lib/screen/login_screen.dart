@@ -182,13 +182,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Handles send OTP button press (for normal users)
   void _handleSendOtp() {
+    // Unfocus keyboard immediately
+    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
+
     // Validate fields
     if (!_formKey.currentState!.validate()) {
       return;
     }
-
-    // Unfocus keyboard
-    FocusScope.of(context).unfocus();
 
     // Dispatch OtpRequested event to LoginBloc
     context.read<LoginBloc>().add(
@@ -198,6 +199,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Handles main button action based on demo user status
   void _handleAction() {
+    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     if (_isDemoUser) {
       _handleLogin();
     } else {
@@ -226,13 +229,20 @@ class _LoginScreenState extends State<LoginScreen> {
             if (route != null && !route.isCurrent) {
               return;
             }
-            Navigator.push<void>(
-              context,
-              MaterialPageRoute<void>(
+            // Close keyboard first
+            FocusManager.instance.primaryFocus?.unfocus();
+            // Small delay to let keyboard start closing, then show bottom sheet
+            Future.delayed(const Duration(milliseconds: 150), () {
+              if (!context.mounted) return;
+              showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                barrierColor: Colors.black.withValues(alpha: 0.5),
                 builder: (context) =>
                     LoginOtpVerificationScreen(emailOrPhone: state.emailOrPhone),
-              ),
-            );
+              );
+            });
           } else if (state is LoginSuccess) {
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).clearSnackBars();

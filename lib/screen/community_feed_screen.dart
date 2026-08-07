@@ -7,6 +7,7 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/services/post_service.dart';
+import 'package:unity/screen/edit_post_screen.dart';
 import 'package:unity/services/peer_service.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
@@ -435,6 +436,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       setState(() {
                         _posts.removeAt(index);
                       });
+                    },
+                    onEdit: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => EditPostScreen(post: _posts[index]),
+                        ),
+                      );
+                      if (result == true && mounted) {
+                        _loadPosts();
+                      }
                     },
                     onBlock: () => _handleBlock(_posts[index]),
                     currentUserId: _posts[index].userId,

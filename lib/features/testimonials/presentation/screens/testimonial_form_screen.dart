@@ -211,6 +211,9 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             context,
             coinsEarned: 5000,
             message: 'Peers Global Coins for Testimonial',
+            activityName: 'Write a Testimonial',
+            impactEarned: 1,
+            isManual: true,
           ).then((_) {
             if (context.mounted) {
               Navigator.pop(context, true);

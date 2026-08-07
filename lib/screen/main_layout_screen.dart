@@ -52,6 +52,7 @@ import 'package:unity/services/contacts_service.dart';
 import 'package:unity/services/notification_navigation_service.dart';
 import 'package:unity/widgets/update_dialogs.dart';
 import 'package:unity/services/app_update_manager.dart';
+import 'package:unity/services/version_check_service.dart';
 
 /// Set to `true` to force show the premium update dialog on app start for testing.
 const bool _kDebugForceUpdateDialog = false;
@@ -99,8 +100,15 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   /// Fires the sub-tab index whenever we want the Circles tab to switch to a specific sub-tab.
   final ValueNotifier<int?> _circlesSubTabNotifier = ValueNotifier<int?>(null);
 
-  void _showEventPopupIfReady(EventPopupModel popup) {
+  Future<void> _showEventPopupIfReady(EventPopupModel popup) async {
     if (_hasShownEventPopupThisSession) return;
+
+    // Check if force update is required
+    final isForceUpdate = _kDebugForceUpdateDialog || await VersionCheckService.isForceUpdateRequired();
+    if (isForceUpdate) {
+      debugPrint('[MainLayoutScreen] Suppressing event popup since force update is required.');
+      return;
+    }
 
     if (_isPermissionFlowActive) {
       _isEventPopupPending = true;
@@ -145,7 +153,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       // Check if popup is expired
       if (_isPopupExpired(popup)) return;
 
-      _showEventPopupIfReady(popup);
+      await _showEventPopupIfReady(popup);
     } catch (e) {
       debugPrint('[MainLayoutScreen] _handleEventPopup error: $e');
     }
@@ -183,7 +191,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
         debugPrint('[MainLayoutScreen] Displaying Ad Popup index $nextAdIndex: ${ad.title}');
         if (mounted && !_hasShownEventPopupThisSession) {
-          _showEventPopupIfReady(adPopup);
+          await _showEventPopupIfReady(adPopup);
         }
       }
     } catch (e) {
@@ -232,7 +240,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
           );
 
           if (mounted && !_hasShownEventPopupThisSession) {
-            _showEventPopupIfReady(popupToShow);
+            await _showEventPopupIfReady(popupToShow);
           }
         } else {
           await _checkAndShowAdPopup();
@@ -378,15 +386,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       if (_hasShownEventPopupThisSession) return;
 
       // Delay showing the event popup slightly so it doesn't overlap welcome dialog transition
-      Future.delayed(const Duration(seconds: 4), () {
+      Future.delayed(const Duration(seconds: 4), () async {
         if (mounted && !_hasShownEventPopupThisSession) {
-          _hasShownEventPopupThisSession = true;
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (_) => EventPopupBottomSheet(popup: popup, onClose: () {}),
-          );
+          await _showEventPopupIfReady(popup);
         }
       });
     }

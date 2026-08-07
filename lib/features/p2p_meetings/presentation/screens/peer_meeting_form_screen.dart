@@ -261,7 +261,14 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               context,
               state.successMessage ?? 'Meeting logged successfully',
             );
-            CoinNotificationDialog.show(context, coinsEarned: 3000).then((_) {
+            CoinNotificationDialog.show(
+              context,
+              coinsEarned: 3000,
+              activityName: 'P2P Meeting',
+              impactEarned: 1,
+              message: 'Peers Global Coins for P2P Meeting',
+              isManual: true,
+            ).then((_) {
               if (context.mounted) {
                 Navigator.pop(context, true);
               }

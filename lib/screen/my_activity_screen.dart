@@ -112,6 +112,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               state.hasIncreased &&
               state.increaseAmount != null) {
             String message = 'Peers Global Coins';
+            String? activityName;
+            int? impactEarned;
 
             // Try to fetch coin history to get latest activity type
             try {
@@ -130,6 +132,14 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                   final activityTitle =
                       latestItem['activity_title']?.toString().toLowerCase() ??
                       '';
+                  final rawActivityTitle = latestItem['activity_title']?.toString();
+                  final rawReasonLabel = latestItem['reason_label']?.toString();
+                  
+                  activityName = rawActivityTitle ?? rawReasonLabel;
+                  if (activityName != null && activityName.toLowerCase().startsWith('activity:')) {
+                    activityName = activityName.substring(9).trim();
+                  }
+
                   final combined = '$activityType $reasonLabel $activityTitle';
 
                   if (combined.contains('business') ||
@@ -145,6 +155,22 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                     message = 'Peers Global Coins for Testimonial';
                   } else if (combined.contains('requirement')) {
                     message = 'Peers Global Coins for Requirement';
+                  }
+
+                  if (combined.contains('business') ||
+                      combined.contains('deal') ||
+                      combined.contains('thank') ||
+                      combined.contains('p2p') ||
+                      combined.contains('meeting') ||
+                      combined.contains('referral') ||
+                      combined.contains('testimonial')) {
+                    impactEarned = 1;
+                  }
+
+                  if (latestItem['impact_delta'] != null) {
+                    impactEarned = int.tryParse(latestItem['impact_delta'].toString());
+                  } else if (latestItem['impact'] != null) {
+                    impactEarned = int.tryParse(latestItem['impact'].toString());
                   }
                 }
               }
@@ -168,6 +194,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                 context,
                 coinsEarned: state.increaseAmount!,
                 message: message,
+                activityName: activityName,
+                impactEarned: impactEarned,
               );
             }
           }

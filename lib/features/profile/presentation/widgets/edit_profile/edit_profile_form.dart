@@ -752,6 +752,8 @@ Selected DOB: $_selectedDate
               context,
               coinsEarned: 1000,
               message: 'Profile completed successfully!',
+              activityName: 'Complete Profile',
+              isManual: true,
             );
             if (!context.mounted) return;
             context.read<CoinBloc>().add(const RefreshCoinsEvent());

@@ -258,67 +258,71 @@ class _CoinsScreenState extends State<CoinsScreen> {
         if (state is CoinLoaded &&
             state.hasIncreased &&
             state.increaseAmount != null) {
-          // Get the latest transaction to determine activity type
           String message = 'Peers Global Coins';
+          String? activityName;
+          int? impactEarned;
 
-          // Try to get activity type from loaded transactions first
-          if (_allTransactions.isNotEmpty) {
-            final latestTransaction = _allTransactions.first;
-            final activityType =
-                latestTransaction.activityType?.toLowerCase() ?? '';
-            final combined = activityType;
+          // Fetch latest activity details from coin history
+          try {
+            final result = await _coinService.fetchCoinHistory();
+            if (result['success'] == true && result['data'] != null) {
+              final data = result['data'] as Map<String, dynamic>;
+              final items = data['items'] as List<dynamic>? ?? [];
+              if (items.isNotEmpty) {
+                final latestItem = items.first as Map<String, dynamic>;
+                final activityType =
+                    latestItem['activity_type']?.toString().toLowerCase() ??
+                    '';
+                final reasonLabel =
+                    latestItem['reason_label']?.toString().toLowerCase() ??
+                    '';
+                final activityTitle =
+                    latestItem['activity_title']?.toString().toLowerCase() ??
+                    '';
+                final rawActivityTitle = latestItem['activity_title']?.toString();
+                final rawReasonLabel = latestItem['reason_label']?.toString();
+                
+                activityName = rawActivityTitle ?? rawReasonLabel;
+                if (activityName != null && activityName.toLowerCase().startsWith('activity:')) {
+                  activityName = activityName.substring(9).trim();
+                }
 
-            if (combined.contains('business') && combined.contains('deal')) {
-              message = 'Peers Global Coins for Business Deal';
-            } else if (combined.contains('p2p') ||
-                combined.contains('meeting')) {
-              message = 'Peers Global Coins for P2P Meeting';
-            } else if (combined.contains('referral')) {
-              message = 'Peers Global Coins for Referral Passed';
-            } else if (combined.contains('testimonial')) {
-              message = 'Peers Global Coins for Testimonial';
-            } else if (combined.contains('requirement')) {
-              message = 'Peers Global Coins for Requirement';
-            }
-          } else {
-            // If transactions not loaded, fetch coin history to get latest activity
-            try {
-              final result = await _coinService.fetchCoinHistory();
-              if (result['success'] == true && result['data'] != null) {
-                final data = result['data'] as Map<String, dynamic>;
-                final items = data['items'] as List<dynamic>? ?? [];
-                if (items.isNotEmpty) {
-                  final latestItem = items.first as Map<String, dynamic>;
-                  final activityType =
-                      latestItem['activity_type']?.toString().toLowerCase() ??
-                      '';
-                  final reasonLabel =
-                      latestItem['reason_label']?.toString().toLowerCase() ??
-                      '';
-                  final activityTitle =
-                      latestItem['activity_title']?.toString().toLowerCase() ??
-                      '';
-                  final combined = '$activityType $reasonLabel $activityTitle';
+                final combined = '$activityType $reasonLabel $activityTitle';
 
-                  if (combined.contains('business') ||
-                      combined.contains('deal') ||
-                      combined.contains('thank')) {
-                    message = 'Peers Global Coins for Business Deal';
-                  } else if (combined.contains('p2p') ||
-                      combined.contains('meeting')) {
-                    message = 'Peers Global Coins for P2P Meeting';
-                  } else if (combined.contains('referral')) {
-                    message = 'Peers Global Coins for Referral Passed';
-                  } else if (combined.contains('testimonial')) {
-                    message = 'Peers Global Coins for Testimonial';
-                  } else if (combined.contains('requirement')) {
-                    message = 'Peers Global Coins for Requirement';
-                  }
+                if (combined.contains('business') ||
+                    combined.contains('deal') ||
+                    combined.contains('thank')) {
+                  message = 'Peers Global Coins for Business Deal';
+                } else if (combined.contains('p2p') ||
+                    combined.contains('meeting')) {
+                  message = 'Peers Global Coins for P2P Meeting';
+                } else if (combined.contains('referral')) {
+                  message = 'Peers Global Coins for Referral Passed';
+                } else if (combined.contains('testimonial')) {
+                  message = 'Peers Global Coins for Testimonial';
+                } else if (combined.contains('requirement')) {
+                  message = 'Peers Global Coins for Requirement';
+                }
+
+                if (combined.contains('business') ||
+                    combined.contains('deal') ||
+                    combined.contains('thank') ||
+                    combined.contains('p2p') ||
+                    combined.contains('meeting') ||
+                    combined.contains('referral') ||
+                    combined.contains('testimonial')) {
+                  impactEarned = 1;
+                }
+
+                if (latestItem['impact_delta'] != null) {
+                  impactEarned = int.tryParse(latestItem['impact_delta'].toString());
+                } else if (latestItem['impact'] != null) {
+                  impactEarned = int.tryParse(latestItem['impact'].toString());
                 }
               }
-            } catch (e) {
-              // Use default message if fetch fails
             }
+          } catch (_) {
+            // Use default message if fetch fails
           }
 
           final isRequirement = message.toLowerCase().contains('requirement');
@@ -347,6 +351,8 @@ class _CoinsScreenState extends State<CoinsScreen> {
             context,
             coinsEarned: state.increaseAmount!,
             message: message,
+            activityName: activityName,
+            impactEarned: impactEarned,
           );
         }
       },

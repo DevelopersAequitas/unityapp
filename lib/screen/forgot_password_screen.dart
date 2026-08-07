@@ -54,13 +54,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _handleSendOTP() async {
+    // Unfocus keyboard immediately
+    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
+
     if (_formKey.currentState!.validate()) {
       setState(() {
         _isLoading = true;
       });
-
-      // Unfocus keyboard
-      FocusScope.of(context).unfocus();
 
       try {
         // Call forgot password API
@@ -137,14 +138,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           email: _emailController.text.trim(),
           onClose: () {
             Navigator.of(context).pop(); // Close alert
-            // Navigate to OTP verification screen
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) =>
-                    OtpVerificationScreen(email: _emailController.text.trim()),
-              ),
-            );
+            // Close keyboard first
+            FocusManager.instance.primaryFocus?.unfocus();
+            // Small delay to let keyboard start closing, then show bottom sheet
+            final buildContext = context;
+            Future.delayed(const Duration(milliseconds: 150), () {
+              if (!buildContext.mounted) return;
+              showModalBottomSheet<void>(
+                context: buildContext,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                barrierColor: Colors.black.withValues(alpha: 0.5),
+                builder: (context) => OtpVerificationScreen(email: _emailController.text.trim()),
+              );
+            });
           },
         );
       },
@@ -154,14 +161,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted && Navigator.of(context).canPop()) {
         Navigator.of(context).pop(); // Close alert
-        // Navigate to OTP verification screen
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) =>
-                OtpVerificationScreen(email: _emailController.text.trim()),
-          ),
-        );
+        // Close keyboard first
+        FocusManager.instance.primaryFocus?.unfocus();
+        // Small delay to let keyboard start closing, then show bottom sheet
+        final buildContext = context;
+        Future.delayed(const Duration(milliseconds: 150), () {
+          if (!buildContext.mounted) return;
+          showModalBottomSheet<void>(
+            context: buildContext,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            barrierColor: Colors.black.withValues(alpha: 0.5),
+            builder: (context) => OtpVerificationScreen(email: _emailController.text.trim()),
+          );
+        });
       }
     });
   }

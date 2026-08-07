@@ -22,12 +22,14 @@ import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/screen/report_post_dialog_home.dart';
+import 'package:unity/screen/edit_post_screen.dart';
 import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
 import 'package:unity/bloc/my_circles/my_circles_event.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/services/circle_chat_cache_service.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/coin_service.dart';
 
 class HomeScreen extends StatelessWidget {
   final bool isNestedTab;
@@ -222,14 +224,78 @@ class HomeScreen extends StatelessWidget {
         ),
       ],
       child: BlocListener<CoinBloc, CoinState>(
-        listener: (context, state) {
+        listener: (context, state) async {
           if (state is CoinLoaded && state.hasIncreased) {
-            showDialog(
-              context: context,
-              barrierDismissible: false,
-              builder: (context) => CoinNotificationDialog(
-                coinsEarned: state.increaseAmount ?? 0,
-              ),
+            String message = 'Peers Global Coins';
+            String? activityName;
+            int? impactEarned;
+            final coinService = CoinService();
+            try {
+              final result = await coinService.fetchCoinHistory();
+              if (result['success'] == true && result['data'] != null) {
+                final data = result['data'] as Map<String, dynamic>;
+                final items = data['items'] as List<dynamic>? ?? [];
+                if (items.isNotEmpty) {
+                  final latestItem = items.first as Map<String, dynamic>;
+                  final activityType =
+                      latestItem['activity_type']?.toString().toLowerCase() ??
+                      '';
+                  final reasonLabel =
+                      latestItem['reason_label']?.toString().toLowerCase() ??
+                      '';
+                  final activityTitle =
+                      latestItem['activity_title']?.toString().toLowerCase() ??
+                      '';
+                  final rawActivityTitle = latestItem['activity_title']?.toString();
+                  final rawReasonLabel = latestItem['reason_label']?.toString();
+                  
+                  activityName = rawActivityTitle ?? rawReasonLabel;
+                  if (activityName != null && activityName.toLowerCase().startsWith('activity:')) {
+                    activityName = activityName.substring(9).trim();
+                  }
+
+                  final combined = '$activityType $reasonLabel $activityTitle';
+                  if (combined.contains('business') ||
+                      combined.contains('deal') ||
+                      combined.contains('thank')) {
+                    message = 'Peers Global Coins for Business Deal';
+                  } else if (combined.contains('p2p') ||
+                      combined.contains('meeting')) {
+                    message = 'Peers Global Coins for P2P Meeting';
+                  } else if (combined.contains('referral')) {
+                    message = 'Peers Global Coins for Referral Passed';
+                  } else if (combined.contains('testimonial')) {
+                    message = 'Peers Global Coins for Testimonial';
+                  } else if (combined.contains('requirement')) {
+                    message = 'Peers Global Coins for Requirement';
+                  }
+
+                  if (combined.contains('business') ||
+                      combined.contains('deal') ||
+                      combined.contains('thank') ||
+                      combined.contains('p2p') ||
+                      combined.contains('meeting') ||
+                      combined.contains('referral') ||
+                      combined.contains('testimonial')) {
+                    impactEarned = 1;
+                  }
+
+                  if (latestItem['impact_delta'] != null) {
+                    impactEarned = int.tryParse(latestItem['impact_delta'].toString());
+                  } else if (latestItem['impact'] != null) {
+                    impactEarned = int.tryParse(latestItem['impact'].toString());
+                  }
+                }
+              }
+            } catch (_) {}
+
+            if (!context.mounted) return;
+            await CoinNotificationDialog.show(
+              context,
+              coinsEarned: state.increaseAmount ?? 0,
+              message: message,
+              activityName: activityName,
+              impactEarned: impactEarned,
             );
           }
         },
@@ -269,6 +335,17 @@ class HomeScreen extends StatelessWidget {
                               context.read<PostFeedBloc>().add(
                                     DeletePostEvent(postId: post.id),
                                   );
+                            },
+                            onEdit: (post) async {
+                              final result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => EditPostScreen(post: post),
+                                ),
+                              );
+                              if (result == true && context.mounted) {
+                                context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+                              }
                             },
                           ),
                         ),

@@ -678,39 +678,26 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       appBar: SharedAppBar(title: Text('Referrals')),
       body: Column(
         children: [
-          // Header Section with Title and Subtitle
+          // Header Section with Custom Tabs
           Padding(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              8.0,
+              12.0,
               horizontalPadding,
               16.0,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                // Text('Referrals', style: AppTypography.headingLarge),
-                // SizedBox(height: 6.0),
-                Text(
-                  'Manage your referral network',
-                  style: AppTypography.body.withColor(AppColor.textSecondary),
+                Expanded(
+                  child: _buildCustomTab('Given', _getGivenCount(), 0),
                 ),
-                SizedBox(height: 20.0),
-                // Custom Tabs with Underline Indicator
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildCustomTab('Given', _getGivenCount(), 0),
-                    ),
-                    SizedBox(width: 8.0),
-                    Expanded(
-                      child: _buildCustomTab(
-                        'Received',
-                        _getReceivedCount(),
-                        1,
-                      ),
-                    ),
-                  ],
+                SizedBox(width: 8.0),
+                Expanded(
+                  child: _buildCustomTab(
+                    'Received',
+                    _getReceivedCount(),
+                    1,
+                  ),
                 ),
               ],
             ),
@@ -1019,41 +1006,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                         ],
                       ),
                     ),
-                    // Badge showing "Given" or "Received"
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12.0,
-                        vertical: 8.0,
-                      ),
-                      decoration: BoxDecoration(
-                        color: referral.isGiven
-                            ? AppColor.buttonbackgroundcolor
-                            : Colors.green.shade600,
-                        borderRadius: BorderRadius.circular(20.0),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            referral.isGiven
-                                ? Icons.arrow_upward
-                                : Icons.arrow_downward,
-                            size: 20.0,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 6.0),
-                          Flexible(
-                            child: Text(
-                              referral.isGiven ? 'Given' : 'Received',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.labelSmall.semiBold
-                                  .withColor(Colors.white),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+
                   ],
                 ),
                 SizedBox(height: 14.0),
@@ -1346,8 +1299,15 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                                         toUserId: referral.fromUserId,
                                       ),
                                     ),
-                                  ).then((val) {
+                                  ).then((val) async {
                                     if (val == true) {
+                                      try {
+                                        await _apiService.patch(
+                                          '/activities/referrals/${referral.id}/status',
+                                          body: {'status_id': 4},
+                                          requiresAuth: true,
+                                        );
+                                      } catch (_) {}
                                       _loadStats();
                                       _loadGivenReferrals();
                                       _loadReceivedReferrals();
@@ -1364,8 +1324,15 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                                         toUserId: referral.fromUserId,
                                       ),
                                     ),
-                                  ).then((val) {
+                                  ).then((val) async {
                                     if (val == true) {
+                                      try {
+                                        await _apiService.patch(
+                                          '/activities/referrals/${referral.id}/status',
+                                          body: {'status_id': 5},
+                                          requiresAuth: true,
+                                        );
+                                      } catch (_) {}
                                       _loadStats();
                                       _loadGivenReferrals();
                                       _loadReceivedReferrals();

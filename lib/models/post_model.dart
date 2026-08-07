@@ -184,6 +184,8 @@ class PostModel {
   final List<String> tags;
   final AcceptedBy? acceptedBy;
   final bool isVerifiedPeer;
+  final String? visibility;
+  final String? circleId;
 
   final double? mediaWidth;
   final double? mediaHeight;
@@ -209,6 +211,8 @@ class PostModel {
     this.tags = const [],
     this.acceptedBy,
     this.isVerifiedPeer = false,
+    this.visibility,
+    this.circleId,
   });
 
   double get aspectRatio {
@@ -361,6 +365,10 @@ class PostModel {
         author['is_verified_member'] == true ||
         authorFields['is_verified_member'] == true;
 
+    // Parse visibility & circle_id
+    final visibility = json['visibility']?.toString();
+    final circleId = json['circle_id']?.toString();
+
     return PostModel(
       id: json['id']?.toString() ?? '',
       userId: authorId,
@@ -387,6 +395,8 @@ class PostModel {
           ? AcceptedBy.fromJson(json['accepted_by'] as Map<String, dynamic>)
           : null,
       isVerifiedPeer: isVerifiedPeer,
+      visibility: visibility,
+      circleId: circleId,
     );
   }
 
@@ -409,6 +419,8 @@ class PostModel {
     List<String>? tags,
     AcceptedBy? acceptedBy,
     bool? isVerifiedPeer,
+    String? visibility,
+    String? circleId,
   }) {
     return PostModel(
       id: id ?? this.id,
@@ -429,6 +441,8 @@ class PostModel {
       tags: tags ?? this.tags,
       acceptedBy: acceptedBy ?? this.acceptedBy,
       isVerifiedPeer: isVerifiedPeer ?? this.isVerifiedPeer,
+      visibility: visibility ?? this.visibility,
+      circleId: circleId ?? this.circleId,
     );
   }
 

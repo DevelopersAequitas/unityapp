@@ -19,10 +19,10 @@ class UpdateDialogs {
   }) async {
     return showDialog<void>(
       context: context,
-      barrierDismissible: true, // User can dismiss by tapping outside
+      barrierDismissible: false, // Force update cannot be dismissed by tapping outside
       builder: (BuildContext context) {
         return PopScope(
-          canPop: true, // User can dismiss using system back button
+          canPop: false, // Force update cannot be dismissed using system back button
           child: Dialog(
             // backgroundColor: Colors.transparent,
             insetPadding: const EdgeInsets.symmetric(
@@ -309,57 +309,51 @@ class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
         ? AppColor.darkCardBackground
         : AppColor.cardBackground;
 
-    return Stack(
-      children: [
-        Container(
-          width: 340,
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: AppColor.black.withValues(alpha: 0.2),
-                blurRadius: 15,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-child: Column(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    // Upper spaceship/rocket header
-    _buildHeaderIllustration(context, isDark),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Text(
-              'Update Required',
-              style: TextStyle(
-                color: isDark ? AppColor.white : AppColor.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'For a better, faster, and more secure experience, install the latest version of the application.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: isDark
-                  ? AppColor.white.withValues(alpha: 0.7)
-                  : AppColor.textSecondary,
-              fontSize: 14,
-              height: 1.4,
-            ),
+    return Container(
+      width: 340,
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.black.withValues(alpha: 0.2),
+            blurRadius: 15,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
-    ),
-        ] ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Upper spaceship/rocket header
+          _buildHeaderIllustration(context, isDark),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Text(
+                    'Update Required',
+                    style: TextStyle(
+                      color: isDark ? AppColor.white : AppColor.textPrimary,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'For a better, faster, and more secure experience, install the latest version of the application.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: isDark
+                        ? AppColor.white.withValues(alpha: 0.7)
+                        : AppColor.textSecondary,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
                 ),
                 const SizedBox(height: 20),
 
@@ -367,6 +361,7 @@ child: Column(
                 _isLoading
                     ? _buildLoadingBullets(isDark)
                     : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: _features
                             .map((f) => _buildBulletPoint(f, isDark))
                             .toList(),
@@ -417,20 +412,11 @@ child: Column(
                     ),
                   ),
                 ),
-        Positioned(
-          top: 8,
-          right: 8,
-          child: IconButton(
-            icon: Icon(
-              Icons.close,
-              color: isDark ? Colors.white70 : Colors.black54,
+              ],
             ),
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

@@ -37,6 +37,7 @@ import 'package:unity/features/profile/presentation/screens/global_peer_certific
 import 'package:unity/shared_widgets/error_state_view.dart';
 
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
+import 'package:unity/screen/edit_post_screen.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -1041,6 +1042,26 @@ DOB: ${p.dob} | Gender: ${p.gender}
                                     ),
                                   ),
                                 );
+                              }
+                            }
+                          }
+                        : null,
+                    onEdit: widget.isOwnProfile
+                        ? () async {
+                            final result = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => EditPostScreen(post: post),
+                              ),
+                            );
+                            if (result == true && context.mounted) {
+                              context.read<ProfileBloc>().add(
+                                LoadProfileEvent(
+                                  isOwnProfile: widget.userId == null,
+                                ),
+                              );
+                              if (widget.isOwnProfile) {
+                                _fetchCreatives();
                               }
                             }
                           }

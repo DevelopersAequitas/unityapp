@@ -18,6 +18,8 @@ class VersionCheckService {
   // API endpoint for version checking (backend endpoint)
   static const String _versionCheckEndpoint = '/app/version';
 
+  static VersionUpdateModel? _cachedUpdateModel;
+
   /// Get current app version from app metadata (Android/iOS)
   /// Uses package_info_plus to read the actual installed version
   static Future<String> getCurrentVersion() async {
@@ -42,7 +44,10 @@ class VersionCheckService {
   /// - update_type: "force" or "optional"
   /// - playstore_url: Google Play Store link
   /// - appstore_url: iOS App Store link
-  static Future<VersionUpdateModel?> checkForUpdates() async {
+  static Future<VersionUpdateModel?> checkForUpdates({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedUpdateModel != null) {
+      return _cachedUpdateModel;
+    }
     try {
       final apiService = ApiService();
       final currentVersion = await getCurrentVersion();
@@ -82,6 +87,7 @@ class VersionCheckService {
             debugPrint('  Current Installed: $currentVersion');
             debugPrint('  Force Update Required: ${modelWithVersion.isForceUpdateRequired}');
 
+            _cachedUpdateModel = modelWithVersion;
             return modelWithVersion;
           }
         } catch (e) {

@@ -16,6 +16,7 @@ import 'package:unity/features/profile/presentation/widgets/member_profile_exper
 import 'package:unity/features/profile/presentation/widgets/member_profile_expertise_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_business_section.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
+import 'package:unity/screen/edit_post_screen.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart' hide BlockUserEvent;
 import 'package:unity/widgets/comment_bottom_sheet.dart';
@@ -552,6 +553,19 @@ Visibility: $visibility | Connection Status: $status
                     },
                     onReport: () {},
                     onBlock: () {},
+                    onEdit: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => EditPostScreen(post: post),
+                        ),
+                      );
+                      if (result == true && mounted) {
+                        context.read<ProfileBloc>().add(
+                          LoadProfileEvent(isOwnProfile: false, userId: widget.memberId),
+                        );
+                      }
+                    },
                     currentUserId: member.id,
                     currentUserDisplayName: member.fullName,
                   ),

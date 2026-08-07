@@ -18,6 +18,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:unity/screen/report_post_dialog_timeline.dart';
+import 'package:unity/screen/edit_post_screen.dart';
 import 'package:unity/core/constants/app_environment.dart';
 
 class TimelineFeedScreen extends StatefulWidget {
@@ -403,6 +404,17 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                       context.read<PostFeedBloc>().add(
                         DeletePostEvent(postId: post.id),
                       );
+                    },
+                    onEdit: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => EditPostScreen(post: post),
+                        ),
+                      );
+                      if (result == true && context.mounted) {
+                        context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+                      }
                     },
                     onBlock: () => _handleBlock(post),
                     currentUserId: _currentUserId,

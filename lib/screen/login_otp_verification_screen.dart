@@ -12,8 +12,7 @@ import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'dart:io';
-
-import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'dart:async';
 import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
@@ -48,9 +47,33 @@ class _LoginOtpVerificationScreenState
   // Track OTP values
   final List<String> _otpValues = ['', '', '', ''];
 
+  Timer? _timer;
+  int _secondsRemaining = 30;
+
+  void _startTimer() {
+    setState(() {
+      _secondsRemaining = 30;
+    });
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (mounted) {
+        setState(() {
+          if (_secondsRemaining > 0) {
+            _secondsRemaining--;
+          } else {
+            _timer?.cancel();
+          }
+        });
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    _startTimer();
     // Auto-focus first OTP field
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 300), () {
@@ -83,6 +106,7 @@ class _LoginOtpVerificationScreenState
 
   @override
   void dispose() {
+    _timer?.cancel();
     for (var controller in _otpControllers) {
       controller.dispose();
     }
@@ -91,8 +115,6 @@ class _LoginOtpVerificationScreenState
     }
     super.dispose();
   }
-
-
 
   /// Validates complete OTP
   String? _validateOtp() {
@@ -143,6 +165,8 @@ class _LoginOtpVerificationScreenState
 
   /// Handles resend OTP
   void _handleResendOtp() {
+    if (_secondsRemaining > 0) return;
+    
     // Clear all OTP fields (reset to space placeholder)
     for (int i = 0; i < 4; i++) {
       _otpControllers[i].text = ' ';
@@ -156,8 +180,7 @@ class _LoginOtpVerificationScreenState
 
   /// Builds a single OTP box - Professional design with centered cursor
   Widget _buildOtpBox(int index) {
-    // Compact size for better UX
-    const double boxSize = 52.0;
+    const double boxSize = 60.0;
     final bool isFocused = _otpFocusNodes[index].hasFocus;
     final bool hasValue = _otpValues[index].isNotEmpty;
 
@@ -211,6 +234,7 @@ class _LoginOtpVerificationScreenState
           child: TextFormField(
             controller: _otpControllers[index],
             focusNode: _otpFocusNodes[index],
+            autofocus: index == 0,
             keyboardType: TextInputType.number,
             cursorColor: AppColor.buttonbackgroundcolor,
             cursorWidth: 2.5,
@@ -336,7 +360,6 @@ class _LoginOtpVerificationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = MediaQuery.of(context).size.width;
 
     return BlocConsumer<LoginBloc, LoginState>(
       listenWhen: (previous, current) {
@@ -350,6 +373,7 @@ class _LoginOtpVerificationScreenState
         if (state is OtpSent) {
           // OTP resent successfully using standard AppSnackBar
           AppSnackBar.showSuccess(context, 'OTP resent to ${widget.emailOrPhone}');
+          _startTimer();
         } else if (state is LoginSuccess) {
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).clearSnackBars();
@@ -400,186 +424,291 @@ class _LoginOtpVerificationScreenState
         final isLoading = state is LoginLoading;
 
         return Scaffold(
-          backgroundColor: Colors.white,
-          extendBodyBehindAppBar: false,
-          appBar: SharedAppBar(backgroundColor: Colors.white, elevation: 0),
+          backgroundColor: Colors.transparent,
+          resizeToAvoidBottomInset: true,
           body: SafeArea(
-            top: true,
-            bottom: true,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(32),
+                      topRight: Radius.circular(32),
                     ),
-                    child: IntrinsicHeight(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: screenWidth * 0.06,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // A small drag handle for the bottom sheet
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade300,
+                              borderRadius: BorderRadius.circular(2.5),
+                            ),
+                          ),
                         ),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              SizedBox(height: 20),
-
-                              // Main Heading - Centered
-                              Text(
-                                "Verify OTP",
-                                textAlign: TextAlign.center,
-                                style: AppTypography.headingLarge.withColor(
-                                  Colors.grey.shade900,
-                                ),
-                              ),
-
-                              SizedBox(height: 16),
-
-                              // Subtitle - Centered
-                              Text(
-                                "We've sent a verification code to",
-                                textAlign: TextAlign.center,
-                                style: AppTypography.body.withColor(
-                                  Colors.grey.shade600,
-                                ),
-                              ),
-
-                              SizedBox(height: 8),
-
-                              // Email/Phone - Centered
-                              Text(
-                                widget.emailOrPhone,
-                                textAlign: TextAlign.center,
-                                style: AppTypography.body.semiBold.withColor(
-                                  AppColor.buttonbackgroundcolor,
-                                ),
-                              ),
-
-                              SizedBox(height: 48),
-
-                              // OTP Boxes Row - Centered, Professional spacing
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: List.generate(4, (index) {
-                                  return Padding(
-                                    padding: EdgeInsets.only(
-                                      right: index < 3 ? 16 : 0,
-                                    ),
-                                    child: _buildOtpBox(index),
-                                  );
-                                }),
-                              ),
-
-                              SizedBox(height: 8),
-
-                              // Validation error (if any) - Centered
-                              Builder(
-                                builder: (context) {
-                                  final otpError = _validateOtp();
-                                  if (otpError != null &&
-                                      _otpValues.any((v) => v.isNotEmpty)) {
-                                    return Padding(
-                                      padding: const EdgeInsets.only(top: 12),
-                                      child: Text(
-                                        otpError,
-                                        textAlign: TextAlign.center,
-                                        style: AppTypography.caption.medium
-                                            .withColor(Colors.red.shade600),
-                                      ),
-                                    );
-                                  }
-                                  return const SizedBox.shrink();
-                                },
-                              ),
-
-                              SizedBox(height: 32),
-
-                              // Resend OTP Link - Centered
-                              Center(
-                                child: TextButton(
-                                  onPressed: isLoading
-                                      ? null
-                                      : _handleResendOtp,
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  child: Text(
-                                    "Resend OTP",
-                                    style: AppTypography
-                                        .body
-                                        .semiBold
-                                        .underlined
-                                        .withColor(
-                                          isLoading
-                                              ? Colors.grey.shade400
-                                              : AppColor.buttonbackgroundcolor,
+                        const SizedBox(height: 16),
+                        // Page step indicator dots
+                                Center(
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: const BoxDecoration(
+                                          color: Colors.grey,
+                                          shape: BoxShape.circle,
                                         ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        width: 16,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          color: AppColor.buttonbackgroundcolor,
+                                          borderRadius: BorderRadius.circular(3),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
+                                const SizedBox(height: 20),
 
-                              SizedBox(height: 32),
+                                // Row: Back Button + Title
+                                Row(
+                                  children: [
+                                    GestureDetector(
+                                      onTap: () {
+                                        if (Navigator.of(context).canPop()) {
+                                          Navigator.of(context).pop();
+                                        }
+                                      },
+                                      child: Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF1F5F9),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Icon(
+                                          Icons.chevron_left,
+                                          color: AppColor.secondary,
+                                          size: 24,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Enter OTP",
+                                            style: AppTypography.title.copyWith(
+                                              color: AppColor.secondary,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 18,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            "Sent to ${widget.emailOrPhone}",
+                                            style: AppTypography.caption.copyWith(
+                                              color: Colors.grey.shade600,
+                                              fontSize: 13,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 32),
 
-                              // Verify OTP Button - Professional design
-                              SizedBox(
-                                width: double.infinity,
-                                height: 56,
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor:
-                                        AppColor.buttonbackgroundcolor,
-                                    foregroundColor: Colors.white,
-                                    elevation: isLoading ? 0 : 2,
-                                    shadowColor: AppColor.buttonbackgroundcolor
-                                        .withValues(alpha: 0.3),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 16,
-                                    ),
+                                // Centered phone verification logo + details
+                                Center(
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        width: 68,
+                                        height: 68,
+                                        decoration: BoxDecoration(
+                                          color: AppColor.secondary,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        child: const Center(
+                                          child: Icon(
+                                            Icons.phone_outlined,
+                                            color: Colors.white,
+                                            size: 32,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        "Check your phone",
+                                        style: AppTypography.title.copyWith(
+                                          color: AppColor.secondary,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        "Enter the 4-digit code we sent to verify your identity",
+                                        textAlign: TextAlign.center,
+                                        style: AppTypography.bodySmall.copyWith(
+                                          color: Colors.grey.shade500,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  onPressed: isLoading
-                                      ? null
-                                      : _handleVerifyOtp,
-                                  child: isLoading
-                                      ? const SizedBox(
-                                          height: 24,
-                                          width: 24,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                                  Colors.white,
-                                                ),
+                                ),
+                                const SizedBox(height: 32),
+
+                                // OTP Inputs
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: List.generate(4, (index) {
+                                    return Padding(
+                                      padding: EdgeInsets.only(
+                                        right: index < 3 ? 16 : 0,
+                                      ),
+                                      child: _buildOtpBox(index),
+                                    );
+                                  }),
+                                ),
+                                const SizedBox(height: 8),
+
+                                // Error text if any
+                                Builder(
+                                  builder: (context) {
+                                    final otpError = _validateOtp();
+                                    if (otpError != null &&
+                                        _otpValues.any((v) => v.isNotEmpty)) {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(top: 12),
+                                        child: Center(
+                                          child: Text(
+                                            otpError,
+                                            textAlign: TextAlign.center,
+                                            style: AppTypography.caption.medium
+                                                .withColor(Colors.red.shade600),
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                    return const SizedBox.shrink();
+                                  },
+                                ),
+                                const SizedBox(height: 24),
+
+                                // Resend Timer Countdown or link
+                                Center(
+                                  child: _secondsRemaining > 0
+                                      ? Text(
+                                          "Resend in ${_secondsRemaining}s",
+                                          style: AppTypography.bodySmall.medium.copyWith(
+                                            color: Colors.grey.shade600,
                                           ),
                                         )
-                                      : Text(
-                                          "Verify OTP",
-                                          style: AppTypography.button,
+                                      : TextButton(
+                                          onPressed: isLoading ? null : _handleResendOtp,
+                                          style: TextButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 8,
+                                            ),
+                                            minimumSize: Size.zero,
+                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          ),
+                                          child: Text(
+                                            "Resend OTP",
+                                            style: AppTypography.bodySmall.bold.copyWith(
+                                              color: AppColor.buttonbackgroundcolor,
+                                              decoration: TextDecoration.underline,
+                                              decorationColor: AppColor.buttonbackgroundcolor,
+                                            ),
+                                          ),
                                         ),
                                 ),
-                              ),
+                                const SizedBox(height: 24),
 
+                                // Styled Verification Button
                                 SizedBox(
-                                  height:
-                                      MediaQuery.of(context).viewInsets.bottom > 0
-                                      ? 20
-                                      : 20,
+                                  width: double.infinity,
+                                  height: 56,
+                                  child: ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColor.buttonbackgroundcolor,
+                                      foregroundColor: Colors.white,
+                                      elevation: isLoading ? 0 : 2,
+                                      shadowColor: AppColor.buttonbackgroundcolor
+                                          .withValues(alpha: 0.3),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
+                                    ),
+                                    onPressed: isLoading ? null : _handleVerifyOtp,
+                                    child: isLoading
+                                        ? const SizedBox(
+                                            height: 24,
+                                            width: 24,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.5,
+                                              valueColor: AlwaysStoppedAnimation<Color>(
+                                                Colors.white,
+                                              ),
+                                            ),
+                                          )
+                                        : Text(
+                                            "Verify OTP",
+                                            style: AppTypography.button,
+                                          ),
+                                  ),
                                 ),
+                                const SizedBox(height: 20),
+
+                                // Change phone number link (goes back)
+                                Center(
+                                  child: TextButton.icon(
+                                    onPressed: () {
+                                      if (Navigator.of(context).canPop()) {
+                                        Navigator.of(context).pop();
+                                      }
+                                    },
+                                    icon: Icon(
+                                      Icons.arrow_back,
+                                      size: 16,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                    label: Text(
+                                      "Change number",
+                                      style: AppTypography.bodySmall.medium.copyWith(
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
                                 const AuthTermsConditionsWidget(),
                               ],
+                            ),
                           ),
                         ),
                       ),
@@ -587,10 +716,7 @@ class _LoginOtpVerificationScreenState
                   ),
                 );
               },
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
+            );
+          }
+        }
+

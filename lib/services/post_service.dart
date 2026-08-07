@@ -779,6 +779,109 @@ class PostService {
     }
   }
 
+  /// Updates a user-created post
+  ///
+  /// API Endpoint: PUT /posts/{postId}
+  ///
+  /// [postId] - The ID of the post to update
+  /// [contentText] - The text content of the post (optional)
+  /// [visibility] - Visibility string (optional: public, connections, members, circle, private)
+  /// [tags] - List of tags (optional)
+  /// [circleId] - Circle ID if visibility is restricted to a circle (optional)
+  /// [media] - List of media objects (optional)
+  ///
+  /// Returns: Map with 'success' boolean and 'message' string
+  Future<Map<String, dynamic>> editPost(
+    String postId, {
+    String? contentText,
+    String? visibility,
+    List<String>? tags,
+    String? circleId,
+    List<Map<String, dynamic>>? media,
+  }) async {
+    try {
+      final requestBody = <String, dynamic>{};
+      if (contentText != null) {
+        requestBody['content_text'] = contentText.isEmpty ? '\u200B' : contentText;
+      }
+      if (visibility != null) {
+        requestBody['visibility'] = visibility;
+      }
+      if (tags != null) {
+        requestBody['tags'] = tags;
+      }
+      if (circleId != null) {
+        requestBody['circle_id'] = circleId;
+      }
+      if (media != null) {
+        requestBody['media'] = media;
+      }
+
+      final response = await _apiService.put(
+        '/posts/$postId',
+        body: requestBody,
+        requiresAuth: true,
+      );
+
+      // Check for HTML response (authentication error page)
+      if (_isHtmlResponse(response.body)) {
+        return {'success': false, 'message': 'Please login again to continue'};
+      }
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseBody = response.body;
+        if (responseBody.isNotEmpty) {
+          final data = jsonDecode(responseBody);
+          return {
+            'success': true,
+            'message': data['message'] ?? 'Post updated successfully',
+            'data': data['data'],
+          };
+        }
+        return {
+          'success': true,
+          'message': 'Post updated successfully',
+        };
+      } else {
+        // Check if response is HTML before trying to parse JSON
+        if (_isHtmlResponse(response.body)) {
+          return {
+            'success': false,
+            'message': 'Please login again to continue',
+          };
+        }
+
+        try {
+          final errorData = response.body.isNotEmpty
+              ? jsonDecode(response.body)
+              : <String, dynamic>{};
+          return {
+            'success': false,
+            'message':
+                errorData['message'] ??
+                errorData['error'] ??
+                _apiService.extractErrorMessage(response),
+          };
+        } catch (e) {
+          return {
+            'success': false,
+            'message': _apiService.extractErrorMessage(response),
+          };
+        }
+      }
+    } catch (e) {
+      if (e.toString().contains('FormatException') ||
+          e.toString().contains('DOCTYPE') ||
+          e.toString().contains('Unexpected character')) {
+        return {'success': false, 'message': 'Please login again to continue'};
+      }
+      return {
+        'success': false,
+        'message': 'Error updating post: ${e.toString()}',
+      };
+    }
+  }
+
   /// Fetches activity creatives for the current logged-in user
   ///
   /// API Endpoint: GET /my/activity-creatives
