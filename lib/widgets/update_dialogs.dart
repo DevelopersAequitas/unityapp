@@ -26,7 +26,6 @@ class UpdateDialogs {
           canPop:
               false, // Force update cannot be dismissed using system back button
           child: Dialog(
-            // backgroundColor: Colors.transparent,
             insetPadding: const EdgeInsets.symmetric(
               horizontal: 24,
               vertical: 24,
@@ -37,6 +36,7 @@ class UpdateDialogs {
             child: CustomUpdateDialogWidget(
               appStoreUrl: appStoreUrl,
               playStoreUrl: playStoreUrl,
+              isForceUpdate: true,
             ),
           ),
         );
@@ -44,8 +44,8 @@ class UpdateDialogs {
     );
   }
 
-  /// Show new features update dialog (can dismiss)
-  /// User CAN dismiss and use the app, but is prompted to update
+  /// Show optional update dialog (can dismiss)
+  /// User CAN dismiss with close button or tapping outside
   static Future<void> showNewFeaturesDialog(
     BuildContext context, {
     required String title,
@@ -56,155 +56,21 @@ class UpdateDialogs {
   }) async {
     return showDialog<void>(
       context: context,
-      barrierDismissible: true, // User can dismiss this dialog
+      barrierDismissible: true, // Optional update can be dismissed
       builder: (BuildContext context) {
-        return AlertDialog(
+        return Dialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 20,
+          child: CustomUpdateDialogWidget(
+            appStoreUrl: appStoreUrl,
+            playStoreUrl: playStoreUrl,
+            isForceUpdate: false,
           ),
-          title: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColor.successLight,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  Icons.new_releases,
-                  color: AppColor.success,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    color: AppColor.textHeading,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                message,
-                style: TextStyle(
-                  color: AppColor.textPrimary,
-                  fontSize: 15,
-                  height: 1.5,
-                ),
-              ),
-              if (newFeaturesMessage != null &&
-                  newFeaturesMessage.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColor.primaryUltraLight,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColor.primary, width: 1),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'What\'s New:',
-                        style: TextStyle(
-                          color: AppColor.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        newFeaturesMessage,
-                        style: TextStyle(
-                          color: AppColor.primary,
-                          fontSize: 13,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColor.warningLight,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColor.warning, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.lightbulb_outline,
-                      color: AppColor.warning,
-                      size: 18,
-                    ),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Update to get the latest features and improvements.',
-                        style: TextStyle(color: AppColor.warning, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                'Maybe Later',
-                style: TextStyle(
-                  color: AppColor.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            SizedBox(
-              width: 120,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColor.success,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  _openStoreLink(appStoreUrl, playStoreUrl);
-                },
-                child: Text(
-                  'Update',
-                  style: TextStyle(
-                    color: AppColor.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ),
-          ],
         );
       },
     );
@@ -251,11 +117,13 @@ class UpdateDialogs {
 class CustomUpdateDialogWidget extends StatefulWidget {
   final String? appStoreUrl;
   final String? playStoreUrl;
+  final bool isForceUpdate;
 
   const CustomUpdateDialogWidget({
     super.key,
     this.appStoreUrl,
     this.playStoreUrl,
+    this.isForceUpdate = true,
   });
 
   @override
@@ -419,17 +287,18 @@ class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
               ),
             ],
           ),
-          Positioned(
-            top: 8,
-            right: 8,
-            child: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(
-                Icons.close,
-                color: isDark ? Colors.white70 : Colors.black54,
+          if (!widget.isForceUpdate)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(
+                  Icons.close,
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

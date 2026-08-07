@@ -28,7 +28,12 @@ class RegisterRequestModel {
       if (params.state.isNotEmpty) 'state': params.state,
       if (params.country.isNotEmpty) 'country': params.country,
       'main_business_category_id': params.mainBusinessCategoryId,
-      'business_category_id': params.businessCategoryId,
+      'business_category_id': params.isOtherCategory ? 'other' : params.businessCategoryId,
+      if (params.isOtherCategory) 'is_other_category': true,
+      if (params.isOtherCategory && params.otherCategoryName.isNotEmpty)
+        'other_category_name': params.otherCategoryName,
+      if (params.isOtherCategory && params.otherCategoryName.isNotEmpty)
+        'custom_category_name': params.otherCategoryName,
       'referred_by_user_id': params.referredByUserId,
       'referral_code': params.referralCode,
     };

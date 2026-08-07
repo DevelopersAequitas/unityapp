@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/event_model.dart';
+import 'package:unity/theme/color/app_color.dart';
 
 class EventCTAButton extends StatelessWidget {
   final EventModel event;
@@ -97,6 +98,7 @@ class EventCTAButton extends StatelessWidget {
         status == 'registered' ||
         status == 'confirmed' ||
         status == 'completed' ||
+        status == 'attended' ||
         paymentStatus == 'paid' ||
         paymentStatus == 'completed' ||
         paymentStatus == 'success' ||
@@ -123,6 +125,10 @@ class EventCTAButton extends StatelessWidget {
     // Check approved condition
     final isApproved = !isPaidOrConfirmed && hasRegId && status == 'approved';
 
+    // Check rejected condition
+    final isRejected =
+        status == 'rejected' || status == 'declined' || status == 'disapproved';
+
     // Check user fully registered/confirmed condition
     final isFullyRegistered = isPaidOrConfirmed;
 
@@ -130,9 +136,35 @@ class EventCTAButton extends StatelessWidget {
 
     debugPrint(
       '[EventCTAButton] Title: "${event.title}", Status: "$status", PaymentStatus: "$paymentStatus", '
-      'isPendingPayment: $isPendingPayment, isRequested: $isRequested, isFullyRegistered: $isFullyRegistered, '
+      'isPendingPayment: $isPendingPayment, isRequested: $isRequested, isRejected: $isRejected, isFullyRegistered: $isFullyRegistered, '
       'CheckoutUrl: "$checkoutUrl", MeetingUrl: "${event.onlineMeetingUrl}"',
     );
+
+    // PRIORITY 0: Registration Request Rejected
+    if (isRejected) {
+      return ElevatedButton.icon(
+        onPressed: null,
+        icon: Icon(Icons.cancel_outlined, color: Colors.red.shade300, size: 18),
+        label: Text(
+          'Request Rejected',
+          style: TextStyle(
+            color: Colors.red.shade300,
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFFEF2F2),
+          disabledBackgroundColor: const Color(0xFFFEF2F2),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: Colors.red.shade200),
+          ),
+          elevation: 0,
+        ),
+      );
+    }
 
     // PRIORITY 1: Payment Pending (HIGHEST PRIORITY)
     if (isPendingPayment) {
@@ -272,7 +304,8 @@ class EventCTAButton extends StatelessWidget {
         );
       }
 
-      if (event.qrCheckinEnabled) {
+      // Show QR Code if QR checkin is enabled or by default for registered/attending members
+      if (event.qrCheckinEnabled || status == 'attended' || isFullyRegistered) {
         return ElevatedButton.icon(
           onPressed: onShowQRCodeTap,
           icon: const Icon(Icons.qr_code, color: Colors.white, size: 18),
@@ -285,7 +318,7 @@ class EventCTAButton extends StatelessWidget {
             ),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF6366F1),
+            backgroundColor: AppColor.primary,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -385,7 +418,7 @@ class EventCTAButton extends StatelessWidget {
         size: 18,
       ),
       label: Text(
-        event.isPaid ? 'Book Seat ' : 'Register · Free',
+        event.isPaid ? 'Book Seat Now' : 'Register Now',
         style: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.bold,
@@ -393,7 +426,7 @@ class EventCTAButton extends StatelessWidget {
         ),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: AppColor.success,
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,

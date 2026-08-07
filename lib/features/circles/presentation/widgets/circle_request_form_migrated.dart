@@ -28,10 +28,14 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
   final _typeAheadController = TextEditingController();
   final _reasonController = TextEditingController();
 
+  final _otherCategoryNameController = TextEditingController();
+  bool _isOtherSelected = false;
+
   @override
   void dispose() {
     _typeAheadController.dispose();
     _reasonController.dispose();
+    _otherCategoryNameController.dispose();
     super.dispose();
   }
 
@@ -45,6 +49,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
           if (AccessControlService.isFreePeer) {
             _reasonController.clear();
             _typeAheadController.clear();
+            _otherCategoryNameController.clear();
             Navigator.pop(context);
             Navigator.push(context, SubscriptionScreen.route());
           } else {
@@ -56,6 +61,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
             );
             _reasonController.clear();
             _typeAheadController.clear();
+            _otherCategoryNameController.clear();
           }
         }
         if (state.error != null) {
@@ -165,7 +171,13 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                             if (!context.mounted) return;
                             if (_formKey.currentState!.validate()) {
                               context.read<CircleJoinRequestBloc>().add(
-                                SubmitJoinRequestEvent(_reasonController.text),
+                                SubmitJoinRequestEvent(
+                                  _reasonController.text,
+                                  isOtherCategory: _isOtherSelected,
+                                  otherCategoryName: _isOtherSelected
+                                      ? _otherCategoryNameController.text.trim()
+                                      : null,
+                                ),
                               );
                             }
                           },
@@ -184,6 +196,19 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
 
   Widget _buildCategoryDropdowns(CircleJoinRequestState state) {
     final scaleFor = widget.scaleFor;
+
+    List<CircleCategoryEntity> listToRender = List.from(state.sectors);
+    if (listToRender.isNotEmpty) {
+      final hasOther = listToRender.any(
+        (e) => e.name.trim().toLowerCase() == 'other' || e.name.trim().toLowerCase() == 'others',
+      );
+      if (!hasOther) {
+        listToRender.add(
+          CircleCategoryEntity(id: -1, name: 'Other', level: 4),
+        );
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -193,33 +218,64 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                 ? 'Sub Category'
                 : 'Select Sector',
             value: state.selectedSector,
-            items: state.sectors,
-            onChanged: (val) => context.read<CircleJoinRequestBloc>().add(
-              SelectJoinSectorEvent(val),
-            ),
+            items: listToRender,
+            onChanged: (val) {
+              final isOther = val != null &&
+                  (val.id == -1 ||
+                      val.name.trim().toLowerCase() == 'other' ||
+                      val.name.trim().toLowerCase() == 'others');
+              setState(() {
+                _isOtherSelected = isOther;
+              });
+              context.read<CircleJoinRequestBloc>().add(
+                SelectJoinSectorEvent(val),
+              );
+            },
           ),
-        if (state.selectedSector != null &&
+        if (_isOtherSelected) ...[
+          SizedBox(height: scaleFor(16)),
+          Text(
+            'Specify Category Name',
+            style: AppTypography.label.copyWith(color: AppColor.textPrimary),
+          ),
+          SizedBox(height: scaleFor(8)),
+          TextFormField(
+            controller: _otherCategoryNameController,
+            decoration: _inputDecoration('e.g. Robotics & Automation'),
+            style: AppTypography.bodyMedium,
+            validator: (v) => (_isOtherSelected && (v == null || v.trim().isEmpty))
+                ? 'Please enter category name'
+                : null,
+          ),
+        ],
+        if (!_isOtherSelected &&
+            state.selectedSector != null &&
             state.selectedSector!.children.isNotEmpty) ...[
           SizedBox(height: scaleFor(16)),
           _buildDropdownField(
             label: 'Select Industry',
             value: state.selectedIndustry,
-            items: state.selectedSector!.children,
-            onChanged: (val) => context.read<CircleJoinRequestBloc>().add(
-              SelectJoinIndustryEvent(val),
-            ),
-          ),
-        ],
-        if (state.selectedIndustry != null &&
-            state.selectedIndustry!.children.isNotEmpty) ...[
-          SizedBox(height: scaleFor(16)),
-          _buildDropdownField(
-            label: 'Select Role (Level 4)',
-            value: state.selectedRole,
-            items: state.selectedIndustry!.children,
-            onChanged: (val) => context.read<CircleJoinRequestBloc>().add(
-              SelectJoinRoleEvent(val),
-            ),
+            items: state.selectedIndustry != null
+                ? state.selectedSector!.children
+                : () {
+                    final list = List<CircleCategoryEntity>.from(state.selectedSector!.children);
+                    if (!list.any((e) => e.name.trim().toLowerCase() == 'other')) {
+                      list.add(CircleCategoryEntity(id: -1, name: 'Other', level: 4));
+                    }
+                    return list;
+                  }(),
+            onChanged: (val) {
+              final isOther = val != null &&
+                  (val.id == -1 ||
+                      val.name.trim().toLowerCase() == 'other' ||
+                      val.name.trim().toLowerCase() == 'others');
+              setState(() {
+                _isOtherSelected = isOther;
+              });
+              context.read<CircleJoinRequestBloc>().add(
+                SelectJoinIndustryEvent(val),
+              );
+            },
           ),
         ],
       ],

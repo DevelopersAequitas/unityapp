@@ -47,10 +47,12 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         if (result['success'] == true) {
           final data = result['data'];
           final items = data['items'] as List<dynamic>? ?? [];
-          
+
           setState(() {
             _comments = items
-                .map((item) => CommentModel.fromJson(item as Map<String, dynamic>))
+                .map(
+                  (item) => CommentModel.fromJson(item as Map<String, dynamic>),
+                )
                 .toList();
             _isLoadingComments = false;
           });
@@ -58,7 +60,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
           setState(() {
             _isLoadingComments = false;
           });
-          
+
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -74,7 +76,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         setState(() {
           _isLoadingComments = false;
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error Loading Comments: ${e.toString()}'),
@@ -203,8 +205,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         children: [
           // Profile picture
           GestureDetector(
-            onTap: () {
-            },
+            onTap: () {},
             child: UserStatusAvatar(
               userId: comment.userId,
               avatarUrl: comment.userAvatar,
@@ -227,16 +228,12 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                     children: [
                       TextSpan(
                         text: comment.userName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const TextSpan(text: ' '),
                       TextSpan(
                         text: comment.content,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.normal,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.normal),
                       ),
                     ],
                   ),
@@ -255,7 +252,9 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                       const SizedBox(width: 12),
                       Text(
                         '${comment.likes} ${comment.likes == 1 ? 'like' : 'likes'}',
-                        style: AppTypography.caption.withColor(Colors.grey.shade600),
+                        style: AppTypography.caption.withColor(
+                          Colors.grey.shade600,
+                        ),
                       ),
                     ],
                     const Spacer(),
@@ -263,7 +262,10 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                       onTap: () => _toggleLikeComment(comment),
                       borderRadius: BorderRadius.circular(4),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
                         child: Row(
                           children: [
                             Icon(
@@ -291,72 +293,77 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        builder: (context, scrollController) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        // Ensure returning the updated PostModel with preserve like state
+      },
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: Column(
-          children: [
-            // Handle bar
-            Container(
-              margin: const EdgeInsets.only(top: 12),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
+        child: DraggableScrollableSheet(
+          initialChildSize: 0.7,
+          minChildSize: 0.5,
+          maxChildSize: 0.95,
+          builder: (context, scrollController) => Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
             ),
-            // Header
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Colors.grey.shade200),
+            child: Column(
+              children: [
+                // Handle bar
+                Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    'Comments',
-                    style: AppTypography.title.copyWith(
-                      fontWeight: FontWeight.w600,
+                // Header
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Colors.grey.shade200),
                     ),
                   ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      Navigator.pop(
-                        context,
-                        widget.post.copyWith(
-                          comments: _commentCount,
+                  child: Row(
+                    children: [
+                      Text(
+                        'Comments',
+                        style: AppTypography.title.copyWith(
+                          fontWeight: FontWeight.w600,
                         ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-            // Comments list
-            Expanded(
-              child: _isLoadingComments
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
                       ),
-                    )
-                  : _comments.isEmpty
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          Navigator.pop(
+                            context,
+                            widget.post.copyWith(comments: _commentCount),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Comments list
+                Expanded(
+                  child: _isLoadingComments
+                      ? Center(
+                          child: CircularProgressIndicator(
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              AppColor.buttonbackgroundcolor,
+                            ),
+                          ),
+                        )
+                      : _comments.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -376,101 +383,111 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                               const SizedBox(height: 8),
                               Text(
                                 'Be the first to comment!',
-                                style: AppTypography.body.withColor(Colors.grey.shade500),
+                                style: AppTypography.body.withColor(
+                                  Colors.grey.shade500,
+                                ),
                               ),
                             ],
                           ),
                         )
                       : ListView.builder(
                           controller: scrollController,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
                           itemCount: _comments.length,
                           itemBuilder: (context, index) {
                             final comment = _comments[index];
                             return _buildCommentItem(comment);
                           },
                         ),
-            ),
-
-            // Comment input
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: Colors.grey.shade200),
                 ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _commentController,
-                      autofocus: false,
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      maxLines: null,
-                      minLines: 1,
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: Colors.black87,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Add a comment...',
-                        hintStyle: AppTypography.bodyMedium.copyWith(
-                          color: Colors.grey.shade500,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide(
-                            color: Colors.grey.shade300,
-                            width: 1.5,
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide(
-                            color: Colors.grey.shade300,
-                            width: 1.5,
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide(
-                            color: AppColor.buttonbackgroundcolor,
-                            width: 2,
-                          ),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                      ),
-                      onSubmitted: (_) => _addComment(),
+
+                // Comment input
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: Colors.grey.shade200),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _isSubmittingComment
-                      ? SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _commentController,
+                          autofocus: false,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          maxLines: null,
+                          minLines: 1,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: Colors.black87,
                           ),
-                        )
-                      : IconButton(
-                          icon: Icon(Icons.send, color: AppColor.buttonbackgroundcolor),
-                          onPressed: _addComment,
+                          decoration: InputDecoration(
+                            hintText: 'Add a comment...',
+                            hintStyle: AppTypography.bodyMedium.copyWith(
+                              color: Colors.grey.shade500,
+                            ),
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade300,
+                                width: 1.5,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade300,
+                                width: 1.5,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: AppColor.buttonbackgroundcolor,
+                                width: 2,
+                              ),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                          ),
+                          onSubmitted: (_) => _addComment(),
                         ),
-                ],
-              ),
+                      ),
+                      const SizedBox(width: 8),
+                      _isSubmittingComment
+                          ? SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppColor.buttonbackgroundcolor,
+                                ),
+                              ),
+                            )
+                          : IconButton(
+                              icon: Icon(
+                                Icons.send,
+                                color: AppColor.buttonbackgroundcolor,
+                              ),
+                              onPressed: _addComment,
+                            ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
       ),
     );
   }
 }
-

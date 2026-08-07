@@ -56,7 +56,9 @@ class EventDetailsHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -73,8 +75,7 @@ class EventDetailsHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (event.circle != null) ...[
-                    const SizedBox(width: 8),
+                  if (event.circle != null)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
@@ -83,6 +84,8 @@ class EventDetailsHeader extends StatelessWidget {
                       ),
                       child: Text(
                         event.circle!.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Color(0xFF6366F1),
                           fontSize: 12,
@@ -90,7 +93,6 @@ class EventDetailsHeader extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: 20),

@@ -11,6 +11,9 @@ class RegisterParams {
   final String country;
   final String mainBusinessCategoryId;
   final String businessCategoryId;
+  final bool isOtherCategory;
+  final String otherCategoryName;
+  final String customCategoryName;
   final String referredByUserId;
   final String referralCode;
 
@@ -27,6 +30,9 @@ class RegisterParams {
     this.country = "",
     required this.mainBusinessCategoryId,
     required this.businessCategoryId,
+    this.isOtherCategory = false,
+    this.otherCategoryName = "",
+    this.customCategoryName = "",
     this.referredByUserId = "",
     this.referralCode = "",
   });
@@ -60,6 +66,9 @@ class RegisterParams {
     String? country,
     String? mainBusinessCategoryId,
     String? businessCategoryId,
+    bool? isOtherCategory,
+    String? otherCategoryName,
+    String? customCategoryName,
     String? referredByUserId,
     String? referralCode,
   }) {
@@ -74,8 +83,12 @@ class RegisterParams {
       cityOfResidence: cityOfResidence ?? this.cityOfResidence,
       state: state ?? this.state,
       country: country ?? this.country,
-      mainBusinessCategoryId: mainBusinessCategoryId ?? this.mainBusinessCategoryId,
+      mainBusinessCategoryId:
+          mainBusinessCategoryId ?? this.mainBusinessCategoryId,
       businessCategoryId: businessCategoryId ?? this.businessCategoryId,
+      isOtherCategory: isOtherCategory ?? this.isOtherCategory,
+      otherCategoryName: otherCategoryName ?? this.otherCategoryName,
+      customCategoryName: customCategoryName ?? this.customCategoryName,
       referredByUserId: referredByUserId ?? this.referredByUserId,
       referralCode: referralCode ?? this.referralCode,
     );

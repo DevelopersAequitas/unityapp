@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/services/api_service.dart';
-import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
-import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
-import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
+import 'package:unity/features/circle_join/presentation/pages/circle_join_screen.dart';
 import 'package:unity/shared_widgets/marquee_text.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
@@ -18,6 +15,7 @@ import '../widgets/circle_description_section.dart';
 import '../widgets/circle_logistics_section.dart';
 import '../widgets/circle_leadership_section.dart';
 import '../widgets/circle_peers_section.dart';
+import '../widgets/circle_category_status_section.dart';
 import '../widgets/circle_past_events_section.dart';
 import '../../domain/entities/circle_details_entity.dart';
 
@@ -161,6 +159,15 @@ class CircleDetailsScreen extends StatelessWidget {
                           members: state.members,
                           avatarSize: avatarSize,
                         ),
+                        if (state.closedCategories.isNotEmpty ||
+                            state.openCategories.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          CircleCategoryStatusSection(
+                            circleName: circle.name,
+                            closedCategories: state.closedCategories,
+                            openCategories: state.openCategories,
+                          ),
+                        ],
                         if (state.pastEvents.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           CirclePastEventsSection(
@@ -250,22 +257,16 @@ class CircleDetailsScreen extends StatelessWidget {
     CircleDetailsEntity circle,
   ) async {
     if (!context.mounted) return;
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) => BlocProvider(
-        create: (context) =>
-            CircleJoinBloc(CircleJoinRepositoryImpl(ApiService()))..add(
-              FetchCategoriesEvent(
-                circle.id,
-                defaultSectorName: circle.categories.isNotEmpty
-                    ? circle.categories.first.name
-                    : null,
-                defaultSectorId: circle.categories.isNotEmpty
-                    ? circle.categories.first.id
-                    : null,
-              ),
-            ),
-        child: CircleJoinDialog(circleId: circle.id),
+    final result = await Navigator.push<bool>(
+      context,
+      CircleJoinScreen.route(
+        circleId: circle.id,
+        defaultSectorName: circle.categories.isNotEmpty
+            ? circle.categories.first.name
+            : null,
+        defaultSectorId: circle.categories.isNotEmpty
+            ? circle.categories.first.id
+            : null,
       ),
     );
 

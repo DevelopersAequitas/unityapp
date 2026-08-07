@@ -3,12 +3,15 @@ import 'package:flutter/foundation.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/models/event_model.dart';
 import '../models/circle_details_model.dart';
+import '../../domain/entities/circle_category_status_entity.dart';
 
 abstract class CircleDetailsRemoteDataSource {
   Future<CircleDetailsModel> fetchCircleDetails(String circleId);
   Future<List<CircleMemberModel>> fetchCircleMembers(String circleId);
   Future<List<Map<String, dynamic>>> fetchMyJoinRequests();
   Future<List<EventModel>> fetchCirclePastEvents(String circleId, {int page = 1, int perPage = 10});
+  Future<List<ClosedCategoryEntity>> fetchClosedCategories(String circleId);
+  Future<List<OpenCategoryNodeEntity>> fetchOpenCategories(String circleId);
 }
 
 class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource {
@@ -92,6 +95,54 @@ class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource
       debugPrint('Error fetching past events for circle $circleId: $e');
     }
     return <EventModel>[];
+  }
+
+  @override
+  Future<List<ClosedCategoryEntity>> fetchClosedCategories(String circleId) async {
+    try {
+      final response = await apiService.get(
+        '/circles/$circleId/closed-categories',
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        final data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        if (data is Map<String, dynamic>) {
+          final closedList = data['closed_categories'] as List<dynamic>? ?? [];
+          return closedList
+              .whereType<Map<String, dynamic>>()
+              .map((c) => ClosedCategoryEntity.fromJson(c))
+              .toList();
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching closed categories: $e');
+    }
+    return [];
+  }
+
+  @override
+  Future<List<OpenCategoryNodeEntity>> fetchOpenCategories(String circleId) async {
+    try {
+      final response = await apiService.get(
+        '/circles/$circleId/open-categories',
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        final data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        if (data is Map<String, dynamic>) {
+          final openList = data['open_categories'] as List<dynamic>? ?? [];
+          return openList
+              .whereType<Map<String, dynamic>>()
+              .map((c) => OpenCategoryNodeEntity.fromJson(c))
+              .toList();
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching open categories: $e');
+    }
+    return [];
   }
 }
 

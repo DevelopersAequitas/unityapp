@@ -2,10 +2,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import '../../domain/entities/join_request_status.dart';
 import '../bloc/circle_join_status_bloc.dart';
 
@@ -70,6 +72,19 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
   }
 
   Future<void> _handlePayment(PaymentEntity payment) async {
+    if (AccessControlService.isFreePeer) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Circle membership requires an active annual subscription. Please purchase a plan first.',
+          ),
+          duration: Duration(seconds: 4),
+        ),
+      );
+      Navigator.push(context, SubscriptionScreen.route());
+      return;
+    }
+
     if (payment.paymentUrl == null || payment.paymentUrl!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Payment URL is not available.')),

@@ -308,11 +308,13 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
           resolvedEventId,
           event.occurrenceId,
           requestReason: event.requestReason,
+          couponCode: event.couponCode,
         );
       } else {
         result = await _eventService.registerForEvent(
           resolvedEventId,
           event.occurrenceId,
+          couponCode: event.couponCode,
         );
 
         // If register failed because user is a cross-circle member requiring admin approval request
@@ -329,6 +331,7 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
               resolvedEventId,
               event.occurrenceId,
               requestReason: event.requestReason,
+              couponCode: event.couponCode,
             );
           }
         }

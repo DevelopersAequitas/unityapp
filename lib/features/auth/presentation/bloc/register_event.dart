@@ -46,12 +46,16 @@ class UpdateBusinessInfo extends RegisterEvent {
   final String businessName;
   final String mainBusinessCategoryId;
   final String businessCategoryId;
+  final bool isOtherCategory;
+  final String otherCategoryName;
   final String referralCode;
 
   const UpdateBusinessInfo({
     required this.businessName,
     required this.mainBusinessCategoryId,
     required this.businessCategoryId,
+    this.isOtherCategory = false,
+    this.otherCategoryName = '',
     required this.referralCode,
   });
 
@@ -60,6 +64,8 @@ class UpdateBusinessInfo extends RegisterEvent {
         businessName,
         mainBusinessCategoryId,
         businessCategoryId,
+        isOtherCategory,
+        otherCategoryName,
         referralCode,
       ];
 }

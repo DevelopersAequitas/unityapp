@@ -406,6 +406,7 @@ class UserRegistrationInfo {
         stLower == 'registered' ||
         stLower == 'confirmed' ||
         stLower == 'completed' ||
+        stLower == 'attended' ||
         pstLower == 'paid' ||
         pstLower == 'completed' ||
         pstLower == 'success';

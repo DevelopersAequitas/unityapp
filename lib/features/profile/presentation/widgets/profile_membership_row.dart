@@ -49,7 +49,12 @@ class ProfileMembershipRow extends StatelessWidget {
     return difference >= 0 && difference <= 3;
   }
 
-  String _formatMembershipStatus(String? status) {
+  String get displayMembershipStatus {
+    if (profile.membershipStatusLabel != null &&
+        profile.membershipStatusLabel!.trim().isNotEmpty) {
+      return profile.membershipStatusLabel!.trim();
+    }
+    final status = profile.membershipStatus;
     if (status == null || status.trim().isEmpty) return 'Free Peer';
     if (status.toLowerCase() == 'free_peer') return 'Free Peer';
     return status
@@ -168,9 +173,7 @@ class ProfileMembershipRow extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                _formatMembershipStatus(
-                                  profile.membershipStatus,
-                                ),
+                                displayMembershipStatus,
                                 style: TextStyle(
                                   color: isExpired
                                       ? Colors.red.shade600
@@ -297,8 +300,6 @@ class ProfileMembershipRow extends StatelessWidget {
                       ),
                   ],
                 ),
-
-
               ],
             ],
           ),

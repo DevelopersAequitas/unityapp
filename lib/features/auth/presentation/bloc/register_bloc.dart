@@ -54,6 +54,9 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       businessName: event.businessName,
       mainBusinessCategoryId: event.mainBusinessCategoryId,
       businessCategoryId: event.businessCategoryId,
+      isOtherCategory: event.isOtherCategory,
+      otherCategoryName: event.otherCategoryName,
+      customCategoryName: event.otherCategoryName,
       referralCode: event.referralCode,
     );
     emit(state.copyWith(params: updatedParams, status: RegisterStatus.initial));

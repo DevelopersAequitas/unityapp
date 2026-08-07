@@ -57,9 +57,15 @@ class SelectJoinRoleEvent extends CircleJoinRequestEvent {
 
 class SubmitJoinRequestEvent extends CircleJoinRequestEvent {
   final String reason;
-  const SubmitJoinRequestEvent(this.reason);
+  final bool isOtherCategory;
+  final String? otherCategoryName;
+  const SubmitJoinRequestEvent(
+    this.reason, {
+    this.isOtherCategory = false,
+    this.otherCategoryName,
+  });
   @override
-  List<Object?> get props => [reason];
+  List<Object?> get props => [reason, isOtherCategory, otherCategoryName];
 }
 
 // State
@@ -261,7 +267,9 @@ class CircleJoinRequestBloc
       final error = await submitJoinRequestUseCase(
         circleId: state.selectedCircle!.id,
         reasonForJoining: event.reason,
-        level4CategoryId: level4Id,
+        level4CategoryId: event.isOtherCategory ? 'other' : level4Id,
+        isOtherCategory: event.isOtherCategory,
+        otherCategoryName: event.otherCategoryName,
       );
 
       if (error == null) {

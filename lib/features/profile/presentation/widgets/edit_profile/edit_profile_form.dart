@@ -73,6 +73,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
   // New Business Controllers
   late TextEditingController _businessTypeController;
   late TextEditingController _businessSubCategoryController;
+  late TextEditingController _otherSubCategoryNameController;
   late TextEditingController _companyTypeController;
   late TextEditingController _yearOfEstablishmentController;
   late TextEditingController _annualRevenueRangeController;
@@ -340,8 +341,16 @@ class _EditProfileFormState extends State<EditProfileForm> {
       }
 
       if (result.isSuccess && result.successData != null) {
+        final fetched = result.successData!;
+        final hasOther = fetched.any(
+          (c) => c.name.trim().toLowerCase() == 'other' || c.name.trim().toLowerCase() == 'others',
+        );
+        final list = List<CategoryModel>.from(fetched);
+        if (!hasOther) {
+          list.add(CategoryModel(id: -1, name: 'Other'));
+        }
         updateState(() {
-          _level4Categories = result.successData!;
+          _level4Categories = list;
           _isLoadingLevel4 = false;
         });
       } else {
@@ -436,6 +445,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
 
     _businessTypeController = TextEditingController(text: p.businessType);
     _businessSubCategoryController = TextEditingController(
+      text: p.businessSubCategory,
+    );
+    _otherSubCategoryNameController = TextEditingController(
       text: p.businessSubCategory,
     );
     _companyTypeController = TextEditingController(text: p.companyType);
@@ -534,6 +546,7 @@ DOB: ${p.dob} | Gender: ${p.gender}
     _websiteController.dispose();
     _businessTypeController.dispose();
     _businessSubCategoryController.dispose();
+    _otherSubCategoryNameController.dispose();
     _companyTypeController.dispose();
     _yearOfEstablishmentController.dispose();
     _annualRevenueRangeController.dispose();
@@ -681,7 +694,12 @@ Selected DOB: $_selectedDate
         state: _stateController.text.trim(),
         country: _countryController.text.trim(),
         preferredLanguage: _preferredLanguage,
-        businessSubCategory: _businessSubCategoryController.text.trim(),
+        businessSubCategory: (_selectedLevel4Category != null &&
+                (_selectedLevel4Category!.name.trim().toLowerCase() == 'other' ||
+                    _selectedLevel4Category!.name.trim().toLowerCase() == 'others' ||
+                    _selectedLevel4Category!.id == -1))
+            ? _otherSubCategoryNameController.text.trim()
+            : _businessSubCategoryController.text.trim(),
         mainBusinessCategoryId: _selectedMainCategory?.id.toString(),
         businessCategoryId: _selectedLevel4Category?.id.toString(),
         companyType: _companyTypeController.text.trim(),
@@ -996,6 +1014,8 @@ Selected DOB: $_selectedDate
                           businessTypeController: _businessTypeController,
                           businessSubCategoryController:
                               _businessSubCategoryController,
+                          otherSubCategoryNameController:
+                              _otherSubCategoryNameController,
                           companyTypeController: _companyTypeController,
                           yearOfEstablishmentController:
                               _yearOfEstablishmentController,
@@ -1041,11 +1061,16 @@ Selected DOB: $_selectedDate
                               isSubCategory: true,
                               items: _level4Categories,
                               onSelected: (category) {
+                                final isOther = category.name.trim().toLowerCase() == 'other' ||
+                                    category.name.trim().toLowerCase() == 'others' ||
+                                    category.id == -1;
                                 setStateRoute(() {
                                   setState(() {
                                     _selectedLevel4Category = category;
-                                    _businessSubCategoryController.text =
-                                        category.name;
+                                    _businessSubCategoryController.text = category.name;
+                                    if (isOther) {
+                                      _otherSubCategoryNameController.clear();
+                                    }
                                   });
                                 });
                               },

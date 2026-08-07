@@ -7,8 +7,13 @@ import '../bloc/circle_join_bloc.dart';
 
 class CircleJoinCategoryHierarchy extends StatelessWidget {
   final CircleJoinState state;
+  final TextEditingController? customCategoryController;
 
-  const CircleJoinCategoryHierarchy({super.key, required this.state});
+  const CircleJoinCategoryHierarchy({
+    super.key,
+    required this.state,
+    this.customCategoryController,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +128,26 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         activeDropdown,
+        if (state.selectedRole?.name.toLowerCase() == 'other' ||
+            (state.selectedRole == null &&
+                state.selectedIndustry?.name.toLowerCase() == 'other') ||
+            (state.selectedRole == null &&
+                state.selectedIndustry == null &&
+                state.selectedSector?.name.toLowerCase() == 'other')) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Specify Custom Category',
+            style: AppTypography.labelSmall.copyWith(
+              color: AppColor.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: customCategoryController,
+            style: AppTypography.body,
+            decoration: _inputDecoration('Enter custom category name'),
+          ),
+        ],
       ],
     );
   }
@@ -136,6 +161,15 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
     required void Function(CircleCategoryEntity?)? onChanged,
     required String hintText,
   }) {
+    // Unique list by ID
+    final uniqueItems = items
+        .fold<Map<int, CircleCategoryEntity>>({}, (map, item) {
+          map.putIfAbsent(item.id, () => item);
+          return map;
+        })
+        .values
+        .toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -160,47 +194,68 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
             ],
           ),
         if (isLocked) const SizedBox(height: 6),
-        DropdownButtonFormField<CircleCategoryEntity>(
-          decoration: _inputDecoration(hintText),
-          isExpanded: true,
-          // ignore: deprecated_member_use
-          value: value != null && items.any((item) => item.id == value.id)
-              ? items.firstWhere((item) => item.id == value.id)
-              : null,
-          items: items
-              .fold<Map<int, CircleCategoryEntity>>({}, (map, item) {
-                map.putIfAbsent(item.id, () => item);
-                return map;
-              })
-              .values
-              .map((s) => _menuItem(s))
-              .toList(),
-          onChanged: isLocked ? null : onChanged,
-          style: AppTypography.body.copyWith(
-            color: isLocked ? AppColor.textPrimary : null,
-          ),
-          icon: isLocked
-              ? Icon(
-                  Icons.lock_outline_rounded,
-                  size: 16,
-                  color: AppColor.textTertiary,
-                )
-              : Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: AppColor.textSecondary,
-                ),
-          dropdownColor: AppColor.background,
-          disabledHint: value != null
-              ? Text(
-                  value.name,
-                  style: AppTypography.body.copyWith(
-                    color: AppColor.textPrimary,
-                    fontWeight: FontWeight.w600,
+        InkWell(
+          onTap: isLocked || onChanged == null
+              ? null
+              : () => _showSearchableBottomSheet(
+                    context: context,
+                    label: label.isNotEmpty ? label : hintText,
+                    items: uniqueItems,
+                    selectedItem: value,
+                    onSelected: onChanged,
                   ),
-                )
-              : null,
+          borderRadius: BorderRadius.circular(12),
+          child: InputDecorator(
+            decoration: _inputDecoration(hintText).copyWith(
+              suffixIcon: isLocked
+                  ? Icon(
+                      Icons.lock_outline_rounded,
+                      size: 16,
+                      color: AppColor.textTertiary,
+                    )
+                  : Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColor.textSecondary,
+                    ),
+            ),
+            child: Text(
+              value != null ? value.name : hintText,
+              style: value != null
+                  ? AppTypography.body.copyWith(
+                      color: AppColor.textPrimary,
+                      fontWeight: isLocked ? FontWeight.w600 : FontWeight.normal,
+                    )
+                  : AppTypography.inputHint,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ],
+    );
+  }
+
+  void _showSearchableBottomSheet({
+    required BuildContext context,
+    required String label,
+    required List<CircleCategoryEntity> items,
+    required CircleCategoryEntity? selectedItem,
+    required void Function(CircleCategoryEntity?) onSelected,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bottomSheetContext) {
+        return _CategorySearchBottomSheet(
+          label: label,
+          items: items,
+          selectedItem: selectedItem,
+          onSelected: (item) {
+            Navigator.pop(bottomSheetContext);
+            onSelected(item);
+          },
+        );
+      },
     );
   }
 
@@ -225,14 +280,196 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
   }
+}
 
-  DropdownMenuItem<CircleCategoryEntity> _menuItem(CircleCategoryEntity c) {
-    return DropdownMenuItem(
-      value: c,
-      child: Text(
-        c.name,
-        overflow: TextOverflow.ellipsis,
-        style: AppTypography.bodyMedium.copyWith(color: AppColor.textPrimary),
+class _CategorySearchBottomSheet extends StatefulWidget {
+  final String label;
+  final List<CircleCategoryEntity> items;
+  final CircleCategoryEntity? selectedItem;
+  final ValueChanged<CircleCategoryEntity> onSelected;
+
+  const _CategorySearchBottomSheet({
+    required this.label,
+    required this.items,
+    required this.selectedItem,
+    required this.onSelected,
+  });
+
+  @override
+  State<_CategorySearchBottomSheet> createState() =>
+      __CategorySearchBottomSheetState();
+}
+
+class __CategorySearchBottomSheetState
+    extends State<_CategorySearchBottomSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  late List<CircleCategoryEntity> _filteredItems;
+
+  @override
+  void initState() {
+    super.initState();
+    _filteredItems = List.from(widget.items);
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    final query = _searchController.text.trim().toLowerCase();
+    setState(() {
+      if (query.isEmpty) {
+        _filteredItems = List.from(widget.items);
+      } else {
+        _filteredItems = widget.items
+            .where((item) => item.name.toLowerCase().contains(query))
+            .toList();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final bottomInset = mediaQuery.viewInsets.bottom;
+    final maxContentHeight = mediaQuery.size.height * 0.75;
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: maxContentHeight,
+      ),
+      margin: EdgeInsets.only(bottom: bottomInset),
+      decoration: BoxDecoration(
+        color: AppColor.background,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 12),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColor.borderLight,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    style: AppTypography.dialogTitle.copyWith(
+                      fontSize: 18,
+                      color: AppColor.textPrimary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.close, color: AppColor.textSecondary),
+                  onPressed: () => Navigator.pop(context),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: TextField(
+              controller: _searchController,
+              autofocus: true,
+              style: AppTypography.body,
+              decoration: InputDecoration(
+                hintText: 'Search category...',
+                hintStyle: AppTypography.inputHint,
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: AppColor.textSecondary,
+                  size: 20,
+                ),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: () => _searchController.clear(),
+                      )
+                    : null,
+                filled: true,
+                fillColor: AppColor.backgroundLight,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColor.borderLight),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColor.borderLight),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColor.primary, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: _filteredItems.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(32.0),
+                    child: Text(
+                      'No categories match your search',
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.textTertiary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _filteredItems.length,
+                    separatorBuilder: (context, index) => const Divider(height: 1, indent: 20, endIndent: 20),
+                    itemBuilder: (context, index) {
+                      final item = _filteredItems[index];
+                      final isSelected = widget.selectedItem?.id == item.id;
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 4,
+                        ),
+                        title: Text(
+                          item.name,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: isSelected
+                                ? AppColor.primary
+                                : AppColor.textPrimary,
+                            fontWeight:
+                                isSelected ? FontWeight.bold : FontWeight.normal,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColor.primary,
+                                size: 20,
+                              )
+                            : null,
+                        onTap: () => widget.onSelected(item),
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }

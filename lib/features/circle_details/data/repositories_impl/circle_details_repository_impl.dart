@@ -1,5 +1,6 @@
 import 'package:unity/models/event_model.dart';
 import '../../domain/entities/circle_details_entity.dart';
+import '../../domain/entities/circle_category_status_entity.dart';
 import '../../domain/repositories/circle_details_repository.dart';
 import '../datasources/circle_details_remote_data_source.dart';
 
@@ -59,6 +60,12 @@ class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
     return pending;
   }
 
+  static final Map<String, List<ClosedCategoryEntity>> _closedCategoriesCache = {};
+  static final Map<String, List<OpenCategoryNodeEntity>> _openCategoriesCache = {};
+
+  static List<ClosedCategoryEntity>? getCachedClosedCategories(String circleId) => _closedCategoriesCache[circleId];
+  static List<OpenCategoryNodeEntity>? getCachedOpenCategories(String circleId) => _openCategoriesCache[circleId];
+
   @override
   Future<List<EventModel>> getCirclePastEvents(String circleId) async {
     if (_pastEventsCache.containsKey(circleId) && _pastEventsCache[circleId] != null) {
@@ -72,6 +79,26 @@ class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
       _pastEventsCache[circleId] = <EventModel>[];
       return <EventModel>[];
     }
+  }
+
+  @override
+  Future<List<ClosedCategoryEntity>> getClosedCategories(String circleId) async {
+    if (_closedCategoriesCache.containsKey(circleId)) {
+      return _closedCategoriesCache[circleId]!;
+    }
+    final result = await remoteDataSource.fetchClosedCategories(circleId);
+    _closedCategoriesCache[circleId] = result;
+    return result;
+  }
+
+  @override
+  Future<List<OpenCategoryNodeEntity>> getOpenCategories(String circleId) async {
+    if (_openCategoriesCache.containsKey(circleId)) {
+      return _openCategoriesCache[circleId]!;
+    }
+    final result = await remoteDataSource.fetchOpenCategories(circleId);
+    _openCategoriesCache[circleId] = result;
+    return result;
   }
 }
 

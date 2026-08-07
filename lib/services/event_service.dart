@@ -78,11 +78,18 @@ class EventService {
   /// Returns a Map of the API response JSON.
   Future<Map<String, dynamic>> registerForEvent(
     String eventId,
-    String occurrenceId,
-  ) async {
+    String occurrenceId, {
+    String? couponCode,
+  }) async {
     try {
+      final body = <String, dynamic>{};
+      if (couponCode != null && couponCode.trim().isNotEmpty) {
+        body['coupon_code'] = couponCode.trim();
+      }
+
       final response = await _apiService.post(
         '/events/$eventId/occurrences/$occurrenceId/register',
+        body: body.isNotEmpty ? body : null,
         requiresAuth: true,
       );
 
@@ -113,15 +120,21 @@ class EventService {
     String eventId,
     String occurrenceId, {
     String? requestReason,
+    String? couponCode,
   }) async {
     try {
+      final body = <String, dynamic>{
+        'request_reason': requestReason != null && requestReason.trim().isNotEmpty
+            ? requestReason.trim()
+            : 'I want to attend this event as a cross-circle member.',
+      };
+      if (couponCode != null && couponCode.trim().isNotEmpty) {
+        body['coupon_code'] = couponCode.trim();
+      }
+
       final response = await _apiService.post(
         '/events/$eventId/occurrences/$occurrenceId/registration-request',
-        body: {
-          'request_reason': requestReason != null && requestReason.trim().isNotEmpty
-              ? requestReason.trim()
-              : 'I want to attend this event as a cross-circle member.',
-        },
+        body: body,
         requiresAuth: true,
       );
 

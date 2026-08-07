@@ -9,7 +9,9 @@ abstract class CircleRepository {
   Future<String?> submitJoinRequest({
     required String circleId,
     required String reasonForJoining,
-    int? level4CategoryId,
+    dynamic level4CategoryId,
+    bool isOtherCategory = false,
+    String? otherCategoryName,
   });
   Future<List<CircleCategoryEntity>> getAvailableCategories(String circleId);
   Future<List<CircleCategoryEntity>> getSubCategories(int categoryId);

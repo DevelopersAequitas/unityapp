@@ -32,11 +32,7 @@ import 'package:unity/services/event_service.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/phone_input_text_field.dart';
 
-// Ads integration
-import 'package:unity/features/ads/presentation/bloc/ads_bloc.dart';
-import 'package:unity/features/ads/presentation/bloc/ads_state.dart';
-import 'package:unity/features/ads/domain/entities/ad_entity.dart';
-import 'package:unity/features/ads/presentation/widgets/ad_card.dart';
+
 
 class EventsScreen extends StatefulWidget {
   final String? filterCircleId;
@@ -48,7 +44,8 @@ class EventsScreen extends StatefulWidget {
   State<EventsScreen> createState() => _EventsScreenState();
 }
 
-class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver {
+class _EventsScreenState extends State<EventsScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
   String _selectedCategory = 'All';
@@ -73,7 +70,9 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
     _activeFilterCircleName = widget.filterCircleName;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: true));
+        context.read<EventBloc>().add(
+          const FetchEventsEvent(forceRefresh: true),
+        );
       }
     });
     _startAutoRefreshTimer();
@@ -84,7 +83,9 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
     // Periodically fetch events silently every 5 seconds for real-time status updates without flickering
     _autoRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
-        context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: false));
+        context.read<EventBloc>().add(
+          const FetchEventsEvent(forceRefresh: false),
+        );
       }
     });
   }
@@ -100,8 +101,12 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      debugPrint('[EventsScreen] App resumed from background/browser -> Auto-refreshing events silently in background');
-      context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: false));
+      debugPrint(
+        '[EventsScreen] App resumed from background/browser -> Auto-refreshing events silently in background',
+      );
+      context.read<EventBloc>().add(
+        const FetchEventsEvent(forceRefresh: false),
+      );
     }
   }
 
@@ -120,7 +125,9 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
             return;
           }
           debugPrint('[EventsScreen] Post-payment poll #$pollCount');
-          context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: false));
+          context.read<EventBloc>().add(
+            const FetchEventsEvent(forceRefresh: false),
+          );
         });
       } else {
         if (mounted) {
@@ -268,7 +275,8 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
             if (!matchesCity) return false;
           } else {
             if (scope.toLowerCase() != 'city' &&
-                (event.location?.city == null || event.location!.city!.isEmpty)) {
+                (event.location?.city == null ||
+                    event.location!.city!.isEmpty)) {
               return false;
             }
           }
@@ -411,7 +419,10 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
             if (AccessControlService.isFreePeer) {
               Navigator.push(context, SubscriptionScreen.route());
             } else {
-              AppSnackBar.showSuccess(context, state.registrationSuccessMessage!);
+              AppSnackBar.showSuccess(
+                context,
+                state.registrationSuccessMessage!,
+              );
             }
           } else if (state.registrationErrorMessage != null) {
             AppSnackBar.showError(context, state.registrationErrorMessage!);
@@ -459,10 +470,7 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
                             return const EventLoadingSkeleton();
                           } else if (state is EventLoaded) {
                             final filtered = _getFilteredEvents(state.events);
-                            return _buildEventsList(
-                              filtered,
-                              state,
-                            );
+                            return _buildEventsList(filtered, state);
                           } else if (state is EventError) {
                             return _buildErrorState(state.message);
                           }
@@ -654,71 +662,45 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
       hasAnyCircle = joinedCircles.isNotEmpty;
     }
 
-    return BlocBuilder<AdsBloc, AdsState>(
-      builder: (context, adsState) {
-        final List<AdEntity> ads = adsState is AdsLoaded ? adsState.ads : [];
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      itemCount: events.length,
+      itemBuilder: (context, index) {
+        final event = events[index];
+        final isCirclePeer =
+            event.circle != null &&
+            joinedCircles.any(
+              (c) => c.id.toString() == event.circle!.id.toString(),
+            );
 
-        // Interleave ads: every 3 events, insert an ad if we have any ads
-        final List<dynamic> items = [];
-        const int recurrenceInterval = 3;
-        int eventCount = 0;
-
-        for (final event in events) {
-          items.add(event);
-          eventCount++;
-          if (eventCount % recurrenceInterval == 0) {
-            final adIndex = eventCount ~/ recurrenceInterval - 1;
-            if (adIndex < ads.length) {
-              items.add(ads[adIndex]);
-            }
-          }
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-
-            if (item is AdEntity) {
-              return AdCard(ad: item);
-            }
-
-            final event = item as EventModel;
-            final isCirclePeer =
-                event.circle != null &&
-                joinedCircles.any(
-                  (c) => c.id.toString() == event.circle!.id.toString(),
-                );
-
-            return EventCard(
-              event: event,
-              isBookmarked: _bookmarkedIds.contains(event.occurrenceId),
-              isRegisteringThisEvent: eventState.isOccurrenceRegistering(event.occurrenceId),
-              isCirclePeer: isCirclePeer,
-              hasAnyCircle: hasAnyCircle,
-              onBookmarkTap: () {
-                setState(() {
-                  if (_bookmarkedIds.contains(event.occurrenceId)) {
-                    _bookmarkedIds.remove(event.occurrenceId);
-                    AppSnackBar.showInfo(context, 'Event removed from bookmarks.');
-                  } else {
-                    _bookmarkedIds.add(event.occurrenceId);
-                    AppSnackBar.showSuccess(context, 'Event added to bookmarks!');
-                  }
-                });
-              },
-              onRegisterTap: () => _handleRegistrationTap(event, isCirclePeer),
-              onShowQRCodeTap: () => _showQRCodeDialog(event),
-              onCancelAttendanceTap: () {
-                AppSnackBar.showInfo(
-                  context,
-                  "Response updated: You won't be attending.",
-                );
-              },
-              onOpenUrl: _openUrl,
+        return EventCard(
+          event: event,
+          isBookmarked: _bookmarkedIds.contains(event.occurrenceId),
+          isRegisteringThisEvent: eventState.isOccurrenceRegistering(
+            event.occurrenceId,
+          ),
+          isCirclePeer: isCirclePeer,
+          hasAnyCircle: hasAnyCircle,
+          onBookmarkTap: () {
+            setState(() {
+              if (_bookmarkedIds.contains(event.occurrenceId)) {
+                _bookmarkedIds.remove(event.occurrenceId);
+                AppSnackBar.showInfo(context, 'Event removed from bookmarks.');
+              } else {
+                _bookmarkedIds.add(event.occurrenceId);
+                AppSnackBar.showSuccess(context, 'Event added to bookmarks!');
+              }
+            });
+          },
+          onRegisterTap: () => _handleRegistrationTap(event, isCirclePeer),
+          onShowQRCodeTap: () => _showQRCodeDialog(event),
+          onCancelAttendanceTap: () {
+            AppSnackBar.showInfo(
+              context,
+              "Response updated: You won't be attending.",
             );
           },
+          onOpenUrl: _openUrl,
         );
       },
     );
@@ -730,7 +712,9 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
       MaterialPageRoute(builder: (context) => EventPassScreen(event: event)),
     ).then((_) {
       if (mounted) {
-        context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: true));
+        context.read<EventBloc>().add(
+          const FetchEventsEvent(forceRefresh: true),
+        );
       }
     });
   }
@@ -776,10 +760,7 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(
-                'OK',
-                style: TextStyle(color: AppColor.primary),
-              ),
+              child: Text('OK', style: TextStyle(color: AppColor.primary)),
             ),
           ],
         ),
@@ -789,7 +770,10 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
 
     final regStatus = event.userRegistration?.status?.toLowerCase() ?? '';
 
-    if (isCrossCircle && (regStatus == 'requested' || regStatus == 'pending' || regStatus == 'pending_approval')) {
+    if (isCrossCircle &&
+        (regStatus == 'requested' ||
+            regStatus == 'pending' ||
+            regStatus == 'pending_approval')) {
       // Check if admin approved by calling register API again
       context.read<EventBloc>().add(
         RegisterForEventEvent(
@@ -812,6 +796,16 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
               eventId: event.eventId,
               isCrossCircle: true,
               requestReason: reason,
+            ),
+          );
+        },
+        onSubmitCoupon: (couponCode) {
+          context.read<EventBloc>().add(
+            RegisterForEventEvent(
+              occurrenceId: event.occurrenceId,
+              eventId: event.eventId,
+              isCrossCircle: true,
+              couponCode: couponCode,
             ),
           );
         },
@@ -867,7 +861,10 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
     );
   }
 
-  void _showVisitorRegistrationDialog(EventModel event, ProfileEntity? profile) async {
+  void _showVisitorRegistrationDialog(
+    EventModel event,
+    ProfileEntity? profile,
+  ) async {
     ProfileEntity? userProfile = profile;
     if (userProfile == null || userProfile.phone?.trim().isEmpty == true) {
       final profileState = context.read<ProfileBloc>().state;
@@ -878,7 +875,8 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
 
     final String initialName = userProfile?.fullName.isNotEmpty == true
         ? userProfile!.fullName
-        : '${userProfile?.firstName ?? ''} ${userProfile?.lastName ?? ''}'.trim();
+        : '${userProfile?.firstName ?? ''} ${userProfile?.lastName ?? ''}'
+              .trim();
     String initialEmail = userProfile?.email ?? '';
     if (initialEmail.isEmpty) {
       initialEmail = (await AuthStorage().getUserEmail()) ?? '';
@@ -909,7 +907,10 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
             borderRadius: BorderRadius.circular(24),
           ),
           titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 8,
+          ),
           actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           title: Row(
             children: [
@@ -919,7 +920,11 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
                   color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Iconsax.user_add, color: AppColor.buttonbackgroundcolor, size: 22),
+                child: Icon(
+                  Iconsax.user_add,
+                  color: AppColor.buttonbackgroundcolor,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -950,7 +955,9 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
                     controller: nameController,
                     label: 'Full Name *',
                     hint: 'Enter your name',
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Name is required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Name is required'
+                        : null,
                   ),
                   const SizedBox(height: 14),
                   CustomTextField(
@@ -958,7 +965,9 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
                     label: 'Email Address *',
                     hint: 'Enter your email',
                     keyboardType: TextInputType.emailAddress,
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Email is required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Email is required'
+                        : null,
                   ),
                   const SizedBox(height: 14),
                   PhoneInputTextField(
@@ -977,7 +986,9 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
                     controller: cityController,
                     label: 'City *',
                     hint: 'Enter city',
-                    validator: (v) => v == null || v.trim().isEmpty ? 'City is required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'City is required'
+                        : null,
                   ),
                 ],
               ),
@@ -988,7 +999,10 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
               onPressed: () => Navigator.pop(dialogContext),
               child: Text(
                 'Cancel',
-                style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  color: Colors.grey.shade600,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             ElevatedButton(
@@ -1016,7 +1030,10 @@ class _EventsScreenState extends State<EventsScreen> with WidgetsBindingObserver
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.buttonbackgroundcolor,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

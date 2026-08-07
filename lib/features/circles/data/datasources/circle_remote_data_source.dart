@@ -11,7 +11,9 @@ abstract class CircleRemoteDataSource {
   Future<String?> submitJoinRequest({
     required String circleId,
     required String reasonForJoining,
-    int? level4CategoryId,
+    dynamic level4CategoryId,
+    bool isOtherCategory = false,
+    String? otherCategoryName,
   });
   Future<List<Map<String, dynamic>>> getAvailableCategories(String circleId);
   Future<List<Map<String, dynamic>>> getSubCategories(int categoryId);
@@ -139,14 +141,24 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
   Future<String?> submitJoinRequest({
     required String circleId,
     required String reasonForJoining,
-    int? level4CategoryId,
+    dynamic level4CategoryId,
+    bool isOtherCategory = false,
+    String? otherCategoryName,
   }) async {
     final body = <String, dynamic>{
       'circle_id': circleId,
       'reason_for_joining': reasonForJoining,
     };
 
-    if (level4CategoryId != null) {
+    if (isOtherCategory) {
+      body['category_id'] = 1;
+      body['level4_category_id'] = 'other';
+      body['is_other_category'] = true;
+      if (otherCategoryName != null && otherCategoryName.trim().isNotEmpty) {
+        body['other_category_name'] = otherCategoryName.trim();
+        body['custom_category_name'] = otherCategoryName.trim();
+      }
+    } else if (level4CategoryId != null) {
       body['category_id'] = level4CategoryId;
       body['level4_category_id'] = level4CategoryId;
     }

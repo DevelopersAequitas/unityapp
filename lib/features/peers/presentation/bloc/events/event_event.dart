@@ -21,6 +21,7 @@ class RegisterForEventEvent extends EventBlocEvent {
   final String? eventId;
   final bool isCrossCircle;
   final String? requestReason;
+  final String? couponCode;
   final bool isVisitor;
   final Map<String, dynamic>? visitorData;
 
@@ -29,6 +30,7 @@ class RegisterForEventEvent extends EventBlocEvent {
     this.eventId,
     this.isCrossCircle = false,
     this.requestReason,
+    this.couponCode,
     this.isVisitor = false,
     this.visitorData,
   });
@@ -39,6 +41,7 @@ class RegisterForEventEvent extends EventBlocEvent {
     eventId,
     isCrossCircle,
     requestReason,
+    couponCode,
     isVisitor,
     visitorData,
   ];

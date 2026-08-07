@@ -53,12 +53,16 @@ class CircleRepositoryImpl implements CircleRepository {
   Future<String?> submitJoinRequest({
     required String circleId,
     required String reasonForJoining,
-    int? level4CategoryId,
+    dynamic level4CategoryId,
+    bool isOtherCategory = false,
+    String? otherCategoryName,
   }) async {
     return await remoteDataSource.submitJoinRequest(
       circleId: circleId,
       reasonForJoining: reasonForJoining,
       level4CategoryId: level4CategoryId,
+      isOtherCategory: isOtherCategory,
+      otherCategoryName: otherCategoryName,
     );
   }
 

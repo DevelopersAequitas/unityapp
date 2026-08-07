@@ -28,6 +28,8 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
 
   List<CategoryModel> _level4Categories = [];
   bool _isLoadingLevel4 = false;
+  bool _isOtherSelected = false;
+  late final TextEditingController _otherCategoryNameController;
 
   @override
   void initState() {
@@ -36,6 +38,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
     _businessNameController = TextEditingController(text: params.businessName);
     _mainCategoryController = TextEditingController();
     _level4CategoryController = TextEditingController();
+    _otherCategoryNameController = TextEditingController();
     _referralController = TextEditingController(text: params.referralCode);
 
     // Fetch main categories if not already fetched
@@ -47,6 +50,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
     _businessNameController.dispose();
     _mainCategoryController.dispose();
     _level4CategoryController.dispose();
+    _otherCategoryNameController.dispose();
     _referralController.dispose();
     super.dispose();
   }
@@ -56,19 +60,29 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
       _isLoadingLevel4 = true;
       _level4Categories = [];
       _selectedLevel4Category = null;
+      _isOtherSelected = false;
       _level4CategoryController.clear();
+      _otherCategoryNameController.clear();
     });
 
     try {
       final registerBloc = context.read<RegisterBloc>();
       final result = await registerBloc.getSubCategoriesUseCase(mainCategoryId);
       if (result.isSuccess && result.successData != null && mounted) {
+        final fetched = result.successData ?? [];
+        final hasOther = fetched.any(
+          (c) => c.name.trim().toLowerCase() == 'other' || c.name.trim().toLowerCase() == 'others',
+        );
+        final list = List<CategoryModel>.from(fetched);
+        if (!hasOther) {
+          list.add(CategoryModel(id: -1, name: 'Other'));
+        }
         setState(() {
-          _level4Categories = result.successData ?? [];
+          _level4Categories = list;
         });
       }
     } catch (_) {}
-    
+
     if (mounted) {
       setState(() {
         _isLoadingLevel4 = false;
@@ -78,13 +92,24 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
 
   void _onRegister() {
     if (_formKey.currentState!.validate()) {
-      final subCategoryId = _selectedLevel4Category?.id.toString() ??
-          _level4CategoryController.text.trim();
+      final isOther = _isOtherSelected ||
+          (_selectedLevel4Category != null &&
+              (_selectedLevel4Category!.name.trim().toLowerCase() == 'other' ||
+                  _selectedLevel4Category!.name.trim().toLowerCase() == 'others'));
+
+      final subCategoryId = isOther
+          ? 'other'
+          : (_selectedLevel4Category?.id.toString() ?? _level4CategoryController.text.trim());
+
+      final otherCategoryName = isOther ? _otherCategoryNameController.text.trim() : '';
+
       context.read<RegisterBloc>().add(
         UpdateBusinessInfo(
           businessName: _businessNameController.text.trim(),
           mainBusinessCategoryId: _selectedMainCategory?.id.toString() ?? '',
           businessCategoryId: subCategoryId,
+          isOtherCategory: isOther,
+          otherCategoryName: otherCategoryName,
           referralCode: _referralController.text.trim(),
         ),
       );
@@ -157,13 +182,13 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                   (_selectedMainCategory!.name.trim().toLowerCase() == 'other' ||
                       _selectedMainCategory!.name.trim().toLowerCase() == 'others'))
                 CustomTextField(
-                  controller: _level4CategoryController,
-                  label: 'Sub Business Category',
-                  hint: 'Enter your sub business category',
+                  controller: _otherCategoryNameController,
+                  label: 'Sub Business Category Name',
+                  hint: 'Enter your sub business category name',
                   validator: (value) =>
                       value?.trim().isEmpty ?? true ? 'Sub category is required' : null,
                 )
-              else
+              else ...[
                 _buildSelectionField(
                   label: 'Sub Business Category',
                   hint: _selectedMainCategory == null
@@ -179,18 +204,34 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                       isSubCategory: true,
                       items: _level4Categories,
                       onSelected: (category) {
+                        final isOther = category.name.trim().toLowerCase() == 'other' ||
+                            category.name.trim().toLowerCase() == 'others' ||
+                            category.id == -1;
                         setState(() {
                           _selectedLevel4Category = category;
                           _level4CategoryController.text = category.name;
+                          _isOtherSelected = isOther;
                         });
                       },
                     );
                   },
-                  validator: (val) => (_selectedLevel4Category == null &&
+                  validator: (val) => (!_isOtherSelected &&
+                          _selectedLevel4Category == null &&
                           _level4CategoryController.text.trim().isEmpty)
                       ? 'Sub category is required'
                       : null,
                 ),
+                if (_isOtherSelected) ...[
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    controller: _otherCategoryNameController,
+                    label: 'Specify Other Category Name',
+                    hint: 'e.g. Robotics & Automation',
+                    validator: (value) =>
+                        value?.trim().isEmpty ?? true ? 'Category name is required' : null,
+                  ),
+                ],
+              ],
               const SizedBox(height: 16),
               CustomTextField(
                 controller: _referralController,

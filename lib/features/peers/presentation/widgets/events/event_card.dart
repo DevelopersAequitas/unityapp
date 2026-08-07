@@ -6,6 +6,7 @@ import 'package:unity/features/peers/presentation/screens/event_details_screen.d
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'event_cta_button.dart';
 
 class EventCard extends StatelessWidget {
@@ -88,7 +89,9 @@ class EventCard extends StatelessWidget {
         children: [
           if (event.hasImage) ...[
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
               child: AspectRatio(
                 aspectRatio: 1.8,
                 child: CachedNetworkImage(
@@ -144,16 +147,16 @@ class EventCard extends StatelessWidget {
                           event.title.trim().toLowerCase()) ...[
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Iconsax.activity,
                           size: 14,
-                          color: Color(0xFF6366F1),
+                          color: AppColor.primary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           event.circle!.name,
-                          style: const TextStyle(
-                            color: Color(0xFF6366F1),
+                          style: TextStyle(
+                            color: AppColor.primary,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),

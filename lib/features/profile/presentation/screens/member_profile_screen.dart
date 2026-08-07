@@ -518,13 +518,18 @@ Visibility: $visibility | Connection Status: $status
                         context: context,
                         isScrollControlled: true,
                         backgroundColor: Colors.transparent,
-                        builder: (context) => CommentBottomSheet(post: post),
+                        builder: (context) => CommentBottomSheet(post: displayPost),
                       );
                       if (updatedPost != null) {
                         setState(() {
                           _commentCounts[post.id] = updatedPost.comments;
-                          _likeCounts[post.id] = updatedPost.likes;
-                          _likedStates[post.id] = updatedPost.isLiked;
+                          // Preserve local like state & count so commenting never overrides/removes like state
+                          if (!_likeCounts.containsKey(post.id)) {
+                            _likeCounts[post.id] = updatedPost.likes;
+                          }
+                          if (!_likedStates.containsKey(post.id)) {
+                            _likedStates[post.id] = updatedPost.isLiked;
+                          }
                         });
                       }
                     },
@@ -560,7 +565,7 @@ Visibility: $visibility | Connection Status: $status
                           builder: (context) => EditPostScreen(post: post),
                         ),
                       );
-                      if (result == true && mounted) {
+                      if (result == true && mounted && context.mounted) {
                         context.read<ProfileBloc>().add(
                           LoadProfileEvent(isOwnProfile: false, userId: widget.memberId),
                         );

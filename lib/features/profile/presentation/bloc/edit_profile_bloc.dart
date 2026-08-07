@@ -309,11 +309,18 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
             event.mainBusinessCategoryId!.isNotEmpty)
           'main_business_category_id': event.mainBusinessCategoryId,
         if (event.businessCategoryId != null &&
-            event.businessCategoryId!.isNotEmpty)
+            event.businessCategoryId!.isNotEmpty &&
+            event.businessCategoryId != '-1')
           'business_category_id': event.businessCategoryId,
         if (event.businessSubCategory != null &&
             event.businessSubCategory!.isNotEmpty)
           'business_sub_category': event.businessSubCategory,
+        if (event.businessCategoryId == '-1' ||
+            (event.businessSubCategory != null && event.businessSubCategory!.isNotEmpty)) ...{
+          'is_other_category': true,
+          'other_category_name': event.businessSubCategory,
+          'custom_category_name': event.businessSubCategory,
+        },
         if (event.businessType != null && event.businessType!.isNotEmpty)
           'business_type': event.businessType,
         if (event.companyType != null && event.companyType!.isNotEmpty)

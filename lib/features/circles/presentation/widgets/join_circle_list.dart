@@ -5,8 +5,7 @@ import 'package:unity/features/circles/presentation/bloc/circles_state.dart';
 import 'package:unity/features/circles/presentation/bloc/circles_event.dart';
 import 'package:unity/features/circles/domain/entities/circle_entity.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
-import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
+import 'package:unity/features/circle_join/presentation/pages/circle_join_screen.dart';
 import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
 import 'package:unity/features/circle_join/data/datasources/circle_join_local_data_source.dart';
 import 'package:unity/features/circle_join/presentation/bloc/circle_join_status_bloc.dart';
@@ -639,18 +638,12 @@ class _JoinCircleListState extends State<JoinCircleList> {
       circleId = matchingCircle.id;
     }
 
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => BlocProvider(
-        create: (dialogContext) =>
-            CircleJoinBloc(CircleJoinRepositoryImpl(ApiService()))..add(
-              FetchCategoriesEvent(
-                circleId,
-                defaultSectorName: category.name,
-                defaultSectorId: int.tryParse(category.categoryId),
-              ),
-            ),
-        child: CircleJoinDialog(circleId: circleId),
+    final result = await Navigator.push<bool>(
+      context,
+      CircleJoinScreen.route(
+        circleId: circleId,
+        defaultSectorName: category.name,
+        defaultSectorId: int.tryParse(category.categoryId),
       ),
     );
 

@@ -10,12 +10,10 @@ import 'package:unity/features/circle_details/data/repositories_impl/circle_deta
 import 'package:unity/features/circle_details/data/datasources/circle_details_remote_data_source.dart';
 import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
     as migrated;
-import '../../domain/entities/circle_entity.dart';
+import 'package:unity/features/circles/domain/entities/circle_entity.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart'
     as events_view;
-import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
-import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
-import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
+import 'package:unity/features/circle_join/presentation/pages/circle_join_screen.dart';
 class CircleCard extends StatelessWidget {
   final CircleEntity circle;
   final bool isJoinedEffective;
@@ -424,22 +422,16 @@ class CircleCard extends StatelessWidget {
   Future<void> _triggerJoinFlow(BuildContext context) async {
     if (!context.mounted) return;
     final defaultCat = circle.categories.isNotEmpty ? circle.categories.first : null;
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => BlocProvider(
-        create: (dialogContext) =>
-            CircleJoinBloc(CircleJoinRepositoryImpl(ApiService()))..add(
-              FetchCategoriesEvent(
-                circle.id,
-                defaultSectorName: defaultCat != null
-                    ? (defaultCat['category_name'] ?? defaultCat['name'])?.toString()
-                    : null,
-                defaultSectorId: defaultCat != null
-                    ? int.tryParse(defaultCat['id']?.toString() ?? '')
-                    : null,
-              ),
-            ),
-        child: CircleJoinDialog(circleId: circle.id),
+    final result = await Navigator.push<bool>(
+      context,
+      CircleJoinScreen.route(
+        circleId: circle.id,
+        defaultSectorName: defaultCat != null
+            ? (defaultCat['category_name'] ?? defaultCat['name'])?.toString()
+            : null,
+        defaultSectorId: defaultCat != null
+            ? int.tryParse(defaultCat['id']?.toString() ?? '')
+            : null,
       ),
     );
 

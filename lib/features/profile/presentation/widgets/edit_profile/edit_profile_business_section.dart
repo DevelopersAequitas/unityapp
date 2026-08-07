@@ -8,6 +8,7 @@ import 'package:unity/features/auth/data/models/category_model.dart';
 class EditProfileBusinessSection extends StatelessWidget {
   final TextEditingController businessTypeController;
   final TextEditingController businessSubCategoryController;
+  final TextEditingController? otherSubCategoryNameController;
   final TextEditingController companyTypeController;
   final TextEditingController yearOfEstablishmentController;
   final TextEditingController annualRevenueRangeController;
@@ -29,6 +30,7 @@ class EditProfileBusinessSection extends StatelessWidget {
     super.key,
     required this.businessTypeController,
     required this.businessSubCategoryController,
+    this.otherSubCategoryNameController,
     required this.companyTypeController,
     required this.yearOfEstablishmentController,
     required this.annualRevenueRangeController,
@@ -73,7 +75,7 @@ class EditProfileBusinessSection extends StatelessWidget {
             hint: 'Enter your sub business category',
             prefixIcon: const Icon(Iconsax.status_up, size: 20),
           )
-        else
+        else ...[
           CustomTextField(
             controller: businessSubCategoryController,
             label: 'Sub Business Category',
@@ -88,6 +90,19 @@ class EditProfileBusinessSection extends StatelessWidget {
             prefixIcon: const Icon(Iconsax.status_up, size: 20),
             suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
           ),
+          if (selectedSubCategory != null &&
+              (selectedSubCategory!.name.trim().toLowerCase() == 'other' ||
+                  selectedSubCategory!.name.trim().toLowerCase() == 'others' ||
+                  selectedSubCategory!.id == -1)) ...[
+            SizedBox(height: 16.0),
+            CustomTextField(
+              controller: otherSubCategoryNameController ?? businessSubCategoryController,
+              label: 'Specify Other Sub Category Name',
+              hint: 'e.g. Robotics & Automation',
+              prefixIcon: const Icon(Iconsax.edit, size: 20),
+            ),
+          ],
+        ],
         SizedBox(height: 16.0),
         CustomTextField(
           controller: companyTypeController,
