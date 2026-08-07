@@ -272,6 +272,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       willingToMentor: detail.willingToMentor,
       openToCrossCityCollaboration: detail.openToCrossCityCollaboration,
       openToSpeakingAtEvents: detail.openToSpeakingAtEvents,
+      introVideoId: detail.introVideoId,
+      introVideoUrl: detail.introVideoUrl,
     );
   }
 

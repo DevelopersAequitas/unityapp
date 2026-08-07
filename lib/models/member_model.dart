@@ -241,6 +241,8 @@ class MemberDetail {
   final String? contactVisibility;
   final int creativesCount;
   final bool isBookmark;
+  final String? introVideoId;
+  final String? introVideoUrl;
 
   // New fields
   final String? state;
@@ -348,6 +350,8 @@ class MemberDetail {
     this.profileMatch,
     this.contactVisibility,
     this.creativesCount = 0,
+    this.introVideoId,
+    this.introVideoUrl,
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
@@ -550,8 +554,8 @@ class MemberDetail {
           json['open_to_speaking_at_events'] == true,
       media: (json['media'] is List)
           ? (json['media'] as List)
-                .whereType<Map<String, dynamic>>()
-                .map((e) => ProfileMediaEntity.fromJson(e))
+                .map((e) => e is Map ? ProfileMediaEntity.fromJson(Map<String, dynamic>.from(e)) : null)
+                .whereType<ProfileMediaEntity>()
                 .toList()
           : const [],
       profileMatch: json['profile_match'] != null
@@ -560,6 +564,26 @@ class MemberDetail {
             )
           : null,
       isBookmark: json['is_bookmark'] == true || json['is_bookmarked'] == true,
+      introVideoId: (() {
+        if (json['intro_video'] is Map) {
+          return json['intro_video']['id']?.toString();
+        }
+        if (json['intro_video'] is String) {
+          return json['intro_video'].toString();
+        }
+        return json['intro_video_id']?.toString() ??
+            json['profile_video_id']?.toString();
+      })(),
+      introVideoUrl: (() {
+        if (json['intro_video'] is Map) {
+          return json['intro_video']['url']?.toString();
+        }
+        if (json['intro_video'] is String) {
+          return json['intro_video'].toString();
+        }
+        return json['intro_video_url']?.toString() ??
+            json['profile_video_url']?.toString();
+      })(),
     );
   }
 }

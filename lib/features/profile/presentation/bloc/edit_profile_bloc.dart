@@ -7,6 +7,7 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/update_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/upload_profile_file_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/download_image_usecase.dart'; 
+import 'package:unity/utils/media_url_utils.dart';
 
 // Events
 abstract class EditProfileEvent extends Equatable {
@@ -389,8 +390,10 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
           'profile_photo_id': _sanitizeId(event.profilePhotoId),
         if (event.coverPhotoId != null && event.coverPhotoId!.isNotEmpty)
           'cover_photo_id': _sanitizeId(event.coverPhotoId),
-        if (event.introVideoId != null && event.introVideoId!.isNotEmpty)
+        if (event.introVideoId != null && event.introVideoId!.isNotEmpty) ...{
           'intro_video_id': _sanitizeId(event.introVideoId),
+          'intro_video_url': MediaUrlUtils.resolveMediaUrl(event.introVideoId!),
+        },
       };
 
       await updateProfileUseCase(data: payload);

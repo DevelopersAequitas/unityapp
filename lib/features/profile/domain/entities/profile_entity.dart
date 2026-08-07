@@ -507,6 +507,8 @@ class ProfileEntity {
     String? contributionAwardName,
     String? contributionRecognition,
     String? communityDirectoryListing,
+    String? introVideoId,
+    String? introVideoUrl,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -586,6 +588,8 @@ class ProfileEntity {
       socialLinks: socialLinks ?? this.socialLinks,
       profilePhotoId: profilePhotoId ?? this.profilePhotoId,
       coverPhotoId: coverPhotoId ?? this.coverPhotoId,
+      introVideoId: introVideoId ?? this.introVideoId,
+      introVideoUrl: introVideoUrl ?? this.introVideoUrl,
       membershipStatus: membershipStatus ?? this.membershipStatus,
       membershipStatusLabel: membershipStatusLabel ?? this.membershipStatusLabel,
       membershipStartsAt: membershipStartsAt ?? this.membershipStartsAt,

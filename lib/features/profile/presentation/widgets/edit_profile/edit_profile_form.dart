@@ -604,14 +604,6 @@ DOB: ${p.dob} | Gender: ${p.gender}
     );
     if (file != null) {
       final File videoFile = File(file.path);
-      final int sizeInBytes = await videoFile.length();
-      final double sizeInMb = sizeInBytes / (1024 * 1024);
-      if (sizeInMb > 50) {
-        if (mounted) {
-          AppSnackBar.showError(context, 'Video size must be less than 50MB');
-        }
-        return;
-      }
       if (mounted) {
         context.read<EditProfileBloc>().add(UploadVideoEvent(file: videoFile));
       }

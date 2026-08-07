@@ -174,7 +174,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                           ),
                           SizedBox(height: 4.0),
                           Text(
-                            'MP4, MOV up to 200MB (Max 30s)',
+                            'MP4, MOV (Max 30s)',
                             style: AppTypography.labelSmall.withColor(
                               Colors.grey[400]!,
                             ),

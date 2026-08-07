@@ -591,13 +591,29 @@ class ProfileModel extends ProfileEntity {
       coverPhotoId: _parsePhotoId(
           profileData['cover_photo_id']?.toString(),
           extractCoverPhotoUrl(profileData)),
-      introVideoId: _parsePhotoId(
-          profileData['intro_video_id']?.toString() ??
-              profileData['profile_video_id']?.toString(),
-          profileData['intro_video_url']?.toString() ??
-              profileData['profile_video_url']?.toString()),
-      introVideoUrl: profileData['intro_video_url']?.toString() ??
-          profileData['profile_video_url']?.toString(),
+      introVideoId: (() {
+        if (profileData['intro_video'] is Map) {
+          return profileData['intro_video']['id']?.toString();
+        }
+        if (profileData['intro_video'] is String) {
+          return profileData['intro_video'].toString();
+        }
+        return _parsePhotoId(
+            profileData['intro_video_id']?.toString() ??
+                profileData['profile_video_id']?.toString(),
+            profileData['intro_video_url']?.toString() ??
+                profileData['profile_video_url']?.toString());
+      })(),
+      introVideoUrl: (() {
+        if (profileData['intro_video'] is Map) {
+          return profileData['intro_video']['url']?.toString();
+        }
+        if (profileData['intro_video'] is String) {
+          return profileData['intro_video'].toString();
+        }
+        return profileData['intro_video_url']?.toString() ??
+            profileData['profile_video_url']?.toString();
+      })(),
       referralCode:
           profileData['referral_code']?.toString() ??
           profileData['referralCode']?.toString(),
