@@ -15,6 +15,7 @@ class CustomButton extends StatelessWidget {
   final double? height;
   final double? fontSize;
   final IconData? icon;
+  final IconData? trailingIcon;
 
   const CustomButton({
     super.key,
@@ -27,6 +28,7 @@ class CustomButton extends StatelessWidget {
     this.height,
     this.fontSize,
     this.icon,
+    this.trailingIcon,
   });
 
   @override
@@ -74,6 +76,10 @@ class CustomButton extends StatelessWidget {
                           : (textColor ?? Colors.white),
                     ),
                   ),
+                  if (trailingIcon != null) ...[
+                    const SizedBox(width: 8),
+                    Icon(trailingIcon, color: isDisabled ? Colors.grey.shade600 : (textColor ?? Colors.white), size: 18),
+                  ],
                 ],
               ),
       ),

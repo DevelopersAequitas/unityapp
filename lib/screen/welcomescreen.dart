@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/features/auth/presentation/screens/register_screen.dart';
@@ -15,12 +16,7 @@ class DotGrid extends StatelessWidget {
   final int columns;
   final Color? color;
 
-  const DotGrid({
-    super.key,
-    this.rows = 4,
-    this.columns = 3,
-    this.color,
-  });
+  const DotGrid({super.key, this.rows = 4, this.columns = 3, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -56,195 +52,45 @@ class DotGrid extends StatelessWidget {
   }
 }
 
-/// Custom background painter drawing top waves, floating leaves, dots, and left wavy lines
+/// Pastel background painter giving a smooth, clean pastel backdrop
 class WelcomeBackgroundPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint();
 
-    // 1. Draw background top wave (Layer 1 - extends to ~47% of screen height)
-    final path1 = Path();
-    path1.moveTo(0, 0);
-    path1.lineTo(0, size.height * 0.47);
-    path1.quadraticBezierTo(
-      size.width * 0.5,
-      size.height * 0.40,
-      size.width,
-      size.height * 0.47,
-    );
-    path1.lineTo(size.width, 0);
-    path1.close();
-
+    // 1. Soft pastel background gradient spanning the top 50%
     paint.shader = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        AppColor.primaryUltraLight,
-        AppColor.primaryLight.withValues(alpha: 0.25),
+        const Color(0xFFEBF3FF), // Very soft pastel blue
+        const Color(0xFFF4F8FE),
+        Colors.white,
       ],
-    ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * 0.47));
-    canvas.drawPath(path1, paint);
+      stops: const [0.0, 0.5, 1.0],
+    ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
 
-    // 2. Draw foreground top wave (Layer 2 - extends to ~43% of screen height)
-    final path2 = Path();
-    path2.moveTo(0, 0);
-    path2.lineTo(0, size.height * 0.43);
-    path2.quadraticBezierTo(
-      size.width * 0.5,
-      size.height * 0.36,
-      size.width,
-      size.height * 0.43,
-    );
-    path2.lineTo(size.width, 0);
-    path2.close();
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
 
-    paint.shader = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        AppColor.primaryUltraLight.withValues(alpha: 0.7),
-        AppColor.secondaryLight.withValues(alpha: 0.12),
-      ],
-    ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * 0.43));
-    canvas.drawPath(path2, paint);
-
-    // 3. Draw wavy lines on the left side
-    final linePaint = Paint()
-      ..color = AppColor.primary.withValues(alpha: 0.12)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-
-    for (int i = 0; i < 3; i++) {
-      final linePath = Path();
-      final offsetX = i * 15.0;
-      linePath.moveTo(-20 + offsetX, 0);
-      linePath.cubicTo(
-        35 + offsetX,
-        size.height * 0.16,
-        15 + offsetX,
-        size.height * 0.32,
-        -30 + offsetX,
-        size.height * 0.45,
-      );
-      canvas.drawPath(linePath, linePaint);
-    }
-
-    // 4. Draw floating leaves/petals using brand primary/secondary palette
-    _drawLeaf(
-      canvas,
-      size.width * 0.15,
-      size.height * 0.30,
-      24,
-      0.6,
-      AppColor.primary.withValues(alpha: 0.45),
-    );
-    _drawLeaf(
-      canvas,
-      size.width * 0.20,
-      size.height * 0.12,
-      30,
-      0.3,
-      AppColor.secondary.withValues(alpha: 0.35),
-    );
-    _drawLeaf(
-      canvas,
-      size.width * 0.48,
-      size.height * 0.22,
-      25,
-      -0.4,
-      AppColor.primary.withValues(alpha: 0.5),
-    );
-    _drawLeaf(
-      canvas,
-      size.width * 0.60,
-      size.height * 0.32,
-      22,
-      -0.6,
-      AppColor.secondaryLight.withValues(alpha: 0.4),
-    );
-    _drawLeaf(
-      canvas,
-      size.width * 0.78,
-      size.height * 0.10,
-      34,
-      0.8,
-      AppColor.secondary.withValues(alpha: 0.4),
-    );
-    _drawLeaf(
-      canvas,
-      size.width * 0.88,
-      size.height * 0.18,
-      28,
-      -0.2,
-      AppColor.primary.withValues(alpha: 0.5),
-    );
-
-    // 5. Draw scattered white circular dots
-    final dotPaint = Paint()
-      ..color = AppColor.primary.withValues(alpha: 0.25)
-      ..style = PaintingStyle.fill;
-
+    // 2. Soft pastel organic ambient blur circle top-left
+    final circlePaint1 = Paint()
+      ..color = const Color(0xFFD0E3FF).withValues(alpha: 0.5)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 50);
     canvas.drawCircle(
-      Offset(size.width * 0.12, size.height * 0.07),
-      3.0,
-      dotPaint,
+      Offset(size.width * 0.1, size.height * 0.1),
+      120,
+      circlePaint1,
     );
-    canvas.drawCircle(
-      Offset(size.width * 0.25, size.height * 0.22),
-      3.5,
-      dotPaint,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.32, size.height * 0.13),
-      4.0,
-      dotPaint,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.53, size.height * 0.06),
-      3.0,
-      dotPaint,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.66, size.height * 0.12),
-      3.0,
-      dotPaint,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.72, size.height * 0.20),
-      4.5,
-      dotPaint,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.85, size.height * 0.09),
-      3.0,
-      dotPaint,
-    );
-  }
 
-  void _drawLeaf(
-    Canvas canvas,
-    double x,
-    double y,
-    double leafSize,
-    double angle,
-    Color color,
-  ) {
-    canvas.save();
-    canvas.translate(x, y);
-    canvas.rotate(angle);
-
-    final leafPath = Path();
-    leafPath.moveTo(0, 0);
-    leafPath.quadraticBezierTo(leafSize / 2, -leafSize / 3, leafSize, 0);
-    leafPath.quadraticBezierTo(leafSize / 2, leafSize / 3, 0, 0);
-    leafPath.close();
-
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    canvas.drawPath(leafPath, paint);
-    canvas.restore();
+    // 3. Soft pastel organic ambient blur circle top-right
+    final circlePaint2 = Paint()
+      ..color = const Color(0xFFE2ECFD).withValues(alpha: 0.6)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 60);
+    canvas.drawCircle(
+      Offset(size.width * 0.9, size.height * 0.25),
+      140,
+      circlePaint2,
+    );
   }
 
   @override
@@ -271,9 +117,7 @@ class WelcomeScreen extends StatelessWidget {
       onPressed: () {
         Navigator.push<void>(
           context,
-          MaterialPageRoute<void>(
-            builder: (context) => const LoginScreen(),
-          ),
+          MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
         );
       },
     );
@@ -322,9 +166,8 @@ class WelcomeScreen extends StatelessWidget {
         ? titleText.substring(welcomePrefix.length).trim()
         : titleText;
 
-    // Responsive Top Wave Height for background elements spacing (~45% of screen height)
+    // Responsive Top Wave Height for background elements spacing
     final screenHeight = MediaQuery.of(context).size.height;
-    final topPadding = screenHeight * 0.45;
 
     return GuestGuard(
       child: Scaffold(
@@ -334,158 +177,161 @@ class WelcomeScreen extends StatelessWidget {
           bottom: false,
           child: Stack(
             children: [
-              // Wave curves & wavy lines in the top section
+              // 1. Background custom wave painter
               Positioned.fill(
                 child: CustomPaint(painter: WelcomeBackgroundPainter()),
               ),
 
-              // Decorative Dot Grid (Top Right)
+              // 2. World Map SVG Overlay (Height increased, ShaderMask bottom-to-top light->dark gradient opacity)
               Positioned(
-                top: 55,
-                right: 28,
-                child: DotGrid(
-                  rows: 4,
-                  columns: 3,
-                  color: AppColor.primary.withValues(alpha: 0.4),
-                ),
-              ),
-
-              // World Map SVG Layer (Top Section)
-              Positioned(
-                top: 30,
-                left: 20,
-                right: 20,
+                top: screenHeight * 0.06,
+                left: 16,
+                right: 16,
                 child: Opacity(
-                  opacity: 0.12,
+                  opacity: 0.42,
                   child: SvgPicture.asset(
                     'assets/world_map.svg',
                     height: 180,
                     fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-
-              // Central App Icon Badge (12px rounded square)
-              Positioned(
-                top: screenHeight * 0.13,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColor.primary.withValues(alpha: 0.18),
-                          blurRadius: 20,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        'assets/icon.png',
-                        height: 72,
-                        width: 72,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Image.asset(
-                          'assets/circlelogo.png',
-                          height: 72,
-                          width: 72,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
+                    colorFilter: ColorFilter.mode(
+                      AppColor.primary.withValues(alpha: 0.45),
+                      BlendMode.srcIn,
                     ),
                   ),
                 ),
               ),
 
-              // Main Foreground Content
+              // 3. Dot Grid (Top Right)
+              // Positioned(
+              //   top: 50,
+              //   right: 24,
+              //   child: DotGrid(
+              //     rows: 4,
+              //     columns: 3,
+              //     color: AppColor.primary.withValues(alpha: 0.35),
+              //   ),
+              // ),
+
+              // 4. Foreground Content Column
               Positioned.fill(
                 child: Column(
                   children: [
                     Expanded(
                       child: SingleChildScrollView(
-                        physics: const ClampingScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(24, topPadding, 24, 20),
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // Welcoming text headers
+                            SizedBox(height: screenHeight * 0.35),
+
+                            // App Icon Badge (Top section, smaller)
+                            Container(
+                              padding: const EdgeInsets.all(0),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(16),
+                                // boxShadow: [
+                                //   BoxShadow(
+                                //     color: AppColor.primary.withValues(
+                                //       alpha: 0.15,
+                                //     ),
+                                //     blurRadius: 18,
+                                //     offset: const Offset(0, 6),
+                                //   ),
+                                // ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(22),
+                                child: Image.asset(
+                                  'assets/icon-bg.png',
+                                  height: 120,
+                                  width: 120,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Image.asset(
+                                        'assets/icon.png',
+                                        height: 52,
+                                        width: 52,
+                                        fit: BoxFit.contain,
+                                      ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: screenHeight * 0.05),
+
+                            // Welcoming Title Headers
                             if (hasWelcomePrefix) ...[
                               Text(
                                 welcomePrefix,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 24,
+                                style: AppTypography.h3.copyWith(
+                                  color: AppColor.textSecondary,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColor.headingtext,
-                                  fontFamily: 'Libre_Franklin',
+                                  letterSpacing: 0.3,
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 4),
                               Text(
                                 restOfTitle.toUpperCase(),
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w600,
+                                style: AppTypography.h1.bold.copyWith(
                                   color: AppColor.primary,
+                                  fontSize: 26,
+                                  letterSpacing: 1.0,
                                 ),
                               ),
                             ] else ...[
                               Text(
                                 titleText.toUpperCase(),
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.w500,
+                                style: AppTypography.h1.bold.copyWith(
                                   color: AppColor.primary,
+                                  fontSize: 28,
+                                  letterSpacing: 1.0,
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 12),
 
-                            // Subtitle (constrained to wrap cleanly)
+                            // Subtitle
                             SizedBox(
-                              width: 260,
+                              width: 280,
                               child: Text(
                                 AppConfigService.instance.translate(
                                   'welcome_subtitle',
                                   "World's First Community of Collaboration",
                                 ),
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  color: Colors.grey.shade600,
-                                  fontWeight: FontWeight.w500,
-                                  height: 1.4,
-                                  fontFamily: 'Libre_Franklin',
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: AppColor.textSecondary,
+                                  height: 1.45,
+                                  fontSize: 14,
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 48),
 
-                            // Decorative divider line with blue center dot
+                            // Decorative Dot Line
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Container(
-                                  width: 50,
+                                  width: 48,
                                   height: 1.2,
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       colors: [
                                         Colors.transparent,
-                                        AppColor.primary.withValues(alpha: 0.3),
+                                        AppColor.primary.withValues(
+                                          alpha: 0.35,
+                                        ),
                                       ],
                                     ),
                                   ),
                                 ),
                                 Container(
-                                  width: 7,
-                                  height: 7,
+                                  width: 6,
+                                  height: 6,
                                   margin: const EdgeInsets.symmetric(
                                     horizontal: 8,
                                   ),
@@ -495,12 +341,14 @@ class WelcomeScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Container(
-                                  width: 50,
+                                  width: 48,
                                   height: 1.2,
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       colors: [
-                                        AppColor.primary.withValues(alpha: 0.3),
+                                        AppColor.primary.withValues(
+                                          alpha: 0.35,
+                                        ),
                                         Colors.transparent,
                                       ],
                                     ),
@@ -513,16 +361,16 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // Bottom Action Area (Buttons & Terms/Privacy Policy)
+                    // Bottom Action Area
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildLoginButton(context),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           _buildJoinButton(context),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 18),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.center,
@@ -530,21 +378,21 @@ class WelcomeScreen extends StatelessWidget {
                               Icon(
                                 Icons.shield_outlined,
                                 color: AppColor.primary,
-                                size: 24,
+                                size: 18,
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: RichText(
                                   text: TextSpan(
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFF475569),
+                                    style: AppTypography.captionSmall.copyWith(
+                                      color: AppColor.textSecondary,
+                                      fontSize: 11,
                                       height: 1.4,
-                                      fontFamily: 'Libre_Franklin',
                                     ),
                                     children: [
                                       const TextSpan(
-                                        text: 'By continuing, you agree to our ',
+                                        text:
+                                            'By continuing, you agree to our ',
                                       ),
                                       TextSpan(
                                         text: 'Terms of Service',

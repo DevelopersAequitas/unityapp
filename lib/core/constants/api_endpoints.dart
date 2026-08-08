@@ -135,7 +135,7 @@ class ApiEndpoints {
   static String registerEvent(String occurrenceId) =>
       '/events/$occurrenceId/register';
 
-  // Contact Posts
+  // Contact Posts 
   static const String contactPosts = '/contact-posts';
   static const String contactsPermission = '/user/contacts/permission';
 

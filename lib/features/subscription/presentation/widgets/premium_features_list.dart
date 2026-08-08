@@ -8,97 +8,133 @@ class PremiumFeaturesList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final features = [
       const _FeatureItem(
         icon: Iconsax.people,
-        title: "All Activities Unlocked",
-        description: "Attend events, request P2P meetings, and participate in deals.",
+        title: "All Network Activities Unlocked",
+        description: "Attend exclusive events, request P2P meetings & deals.",
       ),
       const _FeatureItem(
         icon: Iconsax.scan_barcode,
-        title: "Scan & Connect Profiles",
-        description: "Seamlessly scan other peers' QR codes to connect instantly.",
+        title: "Instant QR Profile Scanning",
+        description: "Seamlessly scan and save peer connections instantly.",
       ),
       const _FeatureItem(
         icon: Iconsax.location,
-        title: "Nearby Collaborations",
-        description: "Find and engage with peers close to your geographical location.",
+        title: "Geo Nearby Collaborations",
+        description: "Discover and connect with peers in your immediate area.",
       ),
       const _FeatureItem(
         icon: Iconsax.ranking,
-        title: "Leaderboard & Stats",
-        description: "Track your real-time impact score, coins earned, and milestones.",
+        title: "Leaderboard & Real-time Stats",
+        description: "Track your impact score, earned coins, and rank.",
       ),
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColor.cardBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColor.postpaidBorder,
-          width: 1,
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant,
         ),
       ),
+      color: theme.colorScheme.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // MD3 Header
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              "Benefits Included",
-              style: AppTypography.bodyLarge.copyWith(
-                color: AppColor.textHeading,
-                fontWeight: FontWeight.bold,
-              ),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColor.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Iconsax.crown,
+                    color: AppColor.primary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Pro Membership Benefits",
+                      style: AppTypography.titleSmall.bold.copyWith(
+                        color: AppColor.textHeading,
+                      ),
+                    ),
+                    Text(
+                      "Included with your Global Peer Pro pass",
+                      style: AppTypography.captionSmall.copyWith(
+                        color: AppColor.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          ...features.map((feature) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: AppColor.primary.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      feature.icon,
-                      color: AppColor.primary,
-                      size: 16,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          feature.title,
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: AppColor.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: features.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final feature = entry.value;
+                final isLast = idx == features.length - 1;
+
+                return Padding(
+                  padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColor.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          feature.description,
-                          style: AppTypography.caption.copyWith(
-                            color: AppColor.textSecondary,
-                            height: 1.3,
-                          ),
+                        child: Icon(
+                          feature.icon,
+                          color: AppColor.primary,
+                          size: 18,
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              feature.title,
+                              style: AppTypography.bodySmall.bold.copyWith(
+                                color: AppColor.textHeading,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              feature.description,
+                              style: AppTypography.captionSmall.copyWith(
+                                color: AppColor.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            );
-          }),
+                );
+              }).toList(),
+            ),
+          ),
         ],
       ),
     );

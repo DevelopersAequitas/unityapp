@@ -72,16 +72,48 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
   }
 
   Future<void> _handlePayment(PaymentEntity payment) async {
+    await AccessControlService.refreshFromServerIfPossible();
+
     if (AccessControlService.isFreePeer) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Circle membership requires an active annual subscription. Please purchase a plan first.',
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-          duration: Duration(seconds: 4),
+          title: const Text(
+            'Pro Membership Required',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: const Text(
+            'Before paying circle fee, you should become a Global Peer Pro (1 Year) member first.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  SubscriptionScreen.route(hideMonthlyPlans: true),
+                );
+              },
+              child: const Text('Upgrade to Pro'),
+            ),
+          ],
         ),
       );
-      Navigator.push(context, SubscriptionScreen.route());
       return;
     }
 

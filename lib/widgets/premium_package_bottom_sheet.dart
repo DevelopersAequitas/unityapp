@@ -4,6 +4,8 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/circle_service.dart';
 
 class PremiumPackageBottomSheet extends StatelessWidget {
@@ -150,6 +152,56 @@ class PremiumPackageBottomSheet extends StatelessWidget {
                 onPressed: () async {
                   final navigator = Navigator.of(context);
                   final scaffoldMsg = ScaffoldMessenger.of(context);
+
+                  // Refresh membership status just-in-time from server if possible
+                  await AccessControlService.refreshFromServerIfPossible();
+
+                  if (AccessControlService.isFreePeer) {
+                    // Free user must upgrade to Global Peer Pro (1 Year) first
+                    if (!context.mounted) return;
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        title: const Text(
+                          'Pro Membership Required',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        content: const Text(
+                          'Before paying circle fee, you should become a Global Peer Pro (1 Year) member first.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Cancel'),
+                          ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColor.primary,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              navigator.pop(); // close bottom sheet
+                              Navigator.push(
+                                ctx,
+                                SubscriptionScreen.route(hideMonthlyPlans: true),
+                              );
+                            },
+                            child: const Text('Upgrade to Pro'),
+                          ),
+                        ],
+                      ),
+                    );
+                    return;
+                  }
+
+                  if (!context.mounted) return;
 
                   // Show elegant loader
                   showDialog(

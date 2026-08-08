@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:unity/core/constants/app_environment.dart';
+import 'package:country_state_city/country_state_city.dart' as csc;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
 import 'package:unity/bloc/login/login_event.dart';
@@ -18,7 +20,6 @@ import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
@@ -67,10 +68,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _onEmailChanged() {
     final input = _emailController.text.trim().toLowerCase();
-    
+
     // Check if it is a demo email (uses password login bypass)
     final isDemoEmail = _demoEmails.contains(input);
-    
+
     // Check if it is a demo phone (uses dev environment OTP flow)
     String cleanedPhone = input.replaceAll(RegExp(r'[^\d+]'), '');
     if (cleanedPhone.startsWith('+')) {
@@ -83,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
       cleanedPhone = '91$cleanedPhone';
     }
     final isDemoPhone = AppEnvironment.devPhones.contains(cleanedPhone);
-    
+
     // Only show password fields for demo email users, not phone users
     if (isDemoEmail != _isDemoUser) {
       setState(() {
@@ -92,11 +93,21 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     // Switch environment dynamically based on email or phone
-    final targetFlavor = (isDemoEmail || isDemoPhone) ? Flavor.dev : (_originalFlavor ?? Flavor.prod);
+    final targetFlavor = (isDemoEmail || isDemoPhone)
+        ? Flavor.dev
+        : (_originalFlavor ?? Flavor.prod);
     if (AppEnvironment.flavor != targetFlavor) {
       AppEnvironment.flavor = targetFlavor;
-      debugPrint('[LoginScreen] Switched AppEnvironment.flavor to: $targetFlavor');
+      debugPrint(
+        '[LoginScreen] Switched AppEnvironment.flavor to: $targetFlavor',
+      );
     }
+  }
+
+  bool _isDigitsOnly(String input) {
+    final clean = input.trim();
+    if (clean.isEmpty) return false;
+    return RegExp(r'^\+?\d+$').hasMatch(clean);
   }
 
   // Form key for validation
@@ -105,6 +116,49 @@ class _LoginScreenState extends State<LoginScreen> {
   // Form Controllers
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+
+  // Selected Country Code for phone input (Default: India +91 / 🇮🇳)
+  String _selectedCountryCode = '+91';
+  String _selectedCountryFlag = '🇮🇳';
+
+  void _showCountryPicker() async {
+    final countries = await csc.getAllCountries();
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return _SearchableCountryPickerBottomSheet(
+          countries: countries,
+          onSelected: (csc.Country country) {
+            final code = country.phoneCode.startsWith('+')
+                ? country.phoneCode
+                : '+${country.phoneCode}';
+            final flag = _countryCodeToEmoji(country.isoCode);
+            setState(() {
+              _selectedCountryCode = code;
+              _selectedCountryFlag = flag.isNotEmpty ? flag : '🌐';
+            });
+          },
+        );
+      },
+    );
+  }
+
+  String _countryCodeToEmoji(String countryCode) {
+    if (countryCode.length != 2) return '';
+    try {
+      int firstLetter =
+          countryCode.toUpperCase().codeUnitAt(0) - 0x41 + 0x1F1E6;
+      int secondLetter =
+          countryCode.toUpperCase().codeUnitAt(1) - 0x41 + 0x1F1E6;
+      return String.fromCharCode(firstLetter) +
+          String.fromCharCode(secondLetter);
+    } catch (_) {
+      return '';
+    }
+  }
 
   // Focus Nodes
   final _emailFocus = FocusNode();
@@ -134,13 +188,17 @@ class _LoginScreenState extends State<LoginScreen> {
         return 'Please enter a valid email address';
       }
     } else {
-      // Check if it is a phone number: clean digits should be between 10 and 15 digits
+      // Check if it is a phone number
       final digits = trimmed.replaceAll(RegExp(r'[^\d]'), '');
       if (digits.length < 10) {
-        return 'Please enter a valid email or 10-digit mobile number';
+        return 'Please enter a valid 10-digit mobile number';
       }
       if (trimmed.contains(RegExp(r'[a-zA-Z]'))) {
         return 'Please enter a valid email or mobile number';
+      }
+      // Warning/Check if country code is missing when full raw string has no + prefix and 10 digits
+      if (!trimmed.startsWith('+') && digits.length == 10) {
+        // Will auto-append +91 in OTP request flow
       }
     }
 
@@ -191,10 +249,18 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    String input = _emailController.text.trim();
+    if (_isDigitsOnly(input)) {
+      if (!input.startsWith('+')) {
+        final cleanCode = _selectedCountryCode.startsWith('+')
+            ? _selectedCountryCode
+            : '+$_selectedCountryCode';
+        input = '$cleanCode$input';
+      }
+    }
+
     // Dispatch OtpRequested event to LoginBloc
-    context.read<LoginBloc>().add(
-      OtpRequested(emailOrPhone: _emailController.text.trim()),
-    );
+    context.read<LoginBloc>().add(OtpRequested(emailOrPhone: input));
   }
 
   /// Handles main button action based on demo user status
@@ -211,7 +277,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final double screenHeight = MediaQuery.of(context).size.height;
-    final double screenWidth = MediaQuery.of(context).size.width;
 
     return GuestGuard(
       child: BlocConsumer<LoginBloc, LoginState>(
@@ -239,8 +304,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 isScrollControlled: true,
                 backgroundColor: Colors.transparent,
                 barrierColor: Colors.black.withValues(alpha: 0.5),
-                builder: (context) =>
-                    LoginOtpVerificationScreen(emailOrPhone: state.emailOrPhone),
+                builder: (context) => LoginOtpVerificationScreen(
+                  emailOrPhone: state.emailOrPhone,
+                ),
               );
             });
           } else if (state is LoginSuccess) {
@@ -276,169 +342,493 @@ class _LoginScreenState extends State<LoginScreen> {
           final isLoading = state is LoginLoading;
 
           return Scaffold(
-            appBar: SharedAppBar(
-              backgroundColor: AppColor.white,
-              elevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                color: Colors.black,
-                onPressed: () {
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
-                  } else {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const WelcomeScreen(),
-                      ),
-                    );
-                  }
-                },
-              ),
-            ),
             backgroundColor: Colors.white,
             body: SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // Limit max width for large tablets / desktops
-                      double contentWidth = constraints.maxWidth > 500
-                          ? 450
-                          : constraints.maxWidth * 0.90;
+              top: false,
+              bottom: false,
+              child: Stack(
+                children: [
+                  // 1. Pastel Background Painter
+                  Positioned.fill(
+                    child: CustomPaint(painter: WelcomeBackgroundPainter()),
+                  ),
 
-                      return Container(
-                        width: contentWidth,
-                        padding: EdgeInsets.only(
-                          top: screenHeight * 0.02,
-                          bottom: screenHeight * 0.03,
+                  // 2. World Map SVG Overlay
+                  Positioned(
+                    top: screenHeight * 0.04,
+                    left: 16,
+                    right: 16,
+                    child: Opacity(
+                      opacity: 0.42,
+                      child: SvgPicture.asset(
+                        'assets/world_map.svg',
+                        height: 180,
+                        fit: BoxFit.contain,
+                        colorFilter: ColorFilter.mode(
+                          AppColor.primary.withValues(alpha: 0.45),
+                          BlendMode.srcIn,
                         ),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              /// LOGO
-                              Container(
-                                constraints: BoxConstraints(
-                                  maxHeight: screenHeight * 0.15,
-                                  maxWidth: screenWidth * 0.35,
-                                ),
-                                padding: const EdgeInsets.all(8),
-                                alignment: Alignment.center,
-                                child: Image.asset(
-                                  AppAssets.peersGlobalLogo,
-                                  fit: BoxFit.contain,
-                                  alignment: Alignment.center,
-                                ),
+                      ),
+                    ),
+                  ),
+
+                  // 3. Floating Back Button (Over the world map overlay)
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 10,
+                    left: 16,
+                    child: InkWell(
+                      onTap: () {
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        } else {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute<void>(
+                              builder: (context) => const WelcomeScreen(),
+                            ),
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_sharp,
+                          color: AppColor.textHeading,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // 4. Main Scrollable Content
+                  Positioned.fill(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          double contentWidth = constraints.maxWidth > 500
+                              ? 450
+                              : constraints.maxWidth * 0.90;
+
+                          final bool isPhoneNumber = _isDigitsOnly(
+                            _emailController.text,
+                          );
+
+                          return Center(
+                            child: Container(
+                              width: contentWidth,
+                              padding: EdgeInsets.only(
+                                top: screenHeight * 0.35,
+                                bottom: screenHeight * 0.04,
                               ),
-                              SizedBox(height: screenHeight * 0.03),
-
-                              /// Heading
-                              Text(
-                                "Welcome Back",
-                                style: AppTypography.headingLarge.withColor(
-                                  AppColor.headingtext,
-                                ),
-                              ),
-                              SizedBox(height: screenHeight * 0.008),
-
-                              Text(
-                                "Log in to your account",
-                                style: AppTypography.body.withColor(
-                                  Colors.grey.shade600,
-                                ),
-                              ),
-                              SizedBox(height: screenHeight * 0.05),
-
-                              /// Email or Mobile Number Field
-                              CustomTextField(
-                                controller: _emailController,
-                                label: "Email or Mobile Number",
-                                hint: "Enter your email or mobile number",
-                                keyboardType: TextInputType.emailAddress,
-                                validator: _validateInput,
-                                focusNode: _emailFocus,
-                                onSubmitted: (value) {
-                                  if (_isDemoUser) {
-                                    _passwordFocus.requestFocus();
-                                  } else {
-                                    _handleAction();
-                                  }
-                                },
-                              ),
-
-                              if (_isDemoUser) ...[
-                                SizedBox(height: screenHeight * 0.025),
-
-                                /// Password Field
-                                CustomTextField(
-                                  controller: _passwordController,
-                                  label: "Password",
-                                  hint: "Enter your password",
-                                  obscureText: true,
-                                  focusNode: _passwordFocus,
-                                  onSubmitted: (value) {
-                                    _handleAction();
-                                  },
-                                ),
-                              ],
-
-                              SizedBox(height: screenHeight * 0.04),
-
-                              /// Action Button
-                              CustomButton(
-                                text: _isDemoUser ? "Log In" : "Send OTP",
-                                onPressed: _handleAction,
-                                isLoading: isLoading,
-                                backgroundColor: AppColor.buttonbackgroundcolor,
-                                height: screenHeight * 0.065,
-                              ),
-
-                              SizedBox(height: screenHeight * 0.03),
-
-                              /// Signup Link
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    "Don't have an account? ",
-                                    style: AppTypography.body,
-                                  ),
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const RegisterScreen(),
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    /// App Icon Badge (Matching WelcomeScreen)
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.4,
                                         ),
-                                      );
-                                    },
-                                    child: Text(
-                                      "Sign up",
-                                      style: AppTypography.body.bold.withColor(
-                                        AppColor.buttonbackgroundcolor,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(22),
+                                        child: Image.asset(
+                                          'assets/icon-bg.png',
+                                          height: 100,
+                                          width: 100,
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) =>
+                                                  Image.asset(
+                                                    AppAssets.peersGlobalLogo,
+                                                    height: 70,
+                                                    width: 70,
+                                                    fit: BoxFit.contain,
+                                                  ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    SizedBox(height: screenHeight * 0.04),
+
+                                    /// Heading
+                                    Text(
+                                      "Welcome Back",
+                                      style: AppTypography.h2.bold.withColor(
+                                        AppColor.headingtext,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+
+                                    Text(
+                                      "Log in to your account",
+                                      style: AppTypography.bodyMedium.withColor(
+                                        Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    SizedBox(height: screenHeight * 0.04),
+
+                                    /// Email or Mobile Number Field
+                                    CustomTextField(
+                                      controller: _emailController,
+                                      label: "EMAIL ADDRESS OR PHONE NUMBER",
+                                      hint:
+                                          "e.g. +91 1111111111 or name@company.com",
+                                      keyboardType: TextInputType.emailAddress,
+                                      validator: _validateInput,
+                                      focusNode: _emailFocus,
+                                      prefixIcon: isPhoneNumber
+                                          ? GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: _showCountryPicker,
+                                              child: Padding(
+                                                padding: const EdgeInsets.only(
+                                                  left: 14,
+                                                  right: 8,
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Text(
+                                                      '$_selectedCountryFlag $_selectedCountryCode',
+                                                      style: AppTypography
+                                                          .bodyMedium
+                                                          .bold
+                                                          .withColor(
+                                                            AppColor
+                                                                .textHeading,
+                                                          ),
+                                                    ),
+                                                    const SizedBox(width: 4),
+                                                    Icon(
+                                                      Icons
+                                                          .keyboard_arrow_down_rounded,
+                                                      size: 18,
+                                                      color:
+                                                          Colors.grey.shade600,
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      height: 20,
+                                                      width: 1,
+                                                      color:
+                                                          Colors.grey.shade300,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            )
+                                          : Padding(
+                                              padding: const EdgeInsets.only(
+                                                left: 8.0,
+                                              ),
+                                              child: const Icon(
+                                                Icons.person_outline_rounded,
+                                                color: Color(0xFF94A3B8),
+                                                size: 22,
+                                              ),
+                                            ),
+                                      onChanged: (val) {
+                                        setState(() {});
+                                      },
+                                      onSubmitted: (value) {
+                                        if (_isDemoUser) {
+                                          _passwordFocus.requestFocus();
+                                        } else {
+                                          _handleAction();
+                                        }
+                                      },
+                                    ),
+
+                                    if (isPhoneNumber) ...[
+                                      const SizedBox(height: 6),
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(
+                                            left: 12,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.info_outline_rounded,
+                                                size: 13,
+                                                color: AppColor.primary,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                'Country code ($_selectedCountryCode) will be included with your number.',
+                                                style: AppTypography
+                                                    .captionSmall
+                                                    .copyWith(
+                                                      color: AppColor.primary,
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+
+                                    if (_isDemoUser) ...[
+                                      SizedBox(height: screenHeight * 0.025),
+
+                                      /// Password Field
+                                      CustomTextField(
+                                        controller: _passwordController,
+                                        label: "Password",
+                                        hint: "Enter your password",
+                                        obscureText: true,
+                                        focusNode: _passwordFocus,
+                                        onSubmitted: (value) {
+                                          _handleAction();
+                                        },
+                                      ),
+                                    ],
+
+                                    SizedBox(height: screenHeight * 0.04),
+
+                                    /// Action Button
+                                    Builder(
+                                      builder: (context) {
+                                        final inputText = _emailController.text
+                                            .trim();
+                                        final bool isValidInput =
+                                            _validateInput(inputText) == null;
+
+                                        return CustomButton(
+                                          text: _isDemoUser
+                                              ? "Log In"
+                                              : "Send OTP",
+                                          trailingIcon: _isDemoUser
+                                              ? null
+                                              : Icons.arrow_forward_rounded,
+                                          onPressed: isValidInput
+                                              ? _handleAction
+                                              : null,
+                                          isLoading: isLoading,
+                                          backgroundColor: isValidInput
+                                              ? AppColor.buttonbackgroundcolor
+                                              : const Color(0xFF94A3B8),
+                                          height: 54,
+                                        );
+                                      },
+                                    ),
+
+                                    SizedBox(height: screenHeight * 0.03),
+
+                                    /// Signup Link
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          "Don't have an account? ",
+                                          style: AppTypography.body,
+                                        ),
+                                        GestureDetector(
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    const RegisterScreen(),
+                                              ),
+                                            );
+                                          },
+                                          child: Text(
+                                            "Sign up",
+                                            style: AppTypography.body.bold
+                                                .withColor(
+                                                  AppColor
+                                                      .buttonbackgroundcolor,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+
+                                    SizedBox(height: screenHeight * 0.02),
+
+                                    const AuthTermsConditionsWidget(),
+                                  ],
+                                ),
                               ),
-
-                              SizedBox(height: screenHeight * 0.02),
-
-                              const AuthTermsConditionsWidget(),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _SearchableCountryPickerBottomSheet extends StatefulWidget {
+  final List<csc.Country> countries;
+  final ValueChanged<csc.Country> onSelected;
+
+  const _SearchableCountryPickerBottomSheet({
+    required this.countries,
+    required this.onSelected,
+  });
+
+  @override
+  State<_SearchableCountryPickerBottomSheet> createState() =>
+      _SearchableCountryPickerBottomSheetState();
+}
+
+class _SearchableCountryPickerBottomSheetState
+    extends State<_SearchableCountryPickerBottomSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  List<csc.Country> _filteredCountries = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _filteredCountries = List.from(widget.countries);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _filterCountries(String query) {
+    final q = query.trim().toLowerCase();
+    setState(() {
+      if (q.isEmpty) {
+        _filteredCountries = List.from(widget.countries);
+      } else {
+        _filteredCountries = widget.countries.where((c) {
+          final nameMatch = c.name.toLowerCase().contains(q);
+          final codeMatch = c.phoneCode.replaceAll('+', '').contains(q);
+          final isoMatch = c.isoCode.toLowerCase().contains(q);
+          return nameMatch || codeMatch || isoMatch;
+        }).toList();
+      }
+    });
+  }
+
+  String _countryCodeToEmoji(String countryCode) {
+    if (countryCode.length != 2) return '';
+    try {
+      int firstLetter =
+          countryCode.toUpperCase().codeUnitAt(0) - 0x41 + 0x1F1E6;
+      int secondLetter =
+          countryCode.toUpperCase().codeUnitAt(1) - 0x41 + 0x1F1E6;
+      return String.fromCharCode(firstLetter) +
+          String.fromCharCode(secondLetter);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.75,
+      margin: EdgeInsets.only(bottom: keyboardHeight),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      child: Column(
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('Select Country Code', style: AppTypography.headingMedium.bold),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _searchController,
+            onChanged: _filterCountries,
+            decoration: InputDecoration(
+              hintText: 'Search country or dial code...',
+              prefixIcon: const Icon(Icons.search),
+              hintStyle: AppTypography.inputHint.withColor(
+                Colors.grey.shade400,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: 12,
+                horizontal: 16,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: Color(0xFFE2E8F0),
+                  width: 1.5,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppColor.primary, width: 2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _filteredCountries.length,
+              itemBuilder: (context, index) {
+                final country = _filteredCountries[index];
+                final code = country.phoneCode.startsWith('+')
+                    ? country.phoneCode
+                    : '+${country.phoneCode}';
+                final flag = _countryCodeToEmoji(country.isoCode);
+                return ListTile(
+                  leading: Text(flag, style: const TextStyle(fontSize: 24)),
+                  title: Text(country.name, style: AppTypography.bodyMedium),
+                  trailing: Text(code, style: AppTypography.bodyMedium.bold),
+                  onTap: () {
+                    widget.onSelected(country);
+                    Navigator.pop(context);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -231,16 +231,34 @@ class _EventPassScreenState extends State<EventPassScreen> with WidgetsBindingOb
         final data = result['data'] as Map<String, dynamic>;
         final items = data['items'] as List<dynamic>? ?? [];
 
-        for (var item in items) {
-          if (item is Map<String, dynamic>) {
-            final occurrenceId = item['occurrence_id']?.toString();
-            final eventId = item['event_id']?.toString();
-            if (occurrenceId == widget.event.occurrenceId ||
-                eventId == widget.event.eventId) {
-              match = item;
-              break;
-            }
-          }
+        // 1. First priority: exact match by registration_id
+        if (regId != null && regId.isNotEmpty) {
+          match = items.firstWhere(
+            (item) =>
+                item is Map<String, dynamic> &&
+                item['registration_id']?.toString() == regId,
+            orElse: () => null,
+          ) as Map<String, dynamic>?;
+        }
+
+        // 2. Second priority: match by occurrence_id (specific recurring date instance)
+        if (match == null && widget.event.occurrenceId.isNotEmpty) {
+          match = items.firstWhere(
+            (item) =>
+                item is Map<String, dynamic> &&
+                item['occurrence_id']?.toString() == widget.event.occurrenceId,
+            orElse: () => null,
+          ) as Map<String, dynamic>?;
+        }
+
+        // 3. Fallback: match by event_id if no specific occurrence matched
+        if (match == null && widget.event.eventId.isNotEmpty) {
+          match = items.firstWhere(
+            (item) =>
+                item is Map<String, dynamic> &&
+                item['event_id']?.toString() == widget.event.eventId,
+            orElse: () => null,
+          ) as Map<String, dynamic>?;
         }
       }
 
@@ -332,9 +350,16 @@ class _EventPassScreenState extends State<EventPassScreen> with WidgetsBindingOb
   }
 
   String _formatDateTimeString(String? startAtStr) {
+    // If we have displayDate and displayTime pre-formatted from backend on widget.event, use them to avoid UTC offsets
+    if (widget.event.displayDate.isNotEmpty) {
+      if (widget.event.displayTime.isNotEmpty) {
+        return '${widget.event.displayDate}, ${widget.event.displayTime}';
+      }
+      return widget.event.displayDate;
+    }
     if (startAtStr == null) return widget.event.displayDate;
     try {
-      final parsed = DateTime.parse(startAtStr).toLocal();
+      final parsed = DateTime.parse(startAtStr);
       return DateFormat('EEE, d MMM yyyy, h:mm a').format(parsed);
     } catch (_) {
       return widget.event.displayDate;

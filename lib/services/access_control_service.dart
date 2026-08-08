@@ -15,23 +15,34 @@ class AccessControlService {
   /// Sentinel that means "not yet loaded from API or storage".
   static const String _unknownStatus = '_unknown_';
 
+  static const _membershipEndsAtKey = 'membership_ends_at';
+
   /// Starts as _unknownStatus so isFreePeer is true until we hear otherwise.
   static String _membershipStatus = _unknownStatus;
+  static DateTime? _membershipEndsAt;
 
   /// Returns the cached membership status string (e.g. "free_peer", "member", etc.).
   /// Returns null when status has not been loaded yet.
   static String? get membershipStatus =>
       _membershipStatus == _unknownStatus ? null : _membershipStatus;
 
-  /// Returns true if current user is a free user OR if status is not yet known.
-  /// Treating unknown as free (safe default) prevents premium bypass before
-  /// the profile API has responded.
-  static bool get isFreePeer =>
-      _membershipStatus == _unknownStatus || _membershipStatus == freePeerStatus;
+  /// Returns true if user has an active, unexpired Pro membership.
+  static bool get isPro {
+    if (_membershipStatus == _unknownStatus || _membershipStatus == freePeerStatus) {
+      return false;
+    }
+    if (_membershipEndsAt != null) {
+      return _membershipEndsAt!.isAfter(DateTime.now());
+    }
+    return true;
+  }
 
-  /// Initialize membership status from API profile/auth response.
+  /// Returns true if current user is a free user OR if status is not yet known OR if membership expired.
+  static bool get isFreePeer => !isPro;
+
+  /// Initialize membership status and expiry from API profile/auth response.
   ///
-  /// Pass the decoded JSON map that contains `membership_status`.
+  /// Pass the decoded JSON map that contains `membership_status` and dates.
   static Future<void> initFromProfile(Map<String, dynamic> profileData) async {
     final status = profileData['membership_status']?.toString().trim();
     if (status != null && status.isNotEmpty) {
@@ -39,22 +50,38 @@ class AccessControlService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_membershipStatusKey, status);
     }
+
+    final rawEndsAt = profileData['membership_ends_at'] ?? profileData['membership_expiry'];
+    if (rawEndsAt != null) {
+      final parsed = DateTime.tryParse(rawEndsAt.toString());
+      if (parsed != null) {
+        _membershipEndsAt = parsed.toUtc();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_membershipEndsAtKey, _membershipEndsAt!.toIso8601String());
+      }
+    }
   }
 
-  /// Load membership status from local storage (used on app restart before API).
+  /// Load membership status and expiry from local storage (used on app restart before API).
   static Future<void> loadFromStorage() async {
     final prefs = await SharedPreferences.getInstance();
     final status = prefs.getString(_membershipStatusKey);
     if (status != null && status.trim().isNotEmpty) {
       _membershipStatus = status.trim();
     }
+    final rawEndsAt = prefs.getString(_membershipEndsAtKey);
+    if (rawEndsAt != null && rawEndsAt.trim().isNotEmpty) {
+      _membershipEndsAt = DateTime.tryParse(rawEndsAt.trim())?.toUtc();
+    }
   }
 
   /// Clear cached / stored membership status (on logout).
   static Future<void> clear() async {
     _membershipStatus = _unknownStatus;
+    _membershipEndsAt = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_membershipStatusKey);
+    await prefs.remove(_membershipEndsAtKey);
   }
 
   /// Refresh membership status from `/profile` just-in-time before
