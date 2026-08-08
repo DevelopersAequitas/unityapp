@@ -144,6 +144,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         }
       }
 
+      // Ensure environment flavor is synced for dev emails and phones
+      _syncFlavorForInput(emailVal, phoneVal);
+
       // Normal flow: Call request OTP API
       final result = await authApiService.requestOtp(
         email: emailVal,
@@ -229,6 +232,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       // Drop any previous session before verify so we never treat a stale
       // stored token as proof of a successful OTP for this attempt.
       await _authStorage.clearToken();
+
+      // Ensure environment flavor is synced for dev emails and phones
+      _syncFlavorForInput(emailVal, phoneVal);
 
       // Call verify OTP API
       // Token is automatically saved by AuthApiService on success
@@ -399,4 +405,22 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     }
   }
 
+  void _syncFlavorForInput(String? emailVal, String? phoneVal) {
+    if (emailVal != null && emailVal.isNotEmpty) {
+      if (AppEnvironment.devEmails.contains(emailVal.toLowerCase())) {
+        AppEnvironment.flavor = Flavor.dev;
+      }
+    } else if (phoneVal != null && phoneVal.isNotEmpty) {
+      final clean = phoneVal.replaceAll(RegExp(r'[^\d]'), '');
+      final last10 =
+          clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+      final isDevPhone = last10.length == 10 &&
+          AppEnvironment.devPhones.any(
+            (p) => p.replaceAll(RegExp(r'[^\d]'), '').endsWith(last10),
+          );
+      if (isDevPhone) {
+        AppEnvironment.flavor = Flavor.dev;
+      }
+    }
+  }
 }

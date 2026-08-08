@@ -55,7 +55,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _isDemoUser = false;
 
-  List<String> get _demoEmails => AppEnvironment.devEmails;
+  List<String> get _demoEmails => AppEnvironment.devPasswordEmails;
 
   static Flavor? _originalFlavor;
 
@@ -69,21 +69,21 @@ class _LoginScreenState extends State<LoginScreen> {
   void _onEmailChanged() {
     final input = _emailController.text.trim().toLowerCase();
 
+    // Check if email is in dev environment list
+    final isDevEmail = AppEnvironment.devEmails.contains(input);
+
     // Check if it is a demo email (uses password login bypass)
     final isDemoEmail = _demoEmails.contains(input);
 
     // Check if it is a demo phone (uses dev environment OTP flow)
-    String cleanedPhone = input.replaceAll(RegExp(r'[^\d+]'), '');
-    if (cleanedPhone.startsWith('+')) {
-      cleanedPhone = cleanedPhone.substring(1);
-    }
-    if (cleanedPhone.startsWith('0')) {
-      cleanedPhone = cleanedPhone.substring(1);
-    }
-    if (cleanedPhone.length == 10) {
-      cleanedPhone = '91$cleanedPhone';
-    }
-    final isDemoPhone = AppEnvironment.devPhones.contains(cleanedPhone);
+    String cleanedPhone = input.replaceAll(RegExp(r'[^\d]'), '');
+    final last10 = cleanedPhone.length >= 10
+        ? cleanedPhone.substring(cleanedPhone.length - 10)
+        : cleanedPhone;
+    final isDemoPhone = last10.length == 10 &&
+        AppEnvironment.devPhones.any(
+          (p) => p.replaceAll(RegExp(r'[^\d]'), '').endsWith(last10),
+        );
 
     // Only show password fields for demo email users, not phone users
     if (isDemoEmail != _isDemoUser) {
@@ -93,7 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     // Switch environment dynamically based on email or phone
-    final targetFlavor = (isDemoEmail || isDemoPhone)
+    final targetFlavor = (isDevEmail || isDemoPhone)
         ? Flavor.dev
         : (_originalFlavor ?? Flavor.prod);
     if (AppEnvironment.flavor != targetFlavor) {
@@ -372,46 +372,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  // 3. Floating Back Button (Over the world map overlay)
-                  Positioned(
-                    top: MediaQuery.of(context).padding.top + 10,
-                    left: 16,
-                    child: InkWell(
-                      onTap: () {
-                        if (Navigator.of(context).canPop()) {
-                          Navigator.of(context).pop();
-                        } else {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute<void>(
-                              builder: (context) => const WelcomeScreen(),
-                            ),
-                          );
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.arrow_back_ios_new_sharp,
-                          color: AppColor.textHeading,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // 4. Main Scrollable Content
+                  // 3. Main Scrollable Content
                   Positioned.fill(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
@@ -677,6 +638,48 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           );
                         },
+                      ),
+                    ),
+                  ),
+
+                  // 4. Floating Back Button (Topmost layer in Stack)
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 10,
+                    left: 16,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          } else {
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute<void>(
+                                builder: (context) => const WelcomeScreen(),
+                              ),
+                            );
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.arrow_back_ios_new_sharp,
+                            color: AppColor.textHeading,
+                            size: 20,
+                          ),
+                        ),
                       ),
                     ),
                   ),

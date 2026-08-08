@@ -25,6 +25,26 @@ class AppEnvironment {
     'mohit@gmail.com',
     'rahul@gmail.com',
     'vinit@gmail.com',
+    'vinitchavda222@gmail.com',
+    'malichirag1369@gmail.com',
+    'krushali@gmail.com',
+    'dev1@gmail.com',
+    'dev2@gmail.com',
+    'dev3@gmail.com',
+  ];
+
+  static const List<String> devPasswordEmails = [
+    'usera125@gmail.com',
+    'hardik@gmail.com',
+    'harsh@gmail.com',
+    'urvashi@gmail.com',
+    'dhruvil@gmail.com',
+    'jay@gmail.com',
+    'krushali@gmail.com',
+    'chirag@gmail.com',
+    'mohit@gmail.com',
+    'rahul@gmail.com',
+    'vinit@gmail.com',
     'dev1@gmail.com',
     'dev2@gmail.com',
     'dev3@gmail.com',
@@ -33,6 +53,10 @@ class AppEnvironment {
   static const List<String> devPhones = [
     '916353025164',
     '6353025164',
+    '919904978744',
+    '9904978744',
+    '9537639248',
+    '919537639248',
   ];
 
   static String get baseUrl {
