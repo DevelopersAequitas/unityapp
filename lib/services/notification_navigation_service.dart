@@ -4,6 +4,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
@@ -225,16 +229,17 @@ class NotificationNavigationService {
       }
 
       // --- 1. Route based on explicit navigation_screen / screen / route / page / destination path ---
-      final rawScreen = (payload['navigation_screen'] ??
-              payload['screen'] ??
-              payload['route'] ??
-              payload['target'] ??
-              payload['screen_name'] ??
-              payload['page'] ??
-              payload['destination'] ??
-              '')
-          .toString()
-          .trim();
+      final rawScreen =
+          (payload['navigation_screen'] ??
+                  payload['screen'] ??
+                  payload['route'] ??
+                  payload['target'] ??
+                  payload['screen_name'] ??
+                  payload['page'] ??
+                  payload['destination'] ??
+                  '')
+              .toString()
+              .trim();
       if (rawScreen.isNotEmpty) {
         final cleanScreen = rawScreen.startsWith('/')
             ? rawScreen
@@ -251,16 +256,18 @@ class NotificationNavigationService {
       }
 
       // --- 1b. External Link / Direct URL launch if provided ---
-      final directUrl = (payload['url'] ??
-              payload['web_url'] ??
-              payload['link'] ??
-              payload['redirect_url'] ??
-              payload['action_url'] ??
-              '')
-          .toString()
-          .trim();
+      final directUrl =
+          (payload['url'] ??
+                  payload['web_url'] ??
+                  payload['link'] ??
+                  payload['redirect_url'] ??
+                  payload['action_url'] ??
+                  '')
+              .toString()
+              .trim();
       if (directUrl.isNotEmpty &&
-          (directUrl.startsWith('http://') || directUrl.startsWith('https://'))) {
+          (directUrl.startsWith('http://') ||
+              directUrl.startsWith('https://'))) {
         final uri = Uri.tryParse(directUrl);
         if (uri != null) {
           debugPrint('[FCM-Nav] Launching external link URL: $directUrl');
@@ -307,14 +314,61 @@ class NotificationNavigationService {
         return;
       }
 
+      // --- Incoming Requests / Connection Requests ---
+      if (anyContains('incoming') ||
+          (anyContains('connection') && anyContains('request')) ||
+          (anyContains('peer') && anyContains('request')) ||
+          type.contains('connection_request') ||
+          type.contains('incoming_request') ||
+          notificationType.contains('request')) {
+        debugPrint(
+          '[FCM-Nav] Fast direct navigation to Incoming Requests screen',
+        );
+        PeersBloc? peersBloc;
+        try {
+          peersBloc = navigator.context.read<PeersBloc>();
+        } catch (_) {}
+
+        if (peersBloc != null) {
+          if (peersBloc.state is PeersInitial) {
+            peersBloc.add(const LoadPeersData(forceRefresh: false));
+          }
+
+          final initialItems = (peersBloc.state is PeersLoaded)
+              ? (peersBloc.state as PeersLoaded).incomingRequests
+              : const [];
+
+          navigator.push(
+            MaterialPageRoute(
+              builder: (ctx) => BlocProvider.value(
+                value: peersBloc!,
+                child: PeersListScreen(
+                  title: 'Incoming Requests',
+                  items: initialItems,
+                ),
+              ),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const MyPeersScreen(openRequests: true),
+            ),
+          );
+        }
+        return;
+      }
+
       // --- Connection / Follow / Peer / Recommendation ---
       if (anyContains('connection') ||
           anyContains('follow') ||
           anyContains('peer') ||
           anyContains('recommend')) {
+        final openRequests =
+            anyContains('request') || anyContains('connection');
         navigator.push(
           MaterialPageRoute(
-            builder: (_) => const MyPeersScreen(),
+            builder: (_) => MyPeersScreen(openRequests: openRequests),
           ),
         );
         return;
@@ -363,7 +417,8 @@ class NotificationNavigationService {
 
       // --- Requirement (Redirects to Specific Requirement Detail Screen or MyRequirementsScreen) ---
       if (anyContains('requirement')) {
-        final reqId = payload['requirement_id']?.toString() ??
+        final reqId =
+            payload['requirement_id']?.toString() ??
             payload['entity_id']?.toString() ??
             payload['target_id']?.toString() ??
             payload['item_id']?.toString() ??
@@ -400,9 +455,7 @@ class NotificationNavigationService {
 
       // --- Events ---
       if (anyContains('event')) {
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const EventsScreen()),
-        );
+        navigator.push(MaterialPageRoute(builder: (_) => const EventsScreen()));
         return;
       }
 
@@ -433,7 +486,8 @@ class NotificationNavigationService {
 
       // --- Brand Partner / Offers ---
       if (anyContains('brand') || anyContains('offer')) {
-        final partnerId = payload['partner_id']?.toString() ??
+        final partnerId =
+            payload['partner_id']?.toString() ??
             payload['brand_partner_id']?.toString() ??
             payload['id']?.toString();
         if (partnerId != null && partnerId.isNotEmpty) {
@@ -504,6 +558,44 @@ class NotificationNavigationService {
         navigator.push(
           MaterialPageRoute(builder: (_) => const MatchesScreen()),
         );
+        return true;
+
+      case '/incoming-requests':
+      case '/connection-requests':
+      case '/requests':
+      case '/peer-requests':
+        PeersBloc? peersBloc;
+        try {
+          peersBloc = navigator.context.read<PeersBloc>();
+        } catch (_) {}
+
+        if (peersBloc != null) {
+          if (peersBloc.state is PeersInitial) {
+            peersBloc.add(const LoadPeersData(forceRefresh: false));
+          }
+
+          final initialItems = (peersBloc.state is PeersLoaded)
+              ? (peersBloc.state as PeersLoaded).incomingRequests
+              : const [];
+
+          navigator.push(
+            MaterialPageRoute(
+              builder: (ctx) => BlocProvider.value(
+                value: peersBloc!,
+                child: PeersListScreen(
+                  title: 'Incoming Requests',
+                  items: initialItems,
+                ),
+              ),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const MyPeersScreen(openRequests: true),
+            ),
+          );
+        }
         return true;
 
       case '/trending-circle':
@@ -644,8 +736,8 @@ class NotificationNavigationService {
             data['user_id']?.toString() ??
             data['author_id']?.toString() ??
             data['id']?.toString();
-        final scrollToPostId = data['post_id']?.toString() ??
-            data['scrollToPostId']?.toString();
+        final scrollToPostId =
+            data['post_id']?.toString() ?? data['scrollToPostId']?.toString();
         if (leaderId != null && leaderId.isNotEmpty) {
           final authStorage = AuthStorage();
           final currentUserId = await authStorage.getUserId();
@@ -701,7 +793,8 @@ class NotificationNavigationService {
       case '/requirements':
       case '/my-requirements':
       case '/requirement':
-        final reqId = data['requirement_id']?.toString() ??
+        final reqId =
+            data['requirement_id']?.toString() ??
             data['entity_id']?.toString() ??
             data['target_id']?.toString() ??
             data['item_id']?.toString() ??
@@ -728,7 +821,8 @@ class NotificationNavigationService {
       case '/post-detail':
       case '/post-details':
         final postId = data['post_id']?.toString() ?? data['id']?.toString();
-        final memberId = data['user_id']?.toString() ??
+        final memberId =
+            data['user_id']?.toString() ??
             data['member_id']?.toString() ??
             data['author_id']?.toString();
 
@@ -746,9 +840,7 @@ class NotificationNavigationService {
             if (result['success'] == true && result['post'] != null) {
               final post = result['post'] as PostModel;
               navigator.push(
-                MaterialPageRoute(
-                  builder: (_) => PostDetailScreen(post: post),
-                ),
+                MaterialPageRoute(builder: (_) => PostDetailScreen(post: post)),
               );
               return true;
             }
@@ -819,7 +911,6 @@ class NotificationNavigationService {
         );
         return true;
 
-
       case '/recommendation':
         navigator.push(
           MaterialPageRoute(builder: (_) => const RecommendPeerFormScreen()),
@@ -838,11 +929,15 @@ class NotificationNavigationService {
     NavigatorState navigator,
     Map<String, dynamic> data,
   ) async {
-    final circleId = data['circle_id']?.toString() ??
+    final circleId =
+        data['circle_id']?.toString() ??
         (data['data'] is Map ? data['data']['circle_id']?.toString() : null);
     if (circleId != null && circleId.isNotEmpty) {
-      final circleName = data['circle_name']?.toString() ??
-          (data['data'] is Map ? data['data']['circle_name']?.toString() : null) ??
+      final circleName =
+          data['circle_name']?.toString() ??
+          (data['data'] is Map
+              ? data['data']['circle_name']?.toString()
+              : null) ??
           'Circle';
       navigator.push(
         MaterialPageRoute(

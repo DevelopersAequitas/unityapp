@@ -101,11 +101,46 @@ class _MyPeersScreenState extends State<MyPeersScreen> with AutomaticKeepAliveCl
 
     // Auto-load peers data if state is initial or error state (e.g. from app launch)
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        final peersBloc = context.read<PeersBloc>();
-        if (peersBloc.state is PeersInitial || peersBloc.state is PeersError) {
-          peersBloc.add(const LoadPeersData(forceRefresh: false));
-        }
+      if (!mounted) return;
+      final peersBloc = context.read<PeersBloc>();
+      if (peersBloc.state is PeersInitial || peersBloc.state is PeersError) {
+        peersBloc.add(const LoadPeersData(forceRefresh: false));
+      }
+
+      if (widget.openRequests && !_hasOpenedInitialRequests) {
+        _hasOpenedInitialRequests = true;
+        final state = peersBloc.state;
+        final items = (state is PeersLoaded) ? state.incomingRequests : const [];
+        _isShowingRequests = true;
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (ctx) => BlocProvider.value(
+              value: peersBloc,
+              child: PeersListScreen(
+                title: 'Incoming Requests',
+                items: items,
+              ),
+            ),
+          ),
+        ).then((_) => _isShowingRequests = false);
+      } else if (widget.openConnections && !_hasOpenedInitialConnections) {
+        _hasOpenedInitialConnections = true;
+        final state = peersBloc.state;
+        final items = (state is PeersLoaded) ? state.connections : const [];
+        _isShowingConnections = true;
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (ctx) => BlocProvider.value(
+              value: peersBloc,
+              child: PeersListScreen(
+                title: 'My Connections',
+                items: items,
+              ),
+            ),
+          ),
+        ).then((_) => _isShowingConnections = false);
       }
     });
   }

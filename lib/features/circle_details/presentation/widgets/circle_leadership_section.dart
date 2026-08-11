@@ -27,12 +27,12 @@ class CircleLeadershipSection extends StatefulWidget {
 }
 
 class _CircleLeadershipSectionState extends State<CircleLeadershipSection> {
-  int _selectedTab = 0; // 0: Regional Leadership, 1: Circle Leadership
+  int _selectedTab = 0; // 0: Circle Leadership, 1: Regional Leadership
 
   @override
   void initState() {
     super.initState();
-    if (widget.circle.regionalLeadership.isEmpty && widget.circle.circleLeadership.isNotEmpty) {
+    if (widget.circle.circleLeadership.isEmpty && widget.circle.regionalLeadership.isNotEmpty) {
       _selectedTab = 1;
     }
   }
@@ -258,7 +258,7 @@ class _CircleLeadershipSectionState extends State<CircleLeadershipSection> {
       return const SizedBox.shrink();
     }
 
-    final activeLeaders = (_selectedTab == 0) ? regionalLeaders : circleLeaders;
+    final activeLeaders = (_selectedTab == 0) ? circleLeaders : regionalLeaders;
 
     return Container(
       decoration: BoxDecoration(
@@ -311,7 +311,7 @@ class _CircleLeadershipSectionState extends State<CircleLeadershipSection> {
                       ),
                       child: Center(
                         child: Text(
-                          'Regional Leadership',
+                          'Circle Leadership',
                           style: AppTypography.bodySmall.bold.copyWith(
                             color: _selectedTab == 0 ? Colors.white : AppColor.textSecondary,
                             fontSize: 12,
@@ -349,7 +349,7 @@ class _CircleLeadershipSectionState extends State<CircleLeadershipSection> {
                       ),
                       child: Center(
                         child: Text(
-                          'Circle Leadership',
+                          'Regional Leadership',
                           style: AppTypography.bodySmall.bold.copyWith(
                             color: _selectedTab == 1 ? Colors.white : AppColor.textSecondary,
                             fontSize: 12,

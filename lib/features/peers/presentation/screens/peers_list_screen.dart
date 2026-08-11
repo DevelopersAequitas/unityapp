@@ -45,6 +45,14 @@ class _PeersListScreenState extends State<PeersListScreen> {
       return seenIds.add(memberId);
     }).toList();
     _resolveCurrentUserIdAndFilter();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final peersBloc = context.read<PeersBloc>();
+        if (peersBloc.state is PeersInitial || peersBloc.state is PeersError) {
+          peersBloc.add(const LoadPeersData(forceRefresh: false));
+        }
+      }
+    });
   }
 
   Future<void> _resolveCurrentUserIdAndFilter() async {
@@ -385,6 +393,9 @@ class _PeersListScreenState extends State<PeersListScreen> {
           child: BlocBuilder<PeersBloc, PeersState>(
             builder: (context, state) {
               if (_filteredItems.isEmpty) {
+                if (state is PeersLoading || state is PeersInitial) {
+                  return const Center(child: CircularProgressIndicator());
+                }
                 return Center(
                   child: Text(
                     'No items found',

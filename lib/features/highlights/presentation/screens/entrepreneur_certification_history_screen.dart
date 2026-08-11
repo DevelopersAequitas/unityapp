@@ -218,8 +218,6 @@ class _EntrepreneurCertificationHistoryScreenState
     final fullName = s['full_name'] ?? '—';
     final businessName = s['business_name'] ?? '—';
     final tier = s['certification_tier'] as String?;
-    final score = s['total_score']?.toString() ?? '—';
-    final percentage = s['percentage']?.toString() ?? '—';
     final status = s['status'] ?? '—';
     final dateStr = _formatDate(s['created_at']);
     final tierColor = _tierColor(tier);
@@ -277,17 +275,20 @@ class _EntrepreneurCertificationHistoryScreenState
                 children: [
                   const Divider(height: 16),
 
-                  // Score summary row
+                  // Status badge row
                   Row(
                     children: [
-                      _scoreBadge('Score', '$score / 100', AppColor.primary),
-                      const SizedBox(width: 12),
-                      _scoreBadge('Percentage', '$percentage%', tierColor),
-                      const SizedBox(width: 12),
-                      _scoreBadge(
-                        'Status',
-                        _capitalize(status),
-                        AppColor.textSecondary,
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: AppColor.textSecondary.withAlpha(20),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColor.textSecondary.withAlpha(60)),
+                        ),
+                        child: Text(
+                          'Status: ${_capitalize(status)}',
+                          style: AppTypography.caption.semiBold.withColor(AppColor.textSecondary),
+                        ),
                       ),
                     ],
                   ),
@@ -306,33 +307,6 @@ class _EntrepreneurCertificationHistoryScreenState
     );
   }
 
-  Widget _scoreBadge(String label, String value, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: color.withAlpha(20),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withAlpha(60)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: AppTypography.bodySmall.semiBold.withColor(color),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTypography.caption.withColor(AppColor.textSecondary),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   String _capitalize(String s) {
     if (s.isEmpty) return s;

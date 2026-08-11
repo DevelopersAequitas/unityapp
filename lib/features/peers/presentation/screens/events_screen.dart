@@ -799,16 +799,35 @@ class _EventsScreenState extends State<EventsScreen>
             ),
           );
         },
+        hideCoupon: true,
+      );
+      return;
+    }
+
+    if (isCrossCircle && regStatus == 'approved') {
+      CrossCircleReasonDialog.show(
+        context,
+        eventTitle: event.title,
+        onSubmit: (_) {
+          context.read<EventBloc>().add(
+            RegisterForEventEvent(
+              occurrenceId: event.occurrenceId,
+              eventId: event.eventId,
+              isCrossCircle: false,
+            ),
+          );
+        },
         onSubmitCoupon: (couponCode) {
           context.read<EventBloc>().add(
             RegisterForEventEvent(
               occurrenceId: event.occurrenceId,
               eventId: event.eventId,
-              isCrossCircle: true,
+              isCrossCircle: false,
               couponCode: couponCode,
             ),
           );
         },
+        allowCouponOnly: true,
       );
       return;
     }
@@ -893,6 +912,7 @@ class _EventsScreenState extends State<EventsScreen>
     final phoneController = TextEditingController(text: initialPhone);
     final companyController = TextEditingController(text: initialCompany);
     final cityController = TextEditingController(text: initialCity);
+    final couponController = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
     if (!mounted) return;
@@ -990,6 +1010,13 @@ class _EventsScreenState extends State<EventsScreen>
                         ? 'City is required'
                         : null,
                   ),
+                  const SizedBox(height: 14),
+                  CustomTextField(
+                    controller: couponController,
+                    label: 'Pass / Coupon Code (Optional)',
+                    hint: 'e.g., VIPPASS2026',
+                    prefixIcon: const Icon(Iconsax.ticket, size: 18),
+                  ),
                 ],
               ),
             ),
@@ -1009,12 +1036,14 @@ class _EventsScreenState extends State<EventsScreen>
               onPressed: () {
                 if (formKey.currentState!.validate()) {
                   final String fullPhone = phoneController.text.trim();
+                  final String coupon = couponController.text.trim();
                   final visitorData = {
                     'visitor_name': nameController.text.trim(),
                     'visitor_email': emailController.text.trim(),
                     'visitor_phone': fullPhone,
                     'visitor_company': companyController.text.trim(),
                     'visitor_city': cityController.text.trim(),
+                    if (coupon.isNotEmpty) 'coupon_code': coupon,
                   };
                   Navigator.pop(dialogContext);
                   context.read<EventBloc>().add(
@@ -1022,6 +1051,7 @@ class _EventsScreenState extends State<EventsScreen>
                       occurrenceId: event.occurrenceId,
                       eventId: event.eventId,
                       isVisitor: true,
+                      couponCode: coupon.isNotEmpty ? coupon : null,
                       visitorData: visitorData,
                     ),
                   );

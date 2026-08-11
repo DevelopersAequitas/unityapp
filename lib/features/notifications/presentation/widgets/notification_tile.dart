@@ -244,6 +244,8 @@ class NotificationTile extends StatelessWidget {
                             const SizedBox(height: 5),
                             Text(
                               item.body,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodyMedium.copyWith(
                                 color: isUnread
                                     ? AppColor.textSecondary

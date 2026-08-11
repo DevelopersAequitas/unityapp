@@ -214,15 +214,17 @@ flutter {
 }
 
 dependencies {
-
-
-
-    
     // Glide for image caching and lazy loading
     implementation("com.github.bumptech.glide:glide:4.16.0")
     annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
     
     // Core Library Desugaring for Java 8+ features (required by flutter_local_notifications)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+configurations.all {
+    resolutionStrategy {
+        force("androidx.annotation:annotation-experimental:1.4.1")
+    }
 }
 

@@ -8,6 +8,8 @@ import 'package:unity/features/post_detail/presentation/bloc/post_detail_bloc.da
 import 'package:unity/features/post_detail/presentation/bloc/post_detail_event.dart';
 import 'package:unity/features/post_detail/presentation/bloc/post_detail_state.dart';
 import 'package:unity/features/post_detail/presentation/widgets/post_comments_section.dart';
+import 'package:unity/features/post_detail/presentation/widgets/post_likes_section.dart';
+import 'package:unity/features/post_detail/presentation/widgets/post_likes_bottom_sheet.dart';
 import 'package:unity/features/post_detail/presentation/widgets/post_comment_input.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 
@@ -93,6 +95,13 @@ class _PostDetailViewState extends State<PostDetailView> {
                         onLike: () => context.read<PostDetailBloc>().add(
                           const LikePostRequested(),
                         ),
+                        onLikesTap: () {
+                          showPostLikesBottomSheet(
+                            context,
+                            postId: state.post.id,
+                            initialLikes: state.likes,
+                          );
+                        },
                         onComment: _scrollToComments,
                         onShare: () {},
                         onReport: () {},
@@ -115,10 +124,22 @@ class _PostDetailViewState extends State<PostDetailView> {
                         currentUserId: state.currentUserId,
                         currentUserDisplayName: state.currentUserDisplayName,
                       ),
-                      // const Divider(height: 1),
-                      // PostLikesSection(
-                      //   likesCount: state.post.likes,
-                      // ),
+                      if (state.post.likes > 0) ...[
+                        const Divider(height: 1),
+                        PostLikesSection(
+                          likesCount: state.post.likes,
+                          likes: state.likes,
+                          isLoading: state.isLoadingLikes,
+                          postId: state.post.id,
+                          onTap: () {
+                            showPostLikesBottomSheet(
+                              context,
+                              postId: state.post.id,
+                              initialLikes: state.likes,
+                            );
+                          },
+                        ),
+                      ],
                       const Divider(height: 1),
                       PostCommentsSection(
                         comments: state.comments,
