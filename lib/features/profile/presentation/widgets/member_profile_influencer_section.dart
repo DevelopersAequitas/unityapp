@@ -26,7 +26,6 @@ class _MemberProfileInfluencerSectionState
       IntroducedPeersRemoteDataSourceImpl();
 
   List<IntroducedPeerEntity> _introducedPeers = [];
-  int _introducedPeersCount = 0;
   bool _isLoading = false;
 
   @override
@@ -42,7 +41,6 @@ class _MemberProfileInfluencerSectionState
       final res = await _dataSource.getMemberIntroducedPeers(widget.member.id);
       if (mounted) {
         setState(() {
-          _introducedPeersCount = (res['count'] as int?) ?? 0;
           _introducedPeers =
               (res['peers'] as List<IntroducedPeerEntity>?) ?? [];
           _isLoading = false;
@@ -58,17 +56,14 @@ class _MemberProfileInfluencerSectionState
   @override
   Widget build(BuildContext context) {
     final member = widget.member;
-    final hasIntroducer = member.introducerName != null &&
+    final hasIntroducer =
+        member.introducerName != null &&
         member.introducerName!.trim().isNotEmpty;
     final hasPeers = _introducedPeers.isNotEmpty;
 
     if (!hasIntroducer && !hasPeers && !_isLoading) {
       return const SizedBox.shrink();
     }
-
-    final totalCount = _introducedPeersCount > 0
-        ? _introducedPeersCount
-        : (member.lifeImpactedCount > 0 ? member.lifeImpactedCount : 0);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
@@ -77,10 +72,7 @@ class _MemberProfileInfluencerSectionState
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(
-            color: AppColor.primaryUltraLight,
-            width: 1.5,
-          ),
+          border: Border.all(color: AppColor.primaryUltraLight, width: 1.5),
           boxShadow: [
             BoxShadow(
               color: AppColor.primary.withValues(alpha: 0.04),
@@ -95,11 +87,7 @@ class _MemberProfileInfluencerSectionState
             // Section Header
             Row(
               children: [
-                Icon(
-                  Icons.stars_rounded,
-                  size: 18.0,
-                  color: AppColor.primary,
-                ),
+                Icon(Icons.stars_rounded, size: 18.0, color: AppColor.primary),
                 const SizedBox(width: 6.0),
                 Text(
                   'COMMUNITY BUILDERS',
@@ -110,30 +98,30 @@ class _MemberProfileInfluencerSectionState
                     fontSize: 12.0,
                   ),
                 ),
-                const SizedBox(width: 8.0),
-                if (totalCount > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8.0,
-                      vertical: 2.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColor.primaryUltraLight,
-                      borderRadius: BorderRadius.circular(10.0),
-                      border: Border.all(
-                        color: AppColor.primary.withValues(alpha: 0.2),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Text(
-                      '$totalCount',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColor.primary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11.0,
-                      ),
-                    ),
-                  ),
+                // const SizedBox(width: 8.0),
+                // if (totalCount > 0)
+                //   Container(
+                //     padding: const EdgeInsets.symmetric(
+                //       horizontal: 8.0,
+                //       vertical: 2.0,
+                //     ),
+                //     decoration: BoxDecoration(
+                //       color: AppColor.primaryUltraLight,
+                //       borderRadius: BorderRadius.circular(10.0),
+                //       border: Border.all(
+                //         color: AppColor.primary.withValues(alpha: 0.2),
+                //         width: 1.0,
+                //       ),
+                //     ),
+                //     child: Text(
+                //       '$totalCount',
+                //       style: AppTypography.caption.copyWith(
+                //         color: AppColor.primary,
+                //         fontWeight: FontWeight.bold,
+                //         fontSize: 11.0,
+                //       ),
+                //     ),
+                //   ),
                 const Spacer(),
                 if (hasPeers)
                   InkWell(

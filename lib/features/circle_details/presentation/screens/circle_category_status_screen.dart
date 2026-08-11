@@ -20,8 +20,7 @@ class CircleCategoryStatusScreen extends StatefulWidget {
       _CircleCategoryStatusScreenState();
 }
 
-class _CircleCategoryStatusScreenState
-    extends State<CircleCategoryStatusScreen>
+class _CircleCategoryStatusScreenState extends State<CircleCategoryStatusScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
@@ -59,7 +58,8 @@ class _CircleCategoryStatusScreenState
   }
 
   List<OpenCategoryNodeEntity> _collectLevel4Nodes(
-      List<OpenCategoryNodeEntity> nodes) {
+    List<OpenCategoryNodeEntity> nodes,
+  ) {
     final List<OpenCategoryNodeEntity> result = [];
     for (final node in nodes) {
       if (node.level == 4 && !node.isClosed) {
@@ -96,7 +96,10 @@ class _CircleCategoryStatusScreenState
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: TextField(
                   controller: _searchController,
                   style: AppTypography.body.copyWith(fontSize: 14),
@@ -136,9 +139,7 @@ class _CircleCategoryStatusScreenState
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: AppColor.primary,
-                      ),
+                      borderSide: BorderSide(color: AppColor.primary),
                     ),
                   ),
                 ),
@@ -182,10 +183,7 @@ class _CircleCategoryStatusScreenState
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          _buildClosedCategoriesView(),
-          _buildOpenCategoriesView(),
-        ],
+        children: [_buildClosedCategoriesView(), _buildOpenCategoriesView()],
       ),
     );
   }
@@ -195,10 +193,11 @@ class _CircleCategoryStatusScreenState
       if (_searchQuery.isEmpty) return true;
       final nameMatch = cat.name.toLowerCase().contains(_searchQuery);
       final occupantNameMatch =
-          cat.occupiedBy?.userName.toLowerCase().contains(_searchQuery) ?? false;
+          cat.occupiedBy?.userName.toLowerCase().contains(_searchQuery) ??
+          false;
       final companyMatch =
           cat.occupiedBy?.companyName.toLowerCase().contains(_searchQuery) ??
-              false;
+          false;
       return nameMatch || occupantNameMatch || companyMatch;
     }).toList();
 
@@ -226,9 +225,7 @@ class _CircleCategoryStatusScreenState
           decoration: BoxDecoration(
             color: AppColor.cardBackground,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.red.withValues(alpha: 0.2),
-            ),
+            border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,15 +353,6 @@ class _CircleCategoryStatusScreenState
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 18,
-                  color: Colors.green.shade600,
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   node.name,

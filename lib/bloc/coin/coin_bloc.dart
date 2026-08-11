@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/services/coin_service.dart';
+import 'package:unity/services/database_service.dart';
 
 /// CoinBloc - Business Logic Component for Coin System
 /// 
@@ -20,7 +21,24 @@ class CoinBloc extends Bloc<CoinEvent, CoinState> {
     FetchCoinsEvent event,
     Emitter<CoinState> emit,
   ) async {
-    emit(const CoinLoading());
+    // 1. Emit cached coin balance instantly from DatabaseService if available
+    try {
+      final cachedData = await DatabaseService.instance.get('cached_coin_balance');
+      if (cachedData != null && cachedData is Map<String, dynamic>) {
+        final cachedCoins = cachedData['coins'] as int? ?? 0;
+        final cachedUserId = cachedData['user_id']?.toString() ?? '';
+        _previousBalance = cachedCoins;
+        emit(CoinLoaded(
+          userId: cachedUserId,
+          coinsBalance: cachedCoins,
+          previousBalance: null,
+        ));
+      }
+    } catch (_) {}
+
+    if (state is! CoinLoaded) {
+      emit(const CoinLoading());
+    }
 
     try {
       final result = await _coinService.fetchCoins();
@@ -49,6 +67,14 @@ class CoinBloc extends Bloc<CoinEvent, CoinState> {
         // Store previous balance for comparison
         final previous = _previousBalance;
         _previousBalance = coinsBalance;
+
+        // Save into SQLite cache for instant loading on startup
+        try {
+          await DatabaseService.instance.set('cached_coin_balance', {
+            'coins': coinsBalance,
+            'user_id': userId,
+          });
+        } catch (_) {}
 
         emit(CoinLoaded(
           userId: userId,

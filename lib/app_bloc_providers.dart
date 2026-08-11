@@ -26,6 +26,7 @@ import 'package:unity/features/profile/domain/usecases/get_activity_summary_usec
 import 'package:unity/features/profile/domain/usecases/get_followers_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/update_online_status_usecase.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/services/api_service.dart';
@@ -314,7 +315,7 @@ List<BlocProvider> get appBlocProviders => [
         cancelConnectionRequestUseCase: CancelConnectionRequestUseCase(
           repository,
         ),
-      );
+      )..add(const LoadProfileEvent(isOwnProfile: true));
     },
   ),
   BlocProvider<UserStatusBloc>(

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/services/connection_service.dart';
@@ -86,7 +87,43 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   Future<ProfileModel> getProfile() async {
     final result = await _profileService.getProfile();
     if (result['success'] == true) {
-      final model = ProfileModel.fromJson(result['data'], isOwnProfile: true);
+      final data = result['data'] as Map<String, dynamic>;
+      await AccessControlService.initFromProfile(data);
+
+      // Fetch latest milestone data to count total badges accurately
+      try {
+        final userId = data['id']?.toString() ?? data['user_id']?.toString();
+        if (userId != null && userId.isNotEmpty) {
+          final milestoneResp = await _apiService.get(
+            ApiEndpoints.latestMilestone(userId),
+            requiresAuth: true,
+          );
+          if (milestoneResp.statusCode == 200 || milestoneResp.statusCode == 201) {
+            final milestonePayload = jsonDecode(milestoneResp.body);
+            if (milestonePayload is Map<String, dynamic> && milestonePayload['data'] != null) {
+              final mData = milestonePayload['data'];
+              if (mData is Map<String, dynamic> && mData['badges'] is Map<String, dynamic>) {
+                final badgesMap = mData['badges'] as Map<String, dynamic>;
+                int count = 0;
+                if (badgesMap['life_impact'] is List) {
+                  count += (badgesMap['life_impact'] as List).length;
+                }
+                if (badgesMap['coins'] is List) {
+                  count += (badgesMap['coins'] as List).length;
+                }
+                if (badgesMap['member_introduction'] is List) {
+                  count += (badgesMap['member_introduction'] as List).length;
+                }
+                data['badges'] = count;
+              }
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('[ProfileRemoteDS] Failed to load milestone badges count: $e');
+      }
+
+      final model = ProfileModel.fromJson(data, isOwnProfile: true);
       _cachedProfile = model;
 
       // Persist referral code if present

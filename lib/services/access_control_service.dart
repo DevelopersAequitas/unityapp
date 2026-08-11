@@ -28,11 +28,17 @@ class AccessControlService {
 
   /// Returns true if user has an active, unexpired Pro membership.
   static bool get isPro {
-    if (_membershipStatus == _unknownStatus || _membershipStatus == freePeerStatus) {
-      return false;
-    }
+    // If we have an active, unexpired end date in the future, user is Pro regardless of string status variations
     if (_membershipEndsAt != null) {
-      return _membershipEndsAt!.isAfter(DateTime.now());
+      if (_membershipEndsAt!.isAfter(DateTime.now().toUtc())) {
+        return true;
+      }
+    }
+    if (_membershipStatus == _unknownStatus ||
+        _membershipStatus == freePeerStatus ||
+        _membershipStatus.toLowerCase() == 'free_peer' ||
+        _membershipStatus.toLowerCase() == 'free') {
+      return false;
     }
     return true;
   }
@@ -51,13 +57,17 @@ class AccessControlService {
       await prefs.setString(_membershipStatusKey, status);
     }
 
-    final rawEndsAt = profileData['membership_ends_at'] ?? profileData['membership_expiry'];
+    final rawEndsAt =
+        profileData['membership_ends_at'] ?? profileData['membership_expiry'];
     if (rawEndsAt != null) {
       final parsed = DateTime.tryParse(rawEndsAt.toString());
       if (parsed != null) {
         _membershipEndsAt = parsed.toUtc();
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_membershipEndsAtKey, _membershipEndsAt!.toIso8601String());
+        await prefs.setString(
+          _membershipEndsAtKey,
+          _membershipEndsAt!.toIso8601String(),
+        );
       }
     }
   }
@@ -106,4 +116,3 @@ class AccessControlService {
     }
   }
 }
-

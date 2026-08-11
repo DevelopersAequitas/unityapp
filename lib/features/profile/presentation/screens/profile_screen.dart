@@ -249,7 +249,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         if (currentState is ProfileSuccess) {
           final p = currentState.profile;
           if (widget.isOwnProfile) {
-            isIncomplete = !p.isComplete;
+            isIncomplete = p.completionPercentage < 50;
           }
           debugPrint('''
 -----------------------------------------------------------

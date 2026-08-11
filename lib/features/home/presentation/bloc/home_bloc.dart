@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/services/database_service.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'home_event.dart';
 import 'home_state.dart';
@@ -86,7 +87,22 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     FetchHomeStats event,
     Emitter<HomeState> emit,
   ) async {
-    if (!event.silent) {
+    // 1. Emit cached home stats & lives impacted count from DatabaseService instantly
+    try {
+      final cachedStats = await DatabaseService.instance.get('cached_home_stats');
+      if (cachedStats != null && cachedStats is Map<String, dynamic>) {
+        emit(state.copyWith(
+          totalImpactCount: cachedStats['total_impact_count'] as int? ?? state.totalImpactCount,
+          connectionRequestsCount: cachedStats['conn_count'] as int? ?? state.connectionRequestsCount,
+          meetingRequestsCount: cachedStats['meeting_count'] as int? ?? state.meetingRequestsCount,
+          chatUnreadCount: cachedStats['chat_count'] as int? ?? state.chatUnreadCount,
+          unreadNotificationsCount: cachedStats['notif_count'] as int? ?? state.unreadNotificationsCount,
+          isLoading: false,
+        ));
+      }
+    } catch (_) {}
+
+    if (!event.silent && state.totalImpactCount == 0) {
       emit(state.copyWith(isLoading: true));
     }
 
@@ -136,6 +152,19 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         }
       }
 
+      final finalImpactCount = (totalImpactCount > 0) ? totalImpactCount : (profile?.lifeImpactedCount ?? 0);
+
+      // Save latest stats into SQLite for instant load on app start
+      try {
+        await DatabaseService.instance.set('cached_home_stats', {
+          'total_impact_count': finalImpactCount,
+          'conn_count': results[0] as int,
+          'meeting_count': results[1] as int,
+          'chat_count': chatCount,
+          'notif_count': notificationCount,
+        });
+      } catch (_) {}
+
       emit(state.copyWith(
         connectionRequestsCount: results[0] as int,
         meetingRequestsCount: results[1] as int,
@@ -145,7 +174,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         unreadNotificationsCount: (shouldProtect && event.silent)
             ? (notificationCount > state.unreadNotificationsCount ? notificationCount : state.unreadNotificationsCount)
             : notificationCount,
-        totalImpactCount: (totalImpactCount > 0) ? totalImpactCount : (profile?.lifeImpactedCount ?? 0),
+        totalImpactCount: finalImpactCount,
         profile: profile,
         isLoading: false,
       ));

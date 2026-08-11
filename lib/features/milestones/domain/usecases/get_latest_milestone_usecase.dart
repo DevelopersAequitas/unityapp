@@ -6,7 +6,10 @@ class GetLatestMilestoneUseCase {
 
   GetLatestMilestoneUseCase(this.repository);
 
-  Future<LatestMilestoneEntity> execute(String userId) {
-    return repository.getLatestMilestone(userId);
+  Future<LatestMilestoneEntity> execute(
+    String userId, {
+    bool forceRefresh = false,
+  }) {
+    return repository.getLatestMilestone(userId, forceRefresh: forceRefresh);
   }
 }

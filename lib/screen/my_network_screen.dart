@@ -244,6 +244,18 @@ See you there''',
   }
 
   Widget _buildStatsGrid() {
+    final members = _cachedMembers ?? [];
+    
+    // Fallback logic: if stats API returns 0 or null but members exist, calculate dynamically
+    final int totalInvites = (_cachedStats?.totalReferrals != null && _cachedStats!.totalReferrals > 0)
+        ? _cachedStats!.totalReferrals
+        : members.length;
+
+    final int calculatedCoins = members.fold<int>(0, (sum, m) => sum + m.coins);
+    final int totalCoins = (_cachedStats?.totalReferralCoins != null && _cachedStats!.totalReferralCoins > 0)
+        ? _cachedStats!.totalReferralCoins
+        : calculatedCoins;
+
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -254,12 +266,12 @@ See you there''',
       children: [
         _buildStatCard(
           'Total Invites',
-          _cachedStats?.totalReferrals.toString() ?? '0',
+          totalInvites.toString(),
           Icons.group_add_outlined,
         ),
         _buildStatCard(
           'Total Coins',
-          _cachedStats?.totalReferralCoins.toString() ?? '0',
+          totalCoins.toString(),
           Icons.monetization_on_outlined,
         ),
       ],

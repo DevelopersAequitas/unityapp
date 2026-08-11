@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/auth/presentation/bloc/register_bloc.dart';
@@ -24,9 +25,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
-    // Registration must always target Production environment (https://peersunity.com/api/v1)
-    AppEnvironment.flavor = Flavor.prod;
-    debugPrint('[RegisterScreen] Set AppEnvironment.flavor to Flavor.prod (${AppEnvironment.baseUrl})');
+    // Retain existing flavor or dev environment during registration in debug builds
+    if (kDebugMode && AppEnvironment.flavor != Flavor.dev) {
+      // In debug mode, preserve current flavor or allow dev testing
+    }
+    debugPrint(
+      '[RegisterScreen] AppEnvironment.flavor is ${AppEnvironment.flavor.name} (${AppEnvironment.baseUrl})',
+    );
 
     if (widget.referralCode != null && widget.referralCode!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

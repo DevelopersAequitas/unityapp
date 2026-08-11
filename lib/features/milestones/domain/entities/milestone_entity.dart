@@ -53,15 +53,60 @@ class NextMilestoneEntity extends Equatable {
       ];
 }
 
+class BadgeDetailEntity extends Equatable {
+  final String badgeId;
+  final String title;
+  final String type;
+  final String description;
+  final String badgeImageUrl;
+  final int requiredCount;
+  final int achievedCount;
+  final String status;
+  final DateTime? earnedAt;
+
+  const BadgeDetailEntity({
+    required this.badgeId,
+    required this.title,
+    required this.type,
+    required this.description,
+    required this.badgeImageUrl,
+    required this.requiredCount,
+    required this.achievedCount,
+    required this.status,
+    this.earnedAt,
+  });
+
+  @override
+  List<Object?> get props => [
+        badgeId,
+        title,
+        type,
+        description,
+        badgeImageUrl,
+        requiredCount,
+        achievedCount,
+        status,
+        earnedAt,
+      ];
+}
+
 class LatestMilestoneEntity extends Equatable {
   final int currentCoinsBalance;
   final MilestoneItemEntity? currentMilestone;
   final NextMilestoneEntity? nextMilestone;
+  final List<BadgeDetailEntity> lifeImpactBadges;
+  final List<BadgeDetailEntity> coinsBadges;
+  final List<BadgeDetailEntity> memberIntroBadges;
+  final int totalBadgesCount;
 
   const LatestMilestoneEntity({
     required this.currentCoinsBalance,
     this.currentMilestone,
     this.nextMilestone,
+    this.lifeImpactBadges = const [],
+    this.coinsBadges = const [],
+    this.memberIntroBadges = const [],
+    this.totalBadgesCount = 0,
   });
 
   @override
@@ -69,5 +114,9 @@ class LatestMilestoneEntity extends Equatable {
         currentCoinsBalance,
         currentMilestone,
         nextMilestone,
+        lifeImpactBadges,
+        coinsBadges,
+        memberIntroBadges,
+        totalBadgesCount,
       ];
 }

@@ -101,10 +101,17 @@ class _CustomTextFieldState extends State<CustomTextField> {
           decoration: InputDecoration(
             counterText: '',
             hintText: widget.hint,
-            prefixIcon: widget.prefixIcon,
+            prefixIcon: widget.prefixIcon != null
+                ? Align(
+                    alignment: Alignment.center,
+                    widthFactor: 1.0,
+                    heightFactor: 1.0,
+                    child: widget.prefixIcon,
+                  )
+                : null,
             prefixIconConstraints: const BoxConstraints(
-              minWidth: 0,
-              minHeight: 0,
+              minWidth: 48,
+              minHeight: 48,
             ),
             hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
             border: OutlineInputBorder(
@@ -133,12 +140,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
             filled: true,
             fillColor: widget.enabled ? Colors.white : Colors.grey.shade100,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
+              horizontal: 16,
               vertical: 16,
             ),
             // Show password visibility toggle for password fields
-            suffixIcon:
-                widget.suffixIcon ??
+            suffixIcon: widget.suffixIcon ??
                 (widget.obscureText
                     ? IconButton(
                         icon: Icon(
@@ -154,6 +160,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
                         },
                       )
                     : null),
+            suffixIconConstraints: const BoxConstraints(
+              minWidth: 48,
+              minHeight: 48,
+            ),
           ),
         ),
       ],

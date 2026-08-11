@@ -36,8 +36,14 @@ class MilestoneBloc extends Bloc<MilestoneEvent, MilestoneState> {
 
     try {
       final results = await Future.wait([
-        getLatestMilestoneUseCase.execute(event.userId),
-        getMilestoneHistoryUseCase.execute(event.userId),
+        getLatestMilestoneUseCase.execute(
+          event.userId,
+          forceRefresh: event.isRefresh,
+        ),
+        getMilestoneHistoryUseCase.execute(
+          event.userId,
+          forceRefresh: event.isRefresh,
+        ),
       ]);
 
       final latest = results[0] as dynamic;

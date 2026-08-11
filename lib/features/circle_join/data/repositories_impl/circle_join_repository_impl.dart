@@ -274,6 +274,8 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
         requiresAuth: true,
       );
 
+      debugPrint('[CircleJoinRepo] GET /circle-join-requests/$requestId/status (${response.statusCode}) Body: ${response.body}');
+
       final dynamic decoded = jsonDecode(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
         if (decoded is Map<String, dynamic>) {
@@ -289,9 +291,11 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
         if (decoded is Map<String, dynamic>) {
           msg = decoded['message'] ?? msg;
         }
+        debugPrint('[CircleJoinRepo] Status fetch failed (${response.statusCode}): $msg');
         return Error(ServerFailure(msg));
       }
     } catch (e) {
+      debugPrint('[CircleJoinRepo] Exception fetching status for $requestId: $e');
       return Error(ServerFailure(e.toString()));
     }
   }

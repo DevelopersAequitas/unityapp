@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -55,16 +56,17 @@ void main() async {
 
   // Initialize flavor based on logged-in email
   try {
+    final initialFlavor = AppEnvironment.flavor;
     final authStorage = AuthStorage();
     if (await authStorage.isLoggedIn()) {
       final email = await authStorage.getUserEmail();
       if (email != null && AppEnvironment.devEmails.contains(email.trim().toLowerCase())) {
         AppEnvironment.flavor = Flavor.dev;
       } else {
-        AppEnvironment.flavor = Flavor.prod;
+        AppEnvironment.flavor = kDebugMode ? initialFlavor : Flavor.prod;
       }
     } else {
-      AppEnvironment.flavor = Flavor.prod;
+      AppEnvironment.flavor = kDebugMode ? initialFlavor : Flavor.prod;
     }
   } catch (e) {
     debugPrint('Failed to load flavor configuration: $e');

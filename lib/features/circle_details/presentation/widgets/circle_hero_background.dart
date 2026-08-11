@@ -103,50 +103,50 @@ class CircleHeroBackground extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _buildPill(
-                  Icons.lock_rounded,
-                  circle.type.isNotEmpty
-                      ? (circle.type[0].toUpperCase() +
-                          circle.type.substring(1).toLowerCase())
-                      : 'Private',
-                ),
-              ],
-            ),
+            // const SizedBox(height: 16),
+            // Wrap(
+            //   spacing: 8,
+            //   runSpacing: 8,
+            //   children: [
+            //     _buildPill(
+            //       Icons.lock_rounded,
+            //       circle.type.isNotEmpty
+            //           ? (circle.type[0].toUpperCase() +
+            //               circle.type.substring(1).toLowerCase())
+            //           : 'Private',
+            //     ),
+            //   ],
+            // ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildPill(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTypography.labelSmall.copyWith(
-              color: Colors.white.withValues(alpha: 0.95),
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // Widget _buildPill(IconData icon, String label) {
+  //   return Container(
+  //     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+  //     decoration: BoxDecoration(
+  //       color: Colors.white.withValues(alpha: 0.18),
+  //       borderRadius: BorderRadius.circular(12),
+  //       border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+  //     ),
+  //     child: Row(
+  //       mainAxisSize: MainAxisSize.min,
+  //       children: [
+  //         Icon(icon, size: 12, color: Colors.white),
+  //         const SizedBox(width: 6),
+  //         Text(
+  //           label,
+  //           style: AppTypography.labelSmall.copyWith(
+  //             color: Colors.white.withValues(alpha: 0.95),
+  //             fontSize: 11,
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
 
   Color _getBannerColor(String color) {
     switch (color) {

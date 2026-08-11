@@ -458,7 +458,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                               onTap: _showCountryPicker,
                                               child: Padding(
                                                 padding: const EdgeInsets.only(
-                                                  left: 14,
+                                                  left: 12,
                                                   right: 8,
                                                 ),
                                                 child: Row(
@@ -496,11 +496,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 ),
                                               ),
                                             )
-                                          : Padding(
-                                              padding: const EdgeInsets.only(
-                                                left: 8.0,
+                                          : const Padding(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 12.0,
                                               ),
-                                              child: const Icon(
+                                              child: Icon(
                                                 Icons.person_outline_rounded,
                                                 color: Color(0xFF94A3B8),
                                                 size: 22,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/database_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
@@ -31,7 +32,40 @@ class _BrandPartnersCarouselState extends State<BrandPartnersCarousel>
   @override
   void initState() {
     super.initState();
+    _loadCachedBrandPartners();
     _loadBrandPartners();
+  }
+
+  Future<void> _loadCachedBrandPartners() async {
+    try {
+      final cachedBody = await DatabaseService.instance.get('cached_brand_partners');
+      if (cachedBody != null && cachedBody is String) {
+        final decoded = jsonDecode(cachedBody);
+        if (decoded['success'] == true && decoded['data'] != null) {
+          final data = decoded['data'];
+          final List<BrandPartnerModel> temp = [];
+          final Set<String> ids = {};
+          final partnersList = data['data'];
+          if (partnersList is List) {
+            for (final item in partnersList) {
+              if (item is Map<String, dynamic>) {
+                final partner = BrandPartnerModel.fromJson(item);
+                if (partner.id.isNotEmpty && !ids.contains(partner.id)) {
+                  ids.add(partner.id);
+                  temp.add(partner);
+                }
+              }
+            }
+          }
+          if (temp.isNotEmpty && mounted && _partners.isEmpty) {
+            setState(() {
+              _partners = temp;
+              _isLoading = false;
+            });
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -49,6 +83,11 @@ class _BrandPartnersCarouselState extends State<BrandPartnersCarousel>
       if (!mounted) return;
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        // Save to SQLite cache for instant loading on app start
+        try {
+          await DatabaseService.instance.set('cached_brand_partners', response.body);
+        } catch (_) {}
+
         final decoded = jsonDecode(response.body);
         debugPrint('[BrandPartners] success: ${decoded['success']}, data null: ${decoded['data'] == null}');
         if (decoded['success'] == true && decoded['data'] != null) {

@@ -148,6 +148,15 @@ class CircleDetailsScreen extends StatelessWidget {
                         CircleDescriptionSection(circle: circle),
                         const SizedBox(height: 12),
                         CircleLogisticsSection(circle: circle),
+                        if (state.closedCategories.isNotEmpty ||
+                            state.openCategories.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          CircleCategoryStatusSection(
+                            circleName: circle.name,
+                            closedCategories: state.closedCategories,
+                            openCategories: state.openCategories,
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         CircleLeadershipSection(
                           circle: circle,
@@ -159,15 +168,6 @@ class CircleDetailsScreen extends StatelessWidget {
                           members: state.members,
                           avatarSize: avatarSize,
                         ),
-                        if (state.closedCategories.isNotEmpty ||
-                            state.openCategories.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          CircleCategoryStatusSection(
-                            circleName: circle.name,
-                            closedCategories: state.closedCategories,
-                            openCategories: state.openCategories,
-                          ),
-                        ],
                         if (state.pastEvents.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           CirclePastEventsSection(

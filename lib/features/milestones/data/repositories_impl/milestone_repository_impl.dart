@@ -8,14 +8,26 @@ class MilestoneRepositoryImpl implements MilestoneRepository {
   MilestoneRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<LatestMilestoneEntity> getLatestMilestone(String userId) async {
-    final model = await remoteDataSource.getLatestMilestone(userId);
+  Future<LatestMilestoneEntity> getLatestMilestone(
+    String userId, {
+    bool forceRefresh = false,
+  }) async {
+    final model = await remoteDataSource.getLatestMilestone(
+      userId,
+      forceRefresh: forceRefresh,
+    );
     return model.toEntity();
   }
 
   @override
-  Future<List<MilestoneItemEntity>> getMilestoneHistory(String userId) async {
-    final models = await remoteDataSource.getMilestoneHistory(userId);
+  Future<List<MilestoneItemEntity>> getMilestoneHistory(
+    String userId, {
+    bool forceRefresh = false,
+  }) async {
+    final models = await remoteDataSource.getMilestoneHistory(
+      userId,
+      forceRefresh: forceRefresh,
+    );
     return models.map((m) => m.toEntity()).toList();
   }
 }

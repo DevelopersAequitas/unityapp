@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/circle_join/domain/entities/join_request_status.dart';
 import 'package:unity/features/circle_join/domain/repositories/circle_join_repository.dart';
@@ -63,6 +64,7 @@ class CircleJoinStatusBloc extends Bloc<CircleJoinStatusEvent, CircleJoinStatusS
   CircleJoinStatusBloc(this._repository) : super(CircleJoinStatusState()) {
     
     on<FetchStatusEvent>((event, emit) async {
+      debugPrint('[CircleJoinStatusBloc] Fetching status for requestId: ${event.requestId} (silent: ${event.silent})');
       if (event.silent) {
         emit(state.copyWith(fetchingStatus: true, error: null));
       } else {
@@ -73,6 +75,7 @@ class CircleJoinStatusBloc extends Bloc<CircleJoinStatusEvent, CircleJoinStatusS
 
       if (result.isSuccess) {
         final req = result.successData!;
+        debugPrint('[CircleJoinStatusBloc] Status fetched successfully for ${event.requestId}: status=${req.status.name}');
         // Update local storage status
         await _localDataSource.updateStatus(event.requestId, req.status.name);
         
@@ -83,10 +86,12 @@ class CircleJoinStatusBloc extends Bloc<CircleJoinStatusEvent, CircleJoinStatusS
           isSuccess: req.status == JoinRequestStatus.approved,
         ));
       } else {
+        final errMsg = result.errorFailure?.message ?? 'Failed to load status';
+        debugPrint('[CircleJoinStatusBloc] Error fetching status for ${event.requestId}: $errMsg');
         emit(state.copyWith(
           isLoading: false,
           fetchingStatus: false,
-          error: result.errorFailure?.message ?? 'Failed to load status',
+          error: errMsg,
         ));
       }
     });

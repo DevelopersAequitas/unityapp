@@ -9,7 +9,8 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import '../bloc/milestone_bloc.dart';
 import '../bloc/milestone_event.dart';
 import '../bloc/milestone_state.dart';
-import '../widgets/milestone_history_card.dart';
+import '../../domain/entities/milestone_entity.dart';
+import '../widgets/badge_detail_card.dart';
 import '../widgets/milestone_progress_header.dart';
 
 class CoinMilestonesScreen extends StatelessWidget {
@@ -60,82 +61,127 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.backgroundLight,
-      appBar: const SharedAppBar(
-        titleText: 'My Badges',
-        useRoundedCorners: false,
-      ),
-      body: BlocBuilder<MilestoneBloc, MilestoneState>(
-        builder: (context, state) {
-          if (state.status == MilestoneStatus.loading &&
-              state.latestMilestone == null) {
-            return const _LoadingView();
-          }
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: AppColor.backgroundLight,
+        appBar: const SharedAppBar(
+          titleText: 'My Badges',
+          useRoundedCorners: false,
+        ),
+        body: BlocBuilder<MilestoneBloc, MilestoneState>(
+          builder: (context, state) {
+            if (state.status == MilestoneStatus.loading &&
+                state.latestMilestone == null) {
+              return const _LoadingView();
+            }
 
-          if (state.status == MilestoneStatus.failure &&
-              state.latestMilestone == null) {
-            return ErrorStateView(
-              errorMessage: state.errorMessage ?? 'Failed to load badges',
-              screenName: 'My Badges',
-              onRetry: () {
+            if (state.status == MilestoneStatus.failure &&
+                state.latestMilestone == null) {
+              return ErrorStateView(
+                errorMessage: state.errorMessage ?? 'Failed to load badges',
+                screenName: 'My Badges',
+                onRetry: () {
+                  if (_resolvedUserId != null) {
+                    context
+                        .read<MilestoneBloc>()
+                        .add(FetchMilestonesEvent(userId: _resolvedUserId!));
+                  }
+                },
+              );
+            }
+
+            final latest = state.latestMilestone;
+            final coinsBadges = latest?.coinsBadges ?? [];
+            final lifeImpactBadges = latest?.lifeImpactBadges ?? [];
+            final memberIntroBadges = latest?.memberIntroBadges ?? [];
+
+            return RefreshIndicator(
+              onRefresh: () async {
                 if (_resolvedUserId != null) {
-                  context
-                      .read<MilestoneBloc>()
-                      .add(FetchMilestonesEvent(userId: _resolvedUserId!));
+                  context.read<MilestoneBloc>().add(
+                        FetchMilestonesEvent(
+                          userId: _resolvedUserId!,
+                          isRefresh: true,
+                        ),
+                      );
                 }
               },
-            );
-          }
-
-          final latest = state.latestMilestone;
-          final history = state.history;
-
-          return RefreshIndicator(
-            onRefresh: () async {
-              if (_resolvedUserId != null) {
-                context.read<MilestoneBloc>().add(
-                      FetchMilestonesEvent(
-                        userId: _resolvedUserId!,
-                        isRefresh: true,
-                      ),
-                    );
-              }
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                if (latest != null) MilestoneProgressHeader(latest: latest),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Text(
-                    'Unlocked Badges & Milestones',
-                    style: AppTypography.title.copyWith(
-                      color: AppColor.textPrimary,
-                      fontWeight: FontWeight.bold,
+              child: Column(
+                children: [
+                  if (latest != null &&
+                      (latest.currentMilestone != null ||
+                          latest.nextMilestone != null ||
+                          latest.currentCoinsBalance > 0))
+                    MilestoneProgressHeader(latest: latest),
+                  Container(
+                    color: Colors.white,
+                    child: TabBar(
+                      isScrollable: true,
+                      tabAlignment: TabAlignment.start,
+                      labelColor: AppColor.primary,
+                      unselectedLabelColor: AppColor.textSecondary,
+                      indicatorColor: AppColor.primary,
+                      labelStyle: AppTypography.labelSmall.bold,
+                      unselectedLabelStyle: AppTypography.labelSmall,
+                      tabs: [
+                        Tab(text: 'Lives Impacted (${lifeImpactBadges.length})'),
+                        Tab(text: 'Peers Introduced (${memberIntroBadges.length})'),
+                        Tab(text: 'Coins Earned (${coinsBadges.length})'),
+                      ],
                     ),
                   ),
-                ),
-                if (history.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(32.0),
-                    child: Center(
-                      child: Text(
-                        'No badges unlocked yet.',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColor.textSecondary,
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        // 1. Lives Impacted Badges
+                        _buildBadgeList(
+                          badges: lifeImpactBadges,
+                          emptyMsg: 'No Lives Impacted badges earned yet.',
                         ),
-                      ),
+                        // 2. Peers Introduced Badges
+                        _buildBadgeList(
+                          badges: memberIntroBadges,
+                          emptyMsg: 'No Peers Introduced badges earned yet.',
+                        ),
+                        // 3. Coins Earned Badges
+                        _buildBadgeList(
+                          badges: coinsBadges,
+                          emptyMsg: 'No Coins Earned badges earned yet.',
+                        ),
+                      ],
                     ),
-                  )
-                else
-                  ...history.map((item) => MilestoneHistoryCard(item: item)),
-                const SizedBox(height: 32),
-              ],
-            ),
-          );
-        },
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
+    );
+  }
+
+  Widget _buildBadgeList({
+    required List<BadgeDetailEntity> badges,
+    required String emptyMsg,
+  }) {
+    if (badges.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: Text(
+            emptyMsg,
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      children: badges.map((b) => BadgeDetailCard(badge: b)).toList(),
     );
   }
 }

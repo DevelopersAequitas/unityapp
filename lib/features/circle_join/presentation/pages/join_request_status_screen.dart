@@ -22,7 +22,8 @@ class JoinRequestStatusScreen extends StatefulWidget {
   });
 
   @override
-  State<JoinRequestStatusScreen> createState() => _JoinRequestStatusScreenState();
+  State<JoinRequestStatusScreen> createState() =>
+      _JoinRequestStatusScreenState();
 }
 
 class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
@@ -31,14 +32,21 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
   @override
   void initState() {
     super.initState();
-    FirebaseAnalyticsService.logScreenView(screenName: 'JoinRequestStatusScreen');
+    FirebaseAnalyticsService.logScreenView(
+      screenName: 'JoinRequestStatusScreen',
+    );
     FirebaseAnalyticsService.logEvent(
       name: 'join_request_status_opened',
-      parameters: {'request_id': widget.requestId, 'circle_name': widget.circleName},
+      parameters: {
+        'request_id': widget.requestId,
+        'circle_name': widget.circleName,
+      },
     );
 
     // Initial fetch
-    context.read<CircleJoinStatusBloc>().add(FetchStatusEvent(widget.requestId));
+    context.read<CircleJoinStatusBloc>().add(
+      FetchStatusEvent(widget.requestId),
+    );
 
     // Setup polling every 10 seconds
     _pollingTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
@@ -61,7 +69,9 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
           return;
         }
       }
-      context.read<CircleJoinStatusBloc>().add(FetchStatusEvent(widget.requestId, silent: true));
+      context.read<CircleJoinStatusBloc>().add(
+        FetchStatusEvent(widget.requestId, silent: true),
+      );
     });
   }
 
@@ -118,6 +128,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     }
 
     if (payment.paymentUrl == null || payment.paymentUrl!.isEmpty) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Payment URL is not available.')),
       );
@@ -166,48 +177,53 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
           appBar: AppBar(
             title: Text(
               'Join ${widget.circleName}',
-              style: AppTypography.title.bold.copyWith(color: AppColor.textHeading),
+              style: AppTypography.title.bold.copyWith(
+                color: AppColor.textHeading,
+              ),
             ),
             centerTitle: true,
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColor.textHeading),
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: AppColor.textHeading,
+              ),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ),
           body: state.isLoading
               ? _buildSkeletonLoader()
               : request == null
-                  ? _buildErrorState(state.error ?? 'Request not found')
-                  : RefreshIndicator(
-                      onRefresh: () async {
-                        context.read<CircleJoinStatusBloc>().add(
-                              FetchStatusEvent(widget.requestId),
-                            );
-                      },
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (request.status == JoinRequestStatus.approved)
-                              _buildApprovedCard()
-                            else if (request.isRejected)
-                              _buildRejectedCard(request.rejection)
-                            else
-                              _buildStatusHeader(request),
-                            const SizedBox(height: 24),
-                            _buildTimeline(request),
-                            const SizedBox(height: 24),
-                            if (request.payment?.required == true &&
-                                request.status != JoinRequestStatus.approved)
-                              _buildPaymentCard(request, request.payment!),
-                          ],
-                        ),
-                      ),
+              ? _buildErrorState(state.error ?? 'Request not found')
+              : RefreshIndicator(
+                  onRefresh: () async {
+                    context.read<CircleJoinStatusBloc>().add(
+                      FetchStatusEvent(widget.requestId),
+                    );
+                  },
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (request.status == JoinRequestStatus.approved)
+                          _buildApprovedCard()
+                        else if (request.isRejected)
+                          _buildRejectedCard(request.rejection)
+                        else
+                          _buildStatusHeader(request),
+                        const SizedBox(height: 24),
+                        _buildTimeline(request),
+                        const SizedBox(height: 24),
+                        if (request.payment?.required == true &&
+                            request.status != JoinRequestStatus.approved)
+                          _buildPaymentCard(request, request.payment!),
+                      ],
                     ),
+                  ),
+                ),
         );
       },
     );
@@ -249,12 +265,16 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
               children: [
                 Text(
                   request.statusLabel,
-                  style: AppTypography.titleSmall.bold.copyWith(color: AppColor.textHeading),
+                  style: AppTypography.titleSmall.bold.copyWith(
+                    color: AppColor.textHeading,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   request.status.description,
-                  style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -282,15 +302,16 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
       ),
       child: Column(
         children: [
-          const Icon(
-            Icons.check_circle_rounded,
-            color: Colors.green,
-            size: 72,
-          ).animate().scale(delay: 200.ms, duration: 400.ms, curve: Curves.elasticOut),
+          const Icon(Icons.check_circle_rounded, color: Colors.green, size: 72)
+              .animate()
+              .scale(delay: 200.ms, duration: 400.ms, curve: Curves.elasticOut),
           const SizedBox(height: 20),
           Text(
             'Welcome to the Circle! 🎉',
-            style: AppTypography.title.bold.copyWith(color: AppColor.textHeading, fontSize: 22),
+            style: AppTypography.title.bold.copyWith(
+              color: AppColor.textHeading,
+              fontSize: 22,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
@@ -308,7 +329,9 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
               backgroundColor: AppColor.primary,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               elevation: 0,
             ),
             child: Text('Get Started', style: AppTypography.button),
@@ -336,13 +359,16 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
               const SizedBox(width: 10),
               Text(
                 'Join Request Rejected',
-                style: AppTypography.titleSmall.bold.copyWith(color: AppColor.error),
+                style: AppTypography.titleSmall.bold.copyWith(
+                  color: AppColor.error,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            rejection?.reason ?? 'Your application did not meet the criteria for this circle.',
+            rejection?.reason ??
+                'Your application did not meet the criteria for this circle.',
             style: AppTypography.body.copyWith(color: AppColor.textPrimary),
           ),
           if (rejection?.rejectedBy?.name != null) ...[
@@ -354,11 +380,15 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
               children: [
                 Text(
                   'Rejected By:',
-                  style: AppTypography.labelSmall.copyWith(color: AppColor.textSecondary),
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColor.textSecondary,
+                  ),
                 ),
                 Text(
                   rejection!.rejectedBy!.name,
-                  style: AppTypography.labelSmall.bold.copyWith(color: AppColor.textHeading),
+                  style: AppTypography.labelSmall.bold.copyWith(
+                    color: AppColor.textHeading,
+                  ),
                 ),
               ],
             ),
@@ -371,11 +401,15 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
   Widget _buildTimeline(JoinRequestStatusEntity request) {
     // Stage statuses
     final cdApproved = request.cdApproval?.status == 'approved';
-    final cdRejected = request.status == JoinRequestStatus.rejected && request.cdApproval?.status == 'rejected';
+    final cdRejected =
+        request.status == JoinRequestStatus.rejected &&
+        request.cdApproval?.status == 'rejected';
     final cdPending = request.status == JoinRequestStatus.pendingCd;
 
     final idApproved = request.idApproval?.status == 'approved';
-    final idRejected = request.status == JoinRequestStatus.rejected && request.idApproval?.status == 'rejected';
+    final idRejected =
+        request.status == JoinRequestStatus.rejected &&
+        request.idApproval?.status == 'rejected';
     final idPending = request.status == JoinRequestStatus.pendingId;
 
     final isPaid = request.payment?.status == 'paid';
@@ -401,7 +435,9 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
         children: [
           Text(
             'Application Progress',
-            style: AppTypography.titleSmall.bold.copyWith(color: AppColor.textHeading),
+            style: AppTypography.titleSmall.bold.copyWith(
+              color: AppColor.textHeading,
+            ),
           ),
           const SizedBox(height: 24),
           _TimelineStep(
@@ -415,17 +451,17 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             subtitle: cdApproved
                 ? 'Approved by ${request.cdApproval?.approvedBy?.name ?? 'Director'}'
                 : cdRejected
-                    ? 'Rejected'
-                    : cdPending
-                        ? 'Under review'
-                        : 'Waiting',
+                ? 'Rejected'
+                : cdPending
+                ? 'Under review'
+                : 'Waiting',
             status: cdApproved
                 ? 'completed'
                 : cdRejected
-                    ? 'rejected'
-                    : cdPending
-                        ? 'in_progress'
-                        : 'inactive',
+                ? 'rejected'
+                : cdPending
+                ? 'in_progress'
+                : 'inactive',
             icon: Icons.assignment_ind_rounded,
           ),
           _TimelineStep(
@@ -433,17 +469,17 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             subtitle: idApproved
                 ? 'Approved by ${request.idApproval?.approvedBy?.name ?? 'Director'}'
                 : idRejected
-                    ? 'Rejected'
-                    : idPending
-                        ? 'Under review'
-                        : 'Waiting',
+                ? 'Rejected'
+                : idPending
+                ? 'Under review'
+                : 'Waiting',
             status: idApproved
                 ? 'completed'
                 : idRejected
-                    ? 'rejected'
-                    : idPending
-                        ? 'in_progress'
-                        : 'inactive',
+                ? 'rejected'
+                : idPending
+                ? 'in_progress'
+                : 'inactive',
             icon: Icons.business_rounded,
           ),
           _TimelineStep(
@@ -451,18 +487,20 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             subtitle: isPaid
                 ? 'Payment successful'
                 : paymentPending
-                    ? 'Awaiting fee payment'
-                    : 'Waiting',
+                ? 'Awaiting fee payment'
+                : 'Waiting',
             status: isPaid
                 ? 'completed'
                 : paymentPending
-                    ? 'in_progress'
-                    : 'inactive',
+                ? 'in_progress'
+                : 'inactive',
             icon: Icons.payment_rounded,
           ),
           _TimelineStep(
             title: 'Membership Active',
-            subtitle: isApproved ? 'Welcome to the circle!' : 'Final activation step',
+            subtitle: isApproved
+                ? 'Welcome to the circle!'
+                : 'Final activation step',
             status: isApproved ? 'completed' : 'inactive',
             icon: Icons.check_circle_rounded,
             isLast: true,
@@ -472,12 +510,16 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     );
   }
 
-  Widget _buildPaymentCard(JoinRequestStatusEntity request, PaymentEntity payment) {
+  Widget _buildPaymentCard(
+    JoinRequestStatusEntity request,
+    PaymentEntity payment,
+  ) {
     final isPaid = payment.status == 'paid';
     final cdApproved = request.cdApproval?.status == 'approved';
     final idApproved = request.idApproval?.status == 'approved';
     final bothApproved = cdApproved && idApproved;
-    final hasPaymentUrl = payment.paymentUrl != null && payment.paymentUrl!.trim().isNotEmpty;
+    final hasPaymentUrl =
+        payment.paymentUrl != null && payment.paymentUrl!.trim().isNotEmpty;
     final canPay = bothApproved && hasPaymentUrl;
 
     String btnText = 'Waiting for Approval';
@@ -492,7 +534,9 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
       btnText = 'Waiting for Payment Link';
       descText = 'Approved! Payment link will be generated soon.';
     } else {
-      btnText = payment.buttonLabel.isNotEmpty ? payment.buttonLabel : 'Pay Now';
+      btnText = payment.buttonLabel.isNotEmpty
+          ? payment.buttonLabel
+          : 'Pay Now';
       descText = 'Approved! Please complete the admission fee payment.';
     }
 
@@ -518,30 +562,42 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             children: [
               Text(
                 'Circle Admission Fee',
-                style: AppTypography.titleSmall.bold.copyWith(color: AppColor.textHeading),
+                style: AppTypography.titleSmall.bold.copyWith(
+                  color: AppColor.textHeading,
+                ),
               ),
               if (isPaid)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     'Paid',
-                    style: AppTypography.labelSmall.bold.copyWith(color: Colors.green),
+                    style: AppTypography.labelSmall.bold.copyWith(
+                      color: Colors.green,
+                    ),
                   ),
                 )
               else
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.amber.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     'Unpaid',
-                    style: AppTypography.labelSmall.bold.copyWith(color: Colors.amber[800]),
+                    style: AppTypography.labelSmall.bold.copyWith(
+                      color: Colors.amber[800],
+                    ),
                   ),
                 ),
             ],
@@ -552,11 +608,15 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             children: [
               Text(
                 'Amount to Pay:',
-                style: AppTypography.body.copyWith(color: AppColor.textSecondary),
+                style: AppTypography.body.copyWith(
+                  color: AppColor.textSecondary,
+                ),
               ),
               Text(
                 '${payment.currency} ${payment.amount.toStringAsFixed(2)}',
-                style: AppTypography.title.bold.copyWith(color: AppColor.textHeading),
+                style: AppTypography.title.bold.copyWith(
+                  color: AppColor.textHeading,
+                ),
               ),
             ],
           ),
@@ -565,11 +625,17 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.check_circle_outline_rounded, color: Colors.green, size: 18),
+                const Icon(
+                  Icons.check_circle_outline_rounded,
+                  color: Colors.green,
+                  size: 18,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'Payment Completed',
-                  style: AppTypography.bodySmall.bold.copyWith(color: Colors.green),
+                  style: AppTypography.bodySmall.bold.copyWith(
+                    color: Colors.green,
+                  ),
                 ),
               ],
             )
@@ -580,20 +646,23 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
                 backgroundColor: AppColor.primary,
                 foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 48),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 elevation: 0,
-                disabledBackgroundColor: AppColor.primary.withValues(alpha: 0.3),
+                disabledBackgroundColor: AppColor.primary.withValues(
+                  alpha: 0.3,
+                ),
               ),
-              child: Text(
-                btnText,
-                style: AppTypography.button,
-              ),
+              child: Text(btnText, style: AppTypography.button),
             ),
             const SizedBox(height: 10),
             Center(
               child: Text(
                 descText,
-                style: AppTypography.captionSmall.copyWith(color: AppColor.textSecondary),
+                style: AppTypography.captionSmall.copyWith(
+                  color: AppColor.textSecondary,
+                ),
               ),
             ),
           ],
@@ -608,59 +677,102 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
       child: Column(
         children: [
           Container(
-            height: 80,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ).animate(onPlay: (controller) => controller.repeat()).shimmer(duration: 1200.ms),
+                height: 80,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              )
+              .animate(onPlay: (controller) => controller.repeat())
+              .shimmer(duration: 1200.ms),
           const SizedBox(height: 24),
           Container(
-            height: 300,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-          ).animate(onPlay: (controller) => controller.repeat()).shimmer(duration: 1200.ms),
+                height: 300,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              )
+              .animate(onPlay: (controller) => controller.repeat())
+              .shimmer(duration: 1200.ms),
         ],
       ),
     );
   }
 
   Widget _buildErrorState(String error) {
+    final bool isNotFound =
+        error.toLowerCase().contains('not found') ||
+        error.toLowerCase().contains('expired');
+
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline_rounded, color: AppColor.error, size: 56),
+            Icon(
+              isNotFound
+                  ? Icons.timer_off_outlined
+                  : Icons.error_outline_rounded,
+              color: isNotFound ? Colors.orange.shade700 : AppColor.error,
+              size: 64,
+            ),
             const SizedBox(height: 16),
             Text(
-              'Failed to Load Details',
-              style: AppTypography.titleSmall.bold.copyWith(color: AppColor.textHeading),
+              isNotFound ? 'Joining Request Expired' : 'Failed to Load Details',
+              style: AppTypography.titleSmall.bold.copyWith(
+                color: AppColor.textHeading,
+              ),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              error,
-              style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+              isNotFound
+                  ? 'This circle joining request has expired or was removed by the administrator. You can submit a new joining request.'
+                  : error,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColor.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                context.read<CircleJoinStatusBloc>().add(
-                      FetchStatusEvent(widget.requestId),
-                    );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('Try Again'),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    side: BorderSide(color: AppColor.borderDark),
+                  ),
+                  child: const Text('Go Back'),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  onPressed: () {
+                    if (isNotFound) {
+                      Navigator.of(context).pop();
+                    } else {
+                      context.read<CircleJoinStatusBloc>().add(
+                        FetchStatusEvent(widget.requestId),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColor.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(isNotFound ? 'Close & Re-apply' : 'Try Again'),
+                ),
+              ],
             ),
           ],
         ),
@@ -693,12 +805,14 @@ class _TimelineStep extends StatelessWidget {
     final Color dotColor = isCompleted
         ? Colors.green
         : isInProgress
-            ? AppColor.primary
-            : isRejected
-                ? AppColor.error
-                : const Color(0xFFCBD5E1);
+        ? AppColor.primary
+        : isRejected
+        ? AppColor.error
+        : const Color(0xFFCBD5E1);
 
-    final Color lineColor = isCompleted ? Colors.green : const Color(0xFFE2E8F0);
+    final Color lineColor = isCompleted
+        ? Colors.green
+        : const Color(0xFFE2E8F0);
 
     return IntrinsicHeight(
       child: Row(
@@ -727,12 +841,7 @@ class _TimelineStep extends StatelessWidget {
                 ),
               ),
               if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    color: lineColor,
-                  ),
-                ),
+                Expanded(child: Container(width: 2, color: lineColor)),
             ],
           ),
           const SizedBox(width: 16),
@@ -744,7 +853,9 @@ class _TimelineStep extends StatelessWidget {
                 Text(
                   title,
                   style: AppTypography.body.copyWith(
-                    fontWeight: isCompleted || isInProgress ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isCompleted || isInProgress
+                        ? FontWeight.w700
+                        : FontWeight.w500,
                     color: isCompleted || isInProgress
                         ? AppColor.textHeading
                         : const Color(0xFF64748B),
@@ -757,8 +868,8 @@ class _TimelineStep extends StatelessWidget {
                     color: isRejected
                         ? AppColor.error
                         : isCompleted
-                            ? AppColor.textSecondary
-                            : const Color(0xFF94A3B8),
+                        ? AppColor.textSecondary
+                        : const Color(0xFF94A3B8),
                   ),
                 ),
                 const SizedBox(height: 24),

@@ -24,9 +24,14 @@ class CircleRepositoryImpl implements CircleRepository {
     if (!forceRefresh && _cachedMyCircles != null) {
       return _cachedMyCircles!;
     }
-    final result = await remoteDataSource.getMyCircles();
-    _cachedMyCircles = result;
-    return result;
+    try {
+      final result = await remoteDataSource.getMyCircles();
+      _cachedMyCircles = result;
+      return result;
+    } catch (_) {
+      if (_cachedMyCircles != null) return _cachedMyCircles!;
+      rethrow;
+    }
   }
 
   @override
