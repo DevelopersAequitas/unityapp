@@ -5,6 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/shared_widgets/platform_back_button.dart';
 import '../bloc/circle_join_bloc.dart';
 import '../../data/repositories_impl/circle_join_repository_impl.dart';
 import '../widgets/circle_join_category_hierarchy.dart';
@@ -85,8 +86,8 @@ class _CircleJoinScreenState extends State<CircleJoinScreen> {
           appBar: AppBar(
             backgroundColor: AppColor.background,
             elevation: 0,
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back, color: AppColor.textPrimary),
+            leading: PlatformBackButton(
+              color: AppColor.textPrimary,
               onPressed: () => Navigator.of(context).pop(false),
             ),
             title: Text(

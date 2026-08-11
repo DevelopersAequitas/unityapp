@@ -12,10 +12,11 @@ class ClosedCategoryOccupantEntity extends Equatable {
   });
 
   factory ClosedCategoryOccupantEntity.fromJson(Map<String, dynamic> json) {
+    String rawName = (json['user_name'] ?? json['full_name'] ?? json['name'] ?? '').toString().trim();
     return ClosedCategoryOccupantEntity(
-      userId: (json['user_id'] ?? '').toString(),
-      userName: (json['user_name'] ?? '').toString(),
-      companyName: (json['company_name'] ?? '').toString(),
+      userId: (json['user_id'] ?? json['id'] ?? '').toString(),
+      userName: rawName,
+      companyName: (json['company_name'] ?? json['company'] ?? '').toString().trim(),
     );
   }
 

@@ -142,7 +142,10 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                       if (isVerified) ...[
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFEFF6FF),
                             borderRadius: BorderRadius.circular(100),
@@ -173,12 +176,10 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                         ),
                       ],
                       const SizedBox(width: 6),
-                      Image.asset(
-                        'assets/coin.png',
-                        width: 12,
-                        height: 12,
-                        fit: BoxFit.contain,
-                        color: const Color(0xFF6366F1),
+                      const Icon(
+                        Icons.person,
+                        size: 13,
+                        color: Color(0xFF6366F1),
                       ),
                       const SizedBox(width: 3),
                       Text(
@@ -351,12 +352,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isFollowing ? color.withValues(alpha: 0.10) : Colors.transparent,
+          color: isFollowing
+              ? color.withValues(alpha: 0.10)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isFollowing ? color : color,
-            width: 1.4,
-          ),
+          border: Border.all(color: isFollowing ? color : color, width: 1.4),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -527,52 +527,53 @@ dynamic _getProp(dynamic obj, String propName) {
   try {
     if (obj == null) return null;
     if (obj is Map) {
-      final user = (obj['user'] is Map)
-          ? obj['user'] as Map<dynamic, dynamic>
+      final Map root = (obj.containsKey('data') && obj['data'] is Map) ? obj['data'] as Map : obj;
+      final user = (root['user'] is Map)
+          ? root['user'] as Map<dynamic, dynamic>
           : null;
       if (propName == 'displayName') {
-        return user?['name'] ??
+        return root['display_name'] ??
             user?['display_name'] ??
-            obj['name'] ??
-            obj['display_name'] ??
-            obj['full_name'];
+            user?['name'] ??
+            root['name'] ??
+            root['full_name'];
       }
       if (propName == 'profilePhotoUrl') {
-        return user?['profile_photo_url'] ??
+        return root['profile_photo_url'] ??
+            root['profile_photo'] ??
+            root['profile_photo_image'] ??
+            root['avatar'] ??
+            user?['profile_photo_url'] ??
             user?['profile_photo'] ??
             user?['profile_photo_image'] ??
-            user?['avatar'] ??
-            obj['profile_photo_url'] ??
-            obj['profile_photo'] ??
-            obj['profile_photo_image'] ??
-            obj['avatar'];
+            user?['avatar'];
       }
       if (propName == 'companyName') {
-        return user?['business_name'] ??
-            user?['business'] ??
+        return root['company_name'] ??
+            root['business_name'] ??
+            root['business'] ??
+            root['company'] ??
             user?['company_name'] ??
-            user?['company'] ??
-            obj['business_name'] ??
-            obj['business'] ??
-            obj['company_name'] ??
-            obj['company'];
+            user?['business_name'] ??
+            user?['business'] ??
+            user?['company'];
       }
       if (propName == 'designation') {
-        return user?['designation'] ??
-            user?['position'] ??
-            obj['designation'] ??
-            obj['position'];
+        return root['designation'] ??
+            root['position'] ??
+            user?['designation'] ??
+            user?['position'];
       }
       if (propName == 'cityName') {
         final rawCity =
+            root['city'] ??
+            root['city_name'] ??
+            root['city_of_residence'] ??
+            root['description'] ??
             user?['city_name'] ??
             user?['city'] ??
             user?['city_of_residence'] ??
-            user?['description'] ??
-            obj['city_name'] ??
-            obj['city'] ??
-            obj['city_of_residence'] ??
-            obj['description'];
+            user?['description'];
         if (rawCity is Map) {
           return rawCity['name']?.toString() ??
               rawCity['city_name']?.toString();
@@ -580,36 +581,49 @@ dynamic _getProp(dynamic obj, String propName) {
         return rawCity?.toString();
       }
       if (propName == 'category') {
-        final l4 = user?['level4_category'] ??
+        final l4 =
+            root['other_category_name'] ??
+            root['custom_category_name'] ??
+            root['business_sub_category'] ??
+            root['level4_category'] ??
+            root['level_4_category'] ??
+            root['level4Category'] ??
+            root['level4'] ??
+            root['category'] ??
+            root['business_type'] ??
+            root['industry'] ??
+            user?['other_category_name'] ??
+            user?['custom_category_name'] ??
+            user?['business_sub_category'] ??
+            user?['level4_category'] ??
             user?['level_4_category'] ??
             user?['level4Category'] ??
             user?['level4'] ??
             user?['category'] ??
-            user?['business_sub_category'] ??
             user?['business_type'] ??
-            user?['industry'] ??
-            obj['level4_category'] ??
-            obj['level_4_category'] ??
-            obj['level4Category'] ??
-            obj['level4'] ??
-            obj['category'] ??
-            obj['business_sub_category'] ??
-            obj['business_type'] ??
-            obj['industry'];
-        if (l4 != null && l4.toString().trim().isNotEmpty && l4.toString().trim() != 'null') {
+            user?['industry'];
+        if (l4 != null &&
+            l4.toString().trim().isNotEmpty &&
+            l4.toString().trim() != 'null') {
           if (l4 is Map) {
-            final name = l4['name']?.toString() ?? l4['category_name']?.toString();
-            if (name != null && name.trim().isNotEmpty && name.trim() != 'null') return name.trim();
+            final name =
+                l4['name']?.toString() ?? l4['category_name']?.toString();
+            if (name != null && name.trim().isNotEmpty && name.trim() != 'null')
+              return name.trim();
           }
           final str = l4.toString().trim();
           if (str.contains('>')) {
-            final parts = str.split('>').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            final parts = str
+                .split('>')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
             if (parts.length >= 4) return parts[3];
             if (parts.isNotEmpty) return parts.last;
           }
           return str;
         }
-        final cats = user?['categories'] ?? obj['categories'];
+        final cats = root['categories'] ?? user?['categories'];
         if (cats is List && cats.isNotEmpty) {
           final cat = cats.first;
           if (cat is Map) {
@@ -635,10 +649,11 @@ dynamic _getProp(dynamic obj, String propName) {
         }
 
         // 3. String formatted as Level 1 > Level 2 > Level 3 > Level 4
-        final rawCat = user?['category'] ??
-            obj['category'] ??
-            user?['business_type'] ??
-            obj['business_type'];
+        final rawCat =
+            root['category'] ??
+            root['business_type'] ??
+            user?['category'] ??
+            user?['business_type'];
         if (rawCat != null && rawCat.toString().trim().isNotEmpty) {
           final str = rawCat.toString().trim();
           if (str.contains('>')) {
@@ -658,27 +673,29 @@ dynamic _getProp(dynamic obj, String propName) {
         return null;
       }
       if (propName == 'profileMatch') {
-        return user?['profileMatch'] ?? obj['profileMatch'];
+        return root['profileMatch'] ?? user?['profileMatch'];
       }
       if (propName == 'isVerified') {
-        return user?['is_verified'] == true ||
-            user?['is_verified_peer'] == true ||
-            obj['is_verified'] == true ||
-            obj['is_verified_peer'] == true;
+        return root['is_verified'] == true ||
+            root['is_verified_peer'] == true ||
+            user?['is_verified'] == true ||
+            user?['is_verified_peer'] == true;
       }
       if (propName == 'lifeImpactedCount') {
-        return user?['life_impacted_count'] ??
+        return root['life_impacted_count'] ??
+            root['total_life_impact'] ??
+            root['lifeImpactedCount'] ??
+            root['impact_score'] ??
+            root['lives_impacted'] ??
+            root['lives_impacted_count'] ??
+            user?['life_impacted_count'] ??
             user?['total_life_impact'] ??
             user?['lifeImpactedCount'] ??
-            user?['coins_balance'] ??
             user?['impact_score'] ??
-            obj['life_impacted_count'] ??
-            obj['total_life_impact'] ??
-            obj['lifeImpactedCount'] ??
-            obj['coins_balance'] ??
-            obj['impact_score'];
+            user?['lives_impacted'] ??
+            user?['lives_impacted_count'];
       }
-      return user?[propName] ?? obj[propName];
+      return root[propName] ?? user?[propName];
     }
 
     if (propName == 'id') {
@@ -780,14 +797,23 @@ dynamic _getProp(dynamic obj, String propName) {
     if (propName == 'category') {
       try {
         final cat = obj.level4Category;
-        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') return cat.toString().trim();
+        if (cat != null &&
+            cat.toString().trim().isNotEmpty &&
+            cat.toString().trim() != 'null')
+          return cat.toString().trim();
       } catch (_) {}
       try {
         final cat = obj.category;
-        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') {
+        if (cat != null &&
+            cat.toString().trim().isNotEmpty &&
+            cat.toString().trim() != 'null') {
           final str = cat.toString().trim();
           if (str.contains('>')) {
-            final parts = str.split('>').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            final parts = str
+                .split('>')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
             if (parts.length >= 4) return parts[3];
             if (parts.isNotEmpty) return parts.last;
           }
@@ -796,15 +822,24 @@ dynamic _getProp(dynamic obj, String propName) {
       } catch (_) {}
       try {
         final cat = obj.businessSubCategory;
-        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') return cat.toString().trim();
+        if (cat != null &&
+            cat.toString().trim().isNotEmpty &&
+            cat.toString().trim() != 'null')
+          return cat.toString().trim();
       } catch (_) {}
       try {
         final cat = obj.businessType;
-        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') return cat.toString().trim();
+        if (cat != null &&
+            cat.toString().trim().isNotEmpty &&
+            cat.toString().trim() != 'null')
+          return cat.toString().trim();
       } catch (_) {}
       try {
         final cat = (obj as dynamic).user?.category;
-        if (cat != null && cat.toString().trim().isNotEmpty && cat.toString().trim() != 'null') return cat.toString().trim();
+        if (cat != null &&
+            cat.toString().trim().isNotEmpty &&
+            cat.toString().trim() != 'null')
+          return cat.toString().trim();
       } catch (_) {}
       return null;
     }
@@ -830,7 +865,7 @@ dynamic _getProp(dynamic obj, String propName) {
           return obj.totalLifeImpact;
         } catch (_) {
           try {
-            return obj.coinsBalance;
+            return obj.impactScore;
           } catch (_) {
             return null;
           }

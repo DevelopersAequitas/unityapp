@@ -7,6 +7,8 @@ class CircleCategoryModel extends CircleCategoryEntity {
     super.slug,
     super.circleKey,
     required super.level,
+    super.isClosed = false,
+    super.occupiedBy,
     super.children = const [],
   });
 
@@ -17,6 +19,10 @@ class CircleCategoryModel extends CircleCategoryEntity {
       slug: json['slug'] as String?,
       circleKey: json['circle_key'] as String?,
       level: (json['level'] as num?)?.toInt() ?? 0,
+      isClosed: json['is_closed'] == true,
+      occupiedBy: json['occupied_by'] is Map<String, dynamic>
+          ? json['occupied_by'] as Map<String, dynamic>
+          : null,
       children: (json['children'] as List<dynamic>?)
               ?.map((e) => CircleCategoryModel.fromJson(e as Map<String, dynamic>))
               .toList() ??

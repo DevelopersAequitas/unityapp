@@ -4,6 +4,8 @@ class CircleCategoryEntity {
   final String? slug;
   final String? circleKey;
   final int level;
+  final bool isClosed;
+  final Map<String, dynamic>? occupiedBy;
   final List<CircleCategoryEntity> children;
 
   CircleCategoryEntity({
@@ -12,6 +14,8 @@ class CircleCategoryEntity {
     this.slug,
     this.circleKey,
     required this.level,
+    this.isClosed = false,
+    this.occupiedBy,
     this.children = const [],
   });
 

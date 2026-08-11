@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/widgets/peer_details_tile.dart';
+import 'package:unity/services/connection_service.dart';
+import 'package:unity/models/member_model.dart';
+import 'package:unity/shared_widgets/platform_back_button.dart';
 import '../../domain/entities/circle_category_status_entity.dart';
 
 class CircleCategoryStatusScreen extends StatefulWidget {
   final String circleName;
   final List<ClosedCategoryEntity> closedCategories;
   final List<OpenCategoryNodeEntity> openCategories;
+  final bool isSelectionMode;
+  final ValueChanged<OpenCategoryNodeEntity>? onCategorySelected;
 
   const CircleCategoryStatusScreen({
     super.key,
     required this.circleName,
     required this.closedCategories,
     required this.openCategories,
+    this.isSelectionMode = false,
+    this.onCategorySelected,
   });
 
   @override
@@ -47,7 +56,7 @@ class _CircleCategoryStatusScreenState extends State<CircleCategoryStatusScreen>
   int _getOpenLevel4Count(List<OpenCategoryNodeEntity> nodes) {
     int count = 0;
     for (final node in nodes) {
-      if (node.level == 4 && !node.isClosed) {
+      if (node.level == 4 || node.children.isEmpty) {
         count++;
       }
       if (node.children.isNotEmpty) {
@@ -62,7 +71,7 @@ class _CircleCategoryStatusScreenState extends State<CircleCategoryStatusScreen>
   ) {
     final List<OpenCategoryNodeEntity> result = [];
     for (final node in nodes) {
-      if (node.level == 4 && !node.isClosed) {
+      if (node.level == 4 || node.children.isEmpty) {
         result.add(node);
       }
       if (node.children.isNotEmpty) {
@@ -82,7 +91,7 @@ class _CircleCategoryStatusScreenState extends State<CircleCategoryStatusScreen>
         backgroundColor: AppColor.backgroundSecondary,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const BackButton(),
+        leading: const PlatformBackButton(),
         centerTitle: true,
         title: Text(
           'Categories (${widget.circleName})',
@@ -233,19 +242,19 @@ class _CircleCategoryStatusScreenState extends State<CircleCategoryStatusScreen>
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.lock_rounded,
-                      size: 16,
-                      color: Colors.red,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
+                  // Container(
+                  //   padding: const EdgeInsets.all(6),
+                  //   decoration: BoxDecoration(
+                  //     color: Colors.red.withValues(alpha: 0.1),
+                  //     shape: BoxShape.circle,
+                  //   ),
+                  //   child: const Icon(
+                  //     Icons.lock_rounded,
+                  //     size: 16,
+                  //     color: Colors.red,
+                  //   ),
+                  // ),
+                  // const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       cat.name,
@@ -260,53 +269,12 @@ class _CircleCategoryStatusScreenState extends State<CircleCategoryStatusScreen>
                   ),
                 ],
               ),
-              if (occupant != null) ...[
+              if (occupant != null && occupant.userId.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColor.backgroundSecondary,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.person_outline_rounded,
-                        size: 16,
-                        color: AppColor.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (occupant.userName.isNotEmpty)
-                              Text(
-                                occupant.userName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.label.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.textPrimary,
-                                ),
-                              ),
-                            if (occupant.companyName.isNotEmpty)
-                              Text(
-                                occupant.companyName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: AppColor.textSecondary,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                _OccupantMemberTile(
+                  userId: occupant.userId,
+                  fallbackName: occupant.userName,
+                  fallbackCompany: occupant.companyName,
                 ),
               ],
             ],
@@ -341,51 +309,162 @@ class _CircleCategoryStatusScreenState extends State<CircleCategoryStatusScreen>
       itemBuilder: (context, index) {
         final node = filtered[index];
 
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColor.cardBackground,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: AppColor.cardBorder.withValues(alpha: 0.5),
+        return InkWell(
+          onTap: widget.isSelectionMode
+              ? () {
+                  if (widget.onCategorySelected != null) {
+                    widget.onCategorySelected!(node);
+                  }
+                  Navigator.of(context).pop(node);
+                }
+              : null,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColor.cardBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColor.cardBorder.withValues(alpha: 0.5),
+              ),
             ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  node.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColor.textPrimary,
-                    fontSize: 14,
-                    height: 1.25,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    node.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textPrimary,
+                      fontSize: 14,
+                      height: 1.25,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Open',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: Colors.green.shade700,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10,
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    widget.isSelectionMode ? 'Select' : 'Open',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: Colors.green.shade700,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+class _OccupantMemberTile extends StatefulWidget {
+  final String userId;
+  final String fallbackName;
+  final String fallbackCompany;
+
+  const _OccupantMemberTile({
+    required this.userId,
+    required this.fallbackName,
+    required this.fallbackCompany,
+  });
+
+  @override
+  State<_OccupantMemberTile> createState() => _OccupantMemberTileState();
+}
+
+class _OccupantMemberTileState extends State<_OccupantMemberTile> {
+  MemberDetail? _memberDetail;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchMemberDetails();
+  }
+
+  Future<void> _fetchMemberDetails() async {
+    try {
+      final service = ConnectionService();
+      final detail = await service.getMemberDetail(widget.userId);
+      if (mounted) {
+        setState(() {
+          _memberDetail = detail;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Container(
+        height: 60,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColor.backgroundSecondary,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const SizedBox(
+          width: 16,
+          height: 16,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
+    final memberObj =
+        _memberDetail ??
+        {
+          'id': widget.userId,
+          'displayName': widget.fallbackName,
+          'companyName': widget.fallbackCompany,
+        };
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColor.backgroundSecondary,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColor.cardBorder.withValues(alpha: 0.5)),
+      ),
+      child: PeerDetailsTile(
+        member: memberObj,
+        action: const SizedBox.shrink(),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(
+                memberId: widget.userId,
+                displayName: widget.fallbackName.isNotEmpty
+                    ? widget.fallbackName
+                    : null,
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

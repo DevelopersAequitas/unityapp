@@ -136,55 +136,55 @@ class _BottomNavBarState extends State<BottomNavBar>
               ),
 
               // Animated "Impact" Center Button
-              Positioned(
-                top: -20.0,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GestureDetector(
-                      onTap: () => widget.onTap(2),
-                      child: ScaleTransition(
-                        scale: _centerScale,
-                        child: RotationTransition(
-                          turns: _centerRotation,
-                          child: Container(
-                            width: 54.0,
-                            height: 54.0,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.15),
-                                  blurRadius: 15,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: ClipOval(
-                              child: Image.asset(
-                                AppAssets.collaborationImage,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      AppConfigService.instance.translate('impact_tab', 'Impact'),
-                      style: AppTypography.labelSmall.copyWith(
-                        color: widget.currentIndex == 2
-                            ? activeColor
-                            : inactiveColor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // Positioned(
+              //   top: -20.0,
+              //   child: Column(
+              //     mainAxisSize: MainAxisSize.min,
+              //     children: [
+              //       GestureDetector(
+              //         onTap: () => widget.onTap(2),
+              //         child: ScaleTransition(
+              //           scale: _centerScale,
+              //           child: RotationTransition(
+              //             turns: _centerRotation,
+              //             child: Container(
+              //               width: 54.0,
+              //               height: 54.0,
+              //               decoration: BoxDecoration(
+              //                 color: Colors.white,
+              //                 shape: BoxShape.circle,
+              //                 boxShadow: [
+              //                   BoxShadow(
+              //                     color: Colors.black.withValues(alpha: 0.15),
+              //                     blurRadius: 15,
+              //                     offset: const Offset(0, 5),
+              //                   ),
+              //                 ],
+              //               ),
+              //               child: ClipOval(
+              //                 child: Image.asset(
+              //                   AppAssets.collaborationImage,
+              //                   fit: BoxFit.cover,
+              //                 ),
+              //               ),
+              //             ),
+              //           ),
+              //         ),
+              //       ),
+              //       const SizedBox(height: 2),
+              //       Text(
+              //         AppConfigService.instance.translate('impact_tab', 'Impact'),
+              //         style: AppTypography.labelSmall.copyWith(
+              //           color: widget.currentIndex == 2
+              //               ? activeColor
+              //               : inactiveColor,
+              //           fontWeight: FontWeight.w700,
+              //           fontSize: 12.0,
+              //         ),
+              //       ),
+              //     ],
+              //   ),
+              // ),
             ],
           ),
         ),

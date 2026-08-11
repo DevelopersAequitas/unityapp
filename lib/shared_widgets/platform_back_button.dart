@@ -13,18 +13,14 @@ class PlatformBackButton extends StatelessWidget {
     this.iconSize,
   });
 
-  static const IconData backIcon = Icons.arrow_back_ios;
+  static const IconData backIcon = Icons.arrow_back_ios_new_rounded;
 
   @override
   Widget build(BuildContext context) {
     final iconColor = color ?? Theme.of(context).iconTheme.color;
 
     return IconButton(
-      icon: Icon(
-        backIcon,
-        color: iconColor,
-        size: iconSize ?? 20,
-      ),
+      icon: Icon(backIcon, color: iconColor, size: iconSize ?? 20),
       onPressed: onPressed ?? () => Navigator.maybePop(context),
     );
   }

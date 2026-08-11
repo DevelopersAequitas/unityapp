@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/features/circle_details/presentation/screens/circle_category_status_screen.dart';
+import 'package:unity/features/circle_details/domain/entities/circle_category_status_entity.dart';
 import '../../domain/entities/circle_category.dart';
 import '../bloc/circle_join_bloc.dart';
 
@@ -27,11 +29,7 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.info_outline,
-              size: 18,
-              color: AppColor.textTertiary,
-            ),
+            Icon(Icons.info_outline, size: 18, color: AppColor.textTertiary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -114,11 +112,7 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
-              Icons.category_outlined,
-              size: 18,
-              color: AppColor.primary,
-            ),
+            Icon(Icons.category_outlined, size: 18, color: AppColor.primary),
             const SizedBox(width: 8),
             Text(
               'Select Category',
@@ -197,13 +191,78 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
         InkWell(
           onTap: isLocked || onChanged == null
               ? null
-              : () => _showSearchableBottomSheet(
-                    context: context,
-                    label: label.isNotEmpty ? label : hintText,
-                    items: uniqueItems,
-                    selectedItem: value,
-                    onSelected: onChanged,
-                  ),
+              : () async {
+                  final List<OpenCategoryNodeEntity> openNodes = [];
+                  final List<ClosedCategoryEntity> closedNodes = [];
+
+                  for (final cat in uniqueItems) {
+                    if (cat.isClosed) {
+                      final occMap = cat.occupiedBy;
+                      closedNodes.add(
+                        ClosedCategoryEntity(
+                          id: cat.id,
+                          name: cat.name,
+                          level: cat.level,
+                          isClosed: true,
+                          occupiedBy: occMap != null
+                              ? ClosedCategoryOccupantEntity.fromJson(occMap)
+                              : null,
+                        ),
+                      );
+                    } else {
+                      openNodes.add(
+                        OpenCategoryNodeEntity(
+                          id: cat.id,
+                          name: cat.name,
+                          level: cat.level,
+                          children: cat.children
+                              .map(
+                                (child) => OpenCategoryNodeEntity(
+                                  id: child.id,
+                                  name: child.name,
+                                  level: child.level,
+                                  children: const [],
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      );
+                    }
+                  }
+
+                  final selectedNode =
+                      await Navigator.push<OpenCategoryNodeEntity>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CircleCategoryStatusScreen(
+                            circleName: label.isNotEmpty
+                                ? label
+                                : 'Select Subcategory',
+                            closedCategories: closedNodes,
+                            openCategories: openNodes,
+                            isSelectionMode: true,
+                          ),
+                        ),
+                      );
+
+                  if (selectedNode != null) {
+                    try {
+                      final selectedCategory = uniqueItems.firstWhere(
+                        (cat) => cat.id == selectedNode.id,
+                      );
+                      onChanged(selectedCategory);
+                    } catch (_) {
+                      onChanged(
+                        CircleCategoryEntity(
+                          id: selectedNode.id,
+                          name: selectedNode.name,
+                          level: selectedNode.level,
+                          children: const [],
+                        ),
+                      );
+                    }
+                  }
+                },
           borderRadius: BorderRadius.circular(12),
           child: InputDecorator(
             decoration: _inputDecoration(hintText).copyWith(
@@ -214,7 +273,7 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
                       color: AppColor.textTertiary,
                     )
                   : Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                      Icons.keyboard_arrow_right_rounded,
                       color: AppColor.textSecondary,
                     ),
             ),
@@ -223,7 +282,9 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
               style: value != null
                   ? AppTypography.body.copyWith(
                       color: AppColor.textPrimary,
-                      fontWeight: isLocked ? FontWeight.w600 : FontWeight.normal,
+                      fontWeight: isLocked
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                     )
                   : AppTypography.inputHint,
               overflow: TextOverflow.ellipsis,
@@ -231,31 +292,6 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  void _showSearchableBottomSheet({
-    required BuildContext context,
-    required String label,
-    required List<CircleCategoryEntity> items,
-    required CircleCategoryEntity? selectedItem,
-    required void Function(CircleCategoryEntity?) onSelected,
-  }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (bottomSheetContext) {
-        return _CategorySearchBottomSheet(
-          label: label,
-          items: items,
-          selectedItem: selectedItem,
-          onSelected: (item) {
-            Navigator.pop(bottomSheetContext);
-            onSelected(item);
-          },
-        );
-      },
     );
   }
 
@@ -338,9 +374,7 @@ class __CategorySearchBottomSheetState
     final maxContentHeight = mediaQuery.size.height * 0.75;
 
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: maxContentHeight,
-      ),
+      constraints: BoxConstraints(maxHeight: maxContentHeight),
       margin: EdgeInsets.only(bottom: bottomInset),
       decoration: BoxDecoration(
         color: AppColor.background,
@@ -437,7 +471,8 @@ class __CategorySearchBottomSheetState
                 : ListView.separated(
                     shrinkWrap: true,
                     itemCount: _filteredItems.length,
-                    separatorBuilder: (context, index) => const Divider(height: 1, indent: 20, endIndent: 20),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1, indent: 20, endIndent: 20),
                     itemBuilder: (context, index) {
                       final item = _filteredItems[index];
                       final isSelected = widget.selectedItem?.id == item.id;
@@ -452,8 +487,9 @@ class __CategorySearchBottomSheetState
                             color: isSelected
                                 ? AppColor.primary
                                 : AppColor.textPrimary,
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.normal,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
                           ),
                         ),
                         trailing: isSelected

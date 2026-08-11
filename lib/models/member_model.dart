@@ -244,7 +244,7 @@ class MemberDetail {
   final String? introVideoId;
   final String? introVideoUrl;
 
-  // New fields
+  final int lifeImpactedCount;
   final String? state;
   final String? country;
   final String? preferredLanguage;
@@ -350,6 +350,7 @@ class MemberDetail {
     this.profileMatch,
     this.contactVisibility,
     this.creativesCount = 0,
+    this.lifeImpactedCount = 0,
     this.introVideoId,
     this.introVideoUrl,
   });
@@ -472,6 +473,14 @@ class MemberDetail {
           json['creative_count'] as int? ??
           json['posts_count'] as int? ??
           json['posts'] as int? ??
+          0,
+      lifeImpactedCount:
+          json['life_impacted_count'] as int? ??
+          json['total_life_impact'] as int? ??
+          json['lifeImpactedCount'] as int? ??
+          json['impact_score'] as int? ??
+          json['lives_impacted'] as int? ??
+          json['lives_impacted_count'] as int? ??
           0,
       joinedCircles: (json['joined_circles'] is List)
           ? (json['joined_circles'] as List).map((c) {

@@ -6,7 +6,11 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/referral_system_models.dart';
+import 'package:unity/models/member_model.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/connection_service.dart';
+import 'package:unity/widgets/peer_details_tile.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -130,7 +134,10 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: SharedAppBar(title: const Text('Community Rewards'), canShowBack: true),
+      appBar: SharedAppBar(
+        title: const Text('Community Rewards'),
+        canShowBack: true,
+      ),
       body: _buildBody(),
     );
   }
@@ -159,7 +166,9 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
           if ((_cachedMembers ?? []).isEmpty)
             _buildEmptyNetworkState()
           else
-            ...(_cachedMembers ?? []).map((member) => _buildMemberCard(member)),
+            ...(_cachedMembers ?? []).map(
+              (member) => _ReferralMemberTile(member: member),
+            ),
         ],
       ),
     );
@@ -167,58 +176,69 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
 
   Widget _buildReferralCodeCard() {
     return Container(
-      padding: EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
             AppColor.buttonbackgroundcolor,
-            AppColor.buttonbackgroundcolor.withValues(alpha: 0.8),
+            AppColor.buttonbackgroundcolor.withValues(alpha: 0.85),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16.0),
+        borderRadius: BorderRadius.circular(12.0),
         boxShadow: [
           BoxShadow(
-            color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.2),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
+      child: Row(
         children: [
-          Text(
-            'Your Invite Code',
-            style: AppTypography.labelSmall.withColor(
-              Colors.white.withValues(alpha: 0.9),
+          Expanded(
+            child: Row(
+              children: [
+                Text(
+                  'Your Invite Code: ',
+                  style: AppTypography.bodyMedium.withColor(
+                    Colors.white.withValues(alpha: 0.9),
+                  ),
+                ),
+                Flexible(
+                  child: Text(
+                    _cachedCode ?? '---',
+                    style: AppTypography.h5.bold.withColor(Colors.white),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 8.0),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                _cachedCode ?? '---',
-                style: AppTypography.h4.bold.withColor(Colors.white),
-              ),
-              IconButton(
-                icon: const Icon(Icons.copy, color: Colors.white, size: 20),
-                onPressed: () {
-                  if (_cachedCode != null) {
-                    Clipboard.setData(ClipboardData(text: _cachedCode!));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Invite code copied to clipboard')),
-                    );
-                  }
-                },
-              ),
-            ],
+          InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () {
+              if (_cachedCode != null && _cachedCode!.isNotEmpty) {
+                Clipboard.setData(ClipboardData(text: _cachedCode!));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Invite code copied to clipboard'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+            child: const Padding(
+              padding: EdgeInsets.all(6.0),
+              child: Icon(Icons.copy, color: Colors.white, size: 20),
+            ),
           ),
-          if (_cachedLink != null) ...[
-            SizedBox(height: 8.0),
-            TextButton.icon(
-              onPressed: () {
+          if (_cachedLink != null && _cachedLink!.isNotEmpty) ...[
+            const SizedBox(width: 4.0),
+            InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
                 SharePlus.instance.share(
                   ShareParams(
                     text:
@@ -231,10 +251,9 @@ See you there''',
                   ),
                 );
               },
-              icon: const Icon(Icons.share, color: Colors.white, size: 18),
-              label: Text(
-                'Share Invite Link',
-                style: AppTypography.button.withColor(Colors.white),
+              child: const Padding(
+                padding: EdgeInsets.all(6.0),
+                child: Icon(Icons.share, color: Colors.white, size: 20),
               ),
             ),
           ],
@@ -245,14 +264,18 @@ See you there''',
 
   Widget _buildStatsGrid() {
     final members = _cachedMembers ?? [];
-    
+
     // Fallback logic: if stats API returns 0 or null but members exist, calculate dynamically
-    final int totalInvites = (_cachedStats?.totalReferrals != null && _cachedStats!.totalReferrals > 0)
+    final int totalInvites =
+        (_cachedStats?.totalReferrals != null &&
+            _cachedStats!.totalReferrals > 0)
         ? _cachedStats!.totalReferrals
         : members.length;
 
     final int calculatedCoins = members.fold<int>(0, (sum, m) => sum + m.coins);
-    final int totalCoins = (_cachedStats?.totalReferralCoins != null && _cachedStats!.totalReferralCoins > 0)
+    final int totalCoins =
+        (_cachedStats?.totalReferralCoins != null &&
+            _cachedStats!.totalReferralCoins > 0)
         ? _cachedStats!.totalReferralCoins
         : calculatedCoins;
 
@@ -300,81 +323,6 @@ See you there''',
           SizedBox(height: 6.0),
           Text(value, style: AppTypography.titleSmall.bold),
         ],
-      ),
-    );
-  }
-
-  Widget _buildMemberCard(ReferralMember member) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.0),
-      padding: EdgeInsets.all(12.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: AppColor.borderLight),
-      ),
-      child: Row(
-        children: [
-          _buildAvatarImage(),
-          SizedBox(width: 12.0),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(member.name, style: AppTypography.titleSmall.semiBold),
-                Text(member.email, style: AppTypography.caption),
-                if (member.businessName != null)
-                  Text(member.businessName!, style: AppTypography.captionSmall),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '+${member.coins} Coins',
-                style: AppTypography.labelMedium.semiBold.withColor(
-                  Colors.green,
-                ),
-              ),
-              SizedBox(height: 4.0),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
-                decoration: BoxDecoration(
-                  color: member.rewardStatus == 'granted'
-                      ? Colors.green.shade50
-                      : Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(8.0),
-                ),
-                child: Text(
-                  member.rewardStatus.toUpperCase(),
-                  style: AppTypography.captionSmall.semiBold.withColor(
-                    member.rewardStatus == 'granted'
-                        ? Colors.green
-                        : Colors.orange,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAvatarImage() {
-    return Container(
-      width: 45.0,
-      height: 45.0,
-      decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColor.borderLight),
-      ),
-      child: Icon(
-        Icons.person_outline,
-        color: AppColor.iconSecondary,
-        size: 24.0,
       ),
     );
   }
@@ -439,6 +387,141 @@ See you there''',
             ElevatedButton(onPressed: onRetry, child: Text('Retry')),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ReferralMemberTile extends StatefulWidget {
+  final ReferralMember member;
+
+  const _ReferralMemberTile({required this.member});
+
+  @override
+  State<_ReferralMemberTile> createState() => _ReferralMemberTileState();
+}
+
+class _ReferralMemberTileState extends State<_ReferralMemberTile> {
+  MemberDetail? _memberDetail;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchMemberDetails();
+  }
+
+  Future<void> _fetchMemberDetails() async {
+    if (widget.member.id.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
+    try {
+      final service = ConnectionService();
+      final detail = await service.getMemberDetail(widget.member.id);
+      if (mounted) {
+        setState(() {
+          _memberDetail = detail;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12.0),
+        height: 72,
+        child: ShimmerWidget(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(12.0),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final memberObj =
+        _memberDetail ??
+        {
+          'id': widget.member.id,
+          'displayName': widget.member.name,
+          'companyName': widget.member.businessName,
+        };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12.0),
+        border: Border.all(color: AppColor.borderLight),
+      ),
+      child: PeerDetailsTile(
+        member: memberObj,
+        action: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '+${widget.member.coins} Coins',
+              style: AppTypography.labelMedium.semiBold.withColor(Colors.green),
+            ),
+            const SizedBox(height: 4.0),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8.0,
+                vertical: 2.0,
+              ),
+              decoration: BoxDecoration(
+                color: widget.member.rewardStatus.toLowerCase() == 'granted'
+                    ? Colors.green.shade50
+                    : Colors.orange.shade50,
+                borderRadius: BorderRadius.circular(8.0),
+              ),
+              child: Text(
+                widget.member.rewardStatus.toUpperCase(),
+                style: AppTypography.captionSmall.semiBold.withColor(
+                  widget.member.rewardStatus.toLowerCase() == 'granted'
+                      ? Colors.green
+                      : Colors.orange,
+                ),
+              ),
+            ),
+          ],
+        ),
+        onTap: () {
+          final targetId = widget.member.id.isNotEmpty
+              ? widget.member.id
+              : (_memberDetail?.id ?? '');
+          if (targetId.isNotEmpty) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MemberProfileScreen(
+                  memberId: targetId,
+                  displayName: widget.member.name.isNotEmpty
+                      ? widget.member.name
+                      : null,
+                ),
+              ),
+            );
+          }
+        },
       ),
     );
   }
