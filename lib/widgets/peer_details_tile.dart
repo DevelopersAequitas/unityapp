@@ -321,16 +321,22 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   }
 
   Widget _buildActionButtons(BuildContext context) {
-    return Row(
+    return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildConnectBtn(context),
+            const SizedBox(width: 8),
+            _buildMsgBtn(context),
+          ],
+        ),
         if (widget.onFollowTap != null) ...[
+          const SizedBox(height: 6),
           _buildFollowBtn(context),
-          const SizedBox(width: 8),
         ],
-        _buildConnectBtn(context),
-        const SizedBox(width: 8),
-        _buildMsgBtn(context),
       ],
     );
   }

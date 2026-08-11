@@ -9,6 +9,7 @@ import 'package:unity/services/recommend_peer_history_storage.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
+import 'package:unity/widgets/contact_search_bottom_sheet.dart';
 
 /// Recommend A Peer form – same design as Leadership Interest.
 /// Submits to https://peersunity.com/api/v1/forms/recommend-peer
@@ -35,6 +36,25 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
 
   bool _isLoading = false;
   final ApiService _apiService = ApiService();
+
+  void _pickContact() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ContactSearchBottomSheet(
+        onContactSelected: (contact) {
+          setState(() {
+            _peerNameController.text = contact.displayName;
+            _peerMobileController.text = contact.phone;
+            if (contact.email != null) {
+              _peerEmailController.text = contact.email!;
+            }
+          });
+        },
+      ),
+    );
+  }
 
   static const List<Map<String, String>> _industryOptions = [
     {'value': 'IT Services', 'label': 'IT Services'},
@@ -212,6 +232,11 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                     hint: 'Enter full name',
                     validator: (v) =>
                         (v == null || v.trim().isEmpty) ? 'Enter name' : null,
+                    suffixIcon: IconButton(
+                      icon: Icon(Icons.contact_phone_rounded, color: AppColor.primary),
+                      tooltip: 'Select from Contacts',
+                      onPressed: _pickContact,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -228,6 +253,11 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                       if (v.trim().length < 10) return 'Valid 10-digit number';
                       return null;
                     },
+                    suffixIcon: IconButton(
+                      icon: Icon(Icons.contact_phone_rounded, color: AppColor.primary),
+                      tooltip: 'Select from Contacts',
+                      onPressed: _pickContact,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -579,6 +609,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
     required String hint,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
+    Widget? suffixIcon,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -588,7 +619,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
-          decoration: _decoration(hint: hint),
+          decoration: _decoration(hint: hint).copyWith(suffixIcon: suffixIcon),
           validator: validator,
         ),
       ],

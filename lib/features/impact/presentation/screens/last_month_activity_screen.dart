@@ -19,6 +19,18 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/constants/app_assets.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
+import 'package:unity/widgets/peer_details_tile.dart';
+import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
+import 'package:unity/screen/business_deals_screen.dart';
+import 'package:unity/screen/referrals_screen.dart';
+import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
+import 'package:unity/screen/register_visitor_history_screen.dart';
+import 'package:unity/screen/recommend_peer_history_screen.dart';
+import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
+import 'package:unity/screen/life_impact_history_screen.dart';
 
 class LastMonthActivityScreen extends StatefulWidget {
   const LastMonthActivityScreen({super.key});
@@ -39,6 +51,16 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     context.read<LastMonthActivityBloc>().add(FetchLastMonthActivity());
+    _loadMembersCache();
+  }
+
+  Future<void> _loadMembersCache() async {
+    try {
+      await MembersCacheService.instance.getMembers();
+      if (mounted) {
+        setState(() {});
+      }
+    } catch (_) {}
   }
 
   @override
@@ -417,6 +439,85 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
     );
   }
 
+  Map<String, dynamic> _getCombinedPeer(ActivityItem item) {
+    final Map<String, dynamic> peer = MembersCacheService.instance.cachedMembers.firstWhere(
+      (m) {
+        final memberId = m['id']?.toString() ?? '';
+        final userId = m['user_id']?.toString() ?? '';
+        final nestedId = (m['user'] is Map) ? m['user']['id']?.toString() ?? '' : '';
+        return (item.peerId != null && item.peerId!.isNotEmpty) &&
+            (memberId == item.peerId || userId == item.peerId || nestedId == item.peerId);
+      },
+      orElse: () => <String, dynamic>{},
+    );
+
+    final combined = Map<String, dynamic>.from(peer);
+    if (combined['id'] == null && item.peerId != null) {
+      combined['id'] = item.peerId;
+    }
+    if ((combined['display_name'] == null || combined['display_name'].toString().isEmpty) && item.displayName != 'N/A') {
+      combined['display_name'] = item.displayName;
+    }
+    if ((combined['company_name'] == null || combined['company_name'].toString().isEmpty) && item.companyName != null) {
+      combined['company_name'] = item.companyName;
+    }
+    return combined;
+  }
+
+  Widget _buildPeerItem(
+    ActivityItem item, {
+    required Widget action,
+    Widget? bottomContent,
+    required VoidCallback onTap,
+  }) {
+    if (item.peerId == null || item.peerId!.isEmpty) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (item.companyName != null && item.companyName!.isNotEmpty) ...[
+              Text(item.companyName!, style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary)),
+              const SizedBox(height: 2),
+            ],
+            if (bottomContent != null) bottomContent,
+          ],
+        ),
+        trailing: action,
+        onTap: onTap,
+      );
+    }
+
+    final combined = _getCombinedPeer(item);
+
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: AppColor.borderLight.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PeerDetailsTile(
+            member: combined,
+            showActionOnRight: true,
+            action: action,
+            onTap: onTap,
+          ),
+          if (bottomContent != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
+              child: bottomContent,
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildDetailedBreakdownTab(LastMonthActivityData data) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -426,60 +527,95 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           title: 'Peer-to-Peer Meetings',
           icon: Iconsax.calendar_2,
           category: data.activities['p2p_meetings'],
-          itemBuilder: (item) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('Date: ${item.date ?? "N/A"}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Icon(Iconsax.arrow_right, size: 16, color: AppColor.primary),
+          itemBuilder: (item) => _buildPeerItem(
+            item,
+            action: Icon(Iconsax.arrow_right, size: 16, color: AppColor.primary),
+            bottomContent: Text('Meeting Date: ${item.date ?? "N/A"}', style: AppTypography.caption),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const P2PMeetingsScreen(),
+                ),
+              );
+            },
           ),
         ),
         _buildBreakdownCard(
           title: 'Business Deals Received',
           icon: Iconsax.card_receive,
           category: data.activities['business_deals_received'],
-          itemBuilder: (item) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('Received Date: ${item.date ?? "N/A"}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Text(
+          itemBuilder: (item) => _buildPeerItem(
+            item,
+            action: Text(
               item.amount != null
                   ? NumberFormat.currency(symbol: '₹', decimalDigits: 0).format(item.amount)
                   : 'N/A',
               style: AppTypography.bodyMedium.bold.withColor(AppColor.primary),
             ),
+            bottomContent: Text('Received Date: ${item.date ?? "N/A"}', style: AppTypography.caption),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const BusinessDealsScreen(),
+                ),
+              );
+            },
           ),
         ),
         _buildBreakdownCard(
           title: 'Referrals Given',
           icon: Iconsax.people,
           category: data.activities['referrals_given'],
-          itemBuilder: (item) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('Connected with: ${item.details ?? "N/A"}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Text(item.date ?? '', style: AppTypography.caption),
+          itemBuilder: (item) => _buildPeerItem(
+            item,
+            action: Text(item.date ?? '', style: AppTypography.caption),
+            bottomContent: Text('Connected with: ${item.details ?? "N/A"}', style: AppTypography.bodySmall),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ReferralsScreen(),
+                ),
+              );
+            },
           ),
         ),
         _buildBreakdownCard(
           title: 'Testimonials Given',
           icon: Iconsax.like_1,
           category: data.activities['testimonials_given'],
-          itemBuilder: (item) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(item.description ?? 'Testimonial posted successfully', maxLines: 2, overflow: TextOverflow.ellipsis),
-            trailing: const Icon(Iconsax.tick_circle5, color: Colors.green, size: 20),
+          itemBuilder: (item) => _buildPeerItem(
+            item,
+            action: const Icon(Iconsax.tick_circle5, color: Colors.green, size: 20),
+            bottomContent: Text(item.description ?? 'Testimonial posted successfully', style: AppTypography.bodySmall),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const TestimonialsScreen(),
+                ),
+              );
+            },
           ),
         ),
         _buildBreakdownCard(
           title: 'Registered Visitors',
           icon: Iconsax.profile_2user,
           category: data.activities['registered_visitors'],
-          itemBuilder: (item) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(item.companyName ?? 'Visitor', maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Text(item.date ?? '', style: AppTypography.caption),
+          itemBuilder: (item) => _buildPeerItem(
+            item,
+            action: Text(item.date ?? '', style: AppTypography.caption),
+            bottomContent: Text('Company: ${item.companyName ?? "Visitor"}', style: AppTypography.bodySmall),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const RegisterVisitorHistoryScreen(),
+                ),
+              );
+            },
           ),
         ),
         _buildBreakdownCard(
@@ -489,11 +625,9 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
           itemBuilder: (item) {
             final isJoined = item.status?.toLowerCase() == 'joined';
             final statusColor = isJoined ? Colors.green : Colors.orange;
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(item.email ?? 'Invitation link shared', maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: Container(
+            return _buildPeerItem(
+              item,
+              action: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.1),
@@ -502,10 +636,17 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
                 child: Text(
                   item.status ?? 'Sent',
                   style: AppTypography.bodySmall.bold.copyWith(color: statusColor),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              bottomContent: Text(item.email ?? 'Invitation link shared', style: AppTypography.bodySmall),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const RecommendPeerHistoryScreen(),
+                  ),
+                );
+              },
             );
           },
         ),
@@ -518,28 +659,41 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
             title: Text(item.displayName, style: AppTypography.bodyMedium.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text('Listed on: ${item.date ?? "N/A"}', maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: Icon(Iconsax.arrow_right_3, size: 16, color: AppColor.primary),
+            onTap: () {
+              if (item.requirementId != null && item.requirementId!.isNotEmpty) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => RequirementDetailScreen(requirementId: item.requirementId!),
+                  ),
+                );
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const MyRequirementsScreen(),
+                  ),
+                );
+              }
+            },
           ),
         ),
         _buildBreakdownCard(
           title: 'Collaboration & Success Story',
           icon: Iconsax.ranking,
           category: data.activities['success_story'],
-          itemBuilder: (item) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.displayName,
-                  style: AppTypography.bodyMedium.bold,
+          itemBuilder: (item) => _buildPeerItem(
+            item,
+            action: Icon(Iconsax.arrow_right, size: 16, color: AppColor.primary),
+            bottomContent: Text(item.description ?? '', style: AppTypography.bodySmall),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const LifeImpactHistoryScreen(),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  item.description ?? '',
-                  style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ],

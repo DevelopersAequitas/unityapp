@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/features/post_detail/presentation/widgets/post_likes_bottom_sheet.dart';
 
 class PostCardActions extends StatelessWidget {
   final PostModel post;
   final VoidCallback onLike;
   final VoidCallback onComment;
   final VoidCallback onShare;
+  final VoidCallback? onLikesTap;
 
   const PostCardActions({
     super.key,
@@ -15,6 +17,7 @@ class PostCardActions extends StatelessWidget {
     required this.onLike,
     required this.onComment,
     required this.onShare,
+    this.onLikesTap,
   });
 
   @override
@@ -23,7 +26,7 @@ class PostCardActions extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 0, 16, 12),
       child: Row(
         children: [
-          _buildLikeButton(),
+          _buildLikeButton(context),
           const SizedBox(width: 16),
           _buildCommentButton(),
           const Spacer(),
@@ -33,28 +36,45 @@ class PostCardActions extends StatelessWidget {
     );
   }
 
-  Widget _buildLikeButton() {
-    return InkWell(
-      onTap: onLike,
-      borderRadius: BorderRadius.circular(20),
-      child: Row(
-        children: [
-          Icon(
-            post.isLiked ? Iconsax.heart5 : Iconsax.heart,
-            color: post.isLiked ? Colors.red : Colors.black,
-            size: 24,
-          ),
-          const SizedBox(width: 3),
-          Text(
-            '${post.likes}',
-            style: AppTypography.labelMedium.copyWith(
-              color: Colors.black,
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
+  Widget _buildLikeButton(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: onLike,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            child: Icon(
+              post.isLiked ? Iconsax.heart5 : Iconsax.heart,
+              color: post.isLiked ? Colors.red : Colors.black,
+              size: 24,
             ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 3),
+        InkWell(
+          onTap: () {
+            if (onLikesTap != null) {
+              onLikesTap!();
+            } else {
+              showPostLikesBottomSheet(context, postId: post.id);
+            }
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+            child: Text(
+              '${post.likes}',
+              style: AppTypography.labelMedium.copyWith(
+                color: Colors.black,
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

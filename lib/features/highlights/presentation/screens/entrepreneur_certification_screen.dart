@@ -26,6 +26,10 @@ class _EntrepreneurCertificationScreenState
   final _formKey = GlobalKey<FormState>();
   final ApiService _apiService = ApiService();
 
+  // PageView controller
+  late final PageController _pageController;
+  int _currentPage = 0;
+
   // Text controllers
   final _fullNameController = TextEditingController();
   final _businessNameController = TextEditingController();
@@ -321,6 +325,7 @@ class _EntrepreneurCertificationScreenState
   @override
   void initState() {
     super.initState();
+    _pageController = PageController();
     _prefillFromProfile();
   }
 
@@ -345,6 +350,7 @@ class _EntrepreneurCertificationScreenState
 
   @override
   void dispose() {
+    _pageController.dispose();
     _fullNameController.dispose();
     _businessNameController.dispose();
     _emailController.dispose();
@@ -359,17 +365,36 @@ class _EntrepreneurCertificationScreenState
   }
 
   Future<void> _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() {
+        _errorMessage = 'Please fix validation errors in Personal & Business Information.';
+        _currentPage = 0;
+      });
+      _pageController.animateToPage(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+      return;
+    }
 
     // Validate all radio questions are answered
     final unanswered =
         _questions.where((q) => _answers[q['field']] == null).toList();
     if (unanswered.isNotEmpty) {
+      final firstUnanswered = unanswered.first;
+      final index = _questions.indexOf(firstUnanswered);
+      final pageIndex = index + 1; // page 0 is personal info
+      
       setState(() {
-        _errorMessage =
-            'Please answer all questions before submitting.';
+        _errorMessage = 'Please answer all questions before submitting. Redirecting to first unanswered question...';
       });
-      // Scroll to top so user sees the error
+      
+      _pageController.animateToPage(
+        pageIndex,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
       return;
     }
 
@@ -430,8 +455,6 @@ class _EntrepreneurCertificationScreenState
 
   void _showResultDialog(Map<String, dynamic>? result) {
     final tier = result?['certification_tier'] ?? '—';
-    final score = result?['total_score']?.toString() ?? '—';
-    final pct = result?['percentage']?.toString() ?? '—';
 
     showDialog(
       context: context,
@@ -457,10 +480,6 @@ class _EntrepreneurCertificationScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _resultRow('Tier', tier),
-            const SizedBox(height: 8),
-            _resultRow('Score', '$score / 100'),
-            const SizedBox(height: 8),
-            _resultRow('Percentage', '$pct%'),
             const SizedBox(height: 16),
             Text(
               'Your entrepreneur certification has been submitted successfully.',
@@ -505,6 +524,10 @@ class _EntrepreneurCertificationScreenState
 
   @override
   Widget build(BuildContext context) {
+    const totalSteps = 26; // 1 for personal info, 25 for questions
+    final isFirstPage = _currentPage == 0;
+    final isLastPage = _currentPage == totalSteps - 1;
+
     return FormDiscardBarrier(
       hasUnsavedChanges: _hasUnsavedChanges,
       child: Scaffold(
@@ -527,121 +550,162 @@ class _EntrepreneurCertificationScreenState
             ),
           ],
         ),
-        body: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Intro banner
-                _infoBanner(),
-                const SizedBox(height: 16),
+                // Intro banner / Progress indicator at the top
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: _infoBanner(),
+                ),
 
                 // Error message
-                if (_errorMessage != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColor.error.withAlpha(26),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColor.error),
-                    ),
-                    child: Text(
-                      _errorMessage!,
-                      style: AppTypography.body.withColor(AppColor.error),
+                if (_errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColor.error.withAlpha(26),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColor.error),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.error_outline_rounded, color: AppColor.error, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: AppTypography.caption.medium.withColor(AppColor.error),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                ],
 
-                // Personal info section
-                _sectionCard(
-                  title: 'Personal & Business Information',
-                  child: Column(
-                    children: [
-                      _input(
-                        controller: _fullNameController,
-                        label: 'Full Name *',
-                        hint: 'e.g. John Doe',
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter your full name'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      _input(
-                        controller: _businessNameController,
-                        label: 'Business Name *',
-                        hint: 'e.g. Acme Innovations Ltd',
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter your business name'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      _input(
-                        controller: _emailController,
-                        label: 'Email *',
-                        hint: 'e.g. john.doe@example.com',
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Enter your email';
-                          }
-                          final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
-                          if (!emailRegex.hasMatch(v.trim())) {
-                            return 'Enter a valid email address';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      _input(
-                        controller: _contactController,
-                        label: 'Contact Number *',
-                        hint: 'e.g. +919876543210',
-                        keyboardType: TextInputType.phone,
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter your contact number'
-                            : null,
-                      ),
-                    ],
+                // PageView with cards
+                Expanded(
+                  child: PageView.builder(
+                    controller: _pageController,
+                    onPageChanged: (page) {
+                      setState(() {
+                        _currentPage = page;
+                      });
+                    },
+                    itemCount: totalSteps,
+                    physics: const BouncingScrollPhysics(),
+                    itemBuilder: (context, index) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: _buildCardForIndex(index),
+                      );
+                    },
                   ),
                 ),
-                const SizedBox(height: 16),
 
-                // Dynamic questionnaire sections
-                ..._buildQuestionSections(),
-                const SizedBox(height: 24),
-
-                // Submit button
-                SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _handleSubmit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor:
-                          AppColor.primary.withAlpha(153),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
+                // Navigation and indicator bar at the bottom
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Previous button
+                      TextButton(
+                        onPressed: isFirstPage
+                            ? null
+                            : () {
+                                _pageController.previousPage(
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeInOut,
+                                );
+                              },
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColor.primary,
+                          disabledForegroundColor: AppColor.textTertiary,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.arrow_back_ios_rounded, size: 16),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Previous',
+                              style: AppTypography.caption.semiBold,
                             ),
-                          )
-                        : Text(
-                            'Submit for Certification',
-                            style: AppTypography.body.semiBold
-                                .withColor(Colors.white),
+                          ],
+                        ),
+                      ),
+
+                      // Step indicator e.g. "1 of 26"
+                      Text(
+                        'Step ${_currentPage + 1} of $totalSteps',
+                        style: AppTypography.caption.medium
+                            .withColor(AppColor.textSecondary),
+                      ),
+
+                      // Next or Submit button
+                      ElevatedButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () {
+                                if (isLastPage) {
+                                  _handleSubmit();
+                                } else {
+                                  // If moving from personal info page, validate first
+                                  if (isFirstPage) {
+                                    if (!_formKey.currentState!.validate()) {
+                                      return;
+                                    }
+                                  }
+                                  _pageController.nextPage(
+                                    duration: const Duration(milliseconds: 300),
+                                    curve: Curves.easeInOut,
+                                  );
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.primary,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor:
+                              AppColor.primary.withAlpha(153),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
                           ),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 12),
+                        ),
+                        child: _isLoading && isLastPage
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.0,
+                                ),
+                              )
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isLastPage ? 'Submit' : 'Next',
+                                    style: AppTypography.caption.semiBold
+                                        .withColor(Colors.white),
+                                  ),
+                                  if (!isLastPage) ...[
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.arrow_forward_ios_rounded,
+                                        size: 16, color: Colors.white),
+                                  ],
+                                ],
+                              ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -653,6 +717,9 @@ class _EntrepreneurCertificationScreenState
   }
 
   Widget _infoBanner() {
+    final answeredCount = _answers.values.where((v) => v != null && v.isNotEmpty).length;
+    final progress = answeredCount / 25.0;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -676,16 +743,30 @@ class _EntrepreneurCertificationScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Entrepreneur Certification',
-                  style: AppTypography.body.semiBold
-                      .withColor(AppColor.textHeading),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Entrepreneur Certification',
+                      style: AppTypography.body.semiBold
+                          .withColor(AppColor.textHeading),
+                    ),
+                    Text(
+                      '$answeredCount of 25 filled',
+                      style: AppTypography.caption.semiBold
+                          .withColor(AppColor.primary),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Answer 25 questions honestly. We will assess your entrepreneurial mindset and award the right certification tier.',
-                  style:
-                      AppTypography.caption.withColor(AppColor.textSecondary),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 8,
+                    backgroundColor: AppColor.primary.withAlpha(26),
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
+                  ),
                 ),
               ],
             ),
@@ -695,54 +776,94 @@ class _EntrepreneurCertificationScreenState
     );
   }
 
-  List<Widget> _buildQuestionSections() {
-    // Group questions into sections of 5
-    final sections = <Widget>[];
-    const sectionTitles = [
-      'Mindset & Vision',
-      'Operations & Finance',
-      'Customer & Systems',
-      'Decision Making & Risk',
-      'Leadership & Community',
-    ];
-
-    for (int i = 0; i < _questions.length; i += 5) {
-      final sectionIndex = i ~/ 5;
+  Widget _buildCardForIndex(int index) {
+    if (index == 0) {
+      // Personal & Business Info card
+      return _sectionCard(
+        title: 'Personal & Business Information',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _input(
+              controller: _fullNameController,
+              label: 'Full Name *',
+              hint: 'e.g. John Doe',
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Enter your full name'
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            _input(
+              controller: _businessNameController,
+              label: 'Business Name *',
+              hint: 'e.g. Acme Innovations Ltd',
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Enter your business name'
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            _input(
+              controller: _emailController,
+              label: 'Email *',
+              hint: 'e.g. john.doe@example.com',
+              keyboardType: TextInputType.emailAddress,
+              validator: (v) {
+                if (v == null || v.trim().isEmpty) {
+                  return 'Enter your email';
+                }
+                final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
+                if (!emailRegex.hasMatch(v.trim())) {
+                  return 'Enter a valid email address';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            _input(
+              controller: _contactController,
+              label: 'Contact Number *',
+              hint: 'e.g. +919876543210',
+              keyboardType: TextInputType.phone,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Enter your contact number'
+                  : null,
+            ),
+          ],
+        ),
+      );
+    } else {
+      // Question card
+      final qIndex = index - 1;
+      final q = _questions[qIndex];
+      
+      // Determine section title based on question index
+      const sectionTitles = [
+        'Mindset & Vision',
+        'Operations & Finance',
+        'Customer & Systems',
+        'Decision Making & Risk',
+        'Leadership & Community',
+      ];
+      final sectionIndex = qIndex ~/ 5;
       final sectionTitle = sectionIndex < sectionTitles.length
           ? sectionTitles[sectionIndex]
           : 'Section ${sectionIndex + 1}';
-      final sectionQuestions = _questions.sublist(
-        i,
-        (i + 5 < _questions.length) ? i + 5 : _questions.length,
-      );
 
-      sections.add(
-        _sectionCard(
-          title: sectionTitle,
-          child: Column(
-            children: sectionQuestions.asMap().entries.map((entry) {
-              final qIndex = entry.key;
-              final q = entry.value;
-              return Column(
-                children: [
-                  if (qIndex > 0) const SizedBox(height: 16),
-                  _radioQuestion(
-                    field: q['field'] as String,
-                    questionText: q['question'] as String,
-                    options: List<String>.from(q['options'] as List),
-                    questionNumber: i + qIndex + 1,
-                  ),
-                ],
-              );
-            }).toList(),
-          ),
+      return _sectionCard(
+        title: 'Section ${sectionIndex + 1}: $sectionTitle',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _radioQuestion(
+              field: q['field'] as String,
+              questionText: q['question'] as String,
+              options: List<String>.from(q['options'] as List),
+              questionNumber: qIndex + 1,
+            ),
+          ],
         ),
       );
-      if (i + 5 < _questions.length) {
-        sections.add(const SizedBox(height: 16));
-      }
     }
-    return sections;
   }
 
   Widget _radioQuestion({
@@ -767,7 +888,7 @@ class _EntrepreneurCertificationScreenState
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         ...options.map((opt) => _radioOption(field: field, value: opt)),
       ],
     );
@@ -776,11 +897,30 @@ class _EntrepreneurCertificationScreenState
   Widget _radioOption({required String field, required String value}) {
     final selected = _answers[field] == value;
     return GestureDetector(
-      onTap: () => setState(() => _answers[field] = value),
+      onTap: () {
+        setState(() {
+          _answers[field] = value;
+        });
+        
+        // Auto-advance to the next page after a short delay
+        Future.delayed(const Duration(milliseconds: 250), () {
+          if (mounted) {
+            final currentPageIndex = _currentPage;
+            // Only auto-advance if we are on a question page (page > 0)
+            // and not on the last question page (page < 25)
+            if (currentPageIndex > 0 && currentPageIndex < 25) {
+              _pageController.nextPage(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              );
+            }
+          }
+        });
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
           color: selected
               ? AppColor.primary.withAlpha(20)
@@ -848,7 +988,12 @@ class _EntrepreneurCertificationScreenState
             style: AppTypography.body.semiBold.withColor(AppColor.textHeading),
           ),
           const Divider(height: 20),
-          child,
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: child,
+            ),
+          ),
         ],
       ),
     );
@@ -902,3 +1047,4 @@ class _EntrepreneurCertificationScreenState
     );
   }
 }
+

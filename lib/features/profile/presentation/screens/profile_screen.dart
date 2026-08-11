@@ -42,6 +42,7 @@ import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
+import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
@@ -670,8 +671,7 @@ DOB: ${p.dob} | Gender: ${p.gender}
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        CoinMilestonesScreen(userId: profile.id),
+                    builder: (context) => const CoinsScreen(),
                   ),
                 );
               },

@@ -176,6 +176,11 @@ class EventService {
           'visitor_phone': visitorData['visitor_phone'] ?? '',
           'visitor_company': visitorData['visitor_company'] ?? '',
           'visitor_city': visitorData['visitor_city'] ?? '',
+          if (visitorData['coupon_code'] != null &&
+              visitorData['coupon_code'].toString().trim().isNotEmpty) ...{
+            'coupon_code': visitorData['coupon_code'].toString().trim(),
+            'couponCode': visitorData['coupon_code'].toString().trim(),
+          },
         },
         requiresAuth: true,
       );

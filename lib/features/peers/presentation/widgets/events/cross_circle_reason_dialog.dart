@@ -5,12 +5,16 @@ class CrossCircleReasonDialog extends StatefulWidget {
   final String eventTitle;
   final ValueChanged<String> onSubmit;
   final ValueChanged<String>? onSubmitCoupon;
+  final bool hideCoupon;
+  final bool allowCouponOnly;
 
   const CrossCircleReasonDialog({
     super.key,
     required this.eventTitle,
     required this.onSubmit,
     this.onSubmitCoupon,
+    this.hideCoupon = false,
+    this.allowCouponOnly = false,
   });
 
   static Future<void> show(
@@ -18,6 +22,8 @@ class CrossCircleReasonDialog extends StatefulWidget {
     required String eventTitle,
     required ValueChanged<String> onSubmit,
     ValueChanged<String>? onSubmitCoupon,
+    bool hideCoupon = false,
+    bool allowCouponOnly = false,
   }) {
     return showGeneralDialog(
       context: context,
@@ -30,6 +36,8 @@ class CrossCircleReasonDialog extends StatefulWidget {
           eventTitle: eventTitle,
           onSubmit: onSubmit,
           onSubmitCoupon: onSubmitCoupon,
+          hideCoupon: hideCoupon,
+          allowCouponOnly: allowCouponOnly,
         );
       },
       transitionBuilder: (ctx, anim1, anim2, child) {
@@ -56,7 +64,10 @@ class _CrossCircleReasonDialogState extends State<CrossCircleReasonDialog>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: widget.hideCoupon || widget.allowCouponOnly ? 1 : 2,
+      vsync: this,
+    );
     _reasonController.addListener(_onReasonChanged);
     _couponController.addListener(_onCouponChanged);
   }
@@ -162,115 +173,143 @@ class _CrossCircleReasonDialogState extends State<CrossCircleReasonDialog>
             ),
             const SizedBox(height: 16),
 
-            // Tab selection: Reason vs Coupon Code
-            Container(
-              height: 40,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12),
+            if (!widget.hideCoupon && !widget.allowCouponOnly) ...[
+              Container(
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  indicator: BoxDecoration(
+                    color: const Color(0xFF6366F1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: const Color(0xFF64748B),
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                  ),
+                  tabs: const [
+                    Tab(text: 'Request Reason'),
+                    Tab(text: 'Coupon Code'),
+                  ],
+                ),
               ),
-              child: TabBar(
-                controller: _tabController,
-                indicator: BoxDecoration(
-                  color: const Color(0xFF6366F1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                labelColor: Colors.white,
-                unselectedLabelColor: const Color(0xFF64748B),
-                labelStyle: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 13,
-                ),
-                tabs: const [
-                  Tab(text: 'Request Reason'),
-                  Tab(text: 'Coupon Code'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
 
-            AnimatedBuilder(
-              animation: _tabController,
-              builder: (context, _) {
-                if (_tabController.index == 0) {
-                  return _buildReasonInputView();
-                } else {
-                  return _buildCouponInputView();
-                }
-              },
-            ),
+            if (widget.hideCoupon)
+              _buildReasonInputView()
+            else if (widget.allowCouponOnly)
+              _buildCouponInputView()
+            else
+              AnimatedBuilder(
+                animation: _tabController,
+                builder: (context, _) {
+                  if (_tabController.index == 0) {
+                    return _buildReasonInputView();
+                  } else {
+                    return _buildCouponInputView();
+                  }
+                },
+              ),
 
             const SizedBox(height: 20),
             // Action Buttons
             Row(
               children: [
                 Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: Colors.grey.shade200),
+                  flex: 2,
+                  child: SizedBox(
+                    height: 46,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: Colors.grey.shade300),
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(
+                          color: Color(0xFF64748B),
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: AnimatedBuilder(
-                    animation: _tabController,
-                    builder: (context, _) {
-                      final isCouponTab = _tabController.index == 1;
-                      final isEnabled = isCouponTab ? _canSubmitCoupon : _canSubmitReason;
+                  flex: 3,
+                  child: SizedBox(
+                    height: 46,
+                    child: AnimatedBuilder(
+                      animation: _tabController,
+                      builder: (context, _) {
+                        final isCouponTab = widget.allowCouponOnly || (!widget.hideCoupon && _tabController.index == 1);
+                        final isEnabled = widget.allowCouponOnly || (isCouponTab ? _canSubmitCoupon : _canSubmitReason);
 
-                      return ElevatedButton(
-                        onPressed: isEnabled
-                            ? () {
-                                Navigator.pop(context);
-                                if (isCouponTab) {
-                                  if (widget.onSubmitCoupon != null) {
-                                    widget.onSubmitCoupon!(_couponController.text.trim());
+                        return ElevatedButton(
+                          onPressed: isEnabled
+                              ? () {
+                                  Navigator.pop(context);
+                                  if (widget.allowCouponOnly) {
+                                    final coupon = _couponController.text.trim();
+                                    if (coupon.isNotEmpty && widget.onSubmitCoupon != null) {
+                                      widget.onSubmitCoupon!(coupon);
+                                    } else {
+                                      widget.onSubmit('');
+                                    }
+                                  } else if (isCouponTab) {
+                                    if (widget.onSubmitCoupon != null) {
+                                      widget.onSubmitCoupon!(_couponController.text.trim());
+                                    } else {
+                                      widget.onSubmit(_couponController.text.trim());
+                                    }
                                   } else {
-                                    widget.onSubmit(_couponController.text.trim());
+                                    widget.onSubmit(_reasonController.text.trim());
                                   }
-                                } else {
-                                  widget.onSubmit(_reasonController.text.trim());
                                 }
-                              }
-                            : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF6366F1),
-                          disabledBackgroundColor: Colors.grey.shade200,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF6366F1),
+                            disabledBackgroundColor: Colors.grey.shade200,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
                           ),
-                          elevation: 0,
-                        ),
-                        child: Text(
-                          isCouponTab ? 'Apply & Register' : 'Submit Request',
-                          style: TextStyle(
-                            color: isEnabled ? Colors.white : Colors.grey.shade400,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              widget.allowCouponOnly
+                                  ? (_couponController.text.trim().isNotEmpty
+                                      ? 'Apply & Register'
+                                      : 'Register without Coupon')
+                                  : (isCouponTab ? 'Apply & Register' : 'Submit Request'),
+                              style: TextStyle(
+                                color: isEnabled ? Colors.white : Colors.grey.shade400,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ],
@@ -412,7 +451,9 @@ class _CrossCircleReasonDialogState extends State<CrossCircleReasonDialog>
         ),
         const SizedBox(height: 6),
         Text(
-          'Entering a valid coupon code bypasses approval and immediately generates your QR code ticket.',
+          widget.allowCouponOnly
+              ? 'Enter a coupon code to apply discounts, or proceed directly to register.'
+              : 'Entering a valid coupon code bypasses approval and immediately generates your QR code ticket.',
           style: TextStyle(
             color: Colors.grey.shade500,
             fontSize: 11,

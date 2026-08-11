@@ -1,5 +1,6 @@
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/utils/date_time_utils.dart';
+import 'package:unity/services/members_cache_service.dart';
 
 String? _pickNonEmptyString(Map<String, dynamic> m, List<String> keys) {
   for (final k in keys) {
@@ -28,50 +29,45 @@ Map<String, dynamic> _deepCollectUserFields(Map<String, dynamic> json) {
     final attrs = src['attributes'];
     if (attrs is Map<String, dynamic>) acc.addAll(attrs);
 
-    for (final pk in ['profile', 'user_profile', 'member_profile']) {
+    for (final pk in [
+      'profile',
+      'user_profile',
+      'member_profile',
+      'peer_profile',
+      'user_details',
+      'peer_details',
+      'details',
+    ]) {
       final p = src[pk];
       if (p is Map<String, dynamic>) mergeIn(p, depth + 1);
     }
   }
 
+  // Merge top-level json fields first
+  mergeIn(Map<String, dynamic>.from(json), 0);
+
   for (final key in [
     'user',
     'member',
+    'peer',
     'author',
     'liker',
     'liked_by',
     'profile',
     'user_profile',
     'member_profile',
+    'peer_profile',
     'sender',
     'actor',
     'creator',
     'owner',
     'commenter',
     'user_details',
+    'user_data',
+    'account',
   ]) {
     final v = json[key];
     if (v is Map<String, dynamic>) mergeIn(v, 0);
-  }
-
-  if (acc.isEmpty) {
-    final hasUserishField =
-        _pickNonEmptyString(Map<String, dynamic>.from(json), [
-          'profile_photo_url',
-          'profilePhotoUrl',
-          'avatar_url',
-          'display_name',
-          'displayName',
-          'name',
-          'first_name',
-          'firstName',
-          'last_name',
-          'lastName',
-          'user_id',
-          'userId',
-        ]) !=
-        null;
-    if (hasUserishField) mergeIn(Map<String, dynamic>.from(json), 0);
   }
 
   return acc;
@@ -92,6 +88,8 @@ String _resolveDisplayName(Map<String, dynamic> userLike) {
     'public_name',
     'username',
     'user_name',
+    'peer_name',
+    'member_name',
   ]);
   if (direct != null) return direct;
 
@@ -127,13 +125,18 @@ String? _resolveProfilePhotoUrl(Map<String, dynamic> userLike) {
     'avatarUrl',
     'photo_url',
     'image_url',
+    'avatar',
+    'profile_pic',
+    'profilePic',
+    'photo',
+    'image',
   ]);
   if (direct != null) {
     url = direct;
   } else {
-    final photo = userLike['profile_photo'];
+    final photo = userLike['profile_photo'] ?? userLike['avatar'] ?? userLike['profile_pic'];
     if (photo is Map<String, dynamic>) {
-      url = _pickNonEmptyString(photo, ['url', 'path']);
+      url = _pickNonEmptyString(photo, ['url', 'path', 'location']);
     } else if (photo != null) {
       final s = photo.toString().trim();
       if (s.isNotEmpty) url = s;
@@ -631,21 +634,82 @@ class LikeModel {
   factory LikeModel.fromJson(Map<String, dynamic> json) {
     final userLike = _deepCollectUserFields(json);
     final userId =
-        _pickNonEmptyString(userLike, ['id']) ??
+        _pickNonEmptyString(userLike, ['id', 'user_id', 'userId', 'peer_id', 'peerId', 'member_id', 'memberId']) ??
         json['user_id']?.toString() ??
         json['userId']?.toString() ??
+        json['id']?.toString() ??
         '';
-    final displayName = _resolveDisplayName(userLike);
-    final profilePhotoUrl = _resolveProfilePhotoUrl(userLike);
+    
+    String displayName = _resolveDisplayName(userLike);
+
+    // Fallback 1: Check current logged in user
+    final currentUserId = MembersCacheService.instance.currentUserId;
+    if ((displayName == 'Unknown User' || displayName.trim().isEmpty) &&
+        userId.isNotEmpty &&
+        currentUserId != null &&
+        userId == currentUserId) {
+      final curName = MembersCacheService.instance.currentUserDisplayName;
+      if (curName != null && curName.isNotEmpty) {
+        displayName = curName;
+      }
+    }
+
+    // Fallback 2: Check MembersCacheService cached members
+    if (displayName == 'Unknown User' || displayName.trim().isEmpty) {
+      if (userId.isNotEmpty) {
+        final cached = MembersCacheService.instance.cachedMembers;
+        for (final m in cached) {
+          final mId = m['id']?.toString() ?? m['user_id']?.toString() ?? '';
+          if (mId == userId) {
+            final mName = m['display_name']?.toString() ?? m['name']?.toString() ?? '';
+            if (mName.isNotEmpty) {
+              displayName = mName;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    String? profilePhotoUrl = _resolveProfilePhotoUrl(userLike);
+
+    // Fallback avatar for current user
+    if ((profilePhotoUrl == null || profilePhotoUrl.isEmpty) &&
+        userId.isNotEmpty &&
+        currentUserId != null &&
+        userId == currentUserId) {
+      profilePhotoUrl = MembersCacheService.instance.currentUserAvatarUrl;
+    }
 
     // Parse timestamp
-    DateTime timestamp;
-    try {
-      final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTimeUtils.parseToUtc(createdAt);
-    } catch (e) {
-      timestamp = DateTime.now();
-    }
+    final createdAtStr = _pickNonEmptyString(userLike, [
+          'created_at',
+          'createdAt',
+          'liked_at',
+          'likedAt',
+          'timestamp',
+          'date',
+          'created_date',
+          'createdDate',
+          'time',
+          'updated_at',
+          'updatedAt',
+        ]) ??
+        _pickNonEmptyString(json, [
+          'created_at',
+          'createdAt',
+          'liked_at',
+          'likedAt',
+          'timestamp',
+          'date',
+          'created_date',
+          'createdDate',
+          'time',
+          'updated_at',
+          'updatedAt',
+        ]);
+
+    final DateTime timestamp = DateTimeUtils.parseToUtc(createdAtStr);
 
     return LikeModel(
       id: json['id']?.toString() ?? '',

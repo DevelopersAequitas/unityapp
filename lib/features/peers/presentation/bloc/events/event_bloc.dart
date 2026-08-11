@@ -298,10 +298,14 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
 
       Map<String, dynamic> result;
       if (event.isVisitor && event.visitorData != null) {
+        final vData = Map<String, dynamic>.from(event.visitorData!);
+        if (event.couponCode != null && event.couponCode!.isNotEmpty) {
+          vData['coupon_code'] = event.couponCode;
+        }
         result = await _eventService.registerPublicVisitorForEvent(
           eventId: resolvedEventId,
           occurrenceId: event.occurrenceId,
-          visitorData: event.visitorData!,
+          visitorData: vData,
         );
       } else if (event.isCrossCircle) {
         result = await _eventService.requestRegistrationForEvent(
