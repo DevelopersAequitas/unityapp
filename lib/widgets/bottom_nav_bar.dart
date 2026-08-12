@@ -85,7 +85,10 @@ class _BottomNavBarState extends State<BottomNavBar>
                   _buildNavItem(
                     activeIcon: Iconsax.home_25,
                     inactiveIcon: Iconsax.home_2,
-                    label: AppConfigService.instance.translate('home_tab', 'Home'),
+                    label: AppConfigService.instance.translate(
+                      'home_tab',
+                      'Home',
+                    ),
                     index: 0,
                     isActive: widget.currentIndex == 0,
                     activeColor: activeColor,
@@ -95,7 +98,10 @@ class _BottomNavBarState extends State<BottomNavBar>
                   _buildNavItem(
                     activeIcon: Iconsax.people5,
                     inactiveIcon: Iconsax.people,
-                    label: AppConfigService.instance.translate('peers_tab', 'My Peers'),
+                    label: AppConfigService.instance.translate(
+                      'peers_tab',
+                      'My Peers',
+                    ),
                     index: 1,
                     isActive: widget.currentIndex == 1,
                     activeColor: activeColor,
@@ -114,7 +120,10 @@ class _BottomNavBarState extends State<BottomNavBar>
                         BlendMode.srcIn,
                       ),
                     ),
-                    label: AppConfigService.instance.translate('circles_tab', 'My Circle'),
+                    label: AppConfigService.instance.translate(
+                      'circles_tab',
+                      'My Circle',
+                    ),
                     index: 3,
                     isActive: widget.currentIndex == 3,
                     activeColor: activeColor,
@@ -124,7 +133,10 @@ class _BottomNavBarState extends State<BottomNavBar>
                   _buildNavItem(
                     activeIcon: Iconsax.magic_star5,
                     inactiveIcon: Iconsax.magic_star,
-                    label: AppConfigService.instance.translate('highlights_tab', 'Highlights'),
+                    label: AppConfigService.instance.translate(
+                      'highlights_tab',
+                      'Highlights',
+                    ),
                     index: 4,
                     isActive: widget.currentIndex == 4,
                     activeColor: activeColor,
@@ -136,55 +148,58 @@ class _BottomNavBarState extends State<BottomNavBar>
               ),
 
               // Animated "Impact" Center Button
-              // Positioned(
-              //   top: -20.0,
-              //   child: Column(
-              //     mainAxisSize: MainAxisSize.min,
-              //     children: [
-              //       GestureDetector(
-              //         onTap: () => widget.onTap(2),
-              //         child: ScaleTransition(
-              //           scale: _centerScale,
-              //           child: RotationTransition(
-              //             turns: _centerRotation,
-              //             child: Container(
-              //               width: 54.0,
-              //               height: 54.0,
-              //               decoration: BoxDecoration(
-              //                 color: Colors.white,
-              //                 shape: BoxShape.circle,
-              //                 boxShadow: [
-              //                   BoxShadow(
-              //                     color: Colors.black.withValues(alpha: 0.15),
-              //                     blurRadius: 15,
-              //                     offset: const Offset(0, 5),
-              //                   ),
-              //                 ],
-              //               ),
-              //               child: ClipOval(
-              //                 child: Image.asset(
-              //                   AppAssets.collaborationImage,
-              //                   fit: BoxFit.cover,
-              //                 ),
-              //               ),
-              //             ),
-              //           ),
-              //         ),
-              //       ),
-              //       const SizedBox(height: 2),
-              //       Text(
-              //         AppConfigService.instance.translate('impact_tab', 'Impact'),
-              //         style: AppTypography.labelSmall.copyWith(
-              //           color: widget.currentIndex == 2
-              //               ? activeColor
-              //               : inactiveColor,
-              //           fontWeight: FontWeight.w700,
-              //           fontSize: 12.0,
-              //         ),
-              //       ),
-              //     ],
-              //   ),
-              // ),
+              Positioned(
+                top: -20.0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      onTap: () => widget.onTap(2),
+                      child: ScaleTransition(
+                        scale: _centerScale,
+                        child: RotationTransition(
+                          turns: _centerRotation,
+                          child: Container(
+                            width: 54.0,
+                            height: 54.0,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.15),
+                                  blurRadius: 15,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: ClipOval(
+                              child: Image.asset(
+                                AppAssets.collaborationImage,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      AppConfigService.instance.translate(
+                        'impact_tab',
+                        'Impact',
+                      ),
+                      style: AppTypography.labelSmall.copyWith(
+                        color: widget.currentIndex == 2
+                            ? activeColor
+                            : inactiveColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
