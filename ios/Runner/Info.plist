@@ -98,7 +98,7 @@
 			<string>com.unity.peersglobal</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>peersunity</string>
+				<string>$(APP_SCHEME)</string>
 			</array>
 		</dict>
 	</array>
