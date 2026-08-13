@@ -68,8 +68,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                             padding: const EdgeInsets.all(0),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(24),
-                              child: Image.asset(
-                                AppAssets.peersGlobalLogo,
+                              child: AppAssets.getDynamicLogo(
                                 fit: BoxFit.contain,
                               ),
                             ),

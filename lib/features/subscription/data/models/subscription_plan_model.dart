@@ -9,13 +9,19 @@ class SubscriptionPlanModel extends SubscriptionPlan {
   });
 
   factory SubscriptionPlanModel.fromJson(Map<String, dynamic> json) {
+    final code = (json['id'] ?? json['slug'] ?? json['plan_code'] ?? '').toString();
+    final name = (json['name'] ?? '').toString();
+    final priceVal = json['total_amount'] ?? json['price'] ?? 0;
+    final price = (priceVal is num)
+        ? priceVal.toDouble()
+        : double.tryParse(priceVal.toString()) ?? 0.0;
+    final description = (json['description'] ?? json['name'] ?? '').toString();
+
     return SubscriptionPlanModel(
-      code: json['plan_code']?.toString() ?? '',
-      name: json['name']?.toString() ?? '',
-      price: (json['price'] is num)
-          ? (json['price'] as num).toDouble()
-          : double.tryParse(json['price']?.toString() ?? '0') ?? 0,
-      description: json['description']?.toString() ?? '',
+      code: code,
+      name: name,
+      price: price,
+      description: description,
     );
   }
 

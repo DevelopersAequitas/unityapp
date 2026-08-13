@@ -439,8 +439,7 @@ class ProfileModernShareCard extends StatelessWidget {
           // App Logo
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: Image.asset(
-              AppAssets.peersGlobalLogo,
+            child: AppAssets.getDynamicLogo(
               height: 45,
             ),
           ),

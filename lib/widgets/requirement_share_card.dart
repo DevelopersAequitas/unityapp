@@ -338,10 +338,9 @@ class RequirementShareCard extends StatelessWidget {
         // Logo
         Opacity(
           opacity: 0.8,
-          child: Image.asset(
-            AppAssets.peersGlobalLogo,
-            height: 35,
-          ),
+           child: AppAssets.getDynamicLogo(
+             height: 35,
+           ),
         ),
       ],
     );

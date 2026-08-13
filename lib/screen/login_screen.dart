@@ -10,6 +10,7 @@ import 'package:unity/bloc/login/login_state.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/features/auth/presentation/screens/register_screen.dart';
@@ -64,6 +65,8 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     _originalFlavor ??= AppEnvironment.flavor;
     _emailController.addListener(_onEmailChanged);
+    // Fetch configuration immediately to reflect any admin panel changes
+    AppConfigService.instance.fetchFromServer();
   }
 
   void _onEmailChanged() {
@@ -408,19 +411,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                       child: ClipRRect(
                                         borderRadius: BorderRadius.circular(22),
-                                        child: Image.asset(
-                                          'assets/icon-bg.png',
+                                        child: AppAssets.getDynamicLogo(
                                           height: 100,
                                           width: 100,
-                                          fit: BoxFit.cover,
-                                          errorBuilder:
-                                              (context, error, stackTrace) =>
-                                                  Image.asset(
-                                                    AppAssets.peersGlobalLogo,
-                                                    height: 70,
-                                                    width: 70,
-                                                    fit: BoxFit.contain,
-                                                  ),
+                                          fit: BoxFit.contain,
                                         ),
                                       ),
                                     ),

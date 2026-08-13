@@ -191,10 +191,8 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
             ),
       );
 
-      final logoData = await rootBundle.load(
-        AppAssets.peersGlobalLogo,
-      );
-      final logoImage = pw.MemoryImage(logoData.buffer.asUint8List());
+      final logoData = await AppAssets.getLogoBytes();
+      final logoImage = pw.MemoryImage(logoData);
 
       // Get accomplishments directly from API data
       final List<String> accomplishments = [];

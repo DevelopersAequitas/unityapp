@@ -26,30 +26,51 @@ class PostpaidPlanCard extends StatelessWidget {
         ? '₹${plan.price.toInt()}'
         : '₹${plan.price.toStringAsFixed(2)}';
 
-    final is2Year =
-        plan.name.toLowerCase().contains('2 year') ||
-        plan.name.toLowerCase().contains('2-year') ||
-        plan.name.toLowerCase().contains('2year') ||
-        plan.code.toLowerCase().contains('2year') ||
-        plan.code.toLowerCase().contains('2_year');
+    final nameLower = plan.name.toLowerCase();
+    final codeLower = plan.code.toLowerCase();
 
-    final is1Year =
-        plan.name.toLowerCase().contains('1 year') ||
-        plan.name.toLowerCase().contains('1-year') ||
-        plan.name.toLowerCase().contains('1year') ||
-        plan.code.toLowerCase().contains('1year') ||
-        plan.code.toLowerCase().contains('1_year') ||
+    final is2Year = nameLower.contains('2 year') ||
+        nameLower.contains('2-year') ||
+        nameLower.contains('2year') ||
+        nameLower.contains('24 month') ||
+        nameLower.contains('24-month') ||
+        nameLower.contains('24month') ||
+        codeLower.contains('2year') ||
+        codeLower.contains('2_year') ||
+        codeLower.contains('24m');
+
+    final is1Year = nameLower.contains('1 year') ||
+        nameLower.contains('1-year') ||
+        nameLower.contains('1year') ||
+        nameLower.contains('12 month') ||
+        nameLower.contains('12-month') ||
+        nameLower.contains('12month') ||
+        codeLower.contains('1year') ||
+        codeLower.contains('1_year') ||
+        codeLower.contains('12m') ||
         (!is2Year &&
-            (plan.name.toLowerCase().contains('year') ||
-                plan.code.toLowerCase().contains('year')));
+            (nameLower.contains('year') ||
+                codeLower.contains('year') ||
+                nameLower.contains('yearly') ||
+                nameLower.contains('annual')));
 
-    final isYearly = is1Year || is2Year;
+    final isLifetime = plan.price == 0 ||
+        nameLower.contains('free') ||
+        nameLower.contains('lifetime') ||
+        nameLower.contains('charter') ||
+        nameLower.contains('circle');
+
+    final isYearly = is1Year || is2Year || isLifetime;
 
     String validityText = '1 Month';
     String periodText = 'MONTHLY';
     String tagLabel = 'TRULY UNLIMITED';
 
-    if (is2Year) {
+    if (isLifetime) {
+      validityText = 'Lifetime';
+      periodText = 'LIFETIME';
+      tagLabel = 'FREE ACCESS';
+    } else if (is2Year) {
       validityText = '2 Years';
       periodText = '2 YEARS';
       tagLabel = 'BEST VALUE';
@@ -97,7 +118,7 @@ class PostpaidPlanCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isActive
                       ? Colors.green
-                      : (is2Year ? Colors.amber.shade800 : primaryColor),
+                      : (isLifetime ? Colors.teal : (is2Year ? Colors.amber.shade800 : primaryColor)),
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(15),
                     bottomRight: Radius.circular(12),
@@ -212,7 +233,9 @@ class PostpaidPlanCard extends StatelessWidget {
                         padding: const EdgeInsets.only(left: 16),
                         child: _buildAirtelDetailItem(
                           'SUBSCRIPTION TYPE',
-                          'Global Peer',
+                          plan.name
+                              .replaceAll(RegExp(r'\s*-\s*\d+\s*Months?'), '')
+                              .replaceAll(RegExp(r'\s*-\s*\d+\s*Years?'), ''),
                         ),
                       ),
                     ),

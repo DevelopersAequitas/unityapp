@@ -58,6 +58,7 @@ import 'package:unity/screen/industry_insights_screen.dart';
 import 'package:unity/screen/newsletter_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/features/circles/presentation/screens/circle_categories_screen.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
 import 'package:unity/features/impact/presentation/screens/active_impact_cycle_screen.dart';
 import 'package:unity/features/brand_partners/presentation/screens/brand_partner_details_screen.dart';
@@ -746,6 +747,10 @@ class NotificationNavigationService {
         return true;
 
       case '/newsletter':
+        if (!AppConfigService.instance.isFeatureEnabled('newsletter')) {
+          debugPrint('[NotificationNavigationService] Newsletter feature is disabled. Ignoring navigation.');
+          return false;
+        }
         navigator.push(
           MaterialPageRoute(builder: (_) => const NewsletterScreen()),
         );

@@ -783,8 +783,8 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
             ),
       );
 
-      final logoData = await rootBundle.load(AppAssets.peersGlobalLogo);
-      final logoImage = pw.MemoryImage(logoData.buffer.asUint8List());
+      final logoData = await AppAssets.getLogoBytes();
+      final logoImage = pw.MemoryImage(logoData);
 
       pdf.addPage(
         pw.Page(

@@ -160,7 +160,7 @@ class AuthApiService {
       }
 
       final isPhone = trimmedPhone.isNotEmpty;
-      final endpoint = '/auth/request-whatsapp-otp';
+      final endpoint = isPhone ? '/auth/request-whatsapp-otp' : '/auth/request-otp';
       final Map<String, dynamic> body = isPhone
           ? {'mobile': trimmedPhone, 'phone': trimmedPhone}
           : {'email': trimmedEmail};

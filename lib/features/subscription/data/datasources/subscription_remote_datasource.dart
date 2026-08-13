@@ -17,9 +17,7 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
 
   @override
   Future<List<SubscriptionPlanModel>> getSubscriptionPlans() async {
-    const allowedPlanCodes = {'012', '013', '014', '015'};
-    
-    final response = await apiService.get('/zoho/plans', requiresAuth: true);
+    final response = await apiService.get('/membership-plans', requiresAuth: true);
 
     if (response.statusCode == 200) {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -34,11 +32,7 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
       return plans
           .whereType<Map<String, dynamic>>()
           .where(
-            (p) =>
-                (p['status'] ?? '').toString().toLowerCase() == 'active' &&
-                allowedPlanCodes.contains(
-                  p['plan_code']?.toString().trim() ?? '',
-                ),
+            (p) => p['is_active'] == true || p['is_active'] == 1 || (p['status'] ?? '').toString().toLowerCase() == 'active',
           )
           .map((p) => SubscriptionPlanModel.fromJson(p))
           .toList();

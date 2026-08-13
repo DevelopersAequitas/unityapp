@@ -23,6 +23,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_circles_sect
 import 'package:unity/features/profile/presentation/widgets/profile_referral_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_social_links_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_collab_preferences.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -812,27 +813,29 @@ DOB: ${p.dob} | Gender: ${p.gender}
                     ),
                   ],
                   if (widget.isOwnProfile) ...[
-                    SizedBox(height: _scaleFor(16)),
-                    ProfileViewsRow(
-                      scaleFor: _scaleFor,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const ProfileViewsHistoryScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    SizedBox(height: _scaleFor(16)),
-                    ProfileReferralSection(
-                      referralCode: state.referralCode ?? profile.referralCode,
-                      scaleFor: _scaleFor,
-                    ),
+                    // SizedBox(height: _scaleFor(16)),
+                    // ProfileViewsRow(
+                    //   scaleFor: _scaleFor,
+                    //   onTap: () {
+                    //     Navigator.push(
+                    //       context,
+                    //       MaterialPageRoute(
+                    //         builder: (context) =>
+                    //             const ProfileViewsHistoryScreen(),
+                    //       ),
+                    //     );
+                    //   },
+                    // ),
+                    if (AppConfigService.instance.isFeatureEnabled('referrals')) ...[
+                      SizedBox(height: _scaleFor(16)),
+                      ProfileReferralSection(
+                        referralCode: state.referralCode ?? profile.referralCode,
+                        scaleFor: _scaleFor,
+                      ),
+                    ],
                   ],
 
-                  if (profile.joinedCircles.isNotEmpty) ...[
+                  if (profile.joinedCircles.isNotEmpty && AppConfigService.instance.isFeatureEnabled('circles')) ...[
                     SizedBox(height: _scaleFor(16)),
                     ProfileCirclesSection(
                       circles: profile.joinedCircles,

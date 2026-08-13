@@ -241,8 +241,7 @@ class _SplashScreenState extends State<SplashScreen> {
             // Layered Entrance: Zoom-in + Fade + Subtle Slide
             Hero(
                   tag: 'app_logo',
-                  child: Image.asset(
-                    AppAssets.peersGlobalLogo,
+                  child: AppAssets.getDynamicSplashLogo(
                     width: 200.0,
                     fit: BoxFit.contain,
                   ),

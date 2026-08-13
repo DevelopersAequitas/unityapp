@@ -14,13 +14,9 @@ class WelcomeCreativeHeader extends StatelessWidget {
         // Top Logo + Branding
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.asset(
-            AppAssets.peersGlobalLogo,
-            height: 40, // Use a reliable fixed height
+          child: AppAssets.getDynamicLogo(
+            height: 40,
             fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) {
-              return const Icon(Iconsax.global, color: Colors.white, size: 32);
-            },
           ),
         ),
         const SizedBox(height: 8),
