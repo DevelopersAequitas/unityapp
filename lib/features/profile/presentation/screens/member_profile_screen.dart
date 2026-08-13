@@ -44,6 +44,7 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/member_model.dart';
+import 'package:unity/services/profile_service.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -85,6 +86,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   void initState() {
     super.initState();
     _loadMutualConnections();
+    _recordProfileView();
+  }
+
+  void _recordProfileView() async {
+    try {
+      await ProfileService().recordProfileView(widget.memberId);
+    } catch (_) {}
   }
 
   @override

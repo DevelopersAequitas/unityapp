@@ -3,16 +3,20 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/features/auth/presentation/screens/register_screen.dart';
 import 'package:unity/main.dart';
+import 'package:unity/models/post_model.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
+import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
+import 'package:unity/models/profile_model.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
 import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
 import 'package:unity/services/post_service.dart';
-import 'package:unity/models/post_model.dart';
 
 /// DeepLinkService - Manages incoming app links and custom scheme redirection.
 ///
@@ -73,6 +77,11 @@ class DeepLinkService {
     if (uri.path.contains('/share') || uri.host == 'share') {
       final type = uri.queryParameters['type'];
       final id = uri.queryParameters['id'];
+      if (type == 'edit_profile' || type == 'editprofile') {
+        final section = int.tryParse(uri.queryParameters['section'] ?? '');
+        _navigateToEditProfile(initialSection: section);
+        return;
+      }
       if (type != null && id != null && id.isNotEmpty) {
         final cleanId = id.replaceAll('/', '').trim();
         if (type == 'post') {
@@ -143,6 +152,17 @@ class DeepLinkService {
         _navigateToRequirement(requirementId);
         return;
       }
+
+      // Handle edit profile: scheme://edit_profile or scheme://editprofile
+      if (uri.host == 'edit_profile' ||
+          uri.host == 'editprofile' ||
+          (uri.pathSegments.isNotEmpty &&
+              (uri.pathSegments.first == 'edit_profile' ||
+                  uri.pathSegments.first == 'editprofile'))) {
+        final section = int.tryParse(uri.queryParameters['section'] ?? '');
+        _navigateToEditProfile(initialSection: section);
+        return;
+      }
     }
     // 2. Universal Link: https://peersunity.com/ or https://greenpreneur.in/
     else if (uri.host.contains(currentDomain)) {
@@ -154,6 +174,16 @@ class DeepLinkService {
           _navigateToRegistration(refCode);
           return;
         }
+      }
+
+      // Edit Profile: https://peersunity.com/edit_profile or https://peersunity.com/share?type=edit_profile
+      if (uri.path.contains('edit_profile') ||
+          uri.path.contains('editprofile') ||
+          uri.queryParameters['type'] == 'edit_profile' ||
+          uri.queryParameters['type'] == 'editprofile') {
+        final section = int.tryParse(uri.queryParameters['section'] ?? '');
+        _navigateToEditProfile(initialSection: section);
+        return;
       }
 
       // Profile: https://peersunity.com/profile/ID or https://peersunity.com/?profile=ID
@@ -343,6 +373,65 @@ class DeepLinkService {
           ScaffoldMessenger.of(navigator.context).showSnackBar(
             SnackBar(
               content: Text(result['message'] ?? 'Failed to load post'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    });
+  }
+
+  void _navigateToEditProfile({int? initialSection}) {
+    debugPrint('[DeepLink] Navigating to edit profile');
+
+    _waitForNavigatorAndNavigate((navigator) async {
+      final authStorage = AuthStorage();
+      final token = await authStorage.getToken();
+
+      if (token == null || token.isEmpty) {
+        debugPrint('[DeepLink] User is not logged in, cannot edit profile');
+        return;
+      }
+
+      if (!navigator.mounted) return;
+
+      // Show temporary loading indicator
+      showDialog(
+        context: navigator.context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+
+      try {
+        final dataSource = ProfileRemoteDataSourceImpl();
+        final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
+        final profileEntity = await repository.getProfile();
+        final userProfile = UserProfile.fromEntity(profileEntity);
+
+        // Dismiss loading dialog
+        if (navigator.mounted) {
+          Navigator.pop(navigator.context);
+        }
+
+        if (navigator.mounted) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (context) => EditProfileScreen(
+                profile: userProfile,
+                initialSection: initialSection,
+              ),
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('[DeepLink] Failed to load profile for editing: $e');
+        if (navigator.mounted) {
+          Navigator.pop(navigator.context);
+          ScaffoldMessenger.of(navigator.context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to open Edit Profile: $e'),
               backgroundColor: Colors.red,
             ),
           );

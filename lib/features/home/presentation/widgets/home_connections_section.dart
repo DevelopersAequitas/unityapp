@@ -75,30 +75,21 @@ class HomeConnectionsSection extends StatelessWidget {
                     child: _buildConnectionCard(
                       context,
                       badgeText: 'Circle Directory',
-                      title: circles.length == 1
+                      title: circles.isNotEmpty
                           ? circles.first.name
-                          : circles.length > 1
-                          ? 'My Circles'
                           : 'Explore Circles',
-                      subtitle: circles.length == 1
+                      subtitle: circles.isNotEmpty
                           ? '${circles.first.memberCount} Members'
-                          : circles.length > 1
-                          ? 'View your ${circles.length} circles'
                           : 'Tap to join a circle',
                       backgroundColor: AppColor.primary,
                       onTap: () {
-                        if (circles.length == 1) {
+                        if (circles.isNotEmpty) {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) =>
                                   CircleDetailsScreen(circle: circles.first),
                             ),
-                          );
-                        } else if (circles.length > 1) {
-                          AppNavigationService.instance.switchTab(
-                            3,
-                            circlesSubTab: 0,
                           );
                         } else {
                           AppNavigationService.instance.switchTab(

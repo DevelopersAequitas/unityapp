@@ -6,6 +6,7 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/features/profile/data/models/profile_view_model.dart';
 
 /// ProfileService - Handles profile-related API calls
 ///
@@ -934,6 +935,93 @@ class ProfileService {
         'success': false,
         'message': 'Network error. Please check your connection.',
       };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  /// Records a profile view when viewing another user's profile.
+  /// 
+  /// API Endpoint: POST https://dev.peersunity.com/api/v1/profile/view
+  /// Request Body: {"viewed_id": "<viewed_user_uuid>"}
+  Future<Map<String, dynamic>> recordProfileView(String viewedId) async {
+    try {
+      if (viewedId.trim().isEmpty) {
+        return {'success': false, 'message': 'Invalid user ID'};
+      }
+
+      final response = await _apiService.post(
+        ApiEndpoints.recordProfileView,
+        body: {'viewed_id': viewedId},
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        return {
+          'success': true,
+          'data': decoded['data'] ?? decoded,
+          'message': decoded['message'] ?? 'Profile view recorded successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      debugPrint('[ProfileService] recordProfileView error: $e');
+      return {
+        'success': false,
+        'message': 'Failed to record profile view: $e',
+      };
+    }
+  }
+
+  /// Retrieves total profile views and chronological viewer history.
+  /// 
+  /// API Endpoint: GET https://dev.peersunity.com/api/v1/profile/views
+  Future<Map<String, dynamic>> getProfileViews() async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.profileViewsHistory,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        Map<String, dynamic> dataMap = {};
+        if (decoded is Map<String, dynamic>) {
+          if (decoded['data'] is Map<String, dynamic>) {
+            dataMap = Map<String, dynamic>.from(decoded['data'] as Map);
+          } else {
+            dataMap = decoded;
+          }
+        }
+
+        final parsedResponse = ProfileViewsResponseModel.fromJson(dataMap);
+
+        return {
+          'success': true,
+          'data': parsedResponse,
+          'message': decoded['message'] ?? 'Profile views retrieved successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      debugPrint('[ProfileService] getProfileViews error: $e');
+      return {
+        'success': false,
+        'message': 'Failed to retrieve profile views: $e',
+      };
     }
   }
 }
+

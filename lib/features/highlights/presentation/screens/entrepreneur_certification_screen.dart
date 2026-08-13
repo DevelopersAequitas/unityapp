@@ -11,6 +11,9 @@ import 'package:unity/features/highlights/presentation/screens/entrepreneur_cert
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/highlights/presentation/widgets/certificate_viewer_dialog.dart';
+import 'package:unity/utils/media_url_utils.dart';
+import 'package:iconsax/iconsax.dart';
 
 class EntrepreneurCertificationScreen extends StatefulWidget {
   final ProfileEntity? profile;
@@ -438,9 +441,7 @@ class _EntrepreneurCertificationScreenState
       if (response.statusCode == 200 ||
           response.statusCode == 201 ||
           data['status'] == true) {
-        // Show result dialog
-        final result = data['data'];
-        _showResultDialog(result);
+        _showResultDialog(data);
       } else {
         final msg =
             data['message'] ?? data['error'] ?? 'Failed to submit form.';
@@ -453,72 +454,302 @@ class _EntrepreneurCertificationScreenState
     }
   }
 
-  void _showResultDialog(Map<String, dynamic>? result) {
-    final tier = result?['certification_tier'] ?? '—';
+  void _showResultDialog(dynamic rawData) {
+    Map<String, dynamic> result = {};
+    if (rawData is Map<String, dynamic>) {
+      if (rawData['data'] is Map<String, dynamic>) {
+        result = Map<String, dynamic>.from(rawData['data']);
+      } else if (rawData['data'] is Map) {
+        result = Map<String, dynamic>.from(rawData['data']);
+      } else {
+        result = Map<String, dynamic>.from(rawData);
+      }
+    } else if (rawData is Map) {
+      result = Map<String, dynamic>.from(rawData);
+    }
+
+    final fullName = (result['full_name'] ?? result['fullName'] ?? result['name'] ?? _fullNameController.text).toString().trim();
+    final businessName = (result['business_name'] ?? result['businessName'] ?? result['company_name'] ?? _businessNameController.text).toString().trim();
+    final email = (result['email'] ?? result['email_id'] ?? _emailController.text).toString().trim();
+    final contactNo = (result['contact_no'] ?? result['mobile_number'] ?? result['phone'] ?? _contactController.text).toString().trim();
+    
+    final tier = result['certification_tier']?.toString() ??
+        result['tier']?.toString() ??
+        result['certification_level']?.toString() ??
+        result['level']?.toString() ??
+        'Submitted';
+        
+    final score = result['total_score']?.toString() ?? result['score']?.toString();
+    final pct = result['percentage']?.toString() ?? result['percent']?.toString() ?? result['pct']?.toString();
+    final rawStatus = (result['status'] ?? 'pending').toString();
+
+    final certificateUrl = _extractCertificateUrl(result);
+
+    final isApproved = rawStatus.toLowerCase() == 'approved' ||
+        rawStatus.toLowerCase() == 'passed' ||
+        rawStatus.toLowerCase() == 'completed' ||
+        rawStatus.toLowerCase() == 'active' ||
+        (certificateUrl != null && certificateUrl.isNotEmpty);
 
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         backgroundColor: AppColor.background,
+        contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
         title: Row(
           children: [
-            Icon(Icons.verified_rounded, color: AppColor.primary, size: 28),
-            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColor.primary.withAlpha(20),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.verified_rounded, color: AppColor.primary, size: 28),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Certification Submitted!',
-                style:
-                    AppTypography.body.semiBold.withColor(AppColor.textHeading),
+                'Submission Complete!',
+                style: AppTypography.body.bold.withColor(AppColor.textHeading),
               ),
             ),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _resultRow('Tier', tier),
-            const SizedBox(height: 16),
-            Text(
-              'Your entrepreneur certification has been submitted successfully.',
-              style:
-                  AppTypography.caption.withColor(AppColor.textSecondary),
-            ),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Summary badges row
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColor.primary.withAlpha(20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColor.primary.withAlpha(60)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'TIER',
+                            style: AppTypography.captionSmall.semiBold.withColor(AppColor.textSecondary),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            tier,
+                            style: AppTypography.caption.bold.withColor(AppColor.primary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isApproved ? const Color(0xFF1B7A45).withAlpha(20) : const Color(0xFFE65100).withAlpha(20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: isApproved ? const Color(0xFF1B7A45).withAlpha(60) : const Color(0xFFE65100).withAlpha(60)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'STATUS',
+                            style: AppTypography.captionSmall.semiBold.withColor(AppColor.textSecondary),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isApproved ? 'Approved' : 'Pending Review',
+                            style: AppTypography.caption.bold.withColor(isApproved ? const Color(0xFF1B7A45) : const Color(0xFFE65100)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              // Score & Percentage row if available
+              if (score != null || pct != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (score != null)
+                      Expanded(
+                        child: _resultStatBadge('Total Score', '$score / 100', AppColor.primary),
+                      ),
+                    if (score != null && pct != null) const SizedBox(width: 8),
+                    if (pct != null)
+                      Expanded(
+                        child: _resultStatBadge('Percentage', '$pct%', const Color(0xFF1565C0)),
+                      ),
+                  ],
+                ),
+              ],
+
+              const SizedBox(height: 14),
+
+              // Details section card
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColor.backgroundLight,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColor.borderLight),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Applicant Summary',
+                      style: AppTypography.caption.semiBold.withColor(AppColor.primary),
+                    ),
+                    const Divider(height: 12),
+                    _resultDetailRow('Full Name', fullName.isNotEmpty ? fullName : '—'),
+                    _resultDetailRow('Business', businessName.isNotEmpty ? businessName : '—'),
+                    _resultDetailRow('Email', email.isNotEmpty ? email : '—'),
+                    _resultDetailRow('Contact', contactNo.isNotEmpty ? contactNo : '—'),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+              Text(
+                'Your application has been received. You can track status and view your certificate anytime in history.',
+                style: AppTypography.caption.withColor(AppColor.textSecondary),
+                textAlign: TextAlign.center,
+              ),
+
+              if (certificateUrl != null && certificateUrl.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    CertificateViewerDialog.show(
+                      context,
+                      certificateUrl: certificateUrl,
+                      title: 'Entrepreneur Certificate',
+                      subtitle: 'Awarded to $fullName ($tier)',
+                    );
+                  },
+                  icon: const Icon(Iconsax.award, size: 18, color: Colors.white),
+                  label: Text(
+                    'View & Download Certificate',
+                    style: AppTypography.bodySmall.semiBold.withColor(Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFD4AF37),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pop();
-            },
-            child: Text(
-              'Done',
-              style: AppTypography.body.semiBold.withColor(AppColor.primary),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => const EntrepreneurCertificationHistoryScreen(),
+                      ),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColor.primary,
+                    side: BorderSide(color: AppColor.primary),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text('View History', style: AppTypography.caption.semiBold),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    Navigator.of(context).pop();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColor.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text('Done', style: AppTypography.caption.semiBold.withColor(Colors.white)),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _resultRow(String label, String value) {
-    return Row(
-      children: [
-        Text(
-          '$label: ',
-          style:
-              AppTypography.caption.semiBold.withColor(AppColor.textSecondary),
-        ),
-        Expanded(
-          child: Text(
+  Widget _resultStatBadge(String label, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+      decoration: BoxDecoration(
+        color: color.withAlpha(15),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withAlpha(50)),
+      ),
+      child: Column(
+        children: [
+          Text(
             value,
-            style: AppTypography.caption.medium.withColor(AppColor.textPrimary),
+            style: AppTypography.caption.bold.withColor(color),
+            textAlign: TextAlign.center,
           ),
-        ),
-      ],
+          Text(
+            label,
+            style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _resultDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 70,
+            child: Text(
+              label,
+              style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: AppTypography.captionSmall.medium.withColor(AppColor.textPrimary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1045,6 +1276,53 @@ class _EntrepreneurCertificationScreenState
         ),
       ],
     );
+  }
+
+  String? _extractCertificateUrl(dynamic data) {
+    if (data == null) return null;
+    if (data is Map) {
+      final directKeys = ['certificate_url', 'certificate_path', 'certificate_file', 'pdf_url', 'certificate'];
+      for (final key in directKeys) {
+        final value = data[key];
+        if (value is String && value.isNotEmpty) {
+          return _normalizeUrl(value);
+        }
+        if (value is Map) {
+          final nestedUrl = _extractCertificateUrl(value);
+          if (nestedUrl != null && nestedUrl.isNotEmpty) {
+            return nestedUrl;
+          }
+        }
+      }
+    } else if (data is String && data.isNotEmpty) {
+      return _normalizeUrl(data);
+    }
+    return null;
+  }
+
+  String _normalizeUrl(String url) {
+    var raw = url.trim();
+    if (raw.isEmpty) return '';
+    if (raw.startsWith('http://')) {
+      raw = raw.replaceFirst('http://', 'https://');
+    }
+    if (raw.startsWith('https://')) {
+      return raw;
+    }
+    final isLocalPath = raw.startsWith('file://') ||
+        raw.startsWith('/data/') ||
+        raw.startsWith('/var/') ||
+        raw.startsWith('/private/') ||
+        raw.startsWith('/storage/emulated/') ||
+        raw.startsWith('/storage/self/');
+    if (isLocalPath) {
+      return raw;
+    }
+    final baseUrl = MediaUrlUtils.baseUrl;
+    if (raw.startsWith('/')) {
+      return '$baseUrl$raw';
+    }
+    return '$baseUrl/$raw';
   }
 }
 

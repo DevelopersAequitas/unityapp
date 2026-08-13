@@ -70,6 +70,8 @@ class ApiEndpoints {
   static const String submitImpact = '/life-impact';
   static const String monthlyImpactScript = '/peer-monthly-impact-script';
   static const String lastMonthActivity = '/profile/last-month-activity';
+  static const String recordProfileView = '/profile/view';
+  static const String profileViewsHistory = '/profile/views';
 
   // Leaderboard
   static const String coinLeaderboard = '/leaderboards/coins';
