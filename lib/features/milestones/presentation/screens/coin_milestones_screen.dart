@@ -11,7 +11,6 @@ import '../bloc/milestone_event.dart';
 import '../bloc/milestone_state.dart';
 import '../../domain/entities/milestone_entity.dart';
 import '../widgets/badge_detail_card.dart';
-import '../widgets/milestone_progress_header.dart';
 
 class CoinMilestonesScreen extends StatelessWidget {
   final String? userId;
@@ -53,9 +52,9 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView> {
       _resolvedUserId = await authStorage.getUserId();
     }
     if (mounted && _resolvedUserId != null) {
-      context
-          .read<MilestoneBloc>()
-          .add(FetchMilestonesEvent(userId: _resolvedUserId!));
+      context.read<MilestoneBloc>().add(
+        FetchMilestonesEvent(userId: _resolvedUserId!),
+      );
     }
   }
 
@@ -83,9 +82,9 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView> {
                 screenName: 'My Badges',
                 onRetry: () {
                   if (_resolvedUserId != null) {
-                    context
-                        .read<MilestoneBloc>()
-                        .add(FetchMilestonesEvent(userId: _resolvedUserId!));
+                    context.read<MilestoneBloc>().add(
+                      FetchMilestonesEvent(userId: _resolvedUserId!),
+                    );
                   }
                 },
               );
@@ -100,11 +99,11 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView> {
               onRefresh: () async {
                 if (_resolvedUserId != null) {
                   context.read<MilestoneBloc>().add(
-                        FetchMilestonesEvent(
-                          userId: _resolvedUserId!,
-                          isRefresh: true,
-                        ),
-                      );
+                    FetchMilestonesEvent(
+                      userId: _resolvedUserId!,
+                      isRefresh: true,
+                    ),
+                  );
                 }
               },
               child: Column(
@@ -113,24 +112,29 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView> {
                       (latest.currentMilestone != null ||
                           latest.nextMilestone != null ||
                           latest.currentCoinsBalance > 0))
-                    MilestoneProgressHeader(latest: latest),
-                  Container(
-                    color: Colors.white,
-                    child: TabBar(
-                      isScrollable: true,
-                      tabAlignment: TabAlignment.start,
-                      labelColor: AppColor.primary,
-                      unselectedLabelColor: AppColor.textSecondary,
-                      indicatorColor: AppColor.primary,
-                      labelStyle: AppTypography.labelSmall.bold,
-                      unselectedLabelStyle: AppTypography.labelSmall,
-                      tabs: [
-                        Tab(text: 'Lives Impacted (${lifeImpactBadges.length})'),
-                        Tab(text: 'Peers Introduced (${memberIntroBadges.length})'),
-                        Tab(text: 'Coins Earned (${coinsBadges.length})'),
-                      ],
+                    // MilestoneProgressHeader(latest: latest),
+                    Container(
+                      color: Colors.white,
+                      child: TabBar(
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
+                        labelColor: AppColor.primary,
+                        unselectedLabelColor: AppColor.textSecondary,
+                        indicatorColor: AppColor.primary,
+                        labelStyle: AppTypography.labelSmall.bold,
+                        unselectedLabelStyle: AppTypography.labelSmall,
+                        tabs: [
+                          Tab(
+                            text: 'Lives Impacted (${lifeImpactBadges.length})',
+                          ),
+                          Tab(
+                            text:
+                                'Peers Introduced (${memberIntroBadges.length})',
+                          ),
+                          Tab(text: 'Coins Earned (${coinsBadges.length})'),
+                        ],
+                      ),
                     ),
-                  ),
                   Expanded(
                     child: TabBarView(
                       children: [
@@ -195,11 +199,23 @@ class _LoadingView extends StatelessWidget {
       padding: const EdgeInsets.all(16.0),
       child: Column(
         children: const [
-          ShimmerContainer(width: double.infinity, height: 160, borderRadius: 16),
+          ShimmerContainer(
+            width: double.infinity,
+            height: 160,
+            borderRadius: 16,
+          ),
           SizedBox(height: 16),
-          ShimmerContainer(width: double.infinity, height: 80, borderRadius: 12),
+          ShimmerContainer(
+            width: double.infinity,
+            height: 80,
+            borderRadius: 12,
+          ),
           SizedBox(height: 12),
-          ShimmerContainer(width: double.infinity, height: 80, borderRadius: 12),
+          ShimmerContainer(
+            width: double.infinity,
+            height: 80,
+            borderRadius: 12,
+          ),
         ],
       ),
     );

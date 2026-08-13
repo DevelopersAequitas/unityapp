@@ -139,6 +139,7 @@ class BadgeDetailModel {
 
 class LatestMilestoneModel {
   final int currentCoinsBalance;
+  final int totalLifeImpacted;
   final MilestoneItemModel? currentMilestone;
   final NextMilestoneModel? nextMilestone;
   final List<BadgeDetailModel> lifeImpactBadges;
@@ -148,6 +149,7 @@ class LatestMilestoneModel {
 
   LatestMilestoneModel({
     required this.currentCoinsBalance,
+    this.totalLifeImpacted = 0,
     this.currentMilestone,
     this.nextMilestone,
     this.lifeImpactBadges = const [],
@@ -189,9 +191,15 @@ class LatestMilestoneModel {
     final int totalCount =
         lifeImpact.length + coinsList.length + introList.length;
 
+    final int lifeImpacted = (json['total_life_impacted'] as num?)?.toInt() ??
+        (json['life_impacted_count'] as num?)?.toInt() ??
+        (json['total_lives_impacted'] as num?)?.toInt() ??
+        (lifeImpact.isNotEmpty ? lifeImpact.map((e) => e.achievedCount).fold(0, (a, b) => a > b ? a : b) : 0);
+
     return LatestMilestoneModel(
       currentCoinsBalance:
           (json['current_coins_balance'] as num?)?.toInt() ?? 0,
+      totalLifeImpacted: lifeImpacted,
       currentMilestone: json['current_milestone'] != null
           ? MilestoneItemModel.fromJson(
               json['current_milestone'] as Map<String, dynamic>)
@@ -210,6 +218,7 @@ class LatestMilestoneModel {
   LatestMilestoneEntity toEntity() {
     return LatestMilestoneEntity(
       currentCoinsBalance: currentCoinsBalance,
+      totalLifeImpacted: totalLifeImpacted,
       currentMilestone: currentMilestone?.toEntity(),
       nextMilestone: nextMilestone?.toEntity(),
       lifeImpactBadges: lifeImpactBadges.map((e) => e.toEntity()).toList(),

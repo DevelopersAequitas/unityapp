@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
@@ -331,22 +332,42 @@ class ProfileCreativesFeed extends StatelessWidget {
 
   void _showCreativeDetail(BuildContext context, dynamic creative) {
     String? imageUrl;
+    String? title;
     if (creative is Map) {
+      title = creative['title']?.toString() ??
+          creative['name']?.toString() ??
+          creative['creative_title']?.toString() ??
+          creative['creative_name']?.toString() ??
+          creative['badge_title']?.toString() ??
+          creative['badge_name']?.toString() ??
+          creative['type']?.toString();
       imageUrl = creative['creative_url']?.toString() ??
           creative['creative_image']?.toString() ??
           creative['creative_image_url']?.toString() ??
           creative['image_url']?.toString() ??
           creative['image']?.toString();
-      if (imageUrl == null || imageUrl.isEmpty) {
+      if (imageUrl == null || imageUrl.isEmpty || title == null || title.isEmpty) {
         final meta = creative['meta'];
         if (meta is Map) {
-          imageUrl = meta['creative_image']?.toString() ??
+          title ??= meta['title']?.toString() ??
+              meta['name']?.toString() ??
+              meta['badge_title']?.toString() ??
+              meta['badge_name']?.toString() ??
+              meta['creative_title']?.toString() ??
+              meta['creative_name']?.toString();
+          imageUrl ??= meta['creative_image']?.toString() ??
               meta['image_url']?.toString();
         }
       }
     }
 
     if (imageUrl != null && imageUrl.isNotEmpty) {
+      final String cleanTitle = (title != null && title.trim().isNotEmpty) ? title.trim() : 'Recognition';
+      final String shareMsg = 'Honored to share my "$cleanTitle" Recognition Badge on ${AppEnvironment.appName}! 🌟\n\n'
+          '"Peers are Partners in Business and Friends in Life."\n\n'
+          'Connect with us: https://${AppEnvironment.appDomain}\n\n'
+          '#PeersGlobal #UnityApp #CommunityOfCollaboration #PeerCollaboration';
+
       final heroTag =
           'creative_${creative is Map ? (creative['id']?.toString() ?? imageUrl) : imageUrl}';
       Navigator.push(
@@ -355,6 +376,9 @@ class ProfileCreativesFeed extends StatelessWidget {
           builder: (context) => FullScreenImageViewer(
             imageUrl: imageUrl!,
             showShareAndSave: true,
+            title: cleanTitle.isNotEmpty ? cleanTitle : null,
+            customShareText: shareMsg,
+            shareUrl: 'https://${AppEnvironment.appDomain}',
             heroTag: heroTag,
           ),
         ),

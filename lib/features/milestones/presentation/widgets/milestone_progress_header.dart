@@ -7,10 +7,7 @@ import '../../domain/entities/milestone_entity.dart';
 class MilestoneProgressHeader extends StatelessWidget {
   final LatestMilestoneEntity latest;
 
-  const MilestoneProgressHeader({
-    super.key,
-    required this.latest,
-  });
+  const MilestoneProgressHeader({super.key, required this.latest});
 
   @override
   Widget build(BuildContext context) {
@@ -37,91 +34,107 @@ class MilestoneProgressHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Coins & Rank Row
+          // Stats & Rank Row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.monetization_on_rounded,
-                    color: Colors.amber,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    NumberFormat.decimalPattern().format(coins),
-                    style: AppTypography.title.copyWith(
-                      color: AppColor.textPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
+              Flexible(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    // Lives Impacted Stat
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.volunteer_activism_rounded,
+                          color: AppColor.primary,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          NumberFormat.decimalPattern().format(
+                            latest.totalLifeImpacted,
+                          ),
+                          style: AppTypography.title.copyWith(
+                            color: AppColor.textPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Impacts',
+                          style: AppTypography.captionSmall.copyWith(
+                            color: AppColor.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Coins',
-                    style: AppTypography.captionSmall.copyWith(
-                      color: AppColor.textSecondary,
-                    ),
-                  ),
-                ],
+                    Spacer(),
+                    if (current != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColor.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${current.medalRank} • ${current.title}',
+                          style: AppTypography.captionSmall.copyWith(
+                            color: AppColor.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              if (current != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColor.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${current.medalRank} • ${current.title}',
-                    style: AppTypography.captionSmall.copyWith(
-                      color: AppColor.primary,
-                      fontWeight: FontWeight.bold,
+              // Next Rank Progress Bar
+              if (next != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Next: ${next.medalRank} (${next.title})',
+                        style: AppTypography.captionSmall.copyWith(
+                          color: AppColor.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ),
-            ],
-          ),
-
-          // Next Rank Progress Bar
-          if (next != null) ...[
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    'Next: ${next.medalRank} (${next.title})',
-                    style: AppTypography.captionSmall.copyWith(
-                      color: AppColor.textSecondary,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(width: 6),
+                    Text(
+                      '${next.progressPercentage.toStringAsFixed(0)}%',
+                      style: AppTypography.captionSmall.copyWith(
+                        color: AppColor.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  '${next.progressPercentage.toStringAsFixed(0)}%',
-                  style: AppTypography.captionSmall.copyWith(
-                    color: AppColor.primary,
-                    fontWeight: FontWeight.bold,
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: (next.progressPercentage / 100).clamp(0.0, 1.0),
+                    backgroundColor: AppColor.borderLight,
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
+                    minHeight: 5,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 4),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: (next.progressPercentage / 100).clamp(0.0, 1.0),
-                backgroundColor: AppColor.borderLight,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
-                minHeight: 5,
-              ),
-            ),
-          ],
+            ],
+          ),
         ],
       ),
     );

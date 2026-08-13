@@ -10,6 +10,7 @@ import 'package:unity/models/member_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
+import 'package:unity/widgets/coin_icon.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -290,20 +291,25 @@ See you there''',
         _buildStatCard(
           'Total Invites',
           totalInvites.toString(),
-          Icons.group_add_outlined,
+          icon: Icons.group_add_outlined,
         ),
         _buildStatCard(
           'Total Coins',
           totalCoins.toString(),
-          Icons.monetization_on_outlined,
+          customIcon: const CoinIcon(size: 22.0),
         ),
       ],
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon) {
+  Widget _buildStatCard(
+    String label,
+    String value, {
+    IconData? icon,
+    Widget? customIcon,
+  }) {
     return Container(
-      padding: EdgeInsets.all(12.0),
+      padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12.0),
@@ -315,12 +321,15 @@ See you there''',
         children: [
           Row(
             children: [
-              Icon(icon, size: 20.0, color: AppColor.buttonbackgroundcolor),
-              SizedBox(width: 6.0),
+              if (customIcon != null)
+                customIcon
+              else if (icon != null)
+                Icon(icon, size: 20.0, color: AppColor.buttonbackgroundcolor),
+              const SizedBox(width: 8.0),
               Text(label, style: AppTypography.captionSmall),
             ],
           ),
-          SizedBox(height: 6.0),
+          const SizedBox(height: 6.0),
           Text(value, style: AppTypography.titleSmall.bold),
         ],
       ),

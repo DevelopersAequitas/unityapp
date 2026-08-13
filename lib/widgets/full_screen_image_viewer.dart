@@ -13,6 +13,9 @@ class FullScreenImageViewer extends StatefulWidget {
   final String? heroTag;
   final bool isNetworkImage;
   final bool showShareAndSave;
+  final String? title;
+  final String? customShareText;
+  final String? shareUrl;
 
   const FullScreenImageViewer({
     super.key,
@@ -20,6 +23,9 @@ class FullScreenImageViewer extends StatefulWidget {
     this.heroTag,
     this.isNetworkImage = true,
     this.showShareAndSave = false,
+    this.title,
+    this.customShareText,
+    this.shareUrl,
   });
 
   @override
@@ -108,15 +114,27 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
 
       if (!mounted) return;
 
-      final String websiteLink = 'https://${AppEnvironment.appDomain}';
+      final String websiteLink = widget.shareUrl ?? 'https://${AppEnvironment.appDomain}';
       final String hashtag = AppEnvironment.product == Product.fampreneur
           ? '#Fempreneur'
           : (AppEnvironment.product == Product.greenpreneur ? '#Greenpreneur' : '#PeersGlobal');
 
+      final String textToShare;
+      if (widget.customShareText != null && widget.customShareText!.trim().isNotEmpty) {
+        textToShare = widget.customShareText!;
+      } else {
+        final String badgeTitle = (widget.title != null && widget.title!.trim().isNotEmpty)
+            ? widget.title!.trim()
+            : 'Recognition';
+        textToShare = 'Honored to share my "$badgeTitle" Recognition Badge on ${AppEnvironment.appName}! 🌟\n\n'
+            '"Peers are Partners in Business and Friends in Life."\n\n'
+            'Connect with us: $websiteLink\n\n'
+            '$hashtag #CommunityOfCollaboration #PeerCollaboration';
+      }
+
       await SharePlus.instance.share(
         ShareParams(
-          text:
-              'Check out my creative on ${AppEnvironment.appName}! 🚀\n\nConnect with us: $websiteLink\n\n$hashtag #UnityPeer #GlobalCommunity',
+          text: textToShare,
           files: [XFile(path)],
         ),
       );
