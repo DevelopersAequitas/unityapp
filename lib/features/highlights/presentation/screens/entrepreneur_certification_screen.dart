@@ -12,6 +12,7 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/highlights/presentation/widgets/certificate_viewer_dialog.dart';
+import 'package:unity/utils/media_url_utils.dart';
 import 'package:iconsax/iconsax.dart';
 
 class EntrepreneurCertificationScreen extends StatefulWidget {
@@ -482,11 +483,7 @@ class _EntrepreneurCertificationScreenState
     final pct = result['percentage']?.toString() ?? result['percent']?.toString() ?? result['pct']?.toString();
     final rawStatus = (result['status'] ?? 'pending').toString();
 
-    final certificateUrl = result['certificate_url']?.toString() ??
-        result['certificate_path']?.toString() ??
-        result['certificate_file']?.toString() ??
-        result['pdf_url']?.toString() ??
-        result['certificate']?.toString();
+    final certificateUrl = _extractCertificateUrl(result);
 
     final isApproved = rawStatus.toLowerCase() == 'approved' ||
         rawStatus.toLowerCase() == 'passed' ||
@@ -1279,6 +1276,53 @@ class _EntrepreneurCertificationScreenState
         ),
       ],
     );
+  }
+
+  String? _extractCertificateUrl(dynamic data) {
+    if (data == null) return null;
+    if (data is Map) {
+      final directKeys = ['certificate_url', 'certificate_path', 'certificate_file', 'pdf_url', 'certificate'];
+      for (final key in directKeys) {
+        final value = data[key];
+        if (value is String && value.isNotEmpty) {
+          return _normalizeUrl(value);
+        }
+        if (value is Map) {
+          final nestedUrl = _extractCertificateUrl(value);
+          if (nestedUrl != null && nestedUrl.isNotEmpty) {
+            return nestedUrl;
+          }
+        }
+      }
+    } else if (data is String && data.isNotEmpty) {
+      return _normalizeUrl(data);
+    }
+    return null;
+  }
+
+  String _normalizeUrl(String url) {
+    var raw = url.trim();
+    if (raw.isEmpty) return '';
+    if (raw.startsWith('http://')) {
+      raw = raw.replaceFirst('http://', 'https://');
+    }
+    if (raw.startsWith('https://')) {
+      return raw;
+    }
+    final isLocalPath = raw.startsWith('file://') ||
+        raw.startsWith('/data/') ||
+        raw.startsWith('/var/') ||
+        raw.startsWith('/private/') ||
+        raw.startsWith('/storage/emulated/') ||
+        raw.startsWith('/storage/self/');
+    if (isLocalPath) {
+      return raw;
+    }
+    final baseUrl = MediaUrlUtils.baseUrl;
+    if (raw.startsWith('/')) {
+      return '$baseUrl$raw';
+    }
+    return '$baseUrl/$raw';
   }
 }
 

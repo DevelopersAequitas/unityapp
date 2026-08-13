@@ -7,6 +7,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/features/highlights/presentation/widgets/certificate_viewer_dialog.dart';
+import 'package:unity/utils/media_url_utils.dart';
 import 'package:iconsax/iconsax.dart';
 
 class EntrepreneurCertificationHistoryScreen extends StatefulWidget {
@@ -250,11 +251,7 @@ class _EntrepreneurCertificationHistoryScreenState
     final dateStr = _formatDate(s['created_at']);
     final tierColor = _tierColor(tier);
 
-    final certificateUrl = s['certificate_url']?.toString() ??
-        s['certificate_path']?.toString() ??
-        s['certificate_file']?.toString() ??
-        s['pdf_url']?.toString() ??
-        s['certificate']?.toString();
+    final certificateUrl = _extractCertificateUrl(s);
 
     final isApproved = rawStatus == 'approved' ||
         rawStatus == 'passed' ||
@@ -303,13 +300,15 @@ class _EntrepreneurCertificationHistoryScreenState
               ],
             ],
           ),
-          subtitle: Row(
+          subtitle: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 'Submitted: $dateStr',
                 style: AppTypography.caption.withColor(AppColor.textSecondary),
               ),
-              const SizedBox(width: 8),
               _buildStatusBadge(rawStatus, isApproved),
             ],
           ),
@@ -326,32 +325,54 @@ class _EntrepreneurCertificationHistoryScreenState
                   _infoRow('Email', s['email'] ?? '—'),
                   _infoRow('Contact', s['contact_no'] ?? '—'),
 
-                  if (isApproved && certificateUrl != null && certificateUrl.isNotEmpty) ...[
+                  if (isApproved) ...[
                     const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        CertificateViewerDialog.show(
-                          context,
-                          certificateUrl: certificateUrl,
-                          title: 'Entrepreneur Certificate',
-                          subtitle: 'Awarded to $fullName ($tier)',
-                        );
-                      },
-                      icon: const Icon(Iconsax.award, size: 18, color: Colors.white),
-                      label: Text(
-                        'View & Download Certificate',
-                        style: AppTypography.bodySmall.semiBold.withColor(Colors.white),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFD4AF37), // Metallic gold accent
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    if (certificateUrl != null && certificateUrl.isNotEmpty)
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          CertificateViewerDialog.show(
+                            context,
+                            certificateUrl: certificateUrl,
+                            title: 'Entrepreneur Certificate',
+                            subtitle: 'Awarded to $fullName ($tier)',
+                          );
+                        },
+                        icon: const Icon(Iconsax.award, size: 18, color: Colors.white),
+                        label: Text(
+                          'View & Download Certificate',
+                          style: AppTypography.bodySmall.semiBold.withColor(Colors.white),
                         ),
-                        elevation: 1,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFD4AF37), // Metallic gold accent
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 1,
+                        ),
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD4AF37).withAlpha(15),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFD4AF37).withAlpha(50)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.info_outline, color: Color(0xFFB8860B), size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Certificate is being generated by the administrator. It will be available here shortly.',
+                                style: AppTypography.caption.medium.withColor(const Color(0xFFB8860B)),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ],
               ),
@@ -434,5 +455,52 @@ class _EntrepreneurCertificationHistoryScreenState
         ],
       ),
     );
+  }
+
+  String? _extractCertificateUrl(dynamic data) {
+    if (data == null) return null;
+    if (data is Map) {
+      final directKeys = ['certificate_url', 'certificate_path', 'certificate_file', 'pdf_url', 'certificate'];
+      for (final key in directKeys) {
+        final value = data[key];
+        if (value is String && value.isNotEmpty) {
+          return _normalizeUrl(value);
+        }
+        if (value is Map) {
+          final nestedUrl = _extractCertificateUrl(value);
+          if (nestedUrl != null && nestedUrl.isNotEmpty) {
+            return nestedUrl;
+          }
+        }
+      }
+    } else if (data is String && data.isNotEmpty) {
+      return _normalizeUrl(data);
+    }
+    return null;
+  }
+
+  String _normalizeUrl(String url) {
+    var raw = url.trim();
+    if (raw.isEmpty) return '';
+    if (raw.startsWith('http://')) {
+      raw = raw.replaceFirst('http://', 'https://');
+    }
+    if (raw.startsWith('https://')) {
+      return raw;
+    }
+    final isLocalPath = raw.startsWith('file://') ||
+        raw.startsWith('/data/') ||
+        raw.startsWith('/var/') ||
+        raw.startsWith('/private/') ||
+        raw.startsWith('/storage/emulated/') ||
+        raw.startsWith('/storage/self/');
+    if (isLocalPath) {
+      return raw;
+    }
+    final baseUrl = MediaUrlUtils.baseUrl;
+    if (raw.startsWith('/')) {
+      return '$baseUrl$raw';
+    }
+    return '$baseUrl/$raw';
   }
 }
