@@ -123,8 +123,9 @@ class MyApp extends StatelessWidget {
         animation: AppConfigService.instance,
         builder: (context, _) {
           return MaterialApp(
+            key: ValueKey('app_config_v_${AppConfigService.instance.configVersion}'),
             debugShowCheckedModeBanner: false,
-            title: 'Unity App',
+            title: AppConfigService.instance.getAppInfo('app_name') ?? AppEnvironment.appName,
             theme: ThemeData(
               useMaterial3: true,
               fontFamily: 'Libre_Franklin',

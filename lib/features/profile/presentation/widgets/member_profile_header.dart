@@ -6,6 +6,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class MemberProfileHeader extends StatelessWidget {
   final ProfileEntity member;
@@ -226,7 +227,7 @@ class MemberProfileHeader extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (hasVideo) ...[
+                              if (hasVideo && AppConfigService.instance.isFeatureEnabled('intro_videos')) ...[
                                 Material(
                                   color: Colors.transparent,
                                   child: InkWell(
@@ -280,7 +281,7 @@ class MemberProfileHeader extends StatelessWidget {
                               _buildConnectionChip(status, scaleFor),
                             ],
                           ),
-                          if (onBookmarkTap != null) ...[
+                          if (onBookmarkTap != null && AppConfigService.instance.isFeatureEnabled('bookmarks')) ...[
                             SizedBox(height: scaleFor(6)),
                             Material(
                               color: Colors.transparent,

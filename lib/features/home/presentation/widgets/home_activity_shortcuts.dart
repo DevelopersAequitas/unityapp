@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/features/intro_videos/presentation/screens/intro_videos_screen.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
@@ -14,50 +15,62 @@ class HomeActivityShortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shortcuts = [
+    final rawShortcuts = [
       _ShortcutItem(
         icon: Icons.people_rounded,
         title: 'P2P Meeting',
         color: AppColor.primary,
         screen: const P2PMeetingsScreen(),
+        featureKey: 'p2p_meetings',
       ),
       _ShortcutItem(
         icon: Icons.person_add_rounded,
         title: 'Referral',
         color: AppColor.primary,
         screen: const ReferralsScreen(),
+        featureKey: 'referrals',
       ),
       _ShortcutItem(
         icon: Icons.business_center_rounded,
         title: 'Business Deal',
         color: AppColor.primary,
         screen: const BusinessDealsScreen(),
+        featureKey: 'business_deals',
       ),
       _ShortcutItem(
         icon: Icons.calendar_month_rounded,
         title: 'Events',
         color: AppColor.primary,
         screen: const EventsScreen(),
+        featureKey: 'events',
       ),
       _ShortcutItem(
         icon: Icons.campaign_rounded,
         title: 'Post an Ask',
         color: AppColor.primary,
         screen: const MyRequirementsScreen(),
+        featureKey: 'requirements',
       ),
       _ShortcutItem(
         icon: Icons.play_circle_outline_rounded,
         title: 'Intro Videos',
         color: AppColor.primary,
         screen: const IntroVideosScreen(),
+        featureKey: 'intro_videos',
       ),
       _ShortcutItem(
         icon: Icons.bookmark_rounded,
         title: 'Bookmarks',
         color: AppColor.primary,
         screen: const BookmarkedPeersScreen(),
+        featureKey: 'bookmarks',
       ),
     ];
+
+    final shortcuts = rawShortcuts.where((item) {
+      if (item.featureKey == null) return true;
+      return AppConfigService.instance.isFeatureEnabled(item.featureKey!);
+    }).toList();
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -126,11 +139,13 @@ class _ShortcutItem {
   final String title;
   final Color color;
   final Widget screen;
+  final String? featureKey;
 
   const _ShortcutItem({
     required this.icon,
     required this.title,
     required this.color,
     required this.screen,
+    this.featureKey,
   });
 }

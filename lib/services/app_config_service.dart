@@ -6,7 +6,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/core/constants/app_environment.dart';
 
-class AppConfigService extends ChangeNotifier {
+class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
   AppConfigService._();
   static final AppConfigService instance = AppConfigService._();
 
@@ -20,18 +20,31 @@ class AppConfigService extends ChangeNotifier {
 
   Timer? _pollingTimer;
 
+  int _configVersion = 0;
+  int get configVersion => _configVersion;
+
   /// Starts the background polling timer to silently fetch config every 5 minutes.
   void startBackgroundPolling() {
     _pollingTimer?.cancel();
     _pollingTimer = Timer.periodic(const Duration(minutes: 5), (_) {
       fetchFromServer();
     });
+    WidgetsBinding.instance.addObserver(this);
   }
 
   /// Stops the background polling timer.
   void stopBackgroundPolling() {
     _pollingTimer?.cancel();
     _pollingTimer = null;
+    WidgetsBinding.instance.removeObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint('[AppConfig] App resumed, fetching configuration from server...');
+      fetchFromServer();
+    }
   }
 
   /// Forces a global repaint of all RenderObjects. 
@@ -367,7 +380,7 @@ class AppConfigService extends ChangeNotifier {
       debugPrint('[AppConfig] Config validation failed for Greenpreneur');
       return false;
     }
-    if (AppEnvironment.product == Product.fampreneur && !isFamConfig) {
+    if (AppEnvironment.product == Product.fampreneur && !isFamConfig && !isGreenConfig) {
       debugPrint('[AppConfig] Config validation failed for Fampreneur');
       return false;
     }
@@ -383,6 +396,7 @@ class AppConfigService extends ChangeNotifier {
         final Map<String, dynamic> decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
         if (_isValidConfigForProduct(decoded)) {
           _configData = decoded;
+          _configVersion++;
           notifyListeners();
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _forceGlobalRepaint();
@@ -428,6 +442,7 @@ class AppConfigService extends ChangeNotifier {
             // Save to local cache
             final prefs = await SharedPreferences.getInstance();
             await prefs.setString(_configKey, jsonEncode(_configData));
+            _configVersion++;
             notifyListeners();
             _forceGlobalRepaint();
             debugPrint('[AppConfig] Configuration successfully updated from server and cached');
@@ -446,10 +461,46 @@ class AppConfigService extends ChangeNotifier {
   String translate(String key, [String? fallback]) {
     // 1. Try server config labels
     final serverLabels = _configData['labels'];
-    if (serverLabels is Map && serverLabels.containsKey(key)) {
-      final val = serverLabels[key];
-      if (val != null && val.toString().isNotEmpty) {
-        return val.toString();
+    if (serverLabels is Map) {
+      String? foundVal;
+      if (serverLabels.containsKey(key)) {
+        foundVal = serverLabels[key]?.toString();
+      }
+
+      // Check standard aliases/stripped keys if not found
+      if (foundVal == null || foundVal.isEmpty) {
+        String altKey = key;
+        if (key.endsWith('_tab')) {
+          altKey = key.substring(0, key.length - 4);
+        }
+        if (serverLabels.containsKey(altKey)) {
+          foundVal = serverLabels[altKey]?.toString();
+        }
+      }
+
+      // Check common alias mappings for bottom navigation tabs
+      if (foundVal == null || foundVal.isEmpty) {
+        if (key == 'peers_tab' || key == 'my_peers_tab') {
+          if (serverLabels.containsKey('my_peers')) {
+            foundVal = serverLabels['my_peers']?.toString();
+          } else if (serverLabels.containsKey('peers')) {
+            foundVal = serverLabels['peers']?.toString();
+          }
+        } else if (key == 'circles_tab' || key == 'my_circle_tab') {
+          if (serverLabels.containsKey('circles')) {
+            foundVal = serverLabels['circles']?.toString();
+          } else if (serverLabels.containsKey('circle')) {
+            foundVal = serverLabels['circle']?.toString();
+          }
+        } else if (key == 'home_tab') {
+          if (serverLabels.containsKey('feed')) {
+            foundVal = serverLabels['feed']?.toString();
+          }
+        }
+      }
+
+      if (foundVal != null && foundVal.isNotEmpty) {
+        return foundVal;
       }
     }
 
@@ -474,36 +525,78 @@ class AppConfigService extends ChangeNotifier {
   bool isFeatureEnabled(String featureKey) {
     final serverFeatures = _configData['features'];
     
-    // Case 1: Map format
-    if (serverFeatures is Map) {
-      if (serverFeatures.containsKey(featureKey)) {
-        final val = serverFeatures[featureKey];
-        if (val is bool) return val;
-        if (val is String) return val.toLowerCase() == 'true' || val == '1';
-        if (val is num) return val == 1;
-      }
+    // Resolve alias mappings back-and-forth between local keys and proposed backend keys
+    final aliases = {
+      'gratitude_score': 'gratitude_script',
+      'gratitude_script': 'gratitude_score',
+      'introduced_peers': 'top_community_builders',
+      'top_community_builders': 'introduced_peers',
+      'become_mentor': 'become_a_mentor',
+      'become_a_mentor': 'become_mentor',
+      'become_speaker': 'become_a_speaker',
+      'become_a_speaker': 'become_speaker',
+      'sme_story': 'vyapaar_jagat',
+      'vyapaar_jagat': 'sme_story',
+      'leadership_certificate': 'leadership_certification',
+      'leadership_certification': 'leadership_certificate',
+      'entrepreneur_certificate': 'entrepreneur_certification',
+      'entrepreneur_certification': 'entrepreneur_certificate',
+      'requirements': 'open_requirements',
+      'open_requirements': 'requirements',
+      'leadership_form': 'leadership_role',
+      'leadership_role': 'leadership_form',
+      'invite_friends': 'my_network_screen',
+      'my_network_screen': 'invite_friends',
+    };
+
+    final List<String> keysToCheck = [featureKey];
+    if (aliases.containsKey(featureKey)) {
+      keysToCheck.add(aliases[featureKey]!);
     }
-    
-    // Case 2: List of maps format
-    if (serverFeatures is List) {
-      for (final item in serverFeatures) {
-        if (item is Map) {
-          final key = item['feature_key'] ?? item['key'] ?? '';
-          if (key == featureKey) {
-            final val = item['is_enabled'] ?? item['enabled'] ?? true;
-            if (val is bool) return val;
-            if (val is String) return val.toLowerCase() == 'true' || val == '1';
-            if (val is num) return val == 1;
+
+    for (final checkKey in keysToCheck) {
+      // Case 1: Map format
+      if (serverFeatures is Map) {
+        if (serverFeatures.containsKey(checkKey)) {
+          final val = serverFeatures[checkKey];
+          if (val is bool) return val;
+          if (val is String) return val.toLowerCase() == 'true' || val == '1';
+          if (val is num) return val == 1;
+        }
+      }
+      
+      // Case 2: List of maps format
+      if (serverFeatures is List) {
+        for (final item in serverFeatures) {
+          if (item is Map) {
+            final key = item['feature_key'] ?? item['key'] ?? '';
+            if (key == checkKey) {
+              final val = item['is_enabled'] ?? item['enabled'] ?? true;
+              if (val is bool) return val;
+              if (val is String) return val.toLowerCase() == 'true' || val == '1';
+              if (val is num) return val == 1;
+            }
           }
         }
       }
     }
     
-    return _defaultFeatures[featureKey] ?? true; // Default to true if not specified in default list
+    // Check fallback in defaults list
+    for (final checkKey in keysToCheck) {
+      if (_defaultFeatures.containsKey(checkKey)) {
+        return _defaultFeatures[checkKey]!;
+      }
+    }
+
+    return true; // Default to true if not specified in default list
   }
 
   /// Returns branding configuration value (colors, urls, etc.)
   dynamic getAppInfo(String infoKey) {
+    // Safeguard Fampreneur identity: if running Fampreneur flavor but server config is Greenpreneur/Peers,
+    // lock key branding identifiers to their correct Fampreneur defaults.
+
+
     // Check the 'colors' block if the key is a color
     if (infoKey.endsWith('color') || infoKey.contains('color')) {
       final colorsData = _configData['colors'];

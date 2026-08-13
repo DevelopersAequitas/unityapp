@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
@@ -81,6 +82,16 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
         });
       }
 
+      final activeActivities = _activities.where((activity) {
+        if (activity.featureKey == null) return true;
+        return AppConfigService.instance.isFeatureEnabled(activity.featureKey!);
+      }).toList();
+
+      final activeImpactActivities = _impactActivities.where((activity) {
+        if (activity.featureKey == null) return true;
+        return AppConfigService.instance.isFeatureEnabled(activity.featureKey!);
+      }).toList();
+
       final itemWidth = (screenWidth - scaleFor(32)) / 4;
       final itemHeight = itemWidth * 1.32;
 
@@ -88,8 +99,8 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
         padding: EdgeInsets.symmetric(horizontal: scaleFor(16)),
         child: Wrap(
           runSpacing: scaleFor(8),
-          children: List.generate(_activities.length, (index) {
-            final activity = _activities[index];
+          children: List.generate(activeActivities.length, (index) {
+            final activity = activeActivities[index];
             final isLocked =
                 isFree &&
                 activity.isLockable &&
@@ -119,8 +130,8 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
         padding: EdgeInsets.symmetric(horizontal: scaleFor(16)),
         child: Wrap(
           runSpacing: scaleFor(8),
-          children: List.generate(_impactActivities.length, (index) {
-            final activity = _impactActivities[index];
+          children: List.generate(activeImpactActivities.length, (index) {
+            final activity = activeImpactActivities[index];
             final isLocked =
                 isFree &&
                 activity.isLockable &&
@@ -252,6 +263,7 @@ class _ActivityDefinition {
   final bool refreshCoins;
   final String? assetIconPath;
   final bool isLockable;
+  final String? featureKey;
 
   const _ActivityDefinition({
     required this.icon,
@@ -261,6 +273,7 @@ class _ActivityDefinition {
     required this.refreshCoins,
     this.assetIconPath,
     this.isLockable = true,
+    this.featureKey,
   });
 }
 
@@ -272,6 +285,7 @@ List<_ActivityDefinition> _activities = [
     screen: EventsScreen(),
     refreshCoins: false,
     isLockable: false,
+    featureKey: 'events',
   ),
   _ActivityDefinition(
     icon: Iconsax.cake,
@@ -280,6 +294,7 @@ List<_ActivityDefinition> _activities = [
     screen: const BirthdayAnniversaryScreen(),
     refreshCoins: false,
     isLockable: false,
+    featureKey: 'birthday_anniversary',
   ),
   _ActivityDefinition(
     icon: Iconsax.user_tick,
@@ -288,6 +303,7 @@ List<_ActivityDefinition> _activities = [
     screen: ReferralsScreen(),
     refreshCoins: true,
     isLockable: false,
+    featureKey: 'referrals',
   ),
   _ActivityDefinition(
     icon: Iconsax.briefcase,
@@ -296,6 +312,7 @@ List<_ActivityDefinition> _activities = [
     screen: BusinessDealsScreen(),
     refreshCoins: true,
     isLockable: false,
+    featureKey: 'business_deals',
   ),
   _ActivityDefinition(
     icon: Iconsax.profile_2user,
@@ -304,6 +321,7 @@ List<_ActivityDefinition> _activities = [
     screen: P2PMeetingsScreen(),
     refreshCoins: false,
     isLockable: false,
+    featureKey: 'p2p_meetings',
   ),
   _ActivityDefinition(
     icon: Iconsax.like_dislike,
@@ -312,6 +330,7 @@ List<_ActivityDefinition> _activities = [
     screen: TestimonialsScreen(),
     refreshCoins: true,
     isLockable: false,
+    featureKey: 'testimonials',
   ),
   _ActivityDefinition(
     icon: Iconsax.message_add,
@@ -320,6 +339,7 @@ List<_ActivityDefinition> _activities = [
     screen: MyRequirementsScreen(),
     refreshCoins: true,
     isLockable: false,
+    featureKey: 'requirements',
   ),
   _ActivityDefinition(
     icon: Iconsax.refresh,
@@ -328,6 +348,7 @@ List<_ActivityDefinition> _activities = [
     screen: CollaborationsHubScreen(initialTabIndex: 1),
     refreshCoins: false,
     isLockable: false,
+    featureKey: 'collaborations',
   ),
   _ActivityDefinition(
     icon: Iconsax.message_question,
@@ -336,6 +357,7 @@ List<_ActivityDefinition> _activities = [
     screen: AskFormScreen(),
     refreshCoins: true,
     isLockable: false,
+    featureKey: 'collaboration_ask',
   ),
   _ActivityDefinition(
     icon: Iconsax.profile_add,
@@ -344,6 +366,7 @@ List<_ActivityDefinition> _activities = [
     screen: RegisterVisitorFormScreen(),
     refreshCoins: true,
     isLockable: false,
+    featureKey: 'visitor_registration',
   ),
   _ActivityDefinition(
     icon: Iconsax.activity,
@@ -351,6 +374,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: const AddImpactScreen(),
     refreshCoins: true,
+    featureKey: 'add_impact',
   ),
   _ActivityDefinition(
     icon: Iconsax.coin,
@@ -359,6 +383,7 @@ List<_ActivityDefinition> _activities = [
     screen: ClaimYourCoinScreen(),
     refreshCoins: true,
     assetIconPath: 'assets/coin.png',
+    featureKey: 'claim_coins',
   ),
   _ActivityDefinition(
     icon: Iconsax.book_1,
@@ -366,6 +391,7 @@ List<_ActivityDefinition> _activities = [
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: VyapaarJagatStoryScreen(),
     refreshCoins: false,
+    featureKey: 'sme_story',
   ),
   _ActivityDefinition(
     icon: Iconsax.crown,
@@ -374,6 +400,7 @@ List<_ActivityDefinition> _activities = [
     screen: const IntroducedPeersScreen(),
     refreshCoins: false,
     isLockable: false,
+    featureKey: 'introduced_peers',
   ),
 ];
 
@@ -385,6 +412,7 @@ List<_ActivityDefinition> _impactActivities = [
     screen: LifeImpactHistoryScreen(),
     refreshCoins: false,
     isLockable: false,
+    featureKey: 'impact_score',
   ),
   _ActivityDefinition(
     icon: Iconsax.medal,
@@ -393,6 +421,7 @@ List<_ActivityDefinition> _impactActivities = [
     screen: CoinMilestonesScreen(),
     refreshCoins: false,
     isLockable: false,
+    featureKey: 'badges',
   ),
   _ActivityDefinition(
     icon: Iconsax.empty_wallet,
@@ -401,6 +430,7 @@ List<_ActivityDefinition> _impactActivities = [
     screen: CoinsScreen(),
     refreshCoins: true,
     isLockable: false,
+    featureKey: 'coins_wallet',
   ),
   _ActivityDefinition(
     icon: Iconsax.clock,
@@ -409,6 +439,7 @@ List<_ActivityDefinition> _impactActivities = [
     screen: CollaborationsHubScreen(initialTabIndex: 2),
     refreshCoins: false,
     isLockable: false,
+    featureKey: 'collaborations',
   ),
 ];
 

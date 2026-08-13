@@ -323,7 +323,20 @@ class ApiService {
         lower.contains('not found') || 
         lower.contains('no route') ||
         lower.contains('route api/v1/')) {
-      return 'Service temporarily unavailable. Please try again later.';
+      // If the error message is related to user accounts, phone numbers, or emails,
+      // return the actual message so the user knows the login/registration state.
+      if (lower.contains('account') || 
+          lower.contains('user') || 
+          lower.contains('phone') || 
+          lower.contains('email') || 
+          lower.contains('number') || 
+          lower.contains('profile') ||
+          lower.contains('member') ||
+          lower.contains('record')) {
+        // Fall through to other checks or return the original message
+      } else {
+        return 'Service temporarily unavailable. Please try again later.';
+      }
     }
     if (lower.contains('unauthorized') || lower.contains('unauthenticated')) {
       return 'Please login again to continue';

@@ -9,6 +9,7 @@ import 'package:unity/screen/login_screen.dart';
 import 'package:unity/features/auth/presentation/screens/register_screen.dart';
 import 'package:unity/services/app_config_service.dart';
 import 'package:unity/screen/auth_guard.dart';
+import 'package:unity/constants/app_assets.dart';
 
 /// Decorative dot grid widget matching the mockup styling
 class DotGrid extends StatelessWidget {
@@ -242,18 +243,10 @@ class WelcomeScreen extends StatelessWidget {
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(22),
-                                child: Image.asset(
-                                  'assets/icon-bg.png',
+                                child: AppAssets.getDynamicLogo(
                                   height: 120,
                                   width: 120,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Image.asset(
-                                        'assets/icon.png',
-                                        height: 52,
-                                        width: 52,
-                                        fit: BoxFit.contain,
-                                      ),
+                                  fit: BoxFit.contain,
                                 ),
                               ),
                             ),

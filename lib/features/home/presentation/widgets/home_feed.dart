@@ -28,6 +28,7 @@ import 'package:unity/features/ads/presentation/bloc/ads_bloc.dart';
 import 'package:unity/features/ads/presentation/bloc/ads_state.dart';
 import 'package:unity/features/ads/domain/entities/ad_entity.dart';
 import 'package:unity/features/ads/presentation/widgets/ad_card.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class HomeFeed extends StatefulWidget {
   final UserProfile? profile;
@@ -165,7 +166,9 @@ class HomeFeedState extends State<HomeFeed> {
               }
               items.add('activity_shortcuts');
               items.add('connections_section');
-              items.add('brand_partners');
+              if (AppConfigService.instance.isFeatureEnabled('brand_partners')) {
+                items.add('brand_partners');
+              }
 
               final random = Random(
                 42,
@@ -210,7 +213,7 @@ class HomeFeedState extends State<HomeFeed> {
                   shouldInsertAd = true;
                 }
 
-                if (shouldInsertAd && adIndex < ads.length) {
+                if (shouldInsertAd && adIndex < ads.length && AppConfigService.instance.isFeatureEnabled('ads')) {
                   items.add(ads[adIndex]);
                   adIndex++;
                 }

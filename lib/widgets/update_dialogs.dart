@@ -388,8 +388,7 @@ class _CustomUpdateDialogWidgetState extends State<CustomUpdateDialogWidget> {
                 padding: const EdgeInsets.all(10),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    AppAssets.peersGlobalLogo,
+                  child: AppAssets.getDynamicLogo(
                     fit: BoxFit.contain,
                   ),
                 ),

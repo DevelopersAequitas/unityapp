@@ -4,6 +4,7 @@ import 'package:unity/features/leaderboard/presentation/screens/leaderboard_scre
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class HomeStatsCards extends StatefulWidget {
   final int livesImpacted;
@@ -22,38 +23,47 @@ class HomeStatsCards extends StatefulWidget {
 class _HomeStatsCardsState extends State<HomeStatsCards> {
   @override
   Widget build(BuildContext context) {
+    final showImpact = AppConfigService.instance.isFeatureEnabled('impact_score');
+    final showCoins = AppConfigService.instance.isFeatureEnabled('coins_wallet') &&
+        AppConfigService.instance.isFeatureEnabled('leaderboard');
+
+    if (!showImpact && !showCoins) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       child: Row(
         children: [
-          Expanded(
-            child: _buildStatCard(
-              context,
-              title: 'Lives Impacted',
-              value: NumberFormat.decimalPattern('en_us').format(widget.livesImpacted),
-              onTap: () => Navigator.push(
+          if (showImpact)
+            Expanded(
+              child: _buildStatCard(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const ImpactLeaderboardScreen(),
+                title: AppConfigService.instance.translate('lives_impacted', 'Lives Impacted'),
+                value: NumberFormat.decimalPattern('en_us').format(widget.livesImpacted),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ImpactLeaderboardScreen(),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildStatCard(
-              context,
-              title: 'Coins Earned',
-              value: NumberFormat.decimalPattern('en_us').format(widget.coins),
-              onTap: () => Navigator.push(
+          if (showImpact && showCoins) const SizedBox(width: 8),
+          if (showCoins)
+            Expanded(
+              child: _buildStatCard(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const LeaderboardScreen(),
+                title: AppConfigService.instance.translate('coins', 'Coins Earned'),
+                value: NumberFormat.decimalPattern('en_us').format(widget.coins),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LeaderboardScreen(),
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
