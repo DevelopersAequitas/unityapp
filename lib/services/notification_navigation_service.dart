@@ -47,6 +47,8 @@ import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_views_history_screen.dart';
+
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/api_service.dart';
@@ -359,11 +361,34 @@ class NotificationNavigationService {
         return;
       }
 
+      // --- Profile Viewed / Profile Views ---
+      if (anyContains('profile_viewed') || anyContains('profile_view')) {
+        final viewerId =
+            payload['viewer_id']?.toString() ??
+            payload['user_id']?.toString() ??
+            payload['member_id']?.toString();
+        if (viewerId != null && viewerId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: viewerId),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const ProfileViewsHistoryScreen(),
+            ),
+          );
+        }
+        return;
+      }
+
       // --- Connection / Follow / Peer / Recommendation ---
       if (anyContains('connection') ||
           anyContains('follow') ||
           anyContains('peer') ||
           anyContains('recommend')) {
+
         final openRequests =
             anyContains('request') || anyContains('connection');
         navigator.push(
@@ -768,6 +793,30 @@ class NotificationNavigationService {
           );
         }
         return true;
+
+      case '/profile_viewed':
+      case '/profile-viewed':
+      case '/profile_views':
+      case 'profile_viewed':
+        final viewerId =
+            data['viewer_id']?.toString() ??
+            data['user_id']?.toString() ??
+            data['member_id']?.toString();
+        if (viewerId != null && viewerId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: viewerId),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const ProfileViewsHistoryScreen(),
+            ),
+          );
+        }
+        return true;
+
 
       case '/brand-partner':
       case '/brand-partner-details':

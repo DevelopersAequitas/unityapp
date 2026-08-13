@@ -33,6 +33,8 @@ import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/milestones/presentation/screens/coin_milestones_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_certificate_row.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_views_row.dart';
+import 'package:unity/features/profile/presentation/screens/profile_views_history_screen.dart';
 import 'package:unity/features/profile/presentation/screens/global_peer_certificate_screen.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 
@@ -811,11 +813,25 @@ DOB: ${p.dob} | Gender: ${p.gender}
                   ],
                   if (widget.isOwnProfile) ...[
                     SizedBox(height: _scaleFor(16)),
+                    ProfileViewsRow(
+                      scaleFor: _scaleFor,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const ProfileViewsHistoryScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    SizedBox(height: _scaleFor(16)),
                     ProfileReferralSection(
                       referralCode: state.referralCode ?? profile.referralCode,
                       scaleFor: _scaleFor,
                     ),
                   ],
+
                   if (profile.joinedCircles.isNotEmpty) ...[
                     SizedBox(height: _scaleFor(16)),
                     ProfileCirclesSection(

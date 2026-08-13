@@ -6,6 +6,8 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/features/highlights/presentation/widgets/certificate_viewer_dialog.dart';
+import 'package:iconsax/iconsax.dart';
 
 class LeadershipCertificationHistoryScreen extends StatefulWidget {
   const LeadershipCertificationHistoryScreen({super.key});
@@ -34,11 +36,14 @@ class _LeadershipCertificationHistoryScreenState
       _errorMessage = null;
     });
     try {
-      final token = await AuthStorage().getToken();
+      final authStorage = AuthStorage();
+      final token = await authStorage.getToken();
       if (token == null || token.isEmpty) {
         setState(() => _isLoading = false);
         return;
       }
+      final currentUserId = await authStorage.getUserId();
+      final currentUserEmail = await authStorage.getUserEmail();
 
       final response = await _apiService.get(
         '/leadership-certification',
@@ -62,7 +67,30 @@ class _LeadershipCertificationHistoryScreenState
           } else if (data is Map) {
             list.add(Map<String, dynamic>.from(data));
           }
-          setState(() => _submissions = list);
+
+          // Filter submissions to show only the current logged-in user's requests
+          final filteredList = list.where((item) {
+            final itemUserId = item['user_id']?.toString() ??
+                item['userId']?.toString() ??
+                (item['user'] is Map ? item['user']['id']?.toString() : null);
+            final itemEmail = item['email']?.toString().trim().toLowerCase() ??
+                item['user_email']?.toString().trim().toLowerCase() ??
+                (item['user'] is Map ? item['user']['email']?.toString().trim().toLowerCase() : null);
+
+            final hasUserField = itemUserId != null || itemEmail != null;
+            if (!hasUserField) return true;
+
+            final matchesId = currentUserId != null &&
+                currentUserId.isNotEmpty &&
+                itemUserId == currentUserId;
+            final matchesEmail = currentUserEmail != null &&
+                currentUserEmail.isNotEmpty &&
+                itemEmail == currentUserEmail.trim().toLowerCase();
+
+            return matchesId || matchesEmail;
+          }).toList();
+
+          setState(() => _submissions = filteredList);
         }
       } else {
         final body = jsonDecode(response.body);
@@ -220,8 +248,21 @@ class _LeadershipCertificationHistoryScreenState
     final level = s['certification_level'] as String?;
     final score = s['total_score']?.toString() ?? '—';
     final percentage = s['percentage']?.toString() ?? '—';
+    final rawStatus = (s['status'] ?? 'submitted').toString().toLowerCase();
     final dateStr = _formatDate(s['created_at']);
     final levelColor = _levelColor(level);
+
+    final certificateUrl = s['certificate_url']?.toString() ??
+        s['certificate_path']?.toString() ??
+        s['certificate_file']?.toString() ??
+        s['pdf_url']?.toString() ??
+        s['certificate']?.toString();
+
+    final isApproved = rawStatus == 'approved' ||
+        rawStatus == 'passed' ||
+        rawStatus == 'completed' ||
+        rawStatus == 'active' ||
+        (certificateUrl != null && certificateUrl.isNotEmpty);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -264,9 +305,15 @@ class _LeadershipCertificationHistoryScreenState
               ],
             ],
           ),
-          subtitle: Text(
-            'Submitted: $dateStr',
-            style: AppTypography.caption.withColor(AppColor.textSecondary),
+          subtitle: Row(
+            children: [
+              Text(
+                'Submitted: $dateStr',
+                style: AppTypography.caption.withColor(AppColor.textSecondary),
+              ),
+              const SizedBox(width: 8),
+              _buildStatusBadge(rawStatus, isApproved),
+            ],
           ),
           children: [
             Padding(
@@ -290,6 +337,34 @@ class _LeadershipCertificationHistoryScreenState
                   _infoRow('Full Name', fullName),
                   _infoRow('Email', s['email'] ?? '—'),
                   _infoRow('Contact', s['contact_no'] ?? '—'),
+
+                  if (isApproved && certificateUrl != null && certificateUrl.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        CertificateViewerDialog.show(
+                          context,
+                          certificateUrl: certificateUrl,
+                          title: 'Leadership Certificate',
+                          subtitle: 'Awarded to $fullName ($level)',
+                        );
+                      },
+                      icon: const Icon(Iconsax.award, size: 18, color: Colors.white),
+                      label: Text(
+                        'View & Download Certificate',
+                        style: AppTypography.bodySmall.semiBold.withColor(Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFD4AF37), // Metallic gold accent
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 1,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -298,6 +373,39 @@ class _LeadershipCertificationHistoryScreenState
       ),
     );
   }
+
+  Widget _buildStatusBadge(String status, bool isApproved) {
+    Color badgeColor;
+    String label;
+
+    if (isApproved) {
+      badgeColor = const Color(0xFF1B7A45);
+      label = 'Approved';
+    } else if (status.contains('reject')) {
+      badgeColor = AppColor.error;
+      label = 'Rejected';
+    } else if (status.contains('review')) {
+      badgeColor = const Color(0xFF1565C0);
+      label = 'Under Review';
+    } else {
+      badgeColor = const Color(0xFFE65100);
+      label = 'Pending';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: badgeColor.withAlpha(26),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: badgeColor.withAlpha(80)),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.captionSmall.semiBold.withColor(badgeColor),
+      ),
+    );
+  }
+
 
   Widget _scoreBadge(String label, String value, Color color) {
     return Expanded(
