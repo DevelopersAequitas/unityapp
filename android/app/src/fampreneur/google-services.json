@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "1064828045029",
+    "project_id": "peers-global-app",
+    "storage_bucket": "peers-global-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:3d0d09474281ec8542f60c",
+        "android_client_info": {
+          "package_name": "com.peers.peersunity"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:f3471a7941cd2e5a42f60c",
+        "android_client_info": {
+          "package_name": "com.unity.fampreneur"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:f3471a7941cd2e5a42f60d",
+        "android_client_info": {
+          "package_name": "com.unity.fampreneur.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

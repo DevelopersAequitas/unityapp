@@ -40,6 +40,7 @@ class MediaUrlUtils {
       final uri = Uri.parse(raw);
       if ((uri.authority.contains('peersunity.com') ||
               uri.authority.contains('greenpreneur.in') ||
+              uri.authority.contains('fempreneur.club') ||
               uri.authority.contains('peersglobal.com')) &&
           uri.authority != activeAuthority) {
         return raw.replaceFirst(RegExp('https?://${uri.authority}'), baseUrl);

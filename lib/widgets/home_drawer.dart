@@ -184,7 +184,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
 
   Future<void> _shareApp() async {
     try {
-      final communityName = AppEnvironment.product == Product.greenpreneur ? 'Greenpreneur' : 'Peers Global';
+      final communityName = AppEnvironment.product == Product.fampreneur
+          ? 'Fempreneur'
+          : (AppEnvironment.product == Product.greenpreneur ? 'Greenpreneur' : 'Peers Global');
       final baseMessage =
           'Hey,\nHow are you doing?\nI am Entrepreneur at $communityName, a trusted entrepreneur community focused on growth, collaboration, and long-term relationships.\n\nI felt this platform could add value to your journey, so sharing this with you.\nJust explore and see if it resonates.';
       String shareText = '$baseMessage\n\n';

@@ -2,12 +2,21 @@ import 'package:flutter/services.dart';
 
 enum Flavor { dev, prod }
 
-enum Product { peers, greenpreneur }
+enum Product { peers, greenpreneur, fampreneur }
 
 class AppEnvironment {
   static Product get product {
-    if (appFlavor != null && appFlavor!.toLowerCase().contains('peers')) {
-      return Product.peers;
+    if (appFlavor != null) {
+      final flavorLower = appFlavor!.toLowerCase();
+      if (flavorLower.contains('peers')) {
+        return Product.peers;
+      }
+      if (flavorLower.contains('fampreneur') || flavorLower.contains('fempreneur')) {
+        return Product.fampreneur;
+      }
+      if (flavorLower.contains('greenpreneur')) {
+        return Product.greenpreneur;
+      }
     }
     return Product.greenpreneur;
   }
@@ -60,7 +69,14 @@ class AppEnvironment {
   ];
 
   static String get baseUrl {
-    if (product == Product.greenpreneur) {
+    if (product == Product.fampreneur) {
+      switch (flavor) {
+        case Flavor.prod:
+          return 'https://unity.fempreneur.club/api/v1';
+        case Flavor.dev:
+          return 'https://dev.fempreneur.club/api/v1';
+      }
+    } else if (product == Product.greenpreneur) {
       switch (flavor) {
         case Flavor.prod:
           return 'https://unity.greenpreneur.in/api/v1';
@@ -78,6 +94,9 @@ class AppEnvironment {
   }
 
   static String get packageName {
+    if (product == Product.fampreneur) {
+      return 'com.unity.fampreneur';
+    }
     return product == Product.greenpreneur
         ? 'com.unity.greenpreneur'
         : 'com.peers.peersunity';
@@ -88,16 +107,27 @@ class AppEnvironment {
   }
 
   static String get appName {
+    if (product == Product.fampreneur) {
+      return 'Fempreneur Unity';
+    }
     return product == Product.greenpreneur
         ? 'Greenpreneur'
         : 'Peers Global Unity';
   }
 
   static String get appScheme {
+    if (product == Product.fampreneur) {
+      return 'fampreneur';
+    }
     return product == Product.greenpreneur ? 'greenpreneur' : 'peersunity';
   }
 
   static String get appDomain {
+    if (product == Product.fampreneur) {
+      return flavor == Flavor.dev
+          ? 'dev.fempreneur.club'
+          : 'unity.fempreneur.club';
+    }
     if (flavor == Flavor.dev) {
       return product == Product.greenpreneur
           ? 'unity.greenpreneur.in'

@@ -150,6 +150,12 @@ class ApiEndpoints {
 
   // Ads
   static String get ads {
+    if (AppEnvironment.product == Product.fampreneur) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return 'https://dev.fempreneur.club/api/ads';
+      }
+      return 'https://unity.fempreneur.club/api/ads';
+    }
     if (AppEnvironment.product == Product.greenpreneur) {
       if (AppEnvironment.flavor == Flavor.dev) {
         return 'https://dev.greenpreneur.in/api/ads';
@@ -161,6 +167,19 @@ class ApiEndpoints {
     }
     return 'https://peersunity.com/api/ads';
   }
+
+  // Membership & Subscription Payments (Razorpay)
+  static const String membershipPlans = '/membership-plans';
+  static const String createPaymentOrder = '/payments/create-order';
+  static const String verifyPayment = '/payments/verify';
+  static const String myInvoices = '/my/invoices';
+  static String downloadInvoice(String invoiceId) => '/my/invoices/$invoiceId/download';
+
+  // Event Registrations & Event Razorpay Payments
+  static String eventRazorpayCheckout(String registrationId) =>
+      '/events/registrations/$registrationId/razorpay/checkout';
+  static String eventRazorpayVerify(String registrationId) =>
+      '/events/registrations/$registrationId/razorpay/verify';
 
   // Notification API Extensions
   static const String dailySummary = '/activities/daily-summary';

@@ -201,9 +201,11 @@ class _GlobalPeerCertificateScreenState
       if (!mounted) return;
 
       final String websiteLink = 'https://${AppEnvironment.appDomain}';
-      final String hashtag = AppEnvironment.product == Product.greenpreneur
-          ? '#Greenpreneur'
-          : '#PeersGlobal';
+      final String hashtag = AppEnvironment.product == Product.fampreneur
+          ? '#Fempreneur'
+          : (AppEnvironment.product == Product.greenpreneur
+              ? '#Greenpreneur'
+              : '#PeersGlobal');
 
       final displayName = widget.profile.fullName.trim().toLowerCase().startsWith('peer ')
           ? widget.profile.fullName.trim()

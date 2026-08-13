@@ -54,6 +54,60 @@ class AppConfigService extends ChangeNotifier {
     }
   }
 
+  static final Map<String, String> _defaultLabelsFampreneur = {
+    'app_name': 'Fempreneur Unity',
+    'peer': 'Fem Member',
+    'peers': 'Fem Network',
+    'peer_request': 'Connection Request',
+    'community': 'Fempreneur Forum',
+    'circle': 'Fem-Circle',
+    'circles': 'Fem-Circles',
+    'event': 'Fem Event',
+    'events': 'Fem Events',
+    'coin': 'Fem Coin',
+    'coins': 'Fem Coins',
+    'impact': 'Fem Impact',
+    'lives_impacted': 'Impact Score',
+    'coins_earned': 'Fem Coins',
+    'referral': 'Fem Referral',
+    'referrals': 'Fem Referrals',
+    'business_deal': 'Fem Deal',
+    'p2p_meeting': 'Peer Meeting',
+    'testimonial': 'Testimonial',
+    'requirement': 'Need',
+    'post_an_ask': 'Post a Need',
+    'collaboration': 'Collaboration',
+    'visitor': 'Guest',
+    'register_visitor': 'Guest Pass',
+    'circular': 'Announcement',
+    'circulars': 'Announcements',
+    'highlights': 'Highlights',
+    'chat': 'Messages',
+    'badge': 'Fem Badge',
+    'leaderboard': 'Fem Leaderboard',
+    'welcome_title': 'Welcome to the Fempreneur Ecosystem',
+    'welcome_subtitle': "Empowering female entrepreneurs network",
+    'join_now': 'Register Now',
+    'share_message': "I am part of Fempreneur, empowering female entrepreneurs network...",
+    'activities_section_title': 'FEM ACTIONS',
+    'impact_section_title': 'FEM IMPACT DASHBOARD',
+    'tier_free': 'Free Member',
+    'tier_basic': 'Fem Member',
+    'tier_premium': 'Premium Fem Member',
+    'tier_investor': 'Fem Investor',
+    'follow_us': 'Follow Us On',
+    'my_peers_tab': 'My Network',
+    'my_circle_tab': 'Fem-Circle',
+    'home_tab': 'Feed',
+    'post_prompt': 'Share a update...',
+    'add_impact': 'Add Impact',
+    'activities': 'Activities',
+    'peers_impacted': 'Peers Impacted',
+    'total_peers_impacted': 'Total Peers Impacted',
+    'could_not_load_impacts': 'Could Not Load Impacts',
+    'impact_details': 'Impact Details',
+  };
+
   // Default config values as fallbacks (Greenpreneur Spec)
   static final Map<String, String> _defaultLabelsGreenpreneur = {
     'app_name': 'Greenpreneur',
@@ -236,6 +290,27 @@ class AppConfigService extends ChangeNotifier {
     'recommend_peer': true,
   };
 
+  static final Map<String, dynamic> _defaultAppInfoFampreneur = {
+    'app_name': 'Fempreneur Unity',
+    'primary_color': '#D81B60',
+    'primary_dark_color': '#880E4F',
+    'primary_light_color': '#F48FB1',
+    'primary_ultra_light_color': '#FCE4EC',
+    'secondary_color': '#4A148C',
+    'secondary_light_color': '#7B1FA2',
+    'background_color': '#FFFFFF',
+    'background_light_color': '#F8F9FA',
+    'background_secondary_color': '#F5F7FA',
+    'background_dark_color': '#F0F2F5',
+    'card_background_color': '#FFFFFF',
+    'card_border_color': '#E5E7EB',
+    'text_primary_color': '#880E4F',
+    'text_secondary_color': '#6B7280',
+    'splash_bg_color': '#FCE4EC',
+    'playstore_url': 'https://play.google.com/store/apps/details?id=com.unity.fampreneur',
+    'appstore_url': 'https://apps.apple.com/app/id1234567890',
+  };
+
   static final Map<String, dynamic> _defaultAppInfoGreenpreneur = {
     'app_name': 'Greenpreneur',
     'primary_color': '#0f8307',
@@ -282,13 +357,18 @@ class AppConfigService extends ChangeNotifier {
   bool _isValidConfigForProduct(Map<String, dynamic> data) {
     final appName = data['app_info']?['app_name']?.toString().toLowerCase() ?? '';
     final isGreenConfig = appName.contains('greenpreneur');
+    final isFamConfig = appName.contains('fempreneur') || appName.contains('fampreneur');
     
-    if (AppEnvironment.product == Product.peers && isGreenConfig) {
-      debugPrint('[AppConfig] Config validation failed: Greenpreneur configuration cannot be applied to Peers Global Unity');
+    if (AppEnvironment.product == Product.peers && (isGreenConfig || isFamConfig)) {
+      debugPrint('[AppConfig] Config validation failed for Peers Global Unity');
       return false;
     }
     if (AppEnvironment.product == Product.greenpreneur && !isGreenConfig) {
-      debugPrint('[AppConfig] Config validation failed: Non-Greenpreneur configuration cannot be applied to Greenpreneur');
+      debugPrint('[AppConfig] Config validation failed for Greenpreneur');
+      return false;
+    }
+    if (AppEnvironment.product == Product.fampreneur && !isFamConfig) {
+      debugPrint('[AppConfig] Config validation failed for Fampreneur');
       return false;
     }
     return true;
@@ -374,8 +454,11 @@ class AppConfigService extends ChangeNotifier {
     }
 
     // 2. Try default local translations map
-    final isGreen = AppEnvironment.product == Product.greenpreneur;
-    final localDefault = isGreen ? _defaultLabelsGreenpreneur[key] : _defaultLabelsPeers[key];
+    final localDefault = AppEnvironment.product == Product.fampreneur
+        ? _defaultLabelsFampreneur[key]
+        : (AppEnvironment.product == Product.greenpreneur
+            ? _defaultLabelsGreenpreneur[key]
+            : _defaultLabelsPeers[key]);
     if (localDefault != null && localDefault.isNotEmpty) {
       return localDefault;
     }
@@ -443,6 +526,9 @@ class AppConfigService extends ChangeNotifier {
       return val;
     }
     
+    if (AppEnvironment.product == Product.fampreneur) {
+      return _defaultAppInfoFampreneur[infoKey];
+    }
     final isGreen = AppEnvironment.product == Product.greenpreneur;
     return isGreen ? _defaultAppInfoGreenpreneur[infoKey] : _defaultAppInfoPeers[infoKey];
   }
