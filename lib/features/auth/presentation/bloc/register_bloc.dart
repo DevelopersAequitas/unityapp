@@ -6,6 +6,9 @@ import 'package:unity/features/auth/presentation/bloc/register_event.dart';
 import 'package:unity/features/auth/presentation/bloc/register_state.dart';
 import 'package:unity/services/profile_service.dart';
 
+import 'package:unity/services/auth_storage.dart';
+import 'package:unity/core/constants/app_environment.dart';
+
 class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
   final RegisterUseCase registerUseCase;
   final GetMainCategoriesUseCase getMainCategoriesUseCase;
@@ -113,6 +116,10 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
         } catch (_) {
           // Log or handle error, but don't crash or prevent registration success
         }
+      }
+      if (AppEnvironment.product == Product.greenpreneur ||
+          AppEnvironment.product == Product.fampreneur) {
+        await AuthStorage().clearToken();
       }
       emit(state.copyWith(status: RegisterStatus.success));
     } else {

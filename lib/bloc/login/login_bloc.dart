@@ -97,53 +97,6 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         phoneVal = parsedPhone;
       }
 
-      // Check if this is a developer bypass email
-      if (isEmail) {
-        final lowerEmail = emailVal!.toLowerCase();
-        if (lowerEmail == 'malichirag1369@gmail.com' || lowerEmail == 'usera125@gmail.com') {
-          // Try direct bypass login using common demo OTPs
-          final otpList = ['0000', '1234', '123456', '1111'];
-          for (final bypassOtp in otpList) {
-            try {
-              final result = await authApiService.verifyOtp(
-                email: emailVal,
-                otp: bypassOtp,
-                deviceName: 'dev_bypass',
-              );
-              if (result['success'] == true) {
-                String? finalToken = TokenHelper.extractToken(result['data']);
-                if (finalToken == null || finalToken.isEmpty) {
-                  finalToken = await TokenHelper.getValidToken();
-                }
-                if (finalToken == null || finalToken.isEmpty) {
-                  finalToken = await _authStorage.getToken();
-                }
-                
-                if (finalToken != null && finalToken.isNotEmpty) {
-                  await AccessControlService.loadFromStorage();
-                  final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
-                  if (userData != null && userData['id'] != null) {
-                    final userIdStr = userData['id'].toString();
-                    await _authStorage.saveUserId(userIdStr);
-                    FirebaseAnalyticsService.setUserId(userIdStr);
-                    CrashlyticsService.setUserId(userIdStr);
-                  }
-                  await _authStorage.saveUserEmail(emailVal);
-                  
-                  emit(LoginSuccess(
-                    data: result['data'],
-                    token: finalToken,
-                  ));
-                  return; // Successful direct login bypass!
-                }
-              }
-            } catch (_) {
-              // Silently ignore individual bypass try and continue
-            }
-          }
-        }
-      }
-
       // Ensure environment flavor is synced for dev emails and phones
       _syncFlavorForInput(emailVal, phoneVal);
 

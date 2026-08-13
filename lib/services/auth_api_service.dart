@@ -94,7 +94,8 @@ class AuthApiService {
       }
     } catch (e) {
       final errStr = e.toString().toLowerCase();
-      final isOffline = errStr.contains('socketexception') ||
+      final isOffline =
+          errStr.contains('socketexception') ||
           errStr.contains('network') ||
           errStr.contains('connection') ||
           errStr.contains('failed host lookup') ||
@@ -103,7 +104,11 @@ class AuthApiService {
           errStr.contains('offline');
       return {
         'success': false,
-        'message': isOffline ? 'You are offline. Connect to network.' : (AppEnvironment.flavor == Flavor.dev ? e.toString() : 'Network error. Please check your connection.'),
+        'message': isOffline
+            ? 'You are offline. Connect to network.'
+            : (AppEnvironment.flavor == Flavor.dev
+                  ? e.toString()
+                  : 'Network error. Please check your connection.'),
       };
     }
   }
@@ -122,7 +127,12 @@ class AuthApiService {
         return {'success': false, 'message': 'Invalid referral code'};
       }
     } catch (e) {
-      return {'success': false, 'message': AppEnvironment.flavor == Flavor.dev ? e.toString() : 'Failed to validate referral code'};
+      return {
+        'success': false,
+        'message': AppEnvironment.flavor == Flavor.dev
+            ? e.toString()
+            : 'Failed to validate referral code',
+      };
     }
   }
 
@@ -150,12 +160,9 @@ class AuthApiService {
       }
 
       final isPhone = trimmedPhone.isNotEmpty;
-      final endpoint = isPhone ? '/auth/request-whatsapp-otp' : '/auth/request-otp';
+      final endpoint = '/auth/request-whatsapp-otp';
       final Map<String, dynamic> body = isPhone
-          ? {
-              'mobile': trimmedPhone,
-              'phone': trimmedPhone,
-            }
+          ? {'mobile': trimmedPhone, 'phone': trimmedPhone}
           : {'email': trimmedEmail};
 
       final resolvedUrl = '${AppEnvironment.baseUrl}$endpoint';
@@ -185,7 +192,9 @@ class AuthApiService {
           'message': 'OTP sent successfully',
         };
       } else {
-        debugPrint('[AuthApiService] REQUEST OTP FAILED (Status: ${response.statusCode})');
+        debugPrint(
+          '[AuthApiService] REQUEST OTP FAILED (Status: ${response.statusCode})',
+        );
         // Handle error response
         final errorMessage = _apiService.extractErrorMessage(response);
         // Check if error is related to OTP
@@ -199,7 +208,8 @@ class AuthApiService {
     } catch (e) {
       // Handle network or parsing errors
       final errStr = e.toString().toLowerCase();
-      final isOffline = errStr.contains('socketexception') ||
+      final isOffline =
+          errStr.contains('socketexception') ||
           errStr.contains('network') ||
           errStr.contains('connection') ||
           errStr.contains('failed host lookup') ||
@@ -207,12 +217,18 @@ class AuthApiService {
           errStr.contains('timed out') ||
           errStr.contains('offline');
       if (isOffline) {
-        return {'success': false, 'message': 'You are offline. Connect to network.'};
+        return {
+          'success': false,
+          'message': 'You are offline. Connect to network.',
+        };
       }
       if (AppEnvironment.flavor == Flavor.dev) {
         return {'success': false, 'message': e.toString()};
       }
-      return {'success': false, 'message': 'Network error. Please check your connection.'};
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
     }
   }
 
@@ -254,18 +270,10 @@ class AuthApiService {
 
       // Normal flow: Call verify OTP API endpoint
       final isPhone = trimmedPhone.isNotEmpty;
-      final endpoint = isPhone ? '/auth/verify-whatsapp-otp' : '/auth/verify-otp';
+      final endpoint = '/auth/verify-otp';
       final Map<String, dynamic> verifyBody = isPhone
-          ? {
-              'mobile': trimmedPhone,
-              'phone': trimmedPhone,
-              'otp': otpToUse,
-            }
-          : {
-              'email': trimmedEmail,
-              'otp': otpToUse,
-              'device_name': deviceName,
-            };
+          ? {'mobile': trimmedPhone, 'phone': trimmedPhone, 'otp': otpToUse}
+          : {'email': trimmedEmail, 'otp': otpToUse, 'device_name': deviceName};
 
       final resolvedUrl = '${AppEnvironment.baseUrl}$endpoint';
       debugPrint('[AuthApiService] VERIFY OTP:');
@@ -368,7 +376,9 @@ class AuthApiService {
 
         return {'success': true, 'data': data, 'message': 'Login successful'};
       } else {
-        debugPrint('[AuthApiService] VERIFY OTP FAILED (Status: ${response.statusCode})');
+        debugPrint(
+          '[AuthApiService] VERIFY OTP FAILED (Status: ${response.statusCode})',
+        );
         // Handle error response
         final errorMessage = _apiService.extractErrorMessage(response);
         // Check if error is related to OTP
@@ -382,7 +392,8 @@ class AuthApiService {
     } catch (e) {
       // Handle network or parsing errors
       final errStr = e.toString().toLowerCase();
-      final isOffline = errStr.contains('socketexception') ||
+      final isOffline =
+          errStr.contains('socketexception') ||
           errStr.contains('network') ||
           errStr.contains('connection') ||
           errStr.contains('failed host lookup') ||
@@ -390,12 +401,18 @@ class AuthApiService {
           errStr.contains('timed out') ||
           errStr.contains('offline');
       if (isOffline) {
-        return {'success': false, 'message': 'You are offline. Connect to network.'};
+        return {
+          'success': false,
+          'message': 'You are offline. Connect to network.',
+        };
       }
       if (AppEnvironment.flavor == Flavor.dev) {
         return {'success': false, 'message': e.toString()};
       }
-      return {'success': false, 'message': 'Network error. Please check your connection.'};
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
     }
   }
 
@@ -531,14 +548,17 @@ class AuthApiService {
 
         return {'success': true, 'data': data, 'message': 'Login successful'};
       } else {
-        debugPrint('loginWithPassword HTTP Error: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'loginWithPassword HTTP Error: ${response.statusCode} - ${response.body}',
+        );
         final errorMessage = _apiService.extractErrorMessage(response);
         return {'success': false, 'message': errorMessage};
       }
     } catch (e, stackTrace) {
       debugPrint('loginWithPassword Exception: $e\n$stackTrace');
       final errStr = e.toString().toLowerCase();
-      final isOffline = errStr.contains('socketexception') ||
+      final isOffline =
+          errStr.contains('socketexception') ||
           errStr.contains('network') ||
           errStr.contains('connection') ||
           errStr.contains('failed host lookup') ||
@@ -546,12 +566,18 @@ class AuthApiService {
           errStr.contains('timed out') ||
           errStr.contains('offline');
       if (isOffline) {
-        return {'success': false, 'message': 'You are offline. Connect to network.'};
+        return {
+          'success': false,
+          'message': 'You are offline. Connect to network.',
+        };
       }
       if (AppEnvironment.flavor == Flavor.dev) {
         return {'success': false, 'message': e.toString()};
       }
-      return {'success': false, 'message': 'Network error. Please check your connection.'};
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
     }
   }
 
