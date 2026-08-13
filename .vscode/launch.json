@@ -65,6 +65,37 @@
                 "--flavor",
                 "greenpreneur"
             ]
+        },
+        {
+            "name": "Fampreneur Dev (Debug)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main_dev.dart",
+            "args": [
+                "--flavor",
+                "fampreneur"
+            ]
+        },
+        {
+            "name": "Fampreneur Prod (Debug)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main_prod.dart",
+            "args": [
+                "--flavor",
+                "fampreneur"
+            ]
+        },
+        {
+            "name": "Fampreneur Prod (Release)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release",
+            "program": "lib/main_prod.dart",
+            "args": [
+                "--flavor",
+                "fampreneur"
+            ]
         }
     ]
 }

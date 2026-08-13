@@ -10,6 +10,7 @@ app_id: a6e189e6-c239-4e19-9053-7dfdaa99644a
 flavors:
   peers: a6e189e6-c239-4e19-9053-7dfdaa99644a
   greenpreneur: a6e189e6-c239-4e19-9053-7dfdaa99644a
+  fampreneur: a6e189e6-c239-4e19-9053-7dfdaa99644a
 
 # auto_update controls if Shorebird should automatically update in the background on launch.
 # If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.

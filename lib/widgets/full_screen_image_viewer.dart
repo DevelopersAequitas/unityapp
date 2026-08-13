@@ -109,7 +109,9 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
       if (!mounted) return;
 
       final String websiteLink = 'https://${AppEnvironment.appDomain}';
-      final String hashtag = AppEnvironment.product == Product.greenpreneur ? '#Greenpreneur' : '#PeersGlobal';
+      final String hashtag = AppEnvironment.product == Product.fampreneur
+          ? '#Fempreneur'
+          : (AppEnvironment.product == Product.greenpreneur ? '#Greenpreneur' : '#PeersGlobal');
 
       await SharePlus.instance.share(
         ShareParams(

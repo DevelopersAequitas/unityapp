@@ -36,6 +36,9 @@ val peersVersionName = versionProperties.getProperty("peers.versionName") ?: flu
 val greenpreneurVersionCode = versionProperties.getProperty("greenpreneur.versionCode")?.toIntOrNull() ?: flutter.versionCode
 val greenpreneurVersionName = versionProperties.getProperty("greenpreneur.versionName") ?: flutter.versionName
 
+val fampreneurVersionCode = versionProperties.getProperty("fampreneur.versionCode")?.toIntOrNull() ?: flutter.versionCode
+val fampreneurVersionName = versionProperties.getProperty("fampreneur.versionName") ?: flutter.versionName
+
 android {
     namespace = "com.unity.unity"
     compileSdk = 36
@@ -163,6 +166,19 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        create("fampreneur") {
+            dimension = "product"
+            applicationId = "com.unity.fampreneur"
+            manifestPlaceholders["applicationName"] = "com.unity.fampreneur.MyApplication"
+            manifestPlaceholders["mainActivityName"] = "com.unity.fampreneur.MainActivity"
+            versionCode = fampreneurVersionCode
+            versionName = fampreneurVersionName
+            if (signingConfigs.findByName("fampreneurRelease") != null) {
+                signingConfig = signingConfigs.getByName("fampreneurRelease")
+            } else if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     buildTypes {
@@ -182,17 +198,22 @@ android {
         val flavorName = variant.flavorName
         val buildTypeName = variant.buildType.name
         
-        val appName = if (flavorName == "greenpreneur") {
-            if (buildTypeName == "debug") "Greenpreneur Dev" else "Greenpreneur"
-        } else {
-            if (buildTypeName == "debug") "Unity Dev" else "Peers Global Unity"
+        val appName = when (flavorName) {
+            "fampreneur" -> if (buildTypeName == "debug") "Fempreneur Dev" else "Fempreneur Unity"
+            "greenpreneur" -> if (buildTypeName == "debug") "Greenpreneur Dev" else "Greenpreneur"
+            else -> if (buildTypeName == "debug") "Unity Dev" else "Peers Global Unity"
         }
         
-        val appScheme = if (flavorName == "greenpreneur") "greenpreneur" else "peersunity"
-        val appDomain = if (flavorName == "greenpreneur") {
-            if (buildTypeName == "debug") "unity.greenpreneur.in" else "unity.greenpreneur.in"
-        } else {
-            if (buildTypeName == "debug") "dev.peersunity.com" else "peersunity.com"
+        val appScheme = when (flavorName) {
+            "fampreneur" -> "fampreneur"
+            "greenpreneur" -> "greenpreneur"
+            else -> "peersunity"
+        }
+
+        val appDomain = when (flavorName) {
+            "fampreneur" -> if (buildTypeName == "debug") "dev.fempreneur.club" else "unity.fempreneur.club"
+            "greenpreneur" -> "unity.greenpreneur.in"
+            else -> if (buildTypeName == "debug") "dev.peersunity.com" else "peersunity.com"
         }
         
         variant.mergedFlavor.manifestPlaceholders["appName"] = appName

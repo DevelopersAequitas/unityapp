@@ -47,7 +47,13 @@ class DefaultFirebaseOptions {
   static FirebaseOptions get android {
     String appId = '1:1064828045029:android:3d0d09474281ec8542f60c'; // default peers prod
     
-    if (AppEnvironment.product == Product.greenpreneur) {
+    if (AppEnvironment.product == Product.fampreneur) {
+      if (kDebugMode) {
+        appId = '1:1064828045029:android:f3471a7941cd2e5a42f60d';
+      } else {
+        appId = '1:1064828045029:android:f3471a7941cd2e5a42f60c';
+      }
+    } else if (AppEnvironment.product == Product.greenpreneur) {
       if (kDebugMode) {
         appId = '1:1064828045029:android:e3471a7941cd2e5a42f60d'; // greenpreneur dev
       } else {
@@ -74,7 +80,9 @@ class DefaultFirebaseOptions {
     String appId = '1:1064828045029:ios:015a49def3ee34e342f60c'; // default peers
     String bundleId = 'com.brapps.pgu';
 
-    if (AppEnvironment.product == Product.greenpreneur) {
+    if (AppEnvironment.product == Product.fampreneur) {
+      bundleId = 'com.unity.fampreneur';
+    } else if (AppEnvironment.product == Product.greenpreneur) {
       bundleId = 'com.unity.greenpreneur';
     }
 
