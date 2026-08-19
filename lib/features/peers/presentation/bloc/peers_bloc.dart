@@ -319,71 +319,6 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     );
     if (!event.forceRefresh && state is PeersLoaded) return;
 
-    // 1. Initial Load from Cache
-    if (!event.forceRefresh && state is PeersInitial) {
-      try {
-        final cachedMembers = await repository.getCachedDiscoverPeers();
-        if (cachedMembers.isNotEmpty) {
-          final Set<String> seenCacheIds = {};
-          final List<MemberListItem> initialList = [];
-          for (final m in cachedMembers) {
-            if (m.id.isNotEmpty && seenCacheIds.add(m.id)) {
-              initialList.add(m);
-            }
-          }
-          debugPrint(
-            '\x1B[33m[DEBUG] PeersBloc: Initial load from cache yielded ${initialList.length} unique items\x1B[0m',
-          );
-          final currentUserId = await getCurrentUserIdUseCase();
-          final bookmarkedPeers = await _loadLocallyBookmarkedPeers();
-          final bookmarkedIds = bookmarkedPeers.map((m) => m.id).toSet();
-
-          var filteredInitialList = initialList.map((m) {
-            return MemberListItem(
-              id: m.id,
-              displayName: m.displayName,
-              companyName: m.companyName,
-              city: m.city,
-              profilePhotoUrl: m.profilePhotoUrl,
-              medalRank: m.medalRank,
-              profileMatch: m.profileMatch,
-              designation: m.designation,
-              category: m.category,
-              lifeImpactedCount: m.lifeImpactedCount,
-              isBookmark: bookmarkedIds.contains(m.id),
-            );
-          }).toList();
-
-          if (currentUserId != null) {
-            filteredInitialList = filteredInitialList
-                .where((m) => m.id != currentUserId)
-                .toList();
-          }
-          final Set<String> seenMatchIds = {};
-          final matches = filteredInitialList.where((m) {
-            return (m.profileMatch == null || m.profileMatch!.percentage >= 10) &&
-                seenMatchIds.add(m.id);
-          }).toList();
-
-          emit(
-            PeersLoaded(
-              discoverMembers: filteredInitialList,
-              connections: const [],
-              incomingRequests: const [],
-              sentRequests: const [],
-              blockedUserIds: const {},
-              matches: matches,
-              currentUserId: currentUserId,
-              bookmarkedPeers: bookmarkedPeers,
-              hasMoreDiscover: cachedMembers.isNotEmpty,
-              isLoadingMore: false,
-              discoverPage: (cachedMembers.length / 20).ceil().clamp(1, 9999),
-            ),
-          );
-        }
-      } catch (_) {}
-    }
-
     if ((event.forceRefresh && state is! PeersLoaded) ||
         state is PeersInitial) {
       emit(PeersLoading());
@@ -391,7 +326,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
 
     try {
       final results = await Future.wait([
-        repository.getDiscoverPeers(page: 1, limit: 20),
+        repository.getDiscoverPeers(page: 1, limit: 15),
         repository.getMyConnections(),
         repository.getIncomingRequests(),
         repository.getSentRequests(),
@@ -411,19 +346,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         }
       }
 
-      int newDiscoverPage = 1;
-
-      // If we are not force refreshing and already had cached members, merge the fresh page 1 with the rest of the cache
-      if (!event.forceRefresh && state is PeersLoaded) {
-        final oldMembers = (state as PeersLoaded).discoverMembers;
-        if (oldMembers.length > discoverMembers.length) {
-          final remainingOld = oldMembers
-              .where((m) => m.id.isNotEmpty && discoverIds.add(m.id))
-              .toList();
-          discoverMembers = [...discoverMembers, ...remainingOld];
-          newDiscoverPage = (state as PeersLoaded).discoverPage;
-        }
-      }
+      final int newDiscoverPage = 1;
 
       final rawConnections = (results[1] as List).cast<ConnectionModel>();
       final Set<String> seenConnIds = {};
@@ -504,7 +427,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           blockedUserIds: blocked,
           followedUserIds: mergedFollowedIds,
           discoverPage: newDiscoverPage,
-          hasMoreDiscover: (results[0] as List).isNotEmpty,
+          hasMoreDiscover: rawDiscover.length >= 15,
           currentUserId: currentUserId,
           nearbyPeersCount: nearbyCount,
           bookmarkedPeers: bookmarkedPeers,
@@ -537,7 +460,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     try {
       final newMembers = await repository.getDiscoverPeers(
         page: nextPage,
-        limit: 20,
+        limit: 15,
       );
       final currentUserId = await getCurrentUserIdUseCase();
       final bookmarkedIds = currentState.bookmarkedPeers
@@ -601,7 +524,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           ],
           matches: [...currentState.matches, ...newMatches],
           discoverPage: nextPage,
-          hasMoreDiscover: newMembers.isNotEmpty,
+          hasMoreDiscover: newMembers.length >= 15,
           isLoadingMore: false,
         ),
       );

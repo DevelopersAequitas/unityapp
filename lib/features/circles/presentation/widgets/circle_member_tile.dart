@@ -14,6 +14,8 @@ import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/models/chat_models.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class CircleMemberTile extends StatelessWidget {
   final CircleMemberEntity member;
@@ -63,18 +65,9 @@ class CircleMemberTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        // boxShadow: [
-        //   BoxShadow(
-        //     color: Colors.black.withValues(alpha: 0.03),
-        //     blurRadius: 12,
-        //     offset: const Offset(0, 4),
-        //   ),
-        // ],
-        // border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
       ),
       child: InkWell(
         onTap: onTap,
-        // borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.all(0),
           child: Row(
@@ -101,31 +94,14 @@ class CircleMemberTile extends StatelessWidget {
                         Flexible(
                           child: Text(
                             member.name.toUpperCase(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: AppColor.textPrimary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
+                              color: AppColor.textHeading,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14.5,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.person,
-                          color: AppColor.primary,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          '${member.lifeImpactedCount ?? 0}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: AppColor.primary,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
@@ -145,7 +121,7 @@ class CircleMemberTile extends StatelessWidget {
                     ],
                     Text(
                       descText,
-                      style: TextStyle(
+                      style: AppTypography.bodySmall.copyWith(
                         color: AppColor.textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
@@ -172,31 +148,36 @@ class CircleMemberTile extends StatelessWidget {
                     final isFollowing = state.followedUserIds.contains(
                       member.id,
                     );
+                    final showChat = AppConfigService.instance.isFeatureEnabled('chat_messaging');
 
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildCircularButton(
-                          icon: isConnected
-                              ? Iconsax.message5
-                              : (isPending
-                                    ? Iconsax.timer
-                                    : Icons.handshake_outlined),
-                          color: AppColor.primary,
-                          bgColor: AppColor.primary.withValues(alpha: 0.1),
-                          onTap: isPending
-                              ? null
-                              : () async {
-                                  if (isConnected) {
-                                    _openChat(
-                                      context,
-                                      member.id,
-                                      peerName: member.name,
-                                      peerAvatarUrl: member.avatar,
-                                    );
-                                  } else {
+                        if (isConnected && showChat)
+                          _buildCircularButton(
+                            icon: Iconsax.message5,
+                            color: AppColor.primary,
+                            bgColor: AppColor.primary.withValues(alpha: 0.1),
+                            onTap: () => _openChat(
+                              context,
+                              member.id,
+                              peerName: member.name,
+                              peerAvatarUrl: member.avatar,
+                            ),
+                          )
+                        else if (!isConnected)
+                          _buildCircularButton(
+                            icon: isPending
+                                ? Iconsax.timer
+                                : Icons.handshake_outlined,
+                            color: AppColor.primary,
+                            bgColor: AppColor.primary.withValues(alpha: 0.1),
+                            onTap: isPending
+                                ? null
+                                : () async {
                                     await AccessControlService.refreshFromServerIfPossible();
-                                    if (AccessControlService.isFreePeer) {
+                                    if (AccessControlService.isFreePeer &&
+                                        AppConfigService.instance.isFeatureEnabled('subscriptions')) {
                                       if (context.mounted) {
                                         await showSubscriptionBottomSheet(context);
                                       }
@@ -219,9 +200,8 @@ class CircleMemberTile extends StatelessWidget {
                                         status: 'pending',
                                       ),
                                     );
-                                  }
-                                },
-                        ),
+                                  },
+                          ),
                         const SizedBox(height: 8),
                         _buildCircularButton(
                           icon: isFollowing ? Icons.check_circle : Icons.person_add_outlined,

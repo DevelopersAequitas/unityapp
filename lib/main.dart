@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,6 +31,9 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 /// Called by iOS when a notification arrives while app is in background or terminated.
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
   // Ensure Firebase is initialized in the background isolate (iOS requirement)
   if (Firebase.apps.isNotEmpty) {
     debugPrint('[FCM-BG] Firebase already initialized in background isolate');
@@ -44,72 +48,98 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  http_overrides.initHttpOverrides();
+  // Completely silence all debugPrint logs in production / release builds
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
 
-  // Log resolved product flavor and compiled flavor info
-  debugPrint('[AppConfig] Running product flavor: ${AppEnvironment.product.name} (appFlavor: $appFlavor)');
-
-  // Load dynamic app configuration cache/defaults early
-  await AppConfigService.instance.loadFromStorage();
-  AppConfigService.instance.startBackgroundPolling();
-
-  // Initialize flavor based on logged-in email
-  try {
-    final initialFlavor = AppEnvironment.flavor;
-    final authStorage = AuthStorage();
-    if (await authStorage.isLoggedIn()) {
-      final email = await authStorage.getUserEmail();
-      if (email != null && AppEnvironment.devEmails.contains(email.trim().toLowerCase())) {
-        AppEnvironment.flavor = Flavor.dev;
-      } else {
-        AppEnvironment.flavor = kDebugMode ? initialFlavor : Flavor.prod;
+  runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      if (kReleaseMode) {
+        debugPrint = (String? message, {int? wrapWidth}) {};
       }
-    } else {
-      AppEnvironment.flavor = kDebugMode ? initialFlavor : Flavor.prod;
-    }
-  } catch (e) {
-    debugPrint('Failed to load flavor configuration: $e');
-    AppEnvironment.flavor = Flavor.prod;
-  }
+      http_overrides.initHttpOverrides();
 
-  // Initialize Firebase FIRST - required before registering background handler
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      // Log resolved product flavor and compiled flavor info
+      debugPrint('[AppConfig] Running product flavor: ${AppEnvironment.product.name} (appFlavor: $appFlavor)');
 
-  // CRITICAL: Register background message handler IMMEDIATELY after Firebase init
-  // This must happen before runApp() so iOS can properly route background notifications
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      // Load dynamic app configuration cache/defaults early
+      await AppConfigService.instance.loadFromStorage();
+      AppConfigService.instance.startBackgroundPolling();
 
-  // Initialize Firebase Analytics
-  await FirebaseAnalyticsService.initialize();
+      // Initialize flavor based on logged-in email
+      try {
+        final initialFlavor = AppEnvironment.flavor;
+        final authStorage = AuthStorage();
+        if (await authStorage.isLoggedIn()) {
+          final email = await authStorage.getUserEmail();
+          if (email != null && AppEnvironment.devEmails.contains(email.trim().toLowerCase())) {
+            AppEnvironment.flavor = Flavor.dev;
+          } else {
+            AppEnvironment.flavor = kDebugMode ? initialFlavor : Flavor.prod;
+          }
+        } else {
+          AppEnvironment.flavor = kDebugMode ? initialFlavor : Flavor.prod;
+        }
+      } catch (e) {
+        debugPrint('Failed to load flavor configuration: $e');
+        AppEnvironment.flavor = Flavor.prod;
+      }
 
-  // Set user ID for analytics if user is already logged in
-  try {
-    final authStorage = AuthStorage();
-    final userId = await authStorage.getUserId();
-    if (userId != null && userId.isNotEmpty) {
-      await FirebaseAnalyticsService.setUserId(userId);
-    }
-  } catch (e) {
-    debugPrint('Failed to restore analytics user ID on startup: $e');
-  }
+      // Initialize Firebase FIRST - required before registering background handler
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Initialize Crashlytics error handlers
-  CrashlyticsService.initialize();
+      // CRITICAL: Register background message handler IMMEDIATELY after Firebase init
+      // This must happen before runApp() so iOS can properly route background notifications
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-  // Set default System UI Overlay (Status Bar)
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.white,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-    ),
+      // Initialize Firebase Analytics
+      await FirebaseAnalyticsService.initialize();
+
+      // Set user ID for analytics if user is already logged in
+      try {
+        final authStorage = AuthStorage();
+        final userId = await authStorage.getUserId();
+        if (userId != null && userId.isNotEmpty) {
+          await FirebaseAnalyticsService.setUserId(userId);
+        }
+      } catch (e) {
+        debugPrint('Failed to restore analytics user ID on startup: $e');
+      }
+
+      // Initialize Crashlytics error handlers
+      CrashlyticsService.initialize();
+
+      // Set default System UI Overlay (Status Bar)
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(
+          statusBarColor: Colors.white,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
+      );
+
+      // DeepLinkService is a singleton — initialise once here, before runApp.
+      DeepLinkService.instance.init();
+
+      runApp(const MyApp());
+    },
+    (error, stackTrace) {
+      if (kReleaseMode) {
+        CrashlyticsService.recordError(error, stackTrace);
+      } else {
+        debugPrint('[UncaughtError] $error\n$stackTrace');
+      }
+    },
+    zoneSpecification: kReleaseMode
+        ? ZoneSpecification(
+            print: (Zone self, ZoneDelegate parent, Zone zone, String line) {
+              // Completely silence all standard print() output in release / production builds
+            },
+          )
+        : null,
   );
-
-  // DeepLinkService is a singleton — initialise once here, before runApp.
-  DeepLinkService.instance.init();
-
-  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {

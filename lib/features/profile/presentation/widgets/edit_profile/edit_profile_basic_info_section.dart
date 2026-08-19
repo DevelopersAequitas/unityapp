@@ -20,7 +20,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
   final String initialPhoneCountryCode;
   final ValueChanged<String>? onPhoneCountryCodeChanged;
   final String? selectedGender;
-  final Function(String) onGenderChanged;
+  final Function(String)? onGenderChanged;
 
   const EditProfileBasicInfoSection({
     super.key,
@@ -36,7 +36,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
     this.initialPhoneCountryCode = '+91',
     this.onPhoneCountryCodeChanged,
     this.selectedGender,
-    required this.onGenderChanged,
+    this.onGenderChanged,
   });
 
   @override
@@ -83,12 +83,12 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           maxLines: null,
           keyboardType: TextInputType.multiline,
         ),
-        SizedBox(height: 24.0),
-        _buildSectionLabel('Gender', Iconsax.profile_2user),
-        SizedBox(height: 12.0),
-        _buildGenderOption('Male', 'male'),
-        _buildGenderOption('Female', 'female'),
-        _buildGenderOption('Other', 'other'),
+        // SizedBox(height: 24.0),
+        // _buildSectionLabel('Gender', Iconsax.profile_2user),
+        // SizedBox(height: 12.0),
+        // _buildGenderOption('Male', 'male'),
+        // _buildGenderOption('Female', 'female'),
+        // _buildGenderOption('Other', 'other'),
         _buildSectionLabel('Location', Iconsax.location),
         SizedBox(height: 12.0),
         CustomTextField(
@@ -153,51 +153,51 @@ class EditProfileBasicInfoSection extends StatelessWidget {
     );
   }
 
-  Widget _buildGenderOption(String label, String value) {
-    final isSelected = selectedGender == value;
-    return GestureDetector(
-      onTap: () {
-        if (isSelected) {
-          onGenderChanged('');
-        } else {
-          onGenderChanged(value);
-        }
-      },
-      child: Container(
-        margin: EdgeInsets.only(bottom: 8.0),
-        padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: isSelected
-                ? AppColor.buttonbackgroundcolor
-                : Colors.grey.shade300,
-            width: isSelected ? 1.5 : 1,
-          ),
-          borderRadius: BorderRadius.circular(10.0),
-          color: isSelected
-              ? AppColor.buttonbackgroundcolor.withValues(alpha: 0.05)
-              : Colors.transparent,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: isSelected ? AppColor.buttonbackgroundcolor : Colors.grey,
-              size: 22.0,
-            ),
-            SizedBox(width: 12.0),
-            Expanded(
-              child: Text(
-                label,
-                style: isSelected
-                    ? AppTypography.body.bold
-                    : AppTypography.body,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildGenderOption(String label, String value) {
+  //   final isSelected = selectedGender == value;
+  //   return GestureDetector(
+  //     onTap: () {
+  //       if (isSelected) {
+  //         onGenderChanged?.call('');
+  //       } else {
+  //         onGenderChanged?.call(value);
+  //       }
+  //     },
+  //     child: Container(
+  //       margin: EdgeInsets.only(bottom: 8.0),
+  //       padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+  //       decoration: BoxDecoration(
+  //         border: Border.all(
+  //           color: isSelected
+  //               ? AppColor.buttonbackgroundcolor
+  //               : Colors.grey.shade300,
+  //           width: isSelected ? 1.5 : 1,
+  //         ),
+  //         borderRadius: BorderRadius.circular(10.0),
+  //         color: isSelected
+  //             ? AppColor.buttonbackgroundcolor.withValues(alpha: 0.05)
+  //             : Colors.transparent,
+  //       ),
+  //       child: Row(
+  //         children: [
+  //           Icon(
+  //             isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+  //             color: isSelected ? AppColor.buttonbackgroundcolor : Colors.grey,
+  //             size: 22.0,
+  //           ),
+  //           SizedBox(width: 12.0),
+  //           Expanded(
+  //             child: Text(
+  //               label,
+  //               style: isSelected
+  //                   ? AppTypography.body.bold
+  //                   : AppTypography.body,
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 }
 

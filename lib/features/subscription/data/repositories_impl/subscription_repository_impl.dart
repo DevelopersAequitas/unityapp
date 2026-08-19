@@ -29,6 +29,46 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> createPaymentOrder(String membershipPlanId) async {
+    try {
+      return await remoteDataSource.createPaymentOrder(membershipPlanId);
+    } on http.Response catch (response) {
+      final extracted = _apiService.extractErrorMessage(response);
+      throw Exception(extracted);
+    } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        throw Exception('Create order error: $e');
+      } else {
+        throw Exception('Unable to create payment order. Please try again.');
+      }
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifyPayment({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    try {
+      return await remoteDataSource.verifyPayment(
+        razorpayOrderId: razorpayOrderId,
+        razorpayPaymentId: razorpayPaymentId,
+        razorpaySignature: razorpaySignature,
+      );
+    } on http.Response catch (response) {
+      final extracted = _apiService.extractErrorMessage(response);
+      throw Exception(extracted);
+    } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        throw Exception('Verify payment error: $e');
+      } else {
+        throw Exception('Unable to verify payment. Please contact support.');
+      }
+    }
+  }
+
+  @override
   Future<String> startCheckout(String planCode, {String? phone}) async {
     try {
       return await remoteDataSource.startCheckout(planCode, phone: phone);

@@ -10,16 +10,25 @@ class InvoiceService {
 
   Future<List<Invoice>> getAllInvoices() async {
     try {
-      final response = await _apiService.get('/billing/invoices');
+      http.Response response;
+      try {
+        response = await _apiService.get('/my/invoices');
+      } catch (_) {
+        response = await _apiService.get('/billing/invoices');
+      }
       
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        if (data['success'] == true) {
-          final List<dynamic> items = data['data']['items'] ?? [];
-          return items.map((item) => Invoice.fromJson(item)).toList();
-        } else {
-          throw Exception(data['message'] ?? 'Failed to load invoices');
+        List<dynamic> items = [];
+        final rawData = data['data'];
+        if (rawData is List) {
+          items = rawData;
+        } else if (rawData is Map && rawData['items'] is List) {
+          items = rawData['items'] as List;
+        } else if (data['items'] is List) {
+          items = data['items'] as List;
         }
+        return items.map((item) => Invoice.fromJson(item)).toList();
       } else {
         throw Exception(_apiService.extractErrorMessage(response));
       }

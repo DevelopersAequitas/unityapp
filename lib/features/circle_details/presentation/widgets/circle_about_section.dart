@@ -14,7 +14,6 @@ class CircleAboutSection extends StatelessWidget {
         ? (circle.type[0].toUpperCase() +
               circle.type.substring(1).toLowerCase())
         : 'Community';
-    final stageStr = circle.stage.isNotEmpty ? circle.stage : 'Established';
     final industryStr = circle.industryTag.isNotEmpty
         ? circle.industryTag
         : 'Global';

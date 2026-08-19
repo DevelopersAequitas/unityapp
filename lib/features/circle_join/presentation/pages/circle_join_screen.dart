@@ -6,6 +6,8 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/shared_widgets/platform_back_button.dart';
+import 'package:unity/services/app_config_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import '../bloc/circle_join_bloc.dart';
 import '../../data/repositories_impl/circle_join_repository_impl.dart';
 import '../widgets/circle_join_category_hierarchy.dart';
@@ -63,6 +65,8 @@ class _CircleJoinScreenState extends State<CircleJoinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isFem = AppEnvironment.product == Product.fampreneur;
+
     return BlocConsumer<CircleJoinBloc, CircleJoinState>(
       listener: (context, state) {
         if (state.isSuccess) {
@@ -91,7 +95,10 @@ class _CircleJoinScreenState extends State<CircleJoinScreen> {
               onPressed: () => Navigator.of(context).pop(false),
             ),
             title: Text(
-              'Join this Circle',
+              AppConfigService.instance.translate(
+                'join_this_circle',
+                isFem ? 'Join this Chapter' : 'Join this Circle',
+              ),
               style: AppTypography.dialogTitle.copyWith(
                 color: AppColor.textPrimary,
               ),
@@ -114,7 +121,10 @@ class _CircleJoinScreenState extends State<CircleJoinScreen> {
                       children: [
                         if (state.circleBaseCategory != null) ...[
                           Text(
-                            'Circle Category',
+                            AppConfigService.instance.translate(
+                              'circle_category',
+                              isFem ? 'Chapter Category' : 'Circle Category',
+                            ),
                             style: AppTypography.labelSmall.copyWith(
                               color: AppColor.textSecondary,
                             ),
@@ -123,11 +133,13 @@ class _CircleJoinScreenState extends State<CircleJoinScreen> {
                           _buildFixedCategoryBanner(state),
                           const SizedBox(height: 24),
                         ],
-                        CircleJoinCategoryHierarchy(
-                          state: state,
-                          customCategoryController: _customCategoryController,
-                        ),
-                        const SizedBox(height: 24),
+                        if (state.sectors.isNotEmpty) ...[
+                          CircleJoinCategoryHierarchy(
+                            state: state,
+                            customCategoryController: _customCategoryController,
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                         Text(
                           'Why do you want to join?',
                           style: AppTypography.label.copyWith(

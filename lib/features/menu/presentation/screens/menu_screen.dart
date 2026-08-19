@@ -26,6 +26,7 @@ import 'package:unity/screen/tutorials_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/utils/app_sharing_utils.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class MenuScreen extends StatelessWidget {
   const MenuScreen({super.key});
@@ -36,7 +37,9 @@ class MenuScreen extends StatelessWidget {
       create: (context) => MenuBloc()..add(LoadMenuData()),
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FA),
-        appBar: SharedAppBar(titleText: 'Menu'),
+        appBar: SharedAppBar(
+          titleText: AppConfigService.instance.translate('menu', 'Menu'),
+        ),
         body: SingleChildScrollView(
           child: Column(
             children: [
@@ -49,124 +52,180 @@ class MenuScreen extends StatelessWidget {
 
                   return Column(
                     children: [
-                      MenuItemTile(
-                        icon: Iconsax.document_text,
-                        title: 'Circulars',
-                        onTap: () =>
-                            _navigate(context, const CircularsScreen()),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.gallery,
-                        title: 'Gallery',
-                        onTap: () =>
-                            _navigate(context, const EventGalleryScreen()),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.play_circle,
-                        title: 'Videos',
-                        onTap: () => _navigate(
-                          context,
-                          const EventVideosScreen(),
+                      if (AppConfigService.instance.isFeatureEnabled('circulars'))
+                        MenuItemTile(
+                          icon: Iconsax.document_text,
+                          title: AppConfigService.instance.translate(
+                            'circulars',
+                            'Circulars',
+                          ),
+                          onTap: () =>
+                              _navigate(context, const CircularsScreen()),
                         ),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.video_play,
-                        title: 'Tutorials',
-                        onTap: () => _navigate(
-                          context,
-                          const TutorialsScreen(),
+                      if (AppConfigService.instance.isFeatureEnabled('gallery'))
+                        MenuItemTile(
+                          icon: Iconsax.gallery,
+                          title: AppConfigService.instance.translate(
+                            'gallery',
+                            'Gallery',
+                          ),
+                          onTap: () =>
+                              _navigate(context, const EventGalleryScreen()),
                         ),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.calendar_1,
-                        title: 'Meeting Schedule',
-                        badgeCount: meetingCount,
-                        onTap: () =>
-                            _navigate(context, const MeetingScheduleScreen()),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.receipt_2,
-                        title: 'Invoices',
-                        onTap: () =>
-                            _navigate(context, const InvoiceListScreen()),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.user_minus,
-                        title: 'Blocked Users',
-                        onTap: () =>
-                            _navigate(context, const BlockedUsersScreen()),
-                      ),
-                      BlocBuilder<ProfileBloc, ProfileState>(
-                        builder: (context, profileState) {
-                          final profile = profileState is ProfileSuccess
-                              ? profileState.profile
-                              : null;
-                          return MenuItemTile(
-                            icon: Iconsax.magicpen,
-                            title: 'Welcome Creative',
-                            onTap: () {
-                              if (profile == null) return;
-                              _navigate(
-                                context,
-                                WelcomeCreativeTemplateScreen(
-                                  membershipTier:
-                                      profile.membershipStatus ?? 'Unity Peer',
-                                  memberName: profile.fullName,
-                                  avatarUrl: profile.avatar,
-                                  designation: profile.designation,
-                                  companyName: profile.companyName,
-                                ),
-                              );
-                            },
-                          );
-                        },
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.activity,
-                        title: 'Last Month Activity',
-                        onTap: () => _navigate(context, const LastMonthActivityScreen()),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.star,
-                        title: 'Rate App',
-                        onTap: () => AppSharingUtils.rateApp(context),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.share,
-                        title: 'Share App',
-                        onTap: () => AppSharingUtils.shareApp(),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.setting_2,
-                        title: 'Settings',
-                        onTap: () => _navigate(context, const SettingsScreen()),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.message_question,
-                        title: 'Submit Feedback',
-                        onTap: () => _navigateWithFeedbackRefresh(context),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.info_circle,
-                        title: 'Help & Support',
-                        onTap: () => _navigate(context, const SubmitTicketScreen()),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.link,
-                        title: 'Collaborations',
-                        onTap: () =>
-                            _navigate(context, const CollaborationsHubScreen(initialTabIndex: 2)),
-                      ),
-                      // if (kDebugMode)
-                      //   MenuItemTile(
-                      //     icon: Iconsax.code,
-                      //     title: 'Debug Notifications',
-                      //     onTap: () =>
-                      //         _navigate(context, const DebugNotificationsScreen()),
-                      //   ),
+                      if (AppConfigService.instance.isFeatureEnabled('videos'))
+                        MenuItemTile(
+                          icon: Iconsax.play_circle,
+                          title: AppConfigService.instance.translate(
+                            'videos',
+                            'Videos',
+                          ),
+                          onTap: () => _navigate(
+                            context,
+                            const EventVideosScreen(),
+                          ),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('tutorials'))
+                        MenuItemTile(
+                          icon: Iconsax.video_play,
+                          title: AppConfigService.instance.translate(
+                            'tutorials',
+                            'Tutorials',
+                          ),
+                          onTap: () => _navigate(
+                            context,
+                            const TutorialsScreen(),
+                          ),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('meeting_schedule'))
+                        MenuItemTile(
+                          icon: Iconsax.calendar_1,
+                          title: AppConfigService.instance.translate(
+                            'meeting_schedule',
+                            'Meeting Schedule',
+                          ),
+                          badgeCount: meetingCount,
+                          onTap: () =>
+                              _navigate(context, const MeetingScheduleScreen()),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('invoices'))
+                        MenuItemTile(
+                          icon: Iconsax.receipt_2,
+                          title: AppConfigService.instance.translate(
+                            'invoices',
+                            'Invoices',
+                          ),
+                          onTap: () =>
+                              _navigate(context, const InvoiceListScreen()),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('blocked_users'))
+                        MenuItemTile(
+                          icon: Iconsax.user_minus,
+                          title: AppConfigService.instance.translate(
+                            'blocked_users',
+                            'Blocked Users',
+                          ),
+                          onTap: () =>
+                              _navigate(context, const BlockedUsersScreen()),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('welcome_creative'))
+                        BlocBuilder<ProfileBloc, ProfileState>(
+                          builder: (context, profileState) {
+                            final profile = profileState is ProfileSuccess
+                                ? profileState.profile
+                                : null;
+                            return MenuItemTile(
+                              icon: Iconsax.magicpen,
+                              title: AppConfigService.instance.translate(
+                                'welcome_creative',
+                                'Welcome Creative',
+                              ),
+                              onTap: () {
+                                if (profile == null) return;
+                                _navigate(
+                                  context,
+                                  WelcomeCreativeTemplateScreen(
+                                    membershipTier:
+                                        profile.membershipStatus ?? 'Unity Peer',
+                                    memberName: profile.fullName,
+                                    avatarUrl: profile.avatar,
+                                    designation: profile.designation,
+                                    companyName: profile.companyName,
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('last_month_activity'))
+                        MenuItemTile(
+                          icon: Iconsax.activity,
+                          title: AppConfigService.instance.translate(
+                            'last_month_activity',
+                            'Last Month Activity',
+                          ),
+                          onTap: () => _navigate(context, const LastMonthActivityScreen()),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('rate_app'))
+                        MenuItemTile(
+                          icon: Iconsax.star,
+                          title: AppConfigService.instance.translate(
+                            'rate_app',
+                            'Rate App',
+                          ),
+                          onTap: () => AppSharingUtils.rateApp(context),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('share_app'))
+                        MenuItemTile(
+                          icon: Iconsax.share,
+                          title: AppConfigService.instance.translate(
+                            'share_app',
+                            'Share App',
+                          ),
+                          onTap: () => AppSharingUtils.shareApp(),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('settings'))
+                        MenuItemTile(
+                          icon: Iconsax.setting_2,
+                          title: AppConfigService.instance.translate(
+                            'settings',
+                            'Settings',
+                          ),
+                          onTap: () => _navigate(context, const SettingsScreen()),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('feedback'))
+                        MenuItemTile(
+                          icon: Iconsax.message_question,
+                          title: AppConfigService.instance.translate(
+                            'feedback',
+                            'Submit Feedback',
+                          ),
+                          onTap: () => _navigateWithFeedbackRefresh(context),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('help_support'))
+                        MenuItemTile(
+                          icon: Iconsax.info_circle,
+                          title: AppConfigService.instance.translate(
+                            'help_support',
+                            'Help & Support',
+                          ),
+                          onTap: () => _navigate(context, const SubmitTicketScreen()),
+                        ),
+                      if (AppConfigService.instance.isFeatureEnabled('collaborations'))
+                        MenuItemTile(
+                          icon: Iconsax.link,
+                          title: AppConfigService.instance.translate(
+                            'collaborations',
+                            'Collaborations',
+                          ),
+                          onTap: () =>
+                              _navigate(context, const CollaborationsHubScreen(initialTabIndex: 2)),
+                        ),
                       MenuItemTile(
                         icon: Iconsax.logout,
-                        title: 'Logout',
+                        title: AppConfigService.instance.translate(
+                          'logout',
+                          'Logout',
+                        ),
                         color: Colors.redAccent,
                         onTap: () => _showLogoutDialog(context),
                       ),
@@ -195,7 +254,7 @@ class MenuScreen extends StatelessWidget {
     );
     if (!context.mounted) return;
     try {
-      context.read<CoinBloc>().add(const RefreshCoinsEvent());
+      context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
     } catch (_) {}
   }
 

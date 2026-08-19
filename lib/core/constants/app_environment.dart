@@ -18,7 +18,7 @@ class AppEnvironment {
         return Product.greenpreneur;
       }
     }
-    return Product.greenpreneur;
+    return Product.peers;
   }
 
   static Flavor flavor = Flavor.prod;
@@ -95,7 +95,7 @@ class AppEnvironment {
 
   static String get packageName {
     if (product == Product.fampreneur) {
-      return 'com.unity.fampreneur';
+      return 'com.unity.fempreneur';
     }
     return product == Product.greenpreneur
         ? 'com.unity.greenpreneur'
@@ -104,6 +104,22 @@ class AppEnvironment {
 
   static String get playStoreUrl {
     return 'https://play.google.com/store/apps/details?id=$packageName';
+  }
+
+  static String get appStoreUrl {
+    if (product == Product.fampreneur) {
+      return 'https://apps.apple.com/in/app/fempreneur-unity/id6799073359';
+    }
+    return product == Product.greenpreneur
+        ? 'https://apps.apple.com/in/app/greenpreneur-unity/id6782311572'
+        : 'https://apps.apple.com/in/app/peers-global-unity/id6739198477';
+  }
+
+  static String get appStoreId {
+    if (product == Product.fampreneur) {
+      return '6799073359';
+    }
+    return product == Product.greenpreneur ? '6782311572' : '6739198477';
   }
 
   static String get appName {
@@ -117,7 +133,7 @@ class AppEnvironment {
 
   static String get appScheme {
     if (product == Product.fampreneur) {
-      return 'fampreneur';
+      return 'fempreneur';
     }
     return product == Product.greenpreneur ? 'greenpreneur' : 'peersunity';
   }
@@ -136,5 +152,54 @@ class AppEnvironment {
     return product == Product.greenpreneur
         ? 'unity.greenpreneur.in'
         : 'peersunity.com';
+  }
+
+  /// Universal deep link URL to navigate directly to the Join Circle/Chapter tab
+  static String get joinCircleDeepLink {
+    return 'https://$appDomain/share?type=join_circle';
+  }
+
+  /// Custom Scheme deep link to navigate directly to the Join Circle/Chapter tab
+  static String get joinCircleSchemeLink {
+    return '$appScheme://join_circle';
+  }
+
+  /// Universal deep link URL to navigate directly to an event pass / QR screen
+  static String getEventQrDeepLink(
+    String eventId, {
+    String? occurrenceId,
+    String? registrationId,
+  }) {
+    final queryParams = <String, String>{
+      'type': 'event_qr',
+      'id': eventId,
+    };
+    if (occurrenceId != null && occurrenceId.isNotEmpty) {
+      queryParams['occurrence_id'] = occurrenceId;
+    }
+    if (registrationId != null && registrationId.isNotEmpty) {
+      queryParams['registration_id'] = registrationId;
+    }
+    return Uri.https(appDomain, '/share', queryParams).toString();
+  }
+
+  /// Custom Scheme deep link to navigate directly to an event pass / QR screen
+  static String getEventQrSchemeLink(
+    String eventId, {
+    String? occurrenceId,
+    String? registrationId,
+  }) {
+    final query = <String, String>{
+      'id': eventId,
+      if (occurrenceId != null && occurrenceId.isNotEmpty)
+        'occurrence_id': occurrenceId,
+      if (registrationId != null && registrationId.isNotEmpty)
+        'registration_id': registrationId,
+    };
+    return Uri(
+      scheme: appScheme,
+      host: 'event_qr',
+      queryParameters: query,
+    ).toString();
   }
 }

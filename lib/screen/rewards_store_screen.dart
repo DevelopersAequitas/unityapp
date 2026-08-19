@@ -156,7 +156,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
       Navigator.pop(context); // Dismiss loading
       
       // Update coins locally (trigger refresh)
-      context.read<CoinBloc>().add(const RefreshCoinsEvent());
+      context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
 
       showDialog(
         context: context,

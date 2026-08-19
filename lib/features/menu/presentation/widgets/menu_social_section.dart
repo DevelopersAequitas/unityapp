@@ -4,17 +4,37 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:unity/services/app_config_service.dart';
+
 class MenuSocialSection extends StatelessWidget {
   const MenuSocialSection({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final linkedinUrl = AppConfigService.instance.getSocialLink(
+      'linkedin',
+      'https://www.linkedin.com/company/peersglobal',
+    );
+    final instagramUrl = AppConfigService.instance.getSocialLink(
+      'instagram',
+      'https://www.instagram.com/peersglobal/?hl=en',
+    );
+    final facebookUrl = AppConfigService.instance.getSocialLink(
+      'facebook',
+      'https://www.facebook.com/PeersGlobalCommunity/',
+    );
+    final websiteUrl = AppConfigService.instance.getSocialLink(
+      'website',
+      'https://www.peersglobal.com',
+    );
+    final websiteDisplay = websiteUrl.replaceFirst('https://', '').replaceFirst('http://', '').replaceFirst('www.', '');
+
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Text(
-            'Follow Us On',
+            AppConfigService.instance.translate('follow_us_on', 'Follow Us On'),
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w700,
               color: AppColor.textSecondary,
@@ -28,27 +48,27 @@ class MenuSocialSection extends StatelessWidget {
             _buildSocialIcon(
               FontAwesomeIcons.linkedin,
               'linkedin',
-              'https://www.linkedin.com/company/peersglobal',
+              linkedinUrl,
             ),
             const SizedBox(width: 20),
             _buildSocialIcon(
               FontAwesomeIcons.instagram,
               'instagram',
-              'https://www.instagram.com/peersglobal/?hl=en',
+              instagramUrl,
             ),
             const SizedBox(width: 20),
             _buildSocialIcon(
               FontAwesomeIcons.facebook,
               'facebook',
-              'https://www.facebook.com/PeersGlobalCommunity/',
+              facebookUrl,
             ),
           ],
         ),
         const SizedBox(height: 32),
         InkWell(
-          onTap: () => _launchUrl('https://www.peersglobal.com'),
+          onTap: () => _launchUrl(websiteUrl),
           child: Text(
-            'www.peersglobal.com',
+            websiteDisplay.isNotEmpty ? 'www.$websiteDisplay' : 'www.peersglobal.com',
             style: AppTypography.bodyMedium.copyWith(
               fontWeight: FontWeight.w600,
               color: AppColor.primary,

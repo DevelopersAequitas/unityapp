@@ -11,7 +11,7 @@ import 'package:unity/widgets/event_popup_bottom_sheet.dart';
 import 'package:unity/widgets/home_drawer.dart';
 import 'package:unity/features/ads/data/repositories_impl/ads_repository_impl.dart';
 
-import 'package:shared_preferences/shared_preferences.dart'; 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:unity/features/home/presentation/screens/home_screen.dart';
@@ -40,16 +40,16 @@ import 'package:unity/features/circles/domain/usecases/get_my_join_requests_usec
 import 'package:unity/features/circles/domain/usecases/get_all_circles_usecase.dart';
 
 import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
-import 'package:unity/services/api_service.dart'; 
+import 'package:unity/services/api_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 
-import 'package:unity/services/event_bus_service.dart'; 
- 
+import 'package:unity/services/event_bus_service.dart';
+
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/permission_flow_service.dart';
-import 'package:unity/services/contacts_service.dart'; 
+import 'package:unity/services/contacts_service.dart';
 import 'package:unity/services/notification_navigation_service.dart';
 import 'package:unity/widgets/update_dialogs.dart';
 import 'package:unity/services/app_update_manager.dart';
@@ -125,7 +125,10 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
           const end = Offset.zero;
           const curve = Curves.easeOutCubic;
 
-          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+          var tween = Tween(
+            begin: begin,
+            end: end,
+          ).chain(CurveTween(curve: curve));
 
           return SlideTransition(
             position: animation.drive(tween),
@@ -169,9 +172,13 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     if (_hasShownEventPopupThisSession) return;
 
     // Check if force update is required
-    final isForceUpdate = _kDebugForceUpdateDialog || await VersionCheckService.isForceUpdateRequired();
+    final isForceUpdate =
+        _kDebugForceUpdateDialog ||
+        await VersionCheckService.isForceUpdateRequired();
     if (isForceUpdate) {
-      debugPrint('[MainLayoutScreen] Suppressing event popup since force update is required.');
+      debugPrint(
+        '[MainLayoutScreen] Suppressing event popup since force update is required.',
+      );
       return;
     }
 
@@ -306,7 +313,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       await prefs.setInt('ad_popup_cycle_index', nextIndex);
 
       final ad = ads[nextIndex];
-      debugPrint('[MainLayoutScreen] Ad popup: index $nextIndex / ${ads.length}: ${ad.title}');
+      debugPrint(
+        '[MainLayoutScreen] Ad popup: index $nextIndex / ${ads.length}: ${ad.title}',
+      );
       final adPopup = EventPopupModel(
         eventId: ad.id,
         eventName: ad.title,
@@ -323,7 +332,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
         alreadySeen: false,
         updatedAt: DateTime.now(),
       );
-      debugPrint('[MainLayoutScreen] Displaying Ad Popup index $nextIndex: ${ad.title}');
+      debugPrint(
+        '[MainLayoutScreen] Displaying Ad Popup index $nextIndex: ${ad.title}',
+      );
       if (mounted && !_hasShownEventPopupThisSession) {
         await _showEventPopupIfReady(adPopup);
       }
@@ -367,11 +378,14 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       );
       if (!mounted || _hasShownEventPopupThisSession) return;
       if (popups.isNotEmpty) {
-        final activePopups = popups.where((p) => p.showPopup && !_isPopupExpired(p)).toList();
+        final activePopups = popups
+            .where((p) => p.showPopup && !_isPopupExpired(p))
+            .toList();
         if (activePopups.isNotEmpty) {
           final prefs = await SharedPreferences.getInstance();
           final lastCycleIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
-          final int nextCycleIndex = ((lastCycleIndex + 1) % activePopups.length).toInt();
+          final int nextCycleIndex =
+              ((lastCycleIndex + 1) % activePopups.length).toInt();
 
           await prefs.setInt('event_popup_cycle_index', nextCycleIndex);
 
@@ -474,6 +488,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       final screenName = tabNames[_currentIndex] ?? 'UnknownTab';
       FirebaseAnalyticsService.logScreenView(screenName: screenName);
 
+      // Mark app as ready to handle pending/incoming notification redirects immediately on first frame
+      NotificationNavigationService.instance.setAppReadyForNavigation(true);
+
       // Trigger the sequential permission onboarding flow
       if (mounted) {
         setState(() {
@@ -487,9 +504,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
           _triggerWelcomeDialogIfReady();
         }
       }
-
-      // Mark app as ready to handle pending/incoming notification redirects
-      NotificationNavigationService.instance.setAppReadyForNavigation(true);
 
       // If contact permission is already granted, trigger an upload on launch to ensure synchronization
       ContactsService.hasPermission().then((granted) {
@@ -542,7 +556,8 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       await UpdateDialogs.showForceUpdateDialog(
         context,
         title: 'Update Required',
-        message: 'For a better, faster, and more secure experience, install the latest version.',
+        message:
+            'For a better, faster, and more secure experience, install the latest version.',
         appStoreUrl: null,
         playStoreUrl: null,
       );
@@ -627,11 +642,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
     final pageIndex = _tabIndexToPageIndex(index);
     if (_pageController.hasClients) {
-      _pageController.animateToPage(
-        pageIndex,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
+      _pageController.jumpToPage(pageIndex);
     }
 
     setState(() {
@@ -722,11 +733,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     if (_currentIndex != 0) {
       final pageIndex = _tabIndexToPageIndex(0);
       if (_pageController.hasClients) {
-        _pageController.animateToPage(
-          pageIndex,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
+        _pageController.jumpToPage(pageIndex);
       }
       setState(() {
         _currentIndex = 0;
@@ -780,7 +787,8 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
                 : null,
             body: NotificationListener<ScrollNotification>(
               onNotification: (ScrollNotification notification) {
-                if (notification is OverscrollNotification && notification.depth == 0) {
+                if (notification is OverscrollNotification &&
+                    notification.depth == 0) {
                   if (_currentIndex == 0 && notification.overscroll < -5.0) {
                     _openOwnProfile();
                   }
@@ -790,7 +798,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
               child: PageView(
                 controller: _pageController,
                 onPageChanged: _onPageChanged,
-                physics: const ClampingScrollPhysics(),
+                physics: const PageScrollPhysics(),
                 children: _screens,
               ),
             ),

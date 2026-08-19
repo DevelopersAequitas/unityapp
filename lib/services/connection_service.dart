@@ -25,73 +25,37 @@ class ConnectionService {
         final data = jsonDecode(response.body);
         List<dynamic> items = _extractItems(data);
 
-        // Incremental caching logic using SQLite DatabaseSer
-        // vice
-        const cacheKey = 'peers_discovery_cache_v2';
-
         debugPrint(
-          '\x1B[33m[DEBUG] ConnectionService: Loaded ${items.length} members from API (Page: $page)\x1B[0m',
+          '\x1B[33m[DEBUG] ConnectionService: Loaded ${items.length} members from API (Page: $page, Limit: $limit)\x1B[0m',
         );
 
-        if (page == 1) {
-          await DatabaseService.instance.set(cacheKey, response.body);
-          // Also save in SharedPreferences backup for fallback
-          try {
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString(cacheKey, response.body);
-          } catch (_) {}
-        } else {
-          var cached = await DatabaseService.instance.get(cacheKey);
-          if (cached == null) {
-            try {
-              final prefs = await SharedPreferences.getInstance();
-              final cachedStr = prefs.getString(cacheKey);
-              if (cachedStr != null) cached = jsonDecode(cachedStr);
-            } catch (_) {}
-          }
-          if (cached != null) {
-            final cachedItems = _extractItems(cached);
-            // Merge new items avoiding duplicate IDs
-            final existingIds = cachedItems
-                .map((it) => it is Map ? (it['id']?.toString() ?? '') : '')
-                .where((id) => id.isNotEmpty)
-                .toSet();
-            final uniqueNewItems = items.where((it) {
-              final id = it is Map ? (it['id']?.toString() ?? '') : '';
-              return id.isNotEmpty && !existingIds.contains(id);
-            }).toList();
-            final newItems = [...cachedItems, ...uniqueNewItems];
-            final mergedData = {
-              'data': {'items': newItems},
-            };
-            await DatabaseService.instance.set(cacheKey, mergedData);
-            try {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.setString(cacheKey, jsonEncode(mergedData));
-            } catch (_) {}
-          }
-        }
-
         final members = items.map((item) {
-          if (item is Map<String, dynamic>) {
+          if (item is Map<String, dynamic> || item is Map) {
+            final map = Map<String, dynamic>.from(item as Map);
             try {
-              return MemberListItem.fromJson(item);
+              return MemberListItem.fromJson(map);
             } catch (e) {
               return MemberListItem(
-                id: item['id']?.toString() ?? '',
+                id: map['id']?.toString() ?? '',
                 displayName:
-                    item['display_name']?.toString() ??
-                    '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
+                    map['name']?.toString() ??
+                    map['display_name']?.toString() ??
+                    '${map['first_name'] ?? ''} ${map['last_name'] ?? ''}'
                         .trim(),
-                companyName: item['company_name']?.toString(),
-                city: item['city'] is Map
-                    ? item['city']['name']?.toString()
-                    : item['city']?.toString(),
-                profilePhotoUrl: item['profile_photo_url']?.toString(),
+                companyName: map['company_name']?.toString(),
+                city: map['city'] is Map
+                    ? map['city']['name']?.toString()
+                    : map['city']?.toString(),
+                profilePhotoUrl: map['profile_photo_image']?.toString() ?? map['profile_photo_url']?.toString(),
+                designation: map['designation']?.toString(),
+                category: map['level4_category']?.toString() ?? map['category']?.toString(),
+                lifeImpactedCount: int.tryParse(map['life_impacted_count']?.toString() ?? ''),
+                isVerified: map['is_verified'] == true || map['is_verified_peer'] == true,
+                isBookmark: map['is_bookmark'] == true || map['is_bookmarked'] == true,
                 medalRank:
-                    item['medal_rank']?.toString() ??
-                    item['rank']?.toString() ??
-                    item['medalRank']?.toString(),
+                    map['medal_rank']?.toString() ??
+                    map['rank']?.toString() ??
+                    map['medalRank']?.toString(),
               );
             }
           }
@@ -106,70 +70,46 @@ class ConnectionService {
         );
       }
     } catch (e) {
-      if (page == 1) {
-        try {
-          var cached = await DatabaseService.instance.get(
-            'peers_discovery_cache_v2',
-          );
-          if (cached == null) {
-            final prefs = await SharedPreferences.getInstance();
-            final cachedStr = prefs.getString('peers_discovery_cache_v2');
-            if (cachedStr != null) cached = jsonDecode(cachedStr);
-          }
-          if (cached != null) {
-            List<dynamic> items = _extractItems(cached);
-            return items.map((item) {
-              if (item is Map<String, dynamic>) {
-                try {
-                  return MemberListItem.fromJson(item);
-                } catch (_) {
-                  return MemberListItem(
-                    id: item['id']?.toString() ?? '',
-                    displayName:
-                        item['display_name']?.toString() ??
-                        '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
-                            .trim(),
-                  );
-                }
-              }
-              throw Exception('Invalid item format: item is not a Map');
-            }).toList();
-          }
-        } catch (_) {}
-      }
-      throw Exception('Error loading members: $e');
+      debugPrint('[ConnectionService] getAllMembers error: $e');
+      return [];
     }
   }
-
+                    
   /// Search members
   Future<List<MemberListItem>> searchMembers(String query) async {
     try {
       // 1. Search local pre-warmed cache (contains up to 1000 members)
       final localQuery = query.toLowerCase();
       final localResults = MembersCacheService.instance.cachedMembers.where((m) {
-        final name = (m['display_name'] ?? '').toString().toLowerCase();
-        final company = (m['company_name'] ?? '').toString().toLowerCase();
+        final name = (m['name'] ?? m['display_name'] ?? '').toString().toLowerCase();
+        final company = (m['company_name'] ?? m['company'] ?? '').toString().toLowerCase();
         final city = (m['city'] is Map 
             ? m['city']['name']?.toString() ?? '' 
             : m['city']?.toString() ?? '').toLowerCase();
         final designation = (m['designation'] ?? '').toString().toLowerCase();
+        final category = (m['level4_category'] ?? m['category'] ?? '').toString().toLowerCase();
         return name.contains(localQuery) || 
                company.contains(localQuery) || 
                city.contains(localQuery) || 
-               designation.contains(localQuery);
+               designation.contains(localQuery) ||
+               category.contains(localQuery);
       }).map((m) {
         try {
           return MemberListItem.fromJson(m);
         } catch (_) {
           return MemberListItem(
             id: m['id']?.toString() ?? '',
-            displayName: m['display_name']?.toString() ?? '',
+            displayName: m['name']?.toString() ?? m['display_name']?.toString() ?? '',
             companyName: m['company_name']?.toString(),
             city: m['city'] is Map
                 ? m['city']['name']?.toString()
                 : m['city']?.toString(),
-            profilePhotoUrl: m['profile_photo_url']?.toString(),
+            profilePhotoUrl: m['profile_photo_image']?.toString() ?? m['profile_photo_url']?.toString(),
             designation: m['designation']?.toString(),
+            category: m['level4_category']?.toString() ?? m['category']?.toString(),
+            lifeImpactedCount: int.tryParse(m['life_impacted_count']?.toString() ?? ''),
+            isVerified: m['is_verified'] == true,
+            isBookmark: m['is_bookmark'] == true,
             medalRank: m['medal_rank']?.toString() ?? m['rank']?.toString() ?? m['medalRank']?.toString(),
           );
         }
@@ -188,26 +128,32 @@ class ConnectionService {
         List<dynamic> items = _extractItems(data);
 
         remoteResults = items.map((item) {
-          if (item is Map<String, dynamic>) {
+          if (item is Map<String, dynamic> || item is Map) {
+            final map = Map<String, dynamic>.from(item as Map);
             try {
-              return MemberListItem.fromJson(item);
+              return MemberListItem.fromJson(map);
             } catch (e) {
               return MemberListItem(
-                id: item['id']?.toString() ?? '',
+                id: map['id']?.toString() ?? '',
                 displayName:
-                    item['display_name']?.toString() ??
-                    '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
+                    map['name']?.toString() ??
+                    map['display_name']?.toString() ??
+                    '${map['first_name'] ?? ''} ${map['last_name'] ?? ''}'
                         .trim(),
-                companyName: item['company_name']?.toString(),
-                city: item['city'] is Map
-                    ? item['city']['name']?.toString()
-                    : item['city']?.toString(),
-                profilePhotoUrl: item['profile_photo_url']?.toString(),
-                designation: item['designation']?.toString(),
+                companyName: map['company_name']?.toString(),
+                city: map['city'] is Map
+                    ? map['city']['name']?.toString()
+                    : map['city']?.toString(),
+                profilePhotoUrl: map['profile_photo_image']?.toString() ?? map['profile_photo_url']?.toString(),
+                designation: map['designation']?.toString(),
+                category: map['level4_category']?.toString() ?? map['category']?.toString(),
+                lifeImpactedCount: int.tryParse(map['life_impacted_count']?.toString() ?? ''),
+                isVerified: map['is_verified'] == true,
+                isBookmark: map['is_bookmark'] == true,
                 medalRank:
-                    item['medal_rank']?.toString() ??
-                    item['rank']?.toString() ??
-                    item['medalRank']?.toString(),
+                    map['medal_rank']?.toString() ??
+                    map['rank']?.toString() ??
+                    map['medalRank']?.toString(),
               );
             }
           }
@@ -232,52 +178,23 @@ class ConnectionService {
 
   /// Get cached members
   Future<List<MemberListItem>> getCachedMembers() async {
-    try {
-      const cacheKey = 'peers_discovery_cache_v2';
-      var cached = await DatabaseService.instance.get(cacheKey);
-      if (cached == null) {
-        final prefs = await SharedPreferences.getInstance();
-        final cachedStr = prefs.getString(cacheKey);
-        if (cachedStr != null) cached = jsonDecode(cachedStr);
-      }
-      if (cached != null) {
-        List<dynamic> items = _extractItems(cached);
-        debugPrint(
-          '\x1B[33m[DEBUG] ConnectionService: Retrieved ${items.length} members from cache\x1B[0m',
-        );
-        final Set<String> seenIds = {};
-        final List<MemberListItem> result = [];
-        for (final item in items) {
-          if (item is Map<String, dynamic>) {
-            try {
-              final member = MemberListItem.fromJson(item);
-              if (member.id.isNotEmpty && seenIds.add(member.id)) {
-                result.add(member);
-              }
-            } catch (_) {
-              final id = item['id']?.toString() ?? '';
-              if (id.isNotEmpty && seenIds.add(id)) {
-                result.add(
-                  MemberListItem(
-                    id: id,
-                    displayName:
-                        item['display_name']?.toString() ??
-                        '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
-                            .trim(),
-                  ),
-                );
-              }
-            }
-          }
-        }
-        return result;
-      }
-    } catch (_) {}
     return [];
   }
 
-  /// Get single member details
-  Future<MemberDetail> getMemberDetail(String memberId) async {
+  static final Map<String, MemberDetail> _memberDetailCache = {};
+
+  static MemberDetail? getCachedMemberDetail(String memberId) =>
+      _memberDetailCache[memberId];
+
+  static void cacheMemberDetail(String memberId, MemberDetail detail) {
+    _memberDetailCache[memberId] = detail;
+  }
+
+  /// Get single member details with cache support
+  Future<MemberDetail> getMemberDetail(String memberId, {bool forceRefresh = false}) async {
+    if (!forceRefresh && _memberDetailCache.containsKey(memberId)) {
+      return _memberDetailCache[memberId]!;
+    }
     try {
       final response = await _apiService.get(
         '/members/$memberId',
@@ -290,11 +207,15 @@ class ConnectionService {
         if (data is Map<String, dynamic> && data.containsKey('data')) {
           final payload = data['data'];
           if (payload is Map<String, dynamic>) {
-            return MemberDetail.fromJson(payload);
+            final detail = MemberDetail.fromJson(payload);
+            _memberDetailCache[memberId] = detail;
+            return detail;
           } else if (payload is List && payload.isNotEmpty) {
             final first = payload.first;
             if (first is Map<String, dynamic>) {
-              return MemberDetail.fromJson(first);
+              final detail = MemberDetail.fromJson(first);
+              _memberDetailCache[memberId] = detail;
+              return detail;
             }
           }
         }
@@ -303,6 +224,9 @@ class ConnectionService {
         throw Exception('Failed to load member: ${response.statusCode}');
       }
     } catch (e) {
+      if (_memberDetailCache.containsKey(memberId)) {
+        return _memberDetailCache[memberId]!;
+      }
       throw Exception('Error loading member: $e');
     }
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 /// A lightweight singleton that lets any screen request that
 /// [MainLayoutScreen] switches to a specific tab and optionally triggers
@@ -20,6 +20,8 @@ class AppNavigationService {
     String? searchQuery,
   })? _switchTabCallback;
 
+  void Function()? _pendingSwitch;
+
   /// [MainLayoutScreenState] registers itself here in [initState].
   void register(
     void Function(
@@ -30,6 +32,13 @@ class AppNavigationService {
     }) callback,
   ) {
     _switchTabCallback = callback;
+    if (_pendingSwitch != null) {
+      final pending = _pendingSwitch!;
+      _pendingSwitch = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        pending();
+      });
+    }
   }
 
   /// [MainLayoutScreenState] unregisters in [dispose].
@@ -37,7 +46,7 @@ class AppNavigationService {
     _switchTabCallback = null;
   }
 
-  /// Switch to tab [tabIndex].  If [openConnections] is true the MyPeers tab
+  /// Switch to tab [tabIndex]. If [openConnections] is true the MyPeers tab
   /// will immediately navigate to the Connections sub-list.
   void switchTab(
     int tabIndex, {
@@ -48,12 +57,23 @@ class AppNavigationService {
     if (searchQuery != null) {
       searchQueryNotifier.value = searchQuery;
     }
-    _switchTabCallback?.call(
-      tabIndex,
-      openConnections: openConnections,
-      circlesSubTab: circlesSubTab,
-      searchQuery: searchQuery,
-    );
+    if (_switchTabCallback != null) {
+      _switchTabCallback!(
+        tabIndex,
+        openConnections: openConnections,
+        circlesSubTab: circlesSubTab,
+        searchQuery: searchQuery,
+      );
+    } else {
+      _pendingSwitch = () {
+        _switchTabCallback?.call(
+          tabIndex,
+          openConnections: openConnections,
+          circlesSubTab: circlesSubTab,
+          searchQuery: searchQuery,
+        );
+      };
+    }
   }
 
   /// Convenience: switch to MyPeers (tab 1) and open Connections list.

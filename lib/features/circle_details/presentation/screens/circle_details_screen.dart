@@ -153,6 +153,7 @@ class CircleDetailsScreen extends StatelessWidget {
                           const SizedBox(height: 12),
                           CircleCategoryStatusSection(
                             circleName: circle.name,
+                            circleId: circle.id,
                             closedCategories: state.closedCategories,
                             openCategories: state.openCategories,
                           ),

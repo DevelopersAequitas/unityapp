@@ -9,6 +9,8 @@ import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 
+import 'package:unity/services/app_config_service.dart';
+
 class HomeMembershipBanner extends StatefulWidget {
   final UserProfile profile;
 
@@ -75,6 +77,11 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AppConfigService.instance.isFeatureEnabled('subscriptions') ||
+        !AppConfigService.instance.isFeatureEnabled('membership_banner')) {
+      return const SizedBox.shrink();
+    }
+
     // Only show if the user is a free peer, expired, or near expiry
     if (!isFree && !isExpired && !isNearExpiry) {
       return const SizedBox.shrink();

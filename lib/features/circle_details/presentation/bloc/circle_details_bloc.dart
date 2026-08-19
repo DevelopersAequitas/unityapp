@@ -94,24 +94,19 @@ class CircleDetailsBloc extends Bloc<CircleDetailsEvent, CircleDetailsState> {
     final cachedClosedCats = CircleDetailsRepositoryImpl.getCachedClosedCategories(event.circleId);
     final cachedOpenCats = CircleDetailsRepositoryImpl.getCachedOpenCategories(event.circleId);
 
-    if (cachedCircle != null &&
-        cachedMembers != null &&
-        cachedPending != null &&
-        cachedPastEvents != null &&
-        cachedClosedCats != null &&
-        cachedOpenCats != null) {
+    if (cachedCircle != null) {
       emit(CircleDetailsLoaded(
         circle: cachedCircle,
-        members: cachedMembers,
-        hasPendingRequest: cachedPending,
-        pastEvents: cachedPastEvents,
-        closedCategories: cachedClosedCats,
-        openCategories: cachedOpenCats,
+        members: cachedMembers ?? const [],
+        hasPendingRequest: cachedPending ?? false,
+        pastEvents: cachedPastEvents ?? const [],
+        closedCategories: cachedClosedCats ?? const [],
+        openCategories: cachedOpenCats ?? const [],
       ));
-      return;
+    } else {
+      emit(CircleDetailsLoading());
     }
 
-    emit(CircleDetailsLoading());
     try {
       final circle = await getCircleDetailsUseCase(event.circleId);
       final members = await getCircleMembersUseCase(event.circleId);
@@ -122,25 +117,30 @@ class CircleDetailsBloc extends Bloc<CircleDetailsEvent, CircleDetailsState> {
         if (getCirclePastEventsUseCase != null) {
           pastEvents = await getCirclePastEventsUseCase!(event.circleId);
         } else {
-          pastEvents = await getCircleDetailsUseCase.repository.getCirclePastEvents(event.circleId);
+          pastEvents = await getCircleDetailsUseCase.repository
+              .getCirclePastEvents(event.circleId);
         }
       } catch (e) {
         debugPrint('Failed to load past events: $e');
-        pastEvents = const [];
+        pastEvents = cachedPastEvents ?? const [];
       }
 
       List<ClosedCategoryEntity> closedCategories = const [];
       try {
-        closedCategories = await getCircleDetailsUseCase.repository.getClosedCategories(event.circleId);
+        closedCategories = await getCircleDetailsUseCase.repository
+            .getClosedCategories(event.circleId);
       } catch (e) {
         debugPrint('Failed to load closed categories: $e');
+        closedCategories = cachedClosedCats ?? const [];
       }
 
       List<OpenCategoryNodeEntity> openCategories = const [];
       try {
-        openCategories = await getCircleDetailsUseCase.repository.getOpenCategories(event.circleId);
+        openCategories = await getCircleDetailsUseCase.repository
+            .getOpenCategories(event.circleId);
       } catch (e) {
         debugPrint('Failed to load open categories: $e');
+        openCategories = cachedOpenCats ?? const [];
       }
 
       emit(CircleDetailsLoaded(
@@ -152,7 +152,9 @@ class CircleDetailsBloc extends Bloc<CircleDetailsEvent, CircleDetailsState> {
         openCategories: openCategories,
       ));
     } catch (e) {
-      emit(CircleDetailsError(e.toString()));
+      if (state is! CircleDetailsLoaded) {
+        emit(CircleDetailsError(e.toString()));
+      }
     }
   }
 }

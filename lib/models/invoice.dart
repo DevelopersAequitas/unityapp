@@ -30,20 +30,29 @@ class Invoice {
   });
 
   factory Invoice.fromJson(Map<String, dynamic> json) {
+    final invId = (json['id'] ?? json['invoice_id'] ?? '').toString();
+    final invNum = (json['invoice_number'] ?? '').toString();
+    final dateStr = (json['invoice_date'] ?? json['date'] ?? '').toString();
+    final statusStr = (json['payment_status'] ?? json['status'] ?? '').toString();
+    final totalVal = (json['total_amount'] ?? json['total'] ?? 0);
+    final totalNum = (totalVal is num) ? totalVal.toDouble() : double.tryParse(totalVal.toString()) ?? 0.0;
+    final balVal = (json['balance'] ?? 0);
+    final balNum = (balVal is num) ? balVal.toDouble() : double.tryParse(balVal.toString()) ?? 0.0;
+
     return Invoice(
-      invoiceId: json['invoice_id'] ?? '',
-      invoiceNumber: json['invoice_number'] ?? '',
-      date: json['date'],
-      dueDate: json['due_date'],
-      status: json['status'] ?? '',
-      currencyCode: json['currency_code'] ?? 'INR',
-      total: (json['total'] ?? 0).toDouble(),
-      balance: (json['balance'] ?? 0).toDouble(),
-      customerName: json['customer_name'] ?? '',
-      subscriptionId: json['subscription_id'],
-      invoiceUrl: json['invoice_url'],
-      pdfUrl: json['pdf_url'],
-      createdTime: json['created_time'] ?? '',
+      invoiceId: invId,
+      invoiceNumber: invNum,
+      date: dateStr.isNotEmpty ? dateStr : null,
+      dueDate: json['due_date']?.toString(),
+      status: statusStr,
+      currencyCode: json['currency_code']?.toString() ?? 'INR',
+      total: totalNum,
+      balance: balNum,
+      customerName: json['customer_name']?.toString() ?? json['plan_name']?.toString() ?? '',
+      subscriptionId: json['subscription_id']?.toString(),
+      invoiceUrl: json['download_url']?.toString() ?? json['invoice_url']?.toString(),
+      pdfUrl: json['pdf_url']?.toString() ?? json['download_url']?.toString(),
+      createdTime: json['created_time']?.toString() ?? json['paid_at']?.toString() ?? dateStr,
     );
   }
 }

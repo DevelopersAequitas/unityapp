@@ -64,3 +64,42 @@ class SubscriptionCheckoutError extends SubscriptionState {
   @override
   List<Object?> get props => [message, plans];
 }
+
+class PaymentOrderCreatedState extends SubscriptionState {
+  final Map<String, dynamic> orderData;
+  final List<SubscriptionPlan> plans;
+
+  const PaymentOrderCreatedState({required this.orderData, required this.plans});
+
+  @override
+  List<Object?> get props => [orderData, plans];
+}
+
+class PaymentVerifyingState extends SubscriptionState {
+  final List<SubscriptionPlan> plans;
+
+  const PaymentVerifyingState(this.plans);
+
+  @override
+  List<Object?> get props => [plans];
+}
+
+class PaymentSuccessState extends SubscriptionState {
+  final Map<String, dynamic> responseData;
+  final List<SubscriptionPlan> plans;
+
+  const PaymentSuccessState({required this.responseData, required this.plans});
+
+  @override
+  List<Object?> get props => [responseData, plans];
+}
+
+class PaymentFailureState extends SubscriptionState {
+  final String message;
+  final List<SubscriptionPlan> plans;
+
+  const PaymentFailureState({required this.message, required this.plans});
+
+  @override
+  List<Object?> get props => [message, plans];
+}

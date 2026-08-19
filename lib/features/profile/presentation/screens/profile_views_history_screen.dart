@@ -4,15 +4,13 @@ import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/features/profile/data/models/profile_view_model.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
-import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
-import 'package:unity/models/member_model.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
+import 'package:unity/services/app_config_service.dart';
 
 
 
@@ -585,17 +583,20 @@ class _ProfileViewsHistoryScreenState extends State<ProfileViewsHistoryScreen> {
                                   ),
                                 ),
                               ],
-                              const SizedBox(width: 6),
-                              const Icon(Icons.person, size: 13, color: Color(0xFF6366F1)),
-                              const SizedBox(width: 3),
-                              Text(
-                                '$lifeImpacted',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: Color(0xFF6366F1),
-                                  fontWeight: FontWeight.w700,
+                              if (AppConfigService.instance.isFeatureEnabled('impact_score') ||
+                                  AppConfigService.instance.isFeatureEnabled('lives_impact')) ...[
+                                const SizedBox(width: 6),
+                                const Icon(Icons.person, size: 13, color: Color(0xFF6366F1)),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '$lifeImpacted',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFF6366F1),
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
 

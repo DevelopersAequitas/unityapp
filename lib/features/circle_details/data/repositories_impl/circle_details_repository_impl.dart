@@ -66,39 +66,65 @@ class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
   static List<ClosedCategoryEntity>? getCachedClosedCategories(String circleId) => _closedCategoriesCache[circleId];
   static List<OpenCategoryNodeEntity>? getCachedOpenCategories(String circleId) => _openCategoriesCache[circleId];
 
+  static void clearCircleCache([String? circleId]) {
+    if (circleId != null) {
+      _detailsCache.remove(circleId);
+      _membersCache.remove(circleId);
+      _pendingRequestsCache.remove(circleId);
+      _pastEventsCache.remove(circleId);
+      _closedCategoriesCache.remove(circleId);
+      _openCategoriesCache.remove(circleId);
+    } else {
+      _detailsCache.clear();
+      _membersCache.clear();
+      _pendingRequestsCache.clear();
+      _pastEventsCache.clear();
+      _closedCategoriesCache.clear();
+      _openCategoriesCache.clear();
+    }
+  }
+
   @override
   Future<List<EventModel>> getCirclePastEvents(String circleId) async {
-    if (_pastEventsCache.containsKey(circleId) && _pastEventsCache[circleId] != null) {
-      return _pastEventsCache[circleId]!;
-    }
     try {
       final result = await remoteDataSource.fetchCirclePastEvents(circleId);
       _pastEventsCache[circleId] = result;
       return result;
     } catch (e) {
-      _pastEventsCache[circleId] = <EventModel>[];
+      if (_pastEventsCache.containsKey(circleId) &&
+          _pastEventsCache[circleId] != null) {
+        return _pastEventsCache[circleId]!;
+      }
       return <EventModel>[];
     }
   }
 
   @override
   Future<List<ClosedCategoryEntity>> getClosedCategories(String circleId) async {
-    if (_closedCategoriesCache.containsKey(circleId)) {
-      return _closedCategoriesCache[circleId]!;
+    try {
+      final result = await remoteDataSource.fetchClosedCategories(circleId);
+      _closedCategoriesCache[circleId] = result;
+      return result;
+    } catch (e) {
+      if (_closedCategoriesCache.containsKey(circleId)) {
+        return _closedCategoriesCache[circleId]!;
+      }
+      rethrow;
     }
-    final result = await remoteDataSource.fetchClosedCategories(circleId);
-    _closedCategoriesCache[circleId] = result;
-    return result;
   }
 
   @override
   Future<List<OpenCategoryNodeEntity>> getOpenCategories(String circleId) async {
-    if (_openCategoriesCache.containsKey(circleId)) {
-      return _openCategoriesCache[circleId]!;
+    try {
+      final result = await remoteDataSource.fetchOpenCategories(circleId);
+      _openCategoriesCache[circleId] = result;
+      return result;
+    } catch (e) {
+      if (_openCategoriesCache.containsKey(circleId)) {
+        return _openCategoriesCache[circleId]!;
+      }
+      rethrow;
     }
-    final result = await remoteDataSource.fetchOpenCategories(circleId);
-    _openCategoriesCache[circleId] = result;
-    return result;
   }
 }
 

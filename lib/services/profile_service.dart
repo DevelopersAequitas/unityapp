@@ -65,7 +65,7 @@ class ProfileService {
 
       if (profileResponse.statusCode == 200 ||
           profileResponse.statusCode == 201) {
-        debugPrint('DEBUG [/profile] RAW RESPONSE: ${profileResponse.body}');
+        // debugPrint('DEBUG [/profile] RAW RESPONSE: ${profileResponse.body}');
         final profilePayload = jsonDecode(profileResponse.body);
         Map<String, dynamic> profileData = {};
         if (profilePayload is Map<String, dynamic>) {

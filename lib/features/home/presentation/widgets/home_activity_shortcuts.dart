@@ -72,11 +72,17 @@ class HomeActivityShortcuts extends StatelessWidget {
       return AppConfigService.instance.isFeatureEnabled(item.featureKey!);
     }).toList();
 
+    if (shortcuts.isEmpty) return const SizedBox.shrink();
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       child: Row(
         children: shortcuts.map((item) {
+          final translatedTitle = AppConfigService.instance.translate(
+            item.featureKey ?? item.title.toLowerCase().replaceAll(' ', '_'),
+            item.title,
+          );
           return SizedBox(
             width: 80,
             child: Padding(
@@ -111,7 +117,7 @@ class HomeActivityShortcuts extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          item.title,
+                          translatedTitle,
                           textAlign: TextAlign.center,
                           style: AppTypography.bodySmall.copyWith(
                             fontSize: 10.5,

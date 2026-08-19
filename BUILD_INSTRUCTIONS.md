@@ -19,8 +19,9 @@ Use these commands to run and test the app on a connected emulator or device.
 
 | Repository | Flavor | Command |
 | :--- | :--- | :--- |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter run --flavor peers` |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter run --flavor greenpreneur` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter run --flavor peers --target lib/main_prod.dart` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter run --flavor greenpreneur --target lib/main_prod.dart` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `fampreneur` | `flutter run --flavor fampreneur --target lib/main_prod.dart` |
 | **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)** | *N/A* | `flutter run` |
 
 ---
@@ -30,13 +31,14 @@ Generate the `.apk` file for testing or manual distribution.
 
 | Repository | Flavor | Command |
 | :--- | :--- | :--- |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter build apk --flavor peers --release` |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter build apk --flavor greenpreneur --release` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter build apk --flavor peers --target lib/main_prod.dart --release --split-per-abi` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter build apk --flavor greenpreneur --target lib/main_prod.dart --release --split-per-abi` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `fampreneur` | `flutter build apk --flavor fampreneur --target lib/main_prod.dart --release --split-per-abi` |
 | **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)** | *N/A* | `flutter build apk --release` |
 
 > [!NOTE]
 > The generated APK files will be located at:
-> - **unityapp**: `build/app/outputs/flutter-apk/app-peers-release.apk` and `app-greenpreneur-release.apk`
+> - **unityapp**: `build/app/outputs/flutter-apk/app-peers-*-release.apk`, `app-greenpreneur-*-release.apk`, and `app-fampreneur-*-release.apk`
 > - **Greenpreneur-app**: `build/app/outputs/flutter-apk/app-release.apk`
 
 ---
@@ -46,14 +48,10 @@ Generate the `.aab` file for publishing to Google Play Store.
 
 | Repository | Flavor | Command |
 | :--- | :--- | :--- |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter build appbundle --flavor peers --release` |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter build appbundle --flavor greenpreneur --release` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter build appbundle --flavor peers --target lib/main_prod.dart --release` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter build appbundle --flavor greenpreneur --target lib/main_prod.dart --release` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `fampreneur` | `flutter build appbundle --flavor fampreneur --target lib/main_prod.dart --release` |
 | **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)** | *N/A* | `flutter build appbundle --release` |
-
-> [!NOTE]
-> The generated AAB files will be located at:
-> - **unityapp**: `build/app/outputs/bundle/peersRelease/app-peers-release.aab` and `greenpreneurRelease/app-greenpreneur-release.aab`
-> - **Greenpreneur-app**: `build/app/outputs/bundle/release/app-release.aab`
 
 ---
 
@@ -62,8 +60,9 @@ Generate build artifacts for iOS distribution.
 
 | Repository | Flavor | Command |
 | :--- | :--- | :--- |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter build ipa --flavor peers --release` |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter build ipa --flavor greenpreneur --release` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter build ipa --flavor peers --target lib/main_prod.dart --release --build-name=1.8.8 --build-number=50` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter build ipa --flavor greenpreneur --target lib/main_prod.dart --release --build-name=1.0.0 --build-number=5` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `fampreneur` | `flutter build ipa --flavor fampreneur --target lib/main_prod.dart --release --build-name=1.0.0 --build-number=1` |
 | **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)** | *N/A* | `flutter build ipa --release` |
 
 ---
@@ -82,66 +81,54 @@ shorebird login
 
 ---
 
-### 🚀 1. Creating a Shorebird Release
-A release distributes the binary to Shorebird. You must do this before you can send patches. 
-> [!IMPORTANT]
-> Always bump the `version` (e.g., `1.0.0+2` to `1.0.0+3`) in `pubspec.yaml` before executing a new release.
+### 🚀 1. Creating a Shorebird Release (.aab for Google Play)
+A release generates the store binary (AAB/IPA) and registers it on Shorebird servers.
 
 #### Android Releases
 * **[unityapp](file:///d:/office%20project/unityapp)**:
   ```bash
-  # Peers release
-  shorebird release android --flavor peers
+  # Fempreneur release (Generates AAB for Play Store)
+  shorebird release android --flavor fempreneur --target lib/main_prod.dart
+
+  # Peers Global release
+  shorebird release android --flavor peers --target lib/main_prod.dart
 
   # Greenpreneur release
-  shorebird release android --flavor greenpreneur
-  ```
-* **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)**:
-  ```bash
-  shorebird release android
+  shorebird release android --flavor greenpreneur --target lib/main_prod.dart
   ```
 
 #### iOS Releases
 * **[unityapp](file:///d:/office%20project/unityapp)**:
   ```bash
-  shorebird release ios --flavor peers
-  shorebird release ios --flavor greenpreneur
-  ```
-* **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)**:
-  ```bash
-  shorebird release ios
+  shorebird release ios --flavor fempreneur --target lib/main_prod.dart
+  shorebird release ios --flavor peers --target lib/main_prod.dart
+  shorebird release ios --flavor greenpreneur --target lib/main_prod.dart
   ```
 
 ---
 
-### 🩹 2. Creating a Shorebird Patch
-Patches push dynamic code updates (Dart logic/UI changes) directly to users without requiring a Play Store/App Store update.
-> [!WARNING]
-> Native code changes (e.g. changes in `android/` or `ios/` directories, or adding native dependencies to `pubspec.yaml`) **cannot** be patched. Doing so requires a new release.
+### 🩹 2. Creating a Shorebird Patch (Over-the-Air Instant Update)
+Patches push dynamic Dart/UI code updates directly to user devices without going through App Store / Play Store review.
 
 #### Android Patches
 * **[unityapp](file:///d:/office%20project/unityapp)**:
   ```bash
-  # Peers patch
-  shorebird patch android --flavor peers
+  # Fempreneur patch
+  shorebird patch android --flavor fempreneur --target lib/main_prod.dart
+
+  # Peers Global patch
+  shorebird patch android --flavor peers --target lib/main_prod.dart
 
   # Greenpreneur patch
-  shorebird patch android --flavor greenpreneur
-  
-  # Allow native diffs if you get warnings about minor native changes (use with caution)
-  shorebird patch android --flavor greenpreneur --allow-native-diffs
-  ```
-* **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)**:
-  ```bash
-  shorebird patch android
-  shorebird patch android --allow-native-diffs
+  shorebird patch android --flavor greenpreneur --target lib/main_prod.dart
   ```
 
 #### iOS Patches
 * **[unityapp](file:///d:/office%20project/unityapp)**:
   ```bash
-  shorebird patch ios --flavor peers
-  shorebird patch ios --flavor greenpreneur
+  shorebird patch ios --flavor fempreneur --target lib/main_prod.dart
+  shorebird patch ios --flavor peers --target lib/main_prod.dart
+  shorebird patch ios --flavor greenpreneur --target lib/main_prod.dart
   ```
 * **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)**:
   ```bash

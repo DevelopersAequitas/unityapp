@@ -85,14 +85,14 @@ class _EventGalleryVideoFullScreenState
       final File? cachedFile = await VideoCacheService.instance.getCachedFile(resolvedUrl);
       if (cachedFile != null && await cachedFile.exists()) {
         if (kDebugMode) {
-          print('VIDEO_PLAYER: Playing from local cache: ${cachedFile.path}');
+          debugPrint('VIDEO_PLAYER: Playing from local cache: ${cachedFile.path}');
         }
         videoController = VideoPlayerController.file(cachedFile);
         await videoController.initialize().timeout(const Duration(seconds: 15));
       }
     } catch (e) {
       if (kDebugMode) {
-        print('VIDEO_PLAYER: Cached file initialization failed, falling back to streaming: $e');
+        debugPrint('VIDEO_PLAYER: Cached file initialization failed, falling back to streaming: $e');
       }
       await videoController?.dispose();
       videoController = null;
@@ -106,7 +106,7 @@ class _EventGalleryVideoFullScreenState
           headers.putIfAbsent('Accept', () => '*/*');
 
           if (kDebugMode) {
-            print('VIDEO_PLAYER: Phase 2 - Streaming with auth headers: $resolvedUrl');
+            debugPrint('VIDEO_PLAYER: Phase 2 - Streaming with auth headers: $resolvedUrl');
           }
           videoController = VideoPlayerController.networkUrl(
             uri,
@@ -118,7 +118,7 @@ class _EventGalleryVideoFullScreenState
           );
         } catch (e) {
           if (kDebugMode) {
-            print('VIDEO_PLAYER: Phase 2 auth stream initialization failed: $e');
+            debugPrint('VIDEO_PLAYER: Phase 2 auth stream initialization failed: $e');
           }
           await videoController?.dispose();
           videoController = null;
@@ -132,7 +132,7 @@ class _EventGalleryVideoFullScreenState
       try {
         final cleanHeaders = <String, String>{'Accept': '*/*'};
         if (kDebugMode) {
-          print('VIDEO_PLAYER: Phase 3 - Streaming cleanly without custom headers: $resolvedUrl');
+          debugPrint('VIDEO_PLAYER: Phase 3 - Streaming cleanly without custom headers: $resolvedUrl');
         }
         videoController = VideoPlayerController.networkUrl(
           uri,
@@ -144,7 +144,7 @@ class _EventGalleryVideoFullScreenState
         );
       } catch (e) {
         if (kDebugMode) {
-          print('VIDEO_PLAYER: Phase 3 clean stream failed: $e');
+          debugPrint('VIDEO_PLAYER: Phase 3 clean stream failed: $e');
         }
         await videoController?.dispose();
         videoController = null;
@@ -157,7 +157,7 @@ class _EventGalleryVideoFullScreenState
     if (videoController == null) {
       try {
         if (kDebugMode) {
-          print('VIDEO_PLAYER: Phase 4 - Downloading whole file to play locally: $resolvedUrl');
+          debugPrint('VIDEO_PLAYER: Phase 4 - Downloading whole file to play locally: $resolvedUrl');
         }
         final File downloadedFile = await VideoCacheService.instance.getOrDownloadFile(
           resolvedUrl,

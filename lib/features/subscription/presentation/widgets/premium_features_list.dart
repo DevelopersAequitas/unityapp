@@ -3,6 +3,8 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
+import 'package:unity/services/app_config_service.dart';
+
 class PremiumFeaturesList extends StatelessWidget {
   const PremiumFeaturesList({super.key});
 
@@ -15,21 +17,24 @@ class PremiumFeaturesList extends StatelessWidget {
         title: "All Network Activities Unlocked",
         description: "Attend exclusive events, request P2P meetings & deals.",
       ),
-      const _FeatureItem(
-        icon: Iconsax.scan_barcode,
-        title: "Instant QR Profile Scanning",
-        description: "Seamlessly scan and save peer connections instantly.",
-      ),
-      const _FeatureItem(
-        icon: Iconsax.location,
-        title: "Geo Nearby Collaborations",
-        description: "Discover and connect with peers in your immediate area.",
-      ),
-      const _FeatureItem(
-        icon: Iconsax.ranking,
-        title: "Leaderboard & Real-time Stats",
-        description: "Track your impact score, earned coins, and rank.",
-      ),
+      if (AppConfigService.instance.isFeatureEnabled('qr_scan'))
+        const _FeatureItem(
+          icon: Iconsax.scan_barcode,
+          title: "Instant QR Profile Scanning",
+          description: "Seamlessly scan and save peer connections instantly.",
+        ),
+      if (AppConfigService.instance.isFeatureEnabled('geo_nearby'))
+        const _FeatureItem(
+          icon: Iconsax.location,
+          title: "Geo Nearby Collaborations",
+          description: "Discover and connect with peers in your immediate area.",
+        ),
+      if (AppConfigService.instance.isFeatureEnabled('leaderboard'))
+        const _FeatureItem(
+          icon: Iconsax.ranking,
+          title: "Leaderboard & Real-time Stats",
+          description: "Track your impact score, earned coins, and rank.",
+        ),
     ];
 
     return Card(

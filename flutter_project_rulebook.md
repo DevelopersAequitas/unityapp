@@ -297,3 +297,31 @@ To support multiple application brands (Peers Global Unity, Greenpreneur, etc.) 
 ## Before giving any prompt paste this below line there
 
 "Before generating any code, UI, or architecture, read and strictly comply with every rule in flutter_project_rulebook.md. Never violate or ignore any rule unless explicitly instructed by me."
+
+---
+
+# 🌐 Peers Global Context & Brand Philosophy
+
+Always treat this work as part of the **Peers Global Unity App** — the **World's First Community of Collaboration**.
+
+Peers Global is a structured entrepreneurial ecosystem focused on **trusted collaboration, business growth, learning, referrals, opportunities, recognition, and real-life impact**.
+
+### 🌟 Core Identity
+> **“Peers are Partners in Business and Friends in Life.”**
+
+### 📐 Core Model
+- **LSR**: **Learning • Sales • Resources**
+- **Life Impact**: Actions and contributions are valued by the **lives impacted**.
+
+### 🎯 Tone & Voice
+- **Tone**: Professional, warm, human, entrepreneurial, trustworthy, collaborative, and premium.
+- **Terminology**: Always use authentic Peers Global terminology such as **peer, member, circle, collaboration, contribution, impact, business growth, recognition, and community**.
+
+### 🎨 Design, UI & Feature Guidelines
+For every UI, design, image, post, message, or feature:
+* Make it feel **native to Peers Global**, not like a generic social-media app.
+* Keep it **clean, modern, premium, and simple**.
+* Prefer **meaningful, concise communication** over excessive text or decoration.
+* **Never invent member details, achievements, or data**; use only the information provided.
+* Avoid generic social-media language, excessive emojis, flashy designs, and unnecessary complexity.
+* Always consider the **Peers Global community, culture, and business-collaboration context** before making any architectural or visual decision.

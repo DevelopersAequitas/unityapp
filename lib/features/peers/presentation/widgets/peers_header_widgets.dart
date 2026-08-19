@@ -8,6 +8,7 @@ import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/services/app_config_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -111,18 +112,19 @@ class PeersStatsRow extends StatelessWidget {
   }
 
   List<_StatItem> _buildStats(BuildContext context) => [
+    if (AppConfigService.instance.isFeatureEnabled('geo_nearby'))
+      _StatItem(
+        label: AppConfigService.instance.translate('near_me', 'Near Me'),
+        icon: Icons.location_on_outlined,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const GeoNearbyScreen()),
+          );
+        },
+      ),
     _StatItem(
-      label: 'Near Me',
-      icon: Icons.location_on_outlined,
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const GeoNearbyScreen()),
-        );
-      },
-    ),
-    _StatItem(
-      label: 'Connections',
+      label: AppConfigService.instance.translate('connections', 'Connections'),
       icon: Icons.people_outline_rounded,
       onTap: () {
         Navigator.push(
@@ -140,7 +142,7 @@ class PeersStatsRow extends StatelessWidget {
       },
     ),
     _StatItem(
-      label: 'Matches',
+      label: AppConfigService.instance.translate('matches', 'Matches'),
       icon: Icons.handshake_outlined,
       onTap: () {
         Navigator.push(
@@ -155,7 +157,7 @@ class PeersStatsRow extends StatelessWidget {
       },
     ),
     _StatItem(
-      label: 'Requests',
+      label: AppConfigService.instance.translate('requests', 'Requests'),
       icon: Icons.person_add_outlined,
       hasBadge: state.incomingRequests.isNotEmpty,
       onTap: () {
@@ -165,7 +167,7 @@ class PeersStatsRow extends StatelessWidget {
             builder: (newContext) => BlocProvider.value(
               value: context.read<PeersBloc>(),
               child: PeersListScreen(
-                title: 'Incoming Requests',
+                title: 'Connection Requests',
                 items: state.incomingRequests,
               ),
             ),

@@ -17,6 +17,8 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/notification_payload_models.dart';
+import 'package:unity/services/app_config_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'category_tile.dart';
 import 'join_circle_error_state.dart';
 
@@ -427,7 +429,12 @@ class _JoinCircleListState extends State<JoinCircleList> {
                     sliver: SliverToBoxAdapter(
                       child: _buildSectionHeader(
                         context: context,
-                        title: 'Industry-Specific Circles',
+                        title: AppConfigService.instance.translate(
+                          'industry_specific_circles',
+                          AppEnvironment.product == Product.fampreneur
+                              ? 'Industry-Specific Chapters'
+                              : 'Industry-Specific Circles',
+                        ),
                         icon: Icons.business_center_outlined,
                       ),
                     ),
@@ -471,7 +478,12 @@ class _JoinCircleListState extends State<JoinCircleList> {
                     sliver: SliverToBoxAdapter(
                       child: _buildSectionHeader(
                         context: context,
-                        title: 'Interest-Specific Circles',
+                        title: AppConfigService.instance.translate(
+                          'interest_specific_circles',
+                          AppEnvironment.product == Product.fampreneur
+                              ? 'Interest-Specific Chapters'
+                              : 'Interest-Specific Circles',
+                        ),
                         icon: Icons.interests_outlined,
                       ),
                     ),

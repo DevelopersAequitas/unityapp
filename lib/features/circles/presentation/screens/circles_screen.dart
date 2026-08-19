@@ -13,6 +13,8 @@ import '../widgets/join_circle_tab_view.dart';
 import '../widgets/join_circle_error_state.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/services/app_config_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
 class CirclesScreen extends StatefulWidget {
   final bool isNestedTab;
   final ValueNotifier<int?>? subTabNotifier;
@@ -207,11 +209,16 @@ class _CirclesScreenState extends State<CirclesScreen>
                         fontSize: 14,
                         color: Color(0xFF1E293B),
                       ),
-                      decoration: const InputDecoration(
-                        hintText: 'Search circles...',
+                      decoration: InputDecoration(
+                        hintText: AppConfigService.instance.translate(
+                          'search_circles',
+                          AppEnvironment.product == Product.fampreneur
+                              ? 'Search chapters...'
+                              : 'Search circles...',
+                        ),
                         border: InputBorder.none,
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
                       ),
                       onChanged: (val) {
                         setState(() {});
@@ -237,7 +244,14 @@ class _CirclesScreenState extends State<CirclesScreen>
                 ],
               ),
             )
-          : const Text('My Circle'),
+          : Text(
+              AppConfigService.instance.translate(
+                'my_circle',
+                AppEnvironment.product == Product.fampreneur
+                    ? 'My Chapter'
+                    : 'My Circle',
+              ),
+            ),
       canShowBack: !widget.isNestedTab,
       automaticallyImplyLeading: !widget.isNestedTab,
       actions: _isSearching
@@ -307,11 +321,22 @@ class _CirclesScreenState extends State<CirclesScreen>
       if (state.searchQuery.isNotEmpty) {
         return CirclesNoResultsState(scaleFor: scaleFor);
       }
+      final bool isFem = AppEnvironment.product == Product.fampreneur;
       return CirclesEmptyState(
-        title: 'Join Your First Circle',
-        subtext:
-            'You haven\'t joined any circles yet. Explore and join a circle to start connecting with peers.',
-        buttonText: 'Join a Circle',
+        title: AppConfigService.instance.translate(
+          'join_first_circle',
+          isFem ? 'Join Your First Chapter' : 'Join Your First Circle',
+        ),
+        subtext: AppConfigService.instance.translate(
+          'join_first_circle_desc',
+          isFem
+              ? 'You haven\'t joined any chapters yet. Explore and join a chapter to start connecting with peers.'
+              : 'You haven\'t joined any circles yet. Explore and join a circle to start connecting with peers.',
+        ),
+        buttonText: AppConfigService.instance.translate(
+          'join_circle',
+          isFem ? 'Join a Chapter' : 'Join a Circle',
+        ),
         icon: Iconsax.layer,
         scaleFor: scaleFor,
         horizontalPadding: horizontalPadding,

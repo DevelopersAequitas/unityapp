@@ -21,6 +21,7 @@ import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/widgets/business_deal_creative_card.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:path_provider/path_provider.dart';
@@ -419,25 +420,35 @@ class _DealFormScreenState extends State<DealFormScreen> {
             _selectedBusinessType = null;
           });
 
+          // Refresh coins and profile silently in background
+          try {
+            if (mounted) {
+              context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
+              context.read<ProfileBloc>().add(
+                const LoadProfileEvent(isOwnProfile: true),
+              );
+            }
+          } catch (_) {}
+
+          if (!mounted) return;
           if (AccessControlService.isFreePeer) {
             Navigator.pop(context, true);
             Navigator.push(context, SubscriptionScreen.route());
           } else {
-            Navigator.pop(context, true);
-          }
-
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            try {
-              final rootNavigator = Navigator.of(context, rootNavigator: true);
-              final rootContext = rootNavigator.context;
-              if (rootContext.mounted) {
-                rootContext.read<CoinBloc>().add(const RefreshCoinsEvent());
-                rootContext.read<ProfileBloc>().add(
-                  const LoadProfileEvent(isOwnProfile: true),
-                );
+            CoinNotificationDialog.show(
+              context,
+              coinsEarned: 10000,
+              message: 'Peers Global Coins for Business Deal',
+              activityName: 'Business Deal',
+              impactEarned: 5,
+              transactionId: activityId.isNotEmpty ? activityId : 'deal_${DateTime.now().millisecondsSinceEpoch}',
+              isManual: true,
+            ).then((_) {
+              if (mounted) {
+                Navigator.pop(context, true);
               }
-            } catch (_) {}
-          });
+            });
+          }
         }
       } else {
         String errorMessage = 'Failed to submit deal';

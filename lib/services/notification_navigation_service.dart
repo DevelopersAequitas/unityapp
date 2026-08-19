@@ -39,9 +39,12 @@ import 'package:unity/features/circle_details/data/datasources/circle_details_re
 import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
+import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
+import 'package:unity/models/event_model.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonial_form_screen.dart';
 import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
+import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
@@ -68,6 +71,11 @@ import 'package:unity/models/post_model.dart';
 import 'package:unity/models/notification_payload_models.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/entrepreneur_certification_history_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/leadership_certification_history_screen.dart';
+import 'package:unity/features/profile/presentation/screens/global_peer_certificate_screen.dart';
+import 'package:unity/services/profile_service.dart';
+import 'package:unity/features/profile/data/models/profile_model.dart';
 
 /// Handles FCM notification taps by navigating to the appropriate screen.
 ///
@@ -109,15 +117,11 @@ class NotificationNavigationService {
   /// and background (app resumed with notification) scenarios.
   void setupInteractiveMessageHandlers() {
     // 1. App opened from terminated state by tapping a notification.
-    // On iOS, this is critical - must check immediately on app launch.
+    // On iOS & Android, this is critical for cold start notification routing.
     FirebaseMessaging.instance
         .getInitialMessage()
         .then((message) {
           if (message != null) {
-            debugPrint(
-              '[FCM-Nav] ✅ App launched from terminated via notification.',
-            );
-            debugPrint('[FCM-Nav] Initial message data: ${message.data}');
             _handleMessage(message);
           } else {
             debugPrint(
@@ -132,8 +136,6 @@ class NotificationNavigationService {
     // 2. App resumed from background by tapping a notification.
     FirebaseMessaging.onMessageOpenedApp.listen(
       (RemoteMessage message) {
-        debugPrint('[FCM-Nav] ✅ App resumed from background via notification.');
-        debugPrint('[FCM-Nav] Message data: ${message.data}');
         _handleMessage(message);
       },
       onError: (e) {
@@ -142,8 +144,6 @@ class NotificationNavigationService {
     );
   }
 
-  /// Public method to handle navigation based on a data map.
-  /// Useful for in-app notification taps.
   /// Public method to handle navigation based on a data map.
   /// Useful for in-app notification taps.
   void handleNotificationData(
@@ -163,8 +163,6 @@ class NotificationNavigationService {
     Map<String, dynamic> data, {
     bool isFromNotificationScreen = false,
   }) {
-    debugPrint('[FCM-Nav] Processing notification data: $data');
-
     // Build a unified payload map combining top-level keys AND nested 'data' keys
     final Map<String, dynamic> mergedPayload = Map<String, dynamic>.from(data);
     if (data['data'] is Map) {
@@ -235,9 +233,11 @@ class NotificationNavigationService {
       final rawScreen =
           (payload['navigation_screen'] ??
                   payload['screen'] ??
+                  payload['tap_destination'] ??
                   payload['route'] ??
                   payload['target'] ??
                   payload['screen_name'] ??
+                  payload['action_url'] ??
                   payload['page'] ??
                   payload['destination'] ??
                   '')
@@ -327,6 +327,7 @@ class NotificationNavigationService {
         debugPrint(
           '[FCM-Nav] Fast direct navigation to Incoming Requests screen',
         );
+        if (!navigator.mounted) return;
         PeersBloc? peersBloc;
         try {
           peersBloc = navigator.context.read<PeersBloc>();
@@ -389,7 +390,6 @@ class NotificationNavigationService {
           anyContains('follow') ||
           anyContains('peer') ||
           anyContains('recommend')) {
-
         final openRequests =
             anyContains('request') || anyContains('connection');
         navigator.push(
@@ -452,6 +452,7 @@ class NotificationNavigationService {
             payload['id']?.toString();
 
         if (reqId != null && reqId.isNotEmpty) {
+          if (!navigator.mounted) return;
           if (AccessControlService.isFreePeer) {
             showSubscriptionBottomSheet(navigator.context);
             return;
@@ -500,68 +501,200 @@ class NotificationNavigationService {
         navigator.push(MaterialPageRoute(builder: (_) => const CoinsScreen()));
         return;
       }
+        // --- Member Introduced ---
+        if (anyContains('member_introduced') || anyContains('introduced')) {
+          final memberId =
+              payload['reference_id']?.toString() ??
+              payload['user_id']?.toString() ??
+              payload['member_id']?.toString() ??
+              payload['id']?.toString();
+          if (memberId != null && memberId.isNotEmpty) {
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => MemberProfileScreen(memberId: memberId),
+              ),
+            );
+            return;
+          }
+        }
 
-      // --- Post / Feed / Highlights ---
-      if (anyContains('post') ||
-          anyContains('feed') ||
-          anyContains('highlight')) {
-        navigator.popUntil((r) => r.isFirst);
-        AppNavigationService.instance.switchTab(0);
-        return;
-      }
+        // --- Life Impact ---
+        if (anyContains('impact')) {
+          final isHistory =
+              anyContains('submit') ||
+              anyContains('review') ||
+              anyContains('history') ||
+              payload['impact_id'] != null;
+          if (isHistory) {
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => const LifeImpactHistoryScreen(),
+              ),
+            );
+          } else {
+            navigator.push(
+              MaterialPageRoute(builder: (_) => const AddImpactScreen()),
+            );
+          }
+          return;
+        }
 
-      // --- Brand Partner / Offers ---
-      if (anyContains('brand') || anyContains('offer')) {
-        final partnerId =
-            payload['partner_id']?.toString() ??
-            payload['brand_partner_id']?.toString() ??
-            payload['id']?.toString();
-        if (partnerId != null && partnerId.isNotEmpty) {
-          navigator.push(
-            MaterialPageRoute(
-              builder: (_) => BrandPartnerDetailsScreen(partnerId: partnerId),
-            ),
-          );
-        } else {
+        // --- Post / Feed / Highlights ---
+        if (anyContains('post') ||
+            anyContains('feed') ||
+            anyContains('highlight')) {
+          final postId =
+              payload['post_id']?.toString() ??
+              (payload['reference_type'] == 'post'
+                  ? payload['reference_id']?.toString()
+                  : null);
+          final memberId =
+              payload['author_id']?.toString() ??
+              payload['actor_id']?.toString() ??
+              payload['user_id']?.toString() ??
+              payload['member_id']?.toString();
+
+          if (postId != null && postId.isNotEmpty) {
+            if (!navigator.mounted) return;
+            showDialog(
+              context: navigator.context,
+              barrierDismissible: false,
+              builder: (_) => const Center(child: CircularProgressIndicator()),
+            );
+            try {
+              final result = await PostService().fetchPostById(postId);
+              if (navigator.mounted) {
+                Navigator.pop(navigator.context);
+              }
+              if (result['success'] == true && result['post'] != null) {
+                final post = result['post'] as PostModel;
+                navigator.push(
+                  MaterialPageRoute(
+                    builder: (_) => PostDetailScreen(post: post),
+                  ),
+                );
+                return;
+              }
+            } catch (e) {
+              debugPrint('[FCM-Nav] Error fetching post $postId: $e');
+              if (navigator.mounted) {
+                Navigator.pop(navigator.context);
+              }
+            }
+          }
+
+          if (memberId != null && memberId.isNotEmpty) {
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => MemberProfileScreen(memberId: memberId),
+              ),
+            );
+            return;
+          }
+
           navigator.popUntil((r) => r.isFirst);
           AppNavigationService.instance.switchTab(0);
+          return;
         }
-        return;
-      }
 
-      // --- Membership / Expiry Reminders ---
-      if (anyContains('membership') ||
-          anyContains('expire') ||
-          anyContains('expiry')) {
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => const ProfileScreen(isOwnProfile: true),
-          ),
+        // --- Brand Partner / Offers ---
+        if (anyContains('brand') || anyContains('offer')) {
+          final partnerId =
+              payload['partner_id']?.toString() ??
+              payload['brand_partner_id']?.toString() ??
+              payload['id']?.toString();
+          if (partnerId != null && partnerId.isNotEmpty) {
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => BrandPartnerDetailsScreen(partnerId: partnerId),
+              ),
+            );
+          } else {
+            navigator.popUntil((r) => r.isFirst);
+            AppNavigationService.instance.switchTab(0);
+          }
+          return;
+        }
+
+        // --- Membership / Expiry Reminders ---
+        if (anyContains('membership') ||
+            anyContains('expire') ||
+            anyContains('expiry')) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const ProfileScreen(isOwnProfile: true),
+            ),
+          );
+          return;
+        }
+
+        // --- Certifications & Approved Certificate Notifications ---
+        if (anyContains('certif') ||
+            anyContains('entrepreneur_certification') ||
+            anyContains('leadership_certification') ||
+            anyContains('peer_certificate') ||
+            anyContains('global_peer')) {
+          final certType =
+              (payload['certification_type'] ??
+                      payload['type'] ??
+                      payload['notification_type'] ??
+                      payload['category'] ??
+                      '')
+                  .toString()
+                  .toLowerCase();
+
+          final titleStr = (payload['title'] ?? '').toString().toLowerCase();
+          final bodyStr = (payload['body'] ?? payload['message'] ?? '')
+              .toString()
+              .toLowerCase();
+
+          if (certType.contains('global_peer') ||
+              certType.contains('peer_cert') ||
+              titleStr.contains('global peer certificate')) {
+            await _navigateToGlobalPeerCertificate(navigator);
+            return;
+          }
+
+          if (certType.contains('leadership') ||
+              titleStr.contains('leadership') ||
+              bodyStr.contains('leadership')) {
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => const LeadershipCertificationHistoryScreen(),
+              ),
+            );
+            return;
+          } else {
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => const EntrepreneurCertificationHistoryScreen(),
+              ),
+            );
+            return;
+          }
+        }
+
+        // --- Fallback handling ---
+        debugPrint(
+          '[FCM-Nav] Unmapped notification type. type=$type, notification_type=$notificationType, activity_type=$activityType',
         );
-        return;
-      }
 
-      // --- Fallback handling ---
-      debugPrint(
-        '[FCM-Nav] Unmapped notification type. type=$type, notification_type=$notificationType, activity_type=$activityType',
-      );
-
-      if (isFromNotificationScreen) {
-        if (navigator.mounted) {
-          ScaffoldMessenger.of(navigator.context).showSnackBar(
-            const SnackBar(
-              content: Text('Could not open details for this notification'),
+        if (isFromNotificationScreen) {
+          if (navigator.mounted) {
+            ScaffoldMessenger.of(navigator.context).showSnackBar(
+              const SnackBar(
+                content: Text('Could not open details for this notification'),
+              ),
+            );
+          }
+        } else {
+          navigator.push(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: 'NotificationScreen'),
+              builder: (_) => const NotificationScreen(),
             ),
           );
         }
-      } else {
-        navigator.push(
-          MaterialPageRoute(
-            settings: const RouteSettings(name: 'NotificationScreen'),
-            builder: (_) => const NotificationScreen(),
-          ),
-        );
-      }
     } catch (e, st) {
       debugPrint('[FCM-Nav] Error in _processDataWithNavigator: $e\n$st');
     }
@@ -689,6 +822,44 @@ class NotificationNavigationService {
         navigator.push(MaterialPageRoute(builder: (_) => const EventsScreen()));
         return true;
 
+      case '/event_pass':
+      case '/event-pass':
+      case '/event_qr':
+      case '/event-qr':
+      case '/events/pass':
+      case '/events/qr':
+        final eventId = (data['event_id'] ?? data['id'] ?? '').toString();
+        final occurrenceId = (data['occurrence_id'] ?? '').toString();
+        final registrationId = (data['registration_id'] ?? '').toString();
+        final event = EventModel(
+          occurrenceId: occurrenceId.isNotEmpty ? occurrenceId : eventId,
+          eventId: eventId,
+          title: data['title']?.toString() ?? 'Event Pass',
+          eventType: 'event',
+          startAt: DateTime.now(),
+          endAt: DateTime.now(),
+          displayDate: '',
+          displayTime: '',
+          isPaid: false,
+          ticketPrice: '0.00',
+          registeredCount: 1,
+          qrCheckinEnabled: true,
+          canRegister: false,
+          visitorRegistrationEnabled: false,
+          memberRegistrationEnabled: true,
+          userRegistration: (registrationId.isNotEmpty || eventId.isNotEmpty)
+              ? UserRegistrationInfo(
+                  isRegistered: true,
+                  registrationId:
+                      registrationId.isNotEmpty ? registrationId : eventId,
+                  status: 'approved',
+                  paymentStatus: 'paid',
+                )
+              : null,
+        );
+        navigator.push(MaterialPageRoute(builder: (_) => EventPassScreen(event: event)));
+        return true;
+
       case '/log-deal':
         navigator.push(
           MaterialPageRoute(builder: (_) => const DealFormScreen()),
@@ -701,9 +872,32 @@ class NotificationNavigationService {
         );
         return true;
       case '/life-impact':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const AddImpactScreen()),
-        );
+      case '/life_impact':
+      case '/impact':
+      case '/impacts':
+      case '/impact_submitted':
+      case '/impact-submitted':
+      case '/life-impact/history':
+      case '/life_impact/history':
+      case '/life-impact-history':
+      case '/life_impact_history':
+      case '/impact-history':
+      case '/impact_history':
+        final isHistory =
+            route.contains('history') ||
+            (data['type'] ?? data['notification_type'] ?? '')
+                .toString()
+                .contains('submit') ||
+            data['impact_id'] != null;
+        if (isHistory) {
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const LifeImpactHistoryScreen()),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const AddImpactScreen()),
+          );
+        }
         return true;
 
       case '/daily-summary':
@@ -748,7 +942,9 @@ class NotificationNavigationService {
 
       case '/newsletter':
         if (!AppConfigService.instance.isFeatureEnabled('newsletter')) {
-          debugPrint('[NotificationNavigationService] Newsletter feature is disabled. Ignoring navigation.');
+          debugPrint(
+            '[NotificationNavigationService] Newsletter feature is disabled. Ignoring navigation.',
+          );
           return false;
         }
         navigator.push(
@@ -756,11 +952,51 @@ class NotificationNavigationService {
         );
         return true;
 
+      case '/membership':
+      case '/memberships':
+      case '/membership_upgraded':
+      case '/membership-upgraded':
+      case '/membership_status_email_sent':
+      case '/membership-status-email-sent':
+      case '/membership-update':
+      case '/membership_update':
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const ProfileScreen(isOwnProfile: true),
+          ),
+        );
+        return true;
+
+      case '/member_introduced':
+      case '/member-introduced':
+        final memberId =
+            data['reference_id']?.toString() ??
+            data['member_id']?.toString() ??
+            data['user_id']?.toString() ??
+            data['id']?.toString();
+        if (memberId != null && memberId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: memberId),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const ProfileScreen(isOwnProfile: true),
+            ),
+          );
+        }
+        return true;
+
       case '/leader-profile':
       case '/member-profile':
+      case '/member_profile':
       case '/user-profile':
+      case '/user_profile':
       case '/profile':
         final leaderId =
+            data['reference_id']?.toString() ??
             data['leader_id']?.toString() ??
             data['member_id']?.toString() ??
             data['user_id']?.toString() ??
@@ -822,7 +1058,6 @@ class NotificationNavigationService {
         }
         return true;
 
-
       case '/brand-partner':
       case '/brand-partner-details':
       case '/brand-partner-offer':
@@ -871,14 +1106,22 @@ class NotificationNavigationService {
         }
         return true;
 
+      case '/new_post':
+      case '/new-post':
       case '/post':
       case '/post-detail':
       case '/post-details':
-        final postId = data['post_id']?.toString() ?? data['id']?.toString();
+        final postId =
+            data['post_id']?.toString() ??
+            (data['reference_type'] == 'post'
+                ? data['reference_id']?.toString()
+                : null) ??
+            data['id']?.toString();
         final memberId =
+            data['author_id']?.toString() ??
+            data['actor_id']?.toString() ??
             data['user_id']?.toString() ??
-            data['member_id']?.toString() ??
-            data['author_id']?.toString();
+            data['member_id']?.toString();
 
         if (postId != null && postId.isNotEmpty) {
           showDialog(
@@ -920,6 +1163,12 @@ class NotificationNavigationService {
         return true;
 
       case '/deals':
+      case '/business-deals':
+      case '/business_deals':
+      case '/business-deal':
+      case '/business_deal':
+      case '/activity_business_deal':
+      case '/activity-business-deal':
         final adUrl = data['ad_url']?.toString() ?? data['url']?.toString();
         if (adUrl != null && adUrl.isNotEmpty) {
           final uri = Uri.tryParse(adUrl);
@@ -971,9 +1220,103 @@ class NotificationNavigationService {
         );
         return true;
 
+      case '/entrepreneur-certification':
+      case '/entrepreneur_certification':
+      case '/entrepreneur-certification-history':
+      case '/entrepreneur_certification_history':
+      case '/entrepreneur-certification/history':
+      case '/entrepreneur_certification/history':
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const EntrepreneurCertificationHistoryScreen(),
+          ),
+        );
+        return true;
+
+      case '/leadership-certification':
+      case '/leadership_certification':
+      case '/leadership-certification-history':
+      case '/leadership_certification_history':
+      case '/leadership-certification/history':
+      case '/leadership_certification/history':
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const LeadershipCertificationHistoryScreen(),
+          ),
+        );
+        return true;
+
+      case '/certification':
+      case '/certifications':
+      case '/certificate':
+      case '/certificates':
+      case '/user-certifications':
+      case '/user_certifications':
+        final certType =
+            (data['certification_type'] ??
+                    data['type'] ??
+                    data['category'] ??
+                    '')
+                .toString()
+                .toLowerCase();
+        final title = (data['title'] ?? '').toString().toLowerCase();
+        final body = (data['body'] ?? data['message'] ?? '')
+            .toString()
+            .toLowerCase();
+        if (certType.contains('leadership') ||
+            title.contains('leadership') ||
+            body.contains('leadership')) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const LeadershipCertificationHistoryScreen(),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const EntrepreneurCertificationHistoryScreen(),
+            ),
+          );
+        }
+        return true;
+
+      case '/global-peer-certificate':
+      case '/global_peer_certificate':
+      case '/peer-certificate':
+      case '/peer_certificate':
+        _navigateToGlobalPeerCertificate(navigator);
+        return true;
+
       default:
         return false;
     }
+  }
+
+  Future<void> _navigateToGlobalPeerCertificate(
+    NavigatorState navigator,
+  ) async {
+    try {
+      final profileService = ProfileService();
+      final profileResult = await profileService.getProfile();
+      if (profileResult['success'] == true && profileResult['data'] != null) {
+        final profile = ProfileModel.fromJson(
+          Map<String, dynamic>.from(profileResult['data'] as Map),
+        );
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => GlobalPeerCertificateScreen(profile: profile),
+          ),
+        );
+        return;
+      }
+    } catch (e) {
+      debugPrint('[FCM-Nav] Error loading profile for certificate screen: $e');
+    }
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => const ProfileScreen(isOwnProfile: true),
+      ),
+    );
   }
 
   // -------------------------------------------------------------------

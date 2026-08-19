@@ -18,19 +18,19 @@ class AppColorUtils {
 
     if (AppEnvironment.product == Product.fampreneur) {
       switch (configKey) {
-        case 'primary_color': return const Color(0xFFD81B60);
-        case 'primary_dark_color': return const Color(0xFF880E4F);
-        case 'primary_light_color': return const Color(0xFFF48FB1);
-        case 'primary_ultra_light_color': return const Color(0xFFFCE4EC);
-        case 'secondary_color': return const Color(0xFF4A148C);
-        case 'secondary_light_color': return const Color(0xFF7B1FA2);
-        case 'background_color': return const Color(0xFFFFFFFF);
+        case 'primary_color': return const Color(0xFF6A1B9A);
+        case 'primary_dark_color': return const Color(0xFF5700AD);
+        case 'primary_light_color': return const Color(0xFF9C27B0);
+        case 'primary_ultra_light_color': return const Color(0xFFE8F5E9);
+        case 'secondary_color': return const Color(0xFF454545);
+        case 'secondary_light_color': return const Color(0xFF616161);
+        case 'background_color': return const Color(0xFFF5F7FA);
         case 'background_light_color': return const Color(0xFFF8F9FA);
         case 'background_secondary_color': return const Color(0xFFF5F7FA);
         case 'background_dark_color': return const Color(0xFFF0F2F5);
         case 'card_background_color': return const Color(0xFFFFFFFF);
         case 'card_border_color': return const Color(0xFFE5E7EB);
-        case 'text_primary_color': return const Color(0xFF880E4F);
+        case 'text_primary_color': return const Color(0xFF272527);
         case 'text_secondary_color': return const Color(0xFF6B7280);
       }
     } else if (AppEnvironment.product == Product.greenpreneur) {

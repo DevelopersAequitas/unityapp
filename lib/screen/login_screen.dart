@@ -83,7 +83,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final last10 = cleanedPhone.length >= 10
         ? cleanedPhone.substring(cleanedPhone.length - 10)
         : cleanedPhone;
-    final isDemoPhone = last10.length == 10 &&
+    final isDemoPhone =
+        last10.length == 10 &&
         AppEnvironment.devPhones.any(
           (p) => p.replaceAll(RegExp(r'[^\d]'), '').endsWith(last10),
         );

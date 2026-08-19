@@ -13,15 +13,7 @@ class HowToEarnImpactScreen extends StatelessWidget {
       ('Business Deal', '5'),
       ('Referral', '1'),
       ('Testimonial', '5'),
-      ('Mentorship', '1'),
-      ('Joint Venture', '1'),
-      ('Knowledge Sharing', '1'),
-      ('Problem Solving', '1'),
-      ('Vendor Connect', '1'),
-      ('Funding Access', '1'),
-      ('Visibility & PR', '1'),
-      ('Emotional Support', '1'),
-      ('Execution Support', '1'),
+      ('P2P Meetings', '1'),
     ];
 
     return Scaffold(

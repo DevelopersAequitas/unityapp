@@ -432,46 +432,76 @@ class MemberProfileHeader extends StatelessWidget {
                         ],
                       ),
 
-                      // Stats Row
-                      SizedBox(height: scaleFor(12)),
-                      Container(
-                        padding: EdgeInsets.symmetric(vertical: scaleFor(9)),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(scaleFor(12)),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _buildStatItem(
-                                'Lives Impact',
-                                NumberFormat.compact().format(member.lifeImpactedCount),
-                                scaleFor,
+                      // Stats Row (Dynamically guarded & translated)
+                      Builder(
+                        builder: (context) {
+                          final List<Widget> stats = [];
+                          if (AppConfigService.instance.isFeatureEnabled('impact_score')) {
+                            stats.add(
+                              Expanded(
+                                child: _buildStatItem(
+                                  AppConfigService.instance.translate('lives_impact', 'Lives Impact'),
+                                  NumberFormat.compact().format(member.lifeImpactedCount),
+                                  scaleFor,
+                                ),
                               ),
-                            ),
-                            Expanded(
-                              child: _buildStatItem(
-                                'Connections',
-                                NumberFormat.compact().format(member.connectionsCount),
-                                scaleFor,
+                            );
+                          }
+                          if (AppConfigService.instance.isFeatureEnabled('connections') ||
+                              AppConfigService.instance.isFeatureEnabled('peers')) {
+                            stats.add(
+                              Expanded(
+                                child: _buildStatItem(
+                                  AppConfigService.instance.translate('connections', 'Connections'),
+                                  NumberFormat.compact().format(member.connectionsCount),
+                                  scaleFor,
+                                ),
                               ),
-                            ),
-                            Expanded(
-                              child: _buildStatItem(
-                                'Followers',
-                                NumberFormat.compact().format(member.followersCount),
-                                scaleFor,
+                            );
+                          }
+                          if (AppConfigService.instance.isFeatureEnabled('followers')) {
+                            stats.add(
+                              Expanded(
+                                child: _buildStatItem(
+                                  AppConfigService.instance.translate('followers', 'Followers'),
+                                  NumberFormat.compact().format(member.followersCount),
+                                  scaleFor,
+                                ),
                               ),
-                            ),
-                            Expanded(
-                              child: _buildStatItem(
-                                'Coins',
-                                NumberFormat.compact().format(member.coinsBalance),
-                                scaleFor,
+                            );
+                          }
+                          if (AppConfigService.instance.isFeatureEnabled('coins_wallet') ||
+                              AppConfigService.instance.isFeatureEnabled('claim_coins')) {
+                            stats.add(
+                              Expanded(
+                                child: _buildStatItem(
+                                  AppConfigService.instance.translate('coins', 'Coins'),
+                                  NumberFormat.compact().format(member.coinsBalance),
+                                  scaleFor,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            );
+                          }
+
+                          if (stats.isEmpty) return const SizedBox.shrink();
+
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(height: scaleFor(12)),
+                              Container(
+                                padding: EdgeInsets.symmetric(vertical: scaleFor(9)),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(scaleFor(12)),
+                                ),
+                                child: Row(
+                                  children: stats,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
 
                       // Network Connections Row — shows real data from PeersBloc

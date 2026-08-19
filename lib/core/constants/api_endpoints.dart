@@ -16,7 +16,8 @@ class ApiEndpoints {
   static const String pushTokenRegistration = '/user/push-token';
   static const String circleCategories = '/circle-categories';
   static String subCategories(int id) => '/circle-categories/$id';
-  static String joinRequestStatus(String id) => '/circle-join-requests/$id/status';
+  static String joinRequestStatus(String id) =>
+      '/circle-join-requests/$id/status';
   static const String businessCategoriesMain = '/business-categories/main';
   static String businessCategoriesChildren(dynamic parentId) =>
       '/business-categories/$parentId';
@@ -57,9 +58,11 @@ class ApiEndpoints {
   static const String connectionsOnlineStatus =
       '/members/my-connections-online-status';
 
-  // Circles
+  // Circles & Chapters
   static const String circles = '/circles';
   static const String myCircles = '/my-circles';
+  static const String chapters = '/chapters';
+  static const String myChapters = '/my-chapters';
   static const String joinedCircles = '/joined-circles';
   static const String myLeadershipCircles = '/circles/my-leadership-circles';
 
@@ -137,7 +140,7 @@ class ApiEndpoints {
   static String registerEvent(String occurrenceId) =>
       '/events/$occurrenceId/register';
 
-  // Contact Posts 
+  // Contact Posts
   static const String contactPosts = '/contact-posts';
   static const String contactsPermission = '/user/contacts/permission';
 
@@ -173,7 +176,8 @@ class ApiEndpoints {
   static const String createPaymentOrder = '/payments/create-order';
   static const String verifyPayment = '/payments/verify';
   static const String myInvoices = '/my/invoices';
-  static String downloadInvoice(String invoiceId) => '/my/invoices/$invoiceId/download';
+  static String downloadInvoice(String invoiceId) =>
+      '/my/invoices/$invoiceId/download';
 
   // Event Registrations & Event Razorpay Payments
   static String eventRazorpayCheckout(String registrationId) =>
@@ -197,13 +201,31 @@ class ApiEndpoints {
   static const String introducer = '/profile/introducer';
   static const String topIntroducers = '/members/top-introducers';
   static const String introductionRequests = '/introduction-requests';
-  static String memberIntroducedPeers(String memberId) => '/members/$memberId/introduced-peers';
+  static String memberIntroducedPeers(String memberId) =>
+      '/members/$memberId/introduced-peers';
 
   // Coin Milestones
-  static String latestMilestone(String userId) => '/users/$userId/milestone/latest';
-  static String milestoneHistory(String userId) => '/users/$userId/milestone/history';
+  static String latestMilestone(String userId) =>
+      '/users/$userId/milestone/latest';
+  static String milestoneHistory(String userId) =>
+      '/users/$userId/milestone/history';
 
   // Global Peer Certificate
   static const String myGlobalPeerCertificate = '/my/global-peer-certificate';
-  static const String regenerateGlobalPeerCertificate = '/my/global-peer-certificate/regenerate';
+  static const String regenerateGlobalPeerCertificate =
+      '/my/global-peer-certificate/regenerate';
+
+  // Entrepreneur Certification
+  static const String entrepreneurCertification = '/entrepreneur-certification';
+  static const String entrepreneurCertificationQuestions =
+      '/entrepreneur-certification/questions';
+
+  // Leadership Certification
+  static const String leadershipCertification = '/leadership-certification';
+  static const String leadershipCertificationQuestions =
+      '/leadership-certification/questions';
+
+  // User Certifications (Unified endpoint)
+  static String userCertifications(String userId) =>
+      '/certifications/user/$userId';
 }

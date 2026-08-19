@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
@@ -40,7 +41,8 @@ class ProfileExtensiveInfo extends StatelessWidget {
             Icons.search_outlined,
           ),
 
-        _buildBusinessDetailsSection(context),
+        if (AppConfigService.instance.isFeatureEnabled('business_profile'))
+          _buildBusinessDetailsSection(context),
 
         if (profile.industriesOfInterest.isNotEmpty)
           _buildListSection(

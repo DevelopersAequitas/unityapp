@@ -106,13 +106,17 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                 activity.isLockable &&
                 !allowedTitles.contains(activity.title);
 
+            final activityTitle = AppConfigService.instance.translate(
+              activity.featureKey ?? activity.title.toLowerCase().replaceAll(' ', '_'),
+              activity.title,
+            );
             return SizedBox(
               width: itemWidth,
               height: itemHeight,
               child: _ActivityCard(
                 scaleFor: scaleFor,
                 icon: activity.icon,
-                title: activity.title,
+                title: activityTitle,
                 gradientColors: activity.gradientColors,
                 assetIconPath: activity.assetIconPath,
                 isLocked: isLocked,
@@ -137,13 +141,17 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                 activity.isLockable &&
                 !allowedTitles.contains(activity.title);
 
+            final activityTitle = AppConfigService.instance.translate(
+              activity.featureKey ?? activity.title.toLowerCase().replaceAll(' ', '_'),
+              activity.title,
+            );
             return SizedBox(
               width: impactItemWidth,
               height: impactItemHeight,
               child: _ActivityCard(
                 scaleFor: scaleFor,
                 icon: activity.icon,
-                title: activity.title,
+                title: activityTitle,
                 gradientColors: activity.gradientColors,
                 assetIconPath: activity.assetIconPath,
                 isLocked: isLocked,
@@ -192,7 +200,10 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'CORE COLLABORATION ACTIONS',
+                        AppConfigService.instance.translate(
+                          'actions_section_title',
+                          'CORE COLLABORATION ACTIONS',
+                        ),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
@@ -217,32 +228,39 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                     physics: const BouncingScrollPhysics(),
                     padding: EdgeInsets.only(bottom: bottomInset + 32),
                     children: [
-                      activityGrid,
-                      Padding(
-                        padding: EdgeInsets.symmetric(vertical: scaleFor(8)),
-                        child: Divider(
-                          color: Colors.grey.shade200,
-                          thickness: 1,
-                          indent: scaleFor(16),
-                          endIndent: scaleFor(16),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: scaleFor(20),
-                          vertical: scaleFor(8),
-                        ),
-                        child: Text(
-                          'IMPACT DASHBOARD',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: AppColor.textHeading,
+                      if (activeActivities.isNotEmpty) activityGrid,
+                      if (activeActivities.isNotEmpty &&
+                          activeImpactActivities.isNotEmpty)
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: scaleFor(8)),
+                          child: Divider(
+                            color: Colors.grey.shade200,
+                            thickness: 1,
+                            indent: scaleFor(16),
+                            endIndent: scaleFor(16),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      impactGrid,
+                      if (activeImpactActivities.isNotEmpty) ...[
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: scaleFor(20),
+                            vertical: scaleFor(8),
+                          ),
+                          child: Text(
+                            AppConfigService.instance.translate(
+                              'impact_section_title',
+                              'IMPACT DASHBOARD',
+                            ),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: AppColor.textHeading,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        impactGrid,
+                      ],
                     ],
                   ),
                 ),

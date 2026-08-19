@@ -16,7 +16,11 @@ import 'package:unity/features/profile/data/datasources/profile_remote_datasourc
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
 import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
+import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
+import 'package:unity/models/event_model.dart';
+import 'package:unity/services/event_service.dart';
 import 'package:unity/services/post_service.dart';
+import 'package:unity/services/app_navigation_service.dart';
 
 /// DeepLinkService - Manages incoming app links and custom scheme redirection.
 ///
@@ -82,6 +86,53 @@ class DeepLinkService {
         _navigateToEditProfile(initialSection: section);
         return;
       }
+      if (type == 'join_circle' ||
+          type == 'joincircle' ||
+          type == 'join-circle' ||
+          type == 'join_chapter' ||
+          type == 'joinchapter' ||
+          type == 'join-chapter') {
+        _navigateToCircles(subTab: 1);
+        return;
+      }
+      if (type == 'circle' ||
+          type == 'circles' ||
+          type == 'chapter' ||
+          type == 'chapters') {
+        final subTab = int.tryParse(
+              uri.queryParameters['subtab'] ?? uri.queryParameters['tab'] ?? '',
+            ) ??
+            ((uri.queryParameters['subtab'] == 'join' ||
+                    uri.queryParameters['tab'] == 'join')
+                ? 1
+                : 1);
+        _navigateToCircles(subTab: subTab);
+        return;
+      }
+      if (type == 'event_qr' ||
+          type == 'event_pass' ||
+          type == 'event_ticket' ||
+          type == 'eventqr' ||
+          type == 'eventpass' ||
+          type == 'qr_pass' ||
+          type == 'qrpass' ||
+          type == 'event') {
+        final cleanId = (id ??
+                uri.queryParameters['event_id'] ??
+                uri.queryParameters['occurrence_id'] ??
+                uri.queryParameters['registration_id'] ??
+                '')
+            .replaceAll('/', '')
+            .trim();
+        final occurrenceId = uri.queryParameters['occurrence_id'];
+        final registrationId = uri.queryParameters['registration_id'];
+        _navigateToEventPass(
+          id: cleanId,
+          occurrenceId: occurrenceId,
+          registrationId: registrationId,
+        );
+        return;
+      }
       if (type != null && id != null && id.isNotEmpty) {
         final cleanId = id.replaceAll('/', '').trim();
         if (type == 'post') {
@@ -97,10 +148,48 @@ class DeepLinkService {
       }
     }
 
-    // 1. Custom Scheme: peersunity:// or greenpreneur://
+    // 1. Custom Scheme: peersunity:// or greenpreneur:// or fempreneur://
     if (uri.scheme == currentScheme) {
       String? profileId;
       String? refCode;
+
+      // Handle join circle: scheme://join_circle or scheme://join-circle or scheme://join_chapter
+      if (uri.host == 'join_circle' ||
+          uri.host == 'joincircle' ||
+          uri.host == 'join-circle' ||
+          uri.host == 'join_chapter' ||
+          uri.host == 'joinchapter' ||
+          uri.host == 'join-chapter' ||
+          (uri.pathSegments.isNotEmpty &&
+              (uri.pathSegments.first == 'join_circle' ||
+                  uri.pathSegments.first == 'joincircle' ||
+                  uri.pathSegments.first == 'join-circle' ||
+                  uri.pathSegments.first == 'join_chapter' ||
+                  uri.pathSegments.first == 'joinchapter'))) {
+        _navigateToCircles(subTab: 1);
+        return;
+      }
+
+      // Handle circle tab: scheme://circles?subtab=1 or scheme://circle?subtab=1
+      if (uri.host == 'circle' ||
+          uri.host == 'circles' ||
+          uri.host == 'chapter' ||
+          uri.host == 'chapters' ||
+          (uri.pathSegments.isNotEmpty &&
+              (uri.pathSegments.first == 'circle' ||
+                  uri.pathSegments.first == 'circles' ||
+                  uri.pathSegments.first == 'chapter' ||
+                  uri.pathSegments.first == 'chapters'))) {
+        final subTab = int.tryParse(
+              uri.queryParameters['subtab'] ?? uri.queryParameters['tab'] ?? '',
+            ) ??
+            ((uri.queryParameters['subtab'] == 'join' ||
+                    uri.queryParameters['tab'] == 'join')
+                ? 1
+                : 1);
+        _navigateToCircles(subTab: subTab);
+        return;
+      }
 
       // Handle profile: scheme://profile/USER_ID or scheme:///profile/USER_ID
       if (uri.host == 'profile') {
@@ -163,9 +252,87 @@ class DeepLinkService {
         _navigateToEditProfile(initialSection: section);
         return;
       }
+
+      // Handle event pass / QR: scheme://event_pass?id=ID or scheme://event_qr?id=ID or scheme://event/ID/pass or scheme://event/ID/qr
+      if (uri.host == 'event_pass' ||
+          uri.host == 'eventpass' ||
+          uri.host == 'event_qr' ||
+          uri.host == 'eventqr' ||
+          uri.host == 'event_ticket' ||
+          uri.host == 'event' ||
+          uri.host == 'events' ||
+          (uri.pathSegments.isNotEmpty &&
+              (uri.pathSegments.first == 'event_pass' ||
+                  uri.pathSegments.first == 'eventpass' ||
+                  uri.pathSegments.first == 'event_qr' ||
+                  uri.pathSegments.first == 'eventqr' ||
+                  uri.pathSegments.first == 'events' ||
+                  uri.pathSegments.first == 'event'))) {
+        String? eventId = uri.queryParameters['id'] ??
+            uri.queryParameters['event_id'] ??
+            uri.queryParameters['eventId'];
+        if (eventId == null || eventId.isEmpty) {
+          if (uri.pathSegments.isNotEmpty) {
+            if (uri.pathSegments.first == 'event' ||
+                uri.pathSegments.first == 'events' ||
+                uri.pathSegments.first == 'event_pass' ||
+                uri.pathSegments.first == 'event_qr') {
+              eventId = uri.pathSegments.length > 1
+                  ? uri.pathSegments[1]
+                  : (uri.host != 'event' && uri.host != 'events'
+                      ? uri.pathSegments.first
+                      : null);
+            } else {
+              eventId = uri.pathSegments.first;
+            }
+          }
+        }
+        eventId ??= uri.queryParameters['occurrence_id'] ??
+            uri.queryParameters['registration_id'];
+
+        if (eventId != null && eventId.isNotEmpty) {
+          eventId = eventId.replaceAll('/', '').trim();
+          _navigateToEventPass(
+            id: eventId,
+            occurrenceId: uri.queryParameters['occurrence_id'],
+            registrationId: uri.queryParameters['registration_id'],
+          );
+          return;
+        }
+      }
     }
     // 2. Universal Link: https://peersunity.com/ or https://greenpreneur.in/
     else if (uri.host.contains(currentDomain)) {
+      // Join Circle: https://domain/join_circle or https://domain/join-circle
+      if (uri.path.contains('join_circle') ||
+          uri.path.contains('joincircle') ||
+          uri.path.contains('join-circle') ||
+          uri.path.contains('join_chapter') ||
+          uri.path.contains('joinchapter') ||
+          uri.queryParameters['type'] == 'join_circle' ||
+          uri.queryParameters['type'] == 'joincircle' ||
+          uri.queryParameters['type'] == 'join_chapter' ||
+          uri.queryParameters['type'] == 'joinchapter') {
+        _navigateToCircles(subTab: 1);
+        return;
+      }
+
+      // Circles: https://domain/circles or https://domain/circle
+      if (uri.path.contains('circles') ||
+          uri.path.contains('circle') ||
+          uri.queryParameters['type'] == 'circle' ||
+          uri.queryParameters['type'] == 'circles') {
+        final subTab = int.tryParse(
+              uri.queryParameters['subtab'] ?? uri.queryParameters['tab'] ?? '',
+            ) ??
+            ((uri.queryParameters['subtab'] == 'join' ||
+                    uri.queryParameters['tab'] == 'join')
+                ? 1
+                : 1);
+        _navigateToCircles(subTab: subTab);
+        return;
+      }
+
       // Registration: https://domain/register?ref=CODE
       if (uri.path.contains('register') ||
           uri.queryParameters.containsKey('ref')) {
@@ -237,6 +404,49 @@ class DeepLinkService {
                 uri.host.contains('requirement'))) {
           requirementId = requirementId.replaceAll('/', '').trim();
           _navigateToRequirement(requirementId);
+          return;
+        }
+      }
+
+      // Event Pass / QR: https://domain/share?type=event_qr&id=ID, https://domain/events/ID/pass, https://domain/event_pass?id=ID, etc.
+      if (uri.path.contains('event_pass') ||
+          uri.path.contains('eventpass') ||
+          uri.path.contains('event_qr') ||
+          uri.path.contains('eventqr') ||
+          (uri.path.contains('events') &&
+              (uri.path.contains('pass') || uri.path.contains('qr'))) ||
+          uri.queryParameters['type'] == 'event_qr' ||
+          uri.queryParameters['type'] == 'event_pass' ||
+          uri.queryParameters['type'] == 'event_ticket') {
+        String? eventId = uri.queryParameters['id'] ??
+            uri.queryParameters['event_id'] ??
+            uri.queryParameters['eventId'];
+
+        if (eventId == null || eventId.isEmpty) {
+          if (uri.pathSegments.length >= 2 &&
+              (uri.pathSegments[0] == 'events' ||
+                  uri.pathSegments[0] == 'event')) {
+            eventId = uri.pathSegments[1];
+          } else if (uri.pathSegments.isNotEmpty) {
+            final first = uri.pathSegments.first;
+            if (first != 'events' &&
+                first != 'event' &&
+                first != 'event_pass' &&
+                first != 'event_qr') {
+              eventId = first;
+            }
+          }
+        }
+        eventId ??= uri.queryParameters['occurrence_id'] ??
+            uri.queryParameters['registration_id'];
+
+        if (eventId != null && eventId.isNotEmpty) {
+          eventId = eventId.replaceAll('/', '').trim();
+          _navigateToEventPass(
+            id: eventId,
+            occurrenceId: uri.queryParameters['occurrence_id'],
+            registrationId: uri.queryParameters['registration_id'],
+          );
           return;
         }
       }
@@ -432,6 +642,203 @@ class DeepLinkService {
           ScaffoldMessenger.of(navigator.context).showSnackBar(
             SnackBar(
               content: Text('Failed to open Edit Profile: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    });
+  }
+
+  void _navigateToCircles({int subTab = 1}) {
+    debugPrint('[DeepLink] Navigating to circles tab (subTab: $subTab)');
+
+    _waitForNavigatorAndNavigate((navigator) async {
+      final authStorage = AuthStorage();
+      final token = await authStorage.getToken();
+
+      if (token == null || token.isEmpty) {
+        debugPrint('[DeepLink] User is not logged in, cannot view circles');
+        return;
+      }
+
+      if (!navigator.mounted) return;
+
+      // Pop back to root if there are other screens pushed on top
+      navigator.popUntil((route) => route.isFirst);
+
+      // Switch tab using AppNavigationService (Tab 3: Circles, subTab 1: Join a Circle)
+      AppNavigationService.instance.switchTab(3, circlesSubTab: subTab);
+    });
+  }
+
+  void _navigateToEventPass({
+    required String id,
+    String? occurrenceId,
+    String? registrationId,
+  }) {
+    debugPrint(
+      '[DeepLink] Navigating to event pass: id=$id, occurrenceId=$occurrenceId, registrationId=$registrationId',
+    );
+
+    _waitForNavigatorAndNavigate((navigator) async {
+      final authStorage = AuthStorage();
+      final token = await authStorage.getToken();
+
+      if (token == null || token.isEmpty) {
+        debugPrint('[DeepLink] User is not logged in, cannot view event pass');
+        return;
+      }
+
+      if (!navigator.mounted) return;
+
+      // Show temporary loading indicator
+      showDialog(
+        context: navigator.context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+
+      try {
+        final eventService = EventService();
+
+        // 1. First fetch events list to find the matching event
+        EventModel? matchedEvent;
+        final eventsResult = await eventService.fetchEvents(perPage: 100);
+
+        if (eventsResult['success'] == true &&
+            eventsResult['events'] is List<EventModel>) {
+          final List<EventModel> events = eventsResult['events'];
+
+          // 1a. Check registrationId match
+          if (registrationId != null && registrationId.isNotEmpty) {
+            try {
+              matchedEvent = events.firstWhere(
+                (e) => e.userRegistration?.registrationId == registrationId,
+              );
+            } catch (_) {}
+          }
+
+          // 1b. Check occurrenceId match
+          if (matchedEvent == null &&
+              occurrenceId != null &&
+              occurrenceId.isNotEmpty) {
+            try {
+              matchedEvent =
+                  events.firstWhere((e) => e.occurrenceId == occurrenceId);
+            } catch (_) {}
+          }
+
+          // 1c. Check id match (could be event_id, occurrence_id, or registration_id)
+          if (matchedEvent == null && id.isNotEmpty) {
+            try {
+              matchedEvent = events.firstWhere(
+                (e) =>
+                    e.eventId == id ||
+                    e.occurrenceId == id ||
+                    e.userRegistration?.registrationId == id,
+              );
+            } catch (_) {}
+          }
+        }
+
+        // 2. If not found in live/upcoming events, check user's registered events
+        if (matchedEvent == null) {
+          final myRegsResult = await eventService.fetchMyRegistrations();
+          if (myRegsResult['success'] == true &&
+              myRegsResult['data'] != null) {
+            final data = myRegsResult['data'] as Map<String, dynamic>;
+            final items = data['items'] as List<dynamic>? ?? [];
+
+            Map<String, dynamic>? regItem;
+            // Match by registration_id
+            if (registrationId != null && registrationId.isNotEmpty) {
+              regItem = items.firstWhere(
+                (it) =>
+                    it is Map<String, dynamic> &&
+                    it['registration_id']?.toString() == registrationId,
+                orElse: () => null,
+              ) as Map<String, dynamic>?;
+            }
+
+            // Match by occurrence_id
+            if (regItem == null &&
+                occurrenceId != null &&
+                occurrenceId.isNotEmpty) {
+              regItem = items.firstWhere(
+                (it) =>
+                    it is Map<String, dynamic> &&
+                    it['occurrence_id']?.toString() == occurrenceId,
+                orElse: () => null,
+              ) as Map<String, dynamic>?;
+            }
+
+            // Match by id
+            if (regItem == null && id.isNotEmpty) {
+              regItem = items.firstWhere(
+                (it) =>
+                    it is Map<String, dynamic> &&
+                    (it['event_id']?.toString() == id ||
+                        it['occurrence_id']?.toString() == id ||
+                        it['registration_id']?.toString() == id),
+                orElse: () => null,
+              ) as Map<String, dynamic>?;
+            }
+
+            if (regItem != null) {
+              matchedEvent = EventModel.fromJson(regItem);
+            }
+          }
+        }
+
+        // 3. Fallback: construct an EventModel with available IDs so EventPassScreen can fetch details
+        matchedEvent ??= EventModel(
+          occurrenceId: occurrenceId ?? id,
+          eventId: id,
+          title: 'Event Pass',
+          eventType: 'event',
+          startAt: DateTime.now(),
+          endAt: DateTime.now(),
+          displayDate: '',
+          displayTime: '',
+          isPaid: false,
+          ticketPrice: '0.00',
+          registeredCount: 1,
+          qrCheckinEnabled: true,
+          canRegister: false,
+          visitorRegistrationEnabled: false,
+          memberRegistrationEnabled: true,
+          userRegistration: (registrationId != null || id.isNotEmpty)
+              ? UserRegistrationInfo(
+                  isRegistered: true,
+                  registrationId: registrationId ?? id,
+                  status: 'approved',
+                  paymentStatus: 'paid',
+                )
+              : null,
+        );
+
+        // Dismiss loading dialog
+        if (navigator.mounted) {
+          Navigator.pop(navigator.context);
+        }
+
+        if (navigator.mounted) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (context) => EventPassScreen(event: matchedEvent!),
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('[DeepLink] Failed to load event pass: $e');
+        if (navigator.mounted) {
+          Navigator.pop(navigator.context);
+          ScaffoldMessenger.of(navigator.context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to open event pass: $e'),
               backgroundColor: Colors.red,
             ),
           );

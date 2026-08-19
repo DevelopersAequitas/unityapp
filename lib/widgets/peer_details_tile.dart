@@ -8,6 +8,7 @@ import 'package:unity/services/chat_service.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class PeerDetailsTile extends StatefulWidget {
   final dynamic member;
@@ -89,12 +90,17 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   @override
   Widget build(BuildContext context) {
     final m = widget.member;
-    final String name = _getProp(m, 'displayName') ?? 'Unity Member';
+    final String name = _getProp(m, 'displayName') ??
+        _getProp(m, 'userName') ??
+        _getProp(m, 'name') ??
+        _getProp(m, 'fullName') ??
+        AppConfigService.instance.translate('peer', 'Peer Member');
     final String avatar = _getProp(m, 'profilePhotoUrl') ?? '';
     final String? designation = _getProp(m, 'designation');
     final String? company = _getProp(m, 'companyName');
     final String? category = _getProp(m, 'category');
     final String? city = _getProp(m, 'cityName') ?? _getProp(m, 'city');
+    final String? country = _getProp(m, 'country');
     final bool isVerified = _getProp(m, 'isVerified') == true;
     final int lifeImpacted =
         int.tryParse((_getProp(m, 'lifeImpactedCount') ?? '0').toString()) ?? 0;
@@ -105,9 +111,22 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
       chipLabel = category.trim();
     }
 
-    final String? cityLabel = city != null && city.trim().isNotEmpty
-        ? city.trim()
-        : null;
+    String? cityLabel;
+    if (city != null && city.trim().isNotEmpty && city.trim() != 'null') {
+      final cleanCity = city.trim();
+      if (country != null &&
+          country.trim().isNotEmpty &&
+          country.trim() != 'null' &&
+          !cleanCity.toLowerCase().contains(country.trim().toLowerCase())) {
+        cityLabel = '$cleanCity, ${country.trim()}';
+      } else {
+        cityLabel = cleanCity;
+      }
+    } else if (country != null &&
+        country.trim().isNotEmpty &&
+        country.trim() != 'null') {
+      cityLabel = country.trim();
+    }
 
     return InkWell(
       onTap: widget.onTap,
@@ -124,7 +143,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Name + coin count / impact score
+                  // 1. Peer name + coin count / impact score
                   Row(
                     children: [
                       Flexible(
@@ -175,25 +194,27 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                           ),
                         ),
                       ],
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.person,
-                        size: 13,
-                        color: Color(0xFF6366F1),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '$lifeImpacted',
-                        style: const TextStyle(
-                          fontSize: 11.5,
+                      if (AppConfigService.instance.isFeatureEnabled('impact_score')) ...[
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.person,
+                          size: 13,
                           color: Color(0xFF6366F1),
-                          fontWeight: FontWeight.w700,
                         ),
-                      ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '$lifeImpacted',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF6366F1),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
 
-                  // City Row
+                  // 2. City name with country code
                   if (cityLabel != null) ...[
                     const SizedBox(height: 2),
                     Row(
@@ -220,7 +241,22 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                     ),
                   ],
 
-                  // Company Name (Business Name)
+                  // 3. Designation
+                  if (designation != null && designation.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      designation.trim(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF0F172A),
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+
+                  // 4. Business name
                   if (company != null && company.trim().isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
@@ -235,26 +271,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                     ),
                   ],
 
-                  // Category (Business Type / Category)
+                  // 5. Category one
                   if (chipLabel != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       chipLabel,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF0F172A),
-                        fontWeight: FontWeight.w500,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-
-                  // Designation
-                  if (designation != null && designation.trim().isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      designation.trim(),
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: Color(0xFF0F172A),
@@ -322,6 +343,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   }
 
   Widget _buildActionButtons(BuildContext context) {
+    final showChat = AppConfigService.instance.isFeatureEnabled('chat_messaging');
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -330,8 +352,10 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildConnectBtn(context),
-            const SizedBox(width: 8),
-            _buildMsgBtn(context),
+            if (showChat) ...[
+              const SizedBox(width: 8),
+              _buildMsgBtn(context),
+            ],
           ],
         ),
         if (widget.onFollowTap != null) ...[
@@ -389,17 +413,20 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     if (_isPending) {
       return _pillBtn(
         label: 'Requested',
-        icon: Icons.access_time_rounded,
+        icon: Iconsax.timer,
         onTap: null,
-        color: const Color(0xFF94A3B8),
+        color: Colors.grey.shade500,
       );
     }
     if (_isConnected) {
+      if (!AppConfigService.instance.isFeatureEnabled('p2p_meetings')) {
+        return const SizedBox.shrink();
+      }
       final m = widget.member;
       final String name = _getProp(m, 'displayName') ?? 'Unity Member';
       final String peerId = _getProp(m, 'id') ?? '';
       return _pillBtn(
-        label: 'P2P Meeting',
+        label: AppConfigService.instance.translate('p2p_meeting', 'P2P Meeting'),
         icon: Icons.calendar_month_outlined,
         onTap: () {
           showDialog(
@@ -442,7 +469,8 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
           () async {
             try {
               await AccessControlService.refreshFromServerIfPossible();
-              if (AccessControlService.isFreePeer) {
+              if (AccessControlService.isFreePeer &&
+                  AppConfigService.instance.isFeatureEnabled('subscriptions')) {
                 if (context.mounted) {
                   await showSubscriptionBottomSheet(context);
                 }
@@ -531,54 +559,150 @@ dynamic _getProp(dynamic obj, String propName) {
       final user = (root['user'] is Map)
           ? root['user'] as Map<dynamic, dynamic>
           : null;
-      if (propName == 'displayName') {
-        return root['display_name'] ??
-            user?['display_name'] ??
-            user?['name'] ??
+      if (propName == 'displayName' ||
+          propName == 'name' ||
+          propName == 'userName' ||
+          propName == 'fullName') {
+        final val = root['displayName'] ??
+            root['display_name'] ??
+            root['userName'] ??
+            root['user_name'] ??
+            root['fullName'] ??
+            root['full_name'] ??
+            root['memberName'] ??
+            root['member_name'] ??
             root['name'] ??
-            root['full_name'];
+            user?['displayName'] ??
+            user?['display_name'] ??
+            user?['userName'] ??
+            user?['user_name'] ??
+            user?['fullName'] ??
+            user?['full_name'] ??
+            user?['memberName'] ??
+            user?['member_name'] ??
+            user?['name'];
+        if (val != null && val.toString().trim().isNotEmpty && val.toString().trim() != 'null') {
+          return val.toString().trim();
+        }
+        return null;
       }
-      if (propName == 'profilePhotoUrl') {
-        return root['profile_photo_url'] ??
-            root['profile_photo'] ??
+      if (propName == 'profilePhotoUrl' ||
+          propName == 'avatar' ||
+          propName == 'profilePhoto') {
+        final val = root['profilePhotoUrl'] ??
+            root['profile_photo_url'] ??
+            root['profilePhotoImage'] ??
             root['profile_photo_image'] ??
+            root['profilePhoto'] ??
+            root['profile_photo'] ??
             root['avatar'] ??
+            root['image'] ??
+            user?['profilePhotoUrl'] ??
             user?['profile_photo_url'] ??
-            user?['profile_photo'] ??
+            user?['profilePhotoImage'] ??
             user?['profile_photo_image'] ??
-            user?['avatar'];
+            user?['profilePhoto'] ??
+            user?['profile_photo'] ??
+            user?['avatar'] ??
+            user?['image'];
+        if (val != null && val.toString().trim().isNotEmpty && val.toString().trim() != 'null') {
+          return val.toString().trim();
+        }
+        return null;
       }
-      if (propName == 'companyName') {
-        return root['company_name'] ??
+      if (propName == 'companyName' ||
+          propName == 'company' ||
+          propName == 'businessName' ||
+          propName == 'business') {
+        final val = root['companyName'] ??
+            root['company_name'] ??
+            root['businessName'] ??
             root['business_name'] ??
-            root['business'] ??
             root['company'] ??
+            root['business'] ??
+            user?['companyName'] ??
             user?['company_name'] ??
+            user?['businessName'] ??
             user?['business_name'] ??
-            user?['business'] ??
-            user?['company'];
+            user?['company'] ??
+            user?['business'];
+        if (val != null && val.toString().trim().isNotEmpty && val.toString().trim() != 'null') {
+          return val.toString().trim();
+        }
+        return null;
       }
-      if (propName == 'designation') {
-        return root['designation'] ??
+      if (propName == 'designation' || propName == 'position') {
+        final val = root['designation'] ??
             root['position'] ??
+            root['role'] ??
+            root['job_title'] ??
+            root['jobTitle'] ??
+            root['title'] ??
             user?['designation'] ??
-            user?['position'];
+            user?['position'] ??
+            user?['role'] ??
+            user?['job_title'] ??
+            user?['jobTitle'] ??
+            user?['title'];
+        if (val != null && val.toString().trim().isNotEmpty && val.toString().trim() != 'null') {
+          return val.toString().trim();
+        }
+        return null;
       }
-      if (propName == 'cityName') {
-        final rawCity =
+      if (propName == 'cityName' || propName == 'city') {
+        final rawCity = root['cityName'] ??
             root['city'] ??
             root['city_name'] ??
             root['city_of_residence'] ??
+            root['businessCity'] ??
+            root['business_city'] ??
             root['description'] ??
+            user?['cityName'] ??
             user?['city_name'] ??
             user?['city'] ??
             user?['city_of_residence'] ??
+            user?['businessCity'] ??
+            user?['business_city'] ??
             user?['description'];
         if (rawCity is Map) {
           return rawCity['name']?.toString() ??
               rawCity['city_name']?.toString();
         }
-        return rawCity?.toString();
+        if (rawCity != null &&
+            rawCity.toString().trim().isNotEmpty &&
+            rawCity.toString().trim() != 'null') {
+          return rawCity.toString().trim();
+        }
+        return null;
+      }
+      if (propName == 'country' ||
+          propName == 'countryName' ||
+          propName == 'countryCode') {
+        final country = root['countryName'] ??
+            root['country_name'] ??
+            root['country'] ??
+            root['countryCode'] ??
+            root['country_code'] ??
+            root['businessCountry'] ??
+            root['business_country'] ??
+            user?['countryName'] ??
+            user?['country_name'] ??
+            user?['country'] ??
+            user?['countryCode'] ??
+            user?['country_code'] ??
+            user?['businessCountry'] ??
+            user?['business_country'];
+        if (country is Map) {
+          return country['name']?.toString() ??
+              country['code']?.toString() ??
+              country['iso_code']?.toString();
+        }
+        if (country != null &&
+            country.toString().trim().isNotEmpty &&
+            country.toString().trim() != 'null') {
+          return country.toString().trim();
+        }
+        return null;
       }
       if (propName == 'category') {
         final l4 =
@@ -608,8 +732,11 @@ dynamic _getProp(dynamic obj, String propName) {
           if (l4 is Map) {
             final name =
                 l4['name']?.toString() ?? l4['category_name']?.toString();
-            if (name != null && name.trim().isNotEmpty && name.trim() != 'null')
+            if (name != null &&
+                name.trim().isNotEmpty &&
+                name.trim() != 'null') {
               return name.trim();
+            }
           }
           final str = l4.toString().trim();
           if (str.contains('>')) {
@@ -710,20 +837,44 @@ dynamic _getProp(dynamic obj, String propName) {
       }
     }
 
-    if (propName == 'displayName') {
+    if (propName == 'displayName' ||
+        propName == 'name' ||
+        propName == 'userName' ||
+        propName == 'fullName') {
       try {
-        return obj.displayName;
-      } catch (_) {
-        try {
-          return obj.name;
-        } catch (_) {
-          try {
-            return obj.fullName;
-          } catch (_) {
-            return null;
-          }
+        final d = obj.displayName;
+        if (d != null && d.toString().trim().isNotEmpty) {
+          return d.toString().trim();
         }
-      }
+      } catch (_) {}
+      try {
+        final d = obj.userName;
+        if (d != null && d.toString().trim().isNotEmpty) {
+          return d.toString().trim();
+        }
+      } catch (_) {}
+      try {
+        final d = obj.name;
+        if (d != null && d.toString().trim().isNotEmpty) {
+          return d.toString().trim();
+        }
+      } catch (_) {}
+      try {
+        final d = obj.fullName;
+        if (d != null && d.toString().trim().isNotEmpty) {
+          return d.toString().trim();
+        }
+      } catch (_) {}
+      try {
+        final d = (obj as dynamic).user?.displayName ??
+            (obj as dynamic).user?.userName ??
+            (obj as dynamic).user?.name ??
+            (obj as dynamic).user?.fullName;
+        if (d != null && d.toString().trim().isNotEmpty) {
+          return d.toString().trim();
+        }
+      } catch (_) {}
+      return null;
     }
     if (propName == 'profilePhotoUrl') {
       try {
@@ -783,6 +934,24 @@ dynamic _getProp(dynamic obj, String propName) {
       } catch (_) {}
       return null;
     }
+    if (propName == 'country' ||
+        propName == 'countryName' ||
+        propName == 'countryCode') {
+      try {
+        final c = obj.countryName ?? obj.country ?? obj.countryCode;
+        if (c is Map) {
+          return c['name']?.toString() ??
+              c['code']?.toString() ??
+              c['iso_code']?.toString();
+        }
+        if (c != null &&
+            c.toString().trim().isNotEmpty &&
+            c.toString().trim() != 'null') {
+          return c.toString().trim();
+        }
+      } catch (_) {}
+      return null;
+    }
     if (propName == 'designation') {
       try {
         return obj.designation;
@@ -799,8 +968,9 @@ dynamic _getProp(dynamic obj, String propName) {
         final cat = obj.level4Category;
         if (cat != null &&
             cat.toString().trim().isNotEmpty &&
-            cat.toString().trim() != 'null')
+            cat.toString().trim() != 'null') {
           return cat.toString().trim();
+        }
       } catch (_) {}
       try {
         final cat = obj.category;
@@ -824,22 +994,25 @@ dynamic _getProp(dynamic obj, String propName) {
         final cat = obj.businessSubCategory;
         if (cat != null &&
             cat.toString().trim().isNotEmpty &&
-            cat.toString().trim() != 'null')
+            cat.toString().trim() != 'null') {
           return cat.toString().trim();
+        }
       } catch (_) {}
       try {
         final cat = obj.businessType;
         if (cat != null &&
             cat.toString().trim().isNotEmpty &&
-            cat.toString().trim() != 'null')
+            cat.toString().trim() != 'null') {
           return cat.toString().trim();
+        }
       } catch (_) {}
       try {
         final cat = (obj as dynamic).user?.category;
         if (cat != null &&
             cat.toString().trim().isNotEmpty &&
-            cat.toString().trim() != 'null')
+            cat.toString().trim() != 'null') {
           return cat.toString().trim();
+        }
       } catch (_) {}
       return null;
     }

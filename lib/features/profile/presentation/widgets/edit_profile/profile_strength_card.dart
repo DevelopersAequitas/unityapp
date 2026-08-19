@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/coin_icon.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class ProfileStrengthCard extends StatelessWidget {
   final int completionPercentage;
@@ -103,32 +104,36 @@ class ProfileStrengthCard extends StatelessWidget {
               height: 1.35,
             ),
           ),
-          const SizedBox(height: 11.0),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
-            decoration: BoxDecoration(
-              color: AppColor.primaryUltraLight,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const CoinIcon(size: 20),
-                const SizedBox(width: 10.0),
-                Expanded(
-                  child: Text(
-                    'Complete 100% to earn 1,000 Peers Global Coins',
-                    style: AppTypography.caption.copyWith(
-                      color: AppColor.primaryDark,
-                      fontWeight: FontWeight.w600,
-                      height: 1.35,
+          if (AppConfigService.instance.isFeatureEnabled('coins_wallet') ||
+              AppConfigService.instance.isFeatureEnabled('claim_coins') ||
+              AppConfigService.instance.isFeatureEnabled('coins')) ...[
+            const SizedBox(height: 11.0),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+              decoration: BoxDecoration(
+                color: AppColor.primaryUltraLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const CoinIcon(size: 20),
+                  const SizedBox(width: 10.0),
+                  Expanded(
+                    child: Text(
+                      'Complete 100% to earn 1,000 ${AppConfigService.instance.translate('coins', 'Peers Global Coins')}',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColor.primaryDark,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

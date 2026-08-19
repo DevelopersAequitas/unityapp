@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:unity/features/subscription/domain/entities/subscription_history.dart';
 import 'package:unity/features/subscription/presentation/bloc/subscription_bloc.dart';
@@ -17,6 +18,9 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/razorpay_payment_service.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   final void Function(String planCode)? onPurchased;
@@ -51,6 +55,7 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen>
     with WidgetsBindingObserver {
   late final ValueNotifier<String?> _selectedPlanCodeNotifier;
+  final RazorpayPaymentService _razorpayService = RazorpayPaymentService();
   List<SubscriptionHistory>? _cachedHistory;
   bool _hasLaunchedCheckout = false;
 
@@ -65,11 +70,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _selectedPlanCodeNotifier.dispose();
+    _razorpayService.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool isFampreneur = AppEnvironment.product == Product.fampreneur;
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -93,9 +101,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               fontWeight: FontWeight.bold,
             ),
             unselectedLabelStyle: AppTypography.bodyMedium,
-            tabs: const [
-              Tab(text: 'Plans'),
-              Tab(text: 'Billing Logs'),
+            tabs: [
+              const Tab(text: 'Plans'),
+              Tab(text: isFampreneur ? 'My Invoices' : 'Billing Logs'),
             ],
           ),
         ),
@@ -108,7 +116,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
             final plans = _getPlansFromState(state);
             final isLoading = state is SubscriptionLoading;
-            final isCheckingOut = state is SubscriptionCheckoutLoading;
+            final isCheckingOut =
+                state is SubscriptionCheckoutLoading ||
+                state is PaymentVerifyingState;
 
             final history = _cachedHistory;
 
@@ -118,7 +128,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   .where(
                     (h) =>
                         h.status.toLowerCase() == 'active' ||
-                        h.status.toLowerCase() == 'paid',
+                        h.status.toLowerCase() == 'paid' ||
+                        h.paymentStatus.toLowerCase() == 'success',
                   )
                   .toList();
               if (activeHistory.isNotEmpty) {
@@ -133,6 +144,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   (p) =>
                       p.name.toLowerCase() ==
                           activeSub.planName.toLowerCase() ||
+                      p.id == activeSub.id ||
                       p.code == activeSub.id,
                   orElse: () => plans.first,
                 );
@@ -155,7 +167,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     if (isCheckingOut)
                       Container(
                         color: AppColor.overlayLight,
-                        child: const Center(child: CircularProgressIndicator()),
+                        child: const Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: 16),
+                              Text(
+                                'Processing Membership...',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -172,7 +196,87 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     BuildContext context,
     SubscriptionState state,
   ) async {
-    if (state is SubscriptionCheckoutSuccess) {
+    if (state is PaymentOrderCreatedState) {
+      final authStorage = AuthStorage();
+      final phone = await authStorage.getUserPhone() ?? '';
+      final email = await authStorage.getUserEmail() ?? '';
+
+      _razorpayService.openCheckout(
+        orderData: state.orderData,
+        userMobileNumber: phone,
+        userEmail: email,
+        onSuccess: (response) {
+          if (mounted &&
+              response.orderId != null &&
+              response.paymentId != null) {
+            context.read<SubscriptionBloc>().add(
+              VerifyPaymentEvent(
+                razorpayOrderId: response.orderId!,
+                razorpayPaymentId: response.paymentId!,
+                razorpaySignature: response.signature ?? '',
+              ),
+            );
+          }
+        },
+        onError: (response) {
+          if (mounted) {
+            AppSnackBar.showError(
+              context,
+              response.message ?? 'Payment failed or cancelled.',
+            );
+          }
+        },
+      );
+    } else if (state is PaymentSuccessState) {
+      final status =
+          state.responseData['membership_status']?.toString() ?? 'Active';
+      final expiry = state.responseData['membership_expiry']?.toString() ?? '';
+      final subBloc = context.read<SubscriptionBloc>();
+
+      await AccessControlService.initFromProfile(state.responseData);
+      await AccessControlService.refreshFromServerIfPossible();
+      if (!mounted) return;
+      widget.onPurchased?.call(_selectedPlanCodeNotifier.value ?? '');
+
+      subBloc.add(const FetchSubscriptionHistoryEvent());
+
+      // ignore: use_build_context_synchronously
+      showDialog(
+        // ignore: use_build_context_synchronously
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.check_circle_rounded, color: Colors.green, size: 28),
+              SizedBox(width: 8),
+              Text(
+                'Payment Verified!',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          content: Text(
+            'Your membership is now active.\n\nStatus: $status${expiry.isNotEmpty ? '\nExpiry: $expiry' : ''}',
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } else if (state is SubscriptionCheckoutSuccess) {
       final uri = Uri.tryParse(state.checkoutUrl);
       if (uri != null && await canLaunchUrl(uri)) {
         final launched = await launchUrl(
@@ -182,11 +286,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         if (launched) {
           _hasLaunchedCheckout = true;
           widget.onPurchased?.call(_selectedPlanCodeNotifier.value ?? '');
-        } else if (context.mounted) {
+        } else if (mounted) {
+          // ignore: use_build_context_synchronously
           AppSnackBar.showError(context, 'Unable to open checkout page.');
         }
-      } else if (context.mounted) {
+      } else if (mounted) {
+        // ignore: use_build_context_synchronously
         AppSnackBar.showError(
+          // ignore: use_build_context_synchronously
           context,
           'No browser app available to open checkout page.',
         );
@@ -207,6 +314,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       } else {
         AppSnackBar.showError(context, state.message);
       }
+    } else if (state is PaymentFailureState) {
+      AppSnackBar.showError(context, state.message);
     } else if (state is SubscriptionError) {
       AppSnackBar.showError(context, state.message);
     }
@@ -226,7 +335,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         );
       }
 
-      // Trigger Zoho webhook
+      // Trigger Zoho webhook for old flow
       final apiService = ApiService();
       await apiService.triggerZohoWebhook();
 
@@ -256,6 +365,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       return const Center(child: CircularProgressIndicator());
     }
 
+    final bool isFampreneur = AppEnvironment.product == Product.fampreneur;
+
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -269,6 +380,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   activeSubscription != null &&
                   (plan.name.toLowerCase() ==
                           activeSubscription.planName.toLowerCase() ||
+                      plan.id == activeSubscription.id ||
                       plan.code == activeSubscription.id);
 
               return PostpaidPlanCard(
@@ -277,9 +389,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 onViewDetailsTap: () => _showPlanDetailsDialog(plan),
                 onPayTap: () {
                   _selectedPlanCodeNotifier.value = plan.code;
-                  context.read<SubscriptionBloc>().add(
-                    StartCheckoutEvent(plan.code),
-                  );
+                  if (isFampreneur) {
+                    context.read<SubscriptionBloc>().add(
+                      CreatePaymentOrderEvent(
+                        plan.id.isNotEmpty ? plan.id : plan.code,
+                      ),
+                    );
+                  } else {
+                    context.read<SubscriptionBloc>().add(
+                      StartCheckoutEvent(plan.code),
+                    );
+                  }
                 },
               );
             }),
@@ -291,9 +411,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   void _showPlanDetailsDialog(SubscriptionPlan plan) {
-    final String pText = plan.price == plan.price.roundToDouble()
-        ? '₹${plan.price.toInt()}'
-        : '₹${plan.price.toStringAsFixed(2)}';
+    final double showPrice = plan.totalAmount > 0
+        ? plan.totalAmount
+        : plan.price;
+    final String pText = showPrice == showPrice.roundToDouble()
+        ? '₹${showPrice.toInt()}'
+        : '₹${showPrice.toStringAsFixed(2)}';
 
     showDialog(
       context: context,
@@ -314,7 +437,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Price: $pText',
+                'Price: $pText ${plan.gstPercent > 0 ? '(incl. ${plan.gstPercent.toInt()}% GST)' : ''}',
                 style: AppTypography.bodyLarge.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColor.postpaidRed,
@@ -335,10 +458,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               _buildBulletDetail(
                 'Scan & Connect Profiles: Instantly sync connections',
               ),
-              _buildBulletDetail(
-                'Nearby Collaborations: Search peers location-wise',
-              ),
+              if (AppConfigService.instance.isFeatureEnabled('geo_nearby'))
+                _buildBulletDetail(
+                  'Nearby Collaborations: Search peers location-wise',
+                ),
               _buildBulletDetail('Premium Badge: Highlights your credibility'),
+              if (plan.coins > 0)
+                _buildBulletDetail('Earn ${plan.coins} Reward Coins'),
               const SizedBox(height: 12),
               Text(
                 plan.description,
@@ -398,6 +524,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     } else if (state is SubscriptionCheckoutSuccess) {
       plans = state.plans;
     } else if (state is SubscriptionCheckoutError) {
+      plans = state.plans;
+    } else if (state is PaymentOrderCreatedState) {
+      plans = state.plans;
+    } else if (state is PaymentVerifyingState) {
+      plans = state.plans;
+    } else if (state is PaymentSuccessState) {
+      plans = state.plans;
+    } else if (state is PaymentFailureState) {
       plans = state.plans;
     }
     if (widget.hideMonthlyPlans) {

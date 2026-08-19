@@ -7,6 +7,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_header.dart';
 import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
 import 'package:unity/features/profile/presentation/widgets/member_profile_influencer_section.dart';
@@ -607,114 +608,131 @@ Visibility: $visibility | Connection Status: $status
       itemBuilder: (context) => [
         // Connected State Actions
         if (isConnected) ...[
-          const PopupMenuItem(
-            value: 'schedule',
-            child: Row(
-              children: [
-                Icon(Icons.calendar_month_outlined, size: 20),
-                SizedBox(width: 12),
-                Text('Schedule Meeting'),
-              ],
+          if (AppConfigService.instance.isFeatureEnabled('meeting_schedule'))
+            PopupMenuItem(
+              value: 'schedule',
+              child: Row(
+                children: [
+                  const Icon(Icons.calendar_month_outlined, size: 20),
+                  const SizedBox(width: 12),
+                  Text(AppConfigService.instance.translate('schedule_meeting', 'Schedule Meeting')),
+                ],
+              ),
             ),
-          ),
-          const PopupMenuItem(
-            value: 'collaborate_propose',
-            child: Row(
-              children: [
-                Icon(Icons.handshake_outlined, size: 20),
-                SizedBox(width: 12),
-                Text('Propose Collaboration'),
-              ],
+          if (AppConfigService.instance.isFeatureEnabled('collaborations'))
+            PopupMenuItem(
+              value: 'collaborate_propose',
+              child: Row(
+                children: [
+                  const Icon(Icons.handshake_outlined, size: 20),
+                  const SizedBox(width: 12),
+                  Text(AppConfigService.instance.translate('propose_collaboration', 'Propose Collaboration')),
+                ],
+              ),
             ),
-          ),
         ],
 
         // Pending State Actions
         if (isPending) ...[
-          const PopupMenuItem(
-            value: 'schedule',
-            child: Row(
-              children: [
-                Icon(Icons.calendar_month_outlined, size: 20),
-                SizedBox(width: 12),
-                Text('Schedule Meeting'),
-              ],
+          if (AppConfigService.instance.isFeatureEnabled('meeting_schedule'))
+            PopupMenuItem(
+              value: 'schedule',
+              child: Row(
+                children: [
+                  const Icon(Icons.calendar_month_outlined, size: 20),
+                  const SizedBox(width: 12),
+                  Text(AppConfigService.instance.translate('schedule_meeting', 'Schedule Meeting')),
+                ],
+              ),
             ),
-          ),
         ],
 
         // Not Connected State Actions
         if (!isConnected && !isPending) ...[
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'connect',
             child: Row(
               children: [
-                Icon(Icons.handshake_outlined, size: 20),
-                SizedBox(width: 12),
-                Text('Connect to Collaborate'),
+                const Icon(Icons.handshake_outlined, size: 20),
+                const SizedBox(width: 12),
+                Text(AppConfigService.instance.translate('connect_to_collaborate', 'Connect to Collaborate')),
               ],
             ),
           ),
         ],
 
-        const PopupMenuItem(
-          value: 'share',
-          child: Row(
-            children: [
-              Icon(Icons.ios_share_outlined, size: 20),
-              SizedBox(width: 12),
-              Text('Share Profile'),
-            ],
+        if (AppConfigService.instance.isFeatureEnabled('share_profile'))
+          PopupMenuItem(
+            value: 'share',
+            child: Row(
+              children: [
+                const Icon(Icons.ios_share_outlined, size: 20),
+                const SizedBox(width: 12),
+                Text(AppConfigService.instance.translate('share_profile', 'Share Profile')),
+              ],
+            ),
           ),
-        ),
 
         const PopupMenuDivider(),
 
         if (isPending)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'cancel',
             child: Row(
               children: [
-                Icon(Icons.cancel_outlined, size: 20, color: Colors.red),
-                SizedBox(width: 12),
-                Text('Withdraw Request', style: TextStyle(color: Colors.red)),
+                const Icon(Icons.cancel_outlined, size: 20, color: Colors.red),
+                const SizedBox(width: 12),
+                Text(
+                  AppConfigService.instance.translate('withdraw_request', 'Withdraw Request'),
+                  style: const TextStyle(color: Colors.red),
+                ),
               ],
             ),
           ),
 
         if (isConnected)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'remove',
             child: Row(
               children: [
-                Icon(Icons.person_remove_outlined, size: 20, color: Colors.red),
-                SizedBox(width: 12),
-                Text('Remove Connection', style: TextStyle(color: Colors.red)),
+                const Icon(Icons.person_remove_outlined, size: 20, color: Colors.red),
+                const SizedBox(width: 12),
+                Text(
+                  AppConfigService.instance.translate('remove_connection', 'Remove Connection'),
+                  style: const TextStyle(color: Colors.red),
+                ),
               ],
             ),
           ),
 
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'report',
           child: Row(
             children: [
-              Icon(Icons.flag_outlined, size: 20, color: Colors.red),
-              SizedBox(width: 12),
-              Text('Report Profile', style: TextStyle(color: Colors.red)),
+              const Icon(Icons.flag_outlined, size: 20, color: Colors.red),
+              const SizedBox(width: 12),
+              Text(
+                AppConfigService.instance.translate('report_profile', 'Report Profile'),
+                style: const TextStyle(color: Colors.red),
+              ),
             ],
           ),
         ),
 
-        const PopupMenuItem(
-          value: 'block',
-          child: Row(
-            children: [
-              Icon(Icons.block, size: 20, color: Colors.red),
-              SizedBox(width: 12),
-              Text('Block User', style: TextStyle(color: Colors.red)),
-            ],
+        if (AppConfigService.instance.isFeatureEnabled('blocked_users'))
+          PopupMenuItem(
+            value: 'block',
+            child: Row(
+              children: [
+                const Icon(Icons.block, size: 20, color: Colors.red),
+                const SizedBox(width: 12),
+                Text(
+                  AppConfigService.instance.translate('block_user', 'Block User'),
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -964,7 +982,8 @@ Visibility: $visibility | Connection Status: $status
   ) async {
     try {
       await AccessControlService.refreshFromServerIfPossible();
-      if (AccessControlService.isFreePeer) {
+      if (AccessControlService.isFreePeer &&
+          AppConfigService.instance.isFeatureEnabled('subscriptions')) {
         if (context.mounted) {
           await showSubscriptionBottomSheet(context);
         }
@@ -1023,7 +1042,9 @@ Visibility: $visibility | Connection Status: $status
       context.read<ProfileBloc>().add(ConnectUserEvent(widget.memberId));
       widget.onConnectionStatusChanged?.call();
     }
-    if (isFree && context.mounted) {
+    if (isFree &&
+        AppConfigService.instance.isFeatureEnabled('subscriptions') &&
+        context.mounted) {
       Navigator.of(context).push(SubscriptionScreen.route());
     }
   }
@@ -1065,6 +1086,8 @@ Visibility: $visibility | Connection Status: $status
     final member = state.profile;
     final status = member.connectionStatus?.toLowerCase() ?? 'none';
     final isConnected = status == 'connected';
+    final showChat = AppConfigService.instance.isFeatureEnabled('chat_messaging');
+    final showSchedule = AppConfigService.instance.isFeatureEnabled('meeting_schedule');
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -1094,9 +1117,11 @@ Visibility: $visibility | Connection Status: $status
                 SizedBox(width: scaleFor(9)),
                 // Secondary action: Schedule Meeting if connected, "Say Hi" if not connected
                 if (isConnected) ...[
-                  _buildSecondaryIconButton(context, member, status, scaleFor),
-                  SizedBox(width: scaleFor(9)),
-                ] else ...[
+                  if (showSchedule) ...[
+                    _buildSecondaryIconButton(context, member, status, scaleFor),
+                    SizedBox(width: scaleFor(9)),
+                  ],
+                ] else if (showChat) ...[
                   Expanded(
                     child: _actionButton(
                       label: 'Say Hi',
@@ -1128,14 +1153,27 @@ Visibility: $visibility | Connection Status: $status
   ) {
     final isConnected = status == 'connected';
     final isPending = status == 'pending' || status == 'requested';
+    final showChat = AppConfigService.instance.isFeatureEnabled('chat_messaging');
 
     if (isConnected) {
+      if (showChat) {
+        return _actionButton(
+          label: 'Message',
+          icon: Icons.chat_bubble,
+          onTap: () => _handleMessage(context, member),
+          scaleFor: scaleFor,
+          isPrimary: true,
+        );
+      }
       return _actionButton(
-        label: 'Message',
-        icon: Icons.chat_bubble,
-        onTap: () => _handleMessage(context, member),
+        label: 'Connected',
+        icon: Icons.check_circle,
+        onTap: null,
         scaleFor: scaleFor,
-        isPrimary: true,
+        isPrimary: false,
+        backgroundColor: AppColor.successLight,
+        textColor: AppColor.success,
+        borderColor: AppColor.success.withValues(alpha: 0.3),
       );
     } else if (isPending) {
       return _actionButton(

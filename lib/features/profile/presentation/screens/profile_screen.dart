@@ -34,8 +34,6 @@ import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/milestones/presentation/screens/coin_milestones_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_certificate_row.dart';
-import 'package:unity/features/profile/presentation/widgets/profile_views_row.dart';
-import 'package:unity/features/profile/presentation/screens/profile_views_history_screen.dart';
 import 'package:unity/features/profile/presentation/screens/global_peer_certificate_screen.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 
@@ -347,7 +345,8 @@ DOB: ${p.dob} | Gender: ${p.gender}
                   onPressed: () => Navigator.maybePop(context),
                 ),
                 actions: [
-                  if (widget.isOwnProfile)
+                  if (widget.isOwnProfile &&
+                      AppConfigService.instance.isFeatureEnabled('all_activities'))
                     BlocBuilder<ProfileBloc, ProfileState>(
                       builder: (context, profileState) {
                         return IconButton(
@@ -380,7 +379,8 @@ DOB: ${p.dob} | Gender: ${p.gender}
                         );
                       },
                     ),
-                  if (widget.isOwnProfile)
+                  if (widget.isOwnProfile &&
+                      AppConfigService.instance.isFeatureEnabled('menu'))
                     BlocBuilder<HomeBloc, HomeState>(
                       builder: (context, homeState) {
                         final count = homeState.meetingRequestsCount;
@@ -388,7 +388,7 @@ DOB: ${p.dob} | Gender: ${p.gender}
                           alignment: Alignment.center,
                           children: [
                             IconButton(
-                              tooltip: "Menu",
+                              tooltip: AppConfigService.instance.translate('menu', 'Menu'),
                               icon: Icon(
                                 Iconsax.menu_1,
                                 color: AppColor.textPrimary,
@@ -792,6 +792,7 @@ DOB: ${p.dob} | Gender: ${p.gender}
                         : null,
                   ),
                   if (widget.isOwnProfile &&
+                      AppConfigService.instance.isFeatureEnabled('leadership_certificate') &&
                       (profile.membershipStatus?.toLowerCase() == 'member' ||
                           profile.membershipStatus?.toLowerCase() == 'active' ||
                           (profile.membershipEndsAt != null &&
@@ -845,9 +846,10 @@ DOB: ${p.dob} | Gender: ${p.gender}
                   ],
                   SizedBox(height: _scaleFor(16)),
                   ProfileExtensiveInfo(profile: profile, scaleFor: _scaleFor),
-                  if (profile.willingToMentor ||
-                      profile.openToCrossCityCollaboration ||
-                      profile.openToSpeakingAtEvents) ...[
+                  if (AppConfigService.instance.isFeatureEnabled('collab_preferences') &&
+                      (profile.willingToMentor ||
+                          profile.openToCrossCityCollaboration ||
+                          profile.openToSpeakingAtEvents)) ...[
                     SizedBox(height: _scaleFor(16)),
                     ProfileCollabPreferences(
                       willingToMentor: profile.willingToMentor,
@@ -869,19 +871,22 @@ DOB: ${p.dob} | Gender: ${p.gender}
                     profile: profile,
                     scaleFor: _scaleFor,
                   ),
-                  SizedBox(height: _scaleFor(24)),
-                  Text(
-                    'Posts'.toUpperCase(),
-                    style: AppTypography.caption.copyWith(
-                      color: AppColor.textTertiary,
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.w700,
+                  if (AppConfigService.instance.isFeatureEnabled('user_posts')) ...[
+                    SizedBox(height: _scaleFor(24)),
+                    Text(
+                      AppConfigService.instance.translate('posts', 'Posts').toUpperCase(),
+                      style: AppTypography.caption.copyWith(
+                        color: AppColor.textTertiary,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
-            if (state.isLoadingPosts ||
+            if (AppConfigService.instance.isFeatureEnabled('user_posts')) ...[
+              if (state.isLoadingPosts ||
                 (widget.isOwnProfile &&
                     _isLoadingCreatives &&
                     mergedList.isEmpty))
@@ -1095,6 +1100,7 @@ DOB: ${p.dob} | Gender: ${p.gender}
                   );
                 },
               ),
+            ],
             SizedBox(height: _scaleFor(40)),
           ],
         ),

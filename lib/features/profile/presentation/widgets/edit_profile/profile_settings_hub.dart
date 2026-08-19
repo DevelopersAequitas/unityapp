@@ -5,6 +5,8 @@ import 'package:unity/features/profile/presentation/widgets/profile_completion_b
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
+import 'package:unity/services/app_config_service.dart';
+
 /// A modular settings hub widget that displays the profile strength card
 /// and sections of profile/settings actions.
 class ProfileSettingsHub extends StatelessWidget {
@@ -60,12 +62,13 @@ class ProfileSettingsHub extends StatelessWidget {
               showImportantBadge: false,
               onTap: onOpenPersonalDetails,
             ),
-            ProfileSettingsTile(
-              icon: Iconsax.briefcase,
-              label: ' Business Info',
-              showImportantBadge: false,
-              onTap: onOpenWorkDetails,
-            ),
+            if (AppConfigService.instance.isFeatureEnabled('business_profile'))
+              ProfileSettingsTile(
+                icon: Iconsax.briefcase,
+                label: ' Business Info',
+                showImportantBadge: false,
+                onTap: onOpenWorkDetails,
+              ),
           ],
         ),
         const SizedBox(height: 16.0),

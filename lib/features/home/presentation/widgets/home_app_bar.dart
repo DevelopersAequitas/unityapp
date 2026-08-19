@@ -12,6 +12,8 @@ import 'home_app_bar/home_app_bar_profile_action.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/qr/presentation/screens/qr_profile_screen.dart';
 
+import 'package:unity/services/app_config_service.dart';
+
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final UserProfile? profile;
   final VoidCallback? onOpenDrawer;
@@ -23,6 +25,13 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final showQr = AppConfigService.instance.isFeatureEnabled('qr_scan') ||
+        AppConfigService.instance.isFeatureEnabled('qr_code_modal');
+    final showNotifications =
+        AppConfigService.instance.isFeatureEnabled('notifications');
+    final showMessages =
+        AppConfigService.instance.isFeatureEnabled('chat_messaging');
+
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, homeState) {
         return SharedAppBar(
@@ -41,29 +50,32 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.only(right: 12.0),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: Icon(
-                      Iconsax.scan_barcode,
-                      color: AppColor.headingtext,
-                    ),
-                    onPressed: () {
-                      if (homeState.profile == null) return;
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => QrProfileScreen(
-                            userId: homeState.profile!.id,
-                            userName: homeState.profile!.fullName,
-                            userAvatar: homeState.profile!.avatar,
-                            referralCode: homeState.profile!.referralCode,
+                  if (showQr)
+                    IconButton(
+                      icon: Icon(
+                        Iconsax.scan_barcode,
+                        color: AppColor.headingtext,
+                      ),
+                      onPressed: () {
+                        if (homeState.profile == null) return;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => QrProfileScreen(
+                              userId: homeState.profile!.id,
+                              userName: homeState.profile!.fullName,
+                              userAvatar: homeState.profile!.avatar,
+                              referralCode: homeState.profile!.referralCode,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
 
-                  HomeAppBarNotificationAction(state: homeState),
-                  HomeAppBarMessagesAction(state: homeState),
+                  if (showNotifications)
+                    HomeAppBarNotificationAction(state: homeState),
+                  if (showMessages)
+                    HomeAppBarMessagesAction(state: homeState),
                 ],
               ),
             ),

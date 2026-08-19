@@ -467,11 +467,29 @@ class HighlightHelper {
     ];
 
     return allSections.map((section) {
+      final sectionTitle = AppConfigService.instance.translate(
+        section.title.toLowerCase().replaceAll(' ', '_'),
+        section.title,
+      );
       return GridSectionDefinition(
-        title: section.title,
+        title: sectionTitle,
         items: section.items.where((item) {
           if (item.featureKey == null) return true;
           return AppConfigService.instance.isFeatureEnabled(item.featureKey!);
+        }).map((item) {
+          final itemTitle = AppConfigService.instance.translate(
+            item.featureKey ?? item.title.toLowerCase().replaceAll(' ', '_'),
+            item.title,
+          );
+          return GridItemDefinition(
+            icon: item.icon,
+            title: itemTitle,
+            onTap: item.onTap,
+            assetIconPath: item.assetIconPath,
+            locked: item.locked,
+            badgeCount: item.badgeCount,
+            featureKey: item.featureKey,
+          );
         }).toList(),
       );
     }).where((section) => section.items.isNotEmpty).toList();

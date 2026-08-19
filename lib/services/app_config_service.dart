@@ -269,7 +269,41 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'submit_an_impact_from_the_activities_tab': 'Submit an impact from the Activities tab to see it here.',
   };
 
-  static final Map<String, bool> _defaultFeatures = {
+  static final Map<String, bool> _defaultFeaturesPeers = {
+    'events': true,
+    'referrals': true,
+    'business_deals': true,
+    'p2p_meetings': true,
+    'testimonials': true,
+    'requirements': true,
+    'collaborations': true,
+    'collaboration_ask': true,
+    'visitor_registration': true,
+    'add_impact': true,
+    'claim_coins': true,
+    'coins_wallet': true,
+    'leaderboard': true,
+    'impact_score': true,
+    'badges': true,
+    'gratitude_score': false,
+    'circles': true,
+    'chat_messaging': true,
+    'geo_nearby': true,
+    'circulars': true,
+    'gallery': true,
+    'videos': true,
+    'meeting_schedule': true,
+    'invoices': true,
+    'blocked_users': true,
+    'welcome_creative': true,
+    'feedback': true,
+    'qr_scan': true,
+    'community_feed': true,
+    'leadership_form': true,
+    'recommend_peer': true,
+  };
+
+  static final Map<String, bool> _defaultFeaturesGreenpreneur = {
     'events': true,
     'referrals': true,
     'business_deals': true,
@@ -303,24 +337,62 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'recommend_peer': true,
   };
 
+  static final Map<String, bool> _defaultFeatures = _defaultFeaturesPeers;
+
+  static final Map<String, bool> _defaultFeaturesFampreneur = {
+    'events': true,
+    'referrals': true,
+    'business_deals': true,
+    'p2p_meetings': true,
+    'testimonials': true,
+    'requirements': true,
+    'collaborations': true,
+    'collaboration_ask': false,
+    'visitor_registration': true,
+    'add_impact': true,
+    'claim_coins': true,
+    'coins_wallet': true,
+    'leaderboard': true,
+    'impact_score': true,
+    'badges': true,
+    'gratitude_score': false,
+    'circles': false,
+    'chat_messaging': true,
+    'geo_nearby': false,
+    'circulars': false,
+    'gallery': true,
+    'videos': true,
+    'meeting_schedule': true,
+    'invoices': true,
+    'blocked_users': true,
+    'welcome_creative': true,
+    'feedback': true,
+    'qr_scan': true,
+    'community_feed': true,
+    'leadership_form': true,
+    'recommend_peer': true,
+    'leadership_certificate': false,
+    'entrepreneur_certificate': true,
+  };
+
   static final Map<String, dynamic> _defaultAppInfoFampreneur = {
-    'app_name': 'Fempreneur Unity',
-    'primary_color': '#D81B60',
-    'primary_dark_color': '#880E4F',
-    'primary_light_color': '#F48FB1',
-    'primary_ultra_light_color': '#FCE4EC',
-    'secondary_color': '#4A148C',
-    'secondary_light_color': '#7B1FA2',
-    'background_color': '#FFFFFF',
+    'app_name': 'Fempreneur',
+    'primary_color': '#6a1b9a',
+    'primary_dark_color': '#5700ad',
+    'primary_light_color': '#9c27b0',
+    'primary_ultra_light_color': '#e8f5e9',
+    'secondary_color': '#454545',
+    'secondary_light_color': '#616161',
+    'background_color': '#f5f7fa',
     'background_light_color': '#F8F9FA',
     'background_secondary_color': '#F5F7FA',
     'background_dark_color': '#F0F2F5',
     'card_background_color': '#FFFFFF',
     'card_border_color': '#E5E7EB',
-    'text_primary_color': '#880E4F',
-    'text_secondary_color': '#6B7280',
-    'splash_bg_color': '#FCE4EC',
-    'playstore_url': 'https://play.google.com/store/apps/details?id=com.unity.fampreneur',
+    'text_primary_color': '#272527',
+    'text_secondary_color': '#6b7280',
+    'splash_bg_color': '#F3E5F5',
+    'playstore_url': 'https://play.google.com/store/apps/details?id=com.greenpreneur.greenpreneur',
     'appstore_url': 'https://apps.apple.com/app/id1234567890',
   };
 
@@ -496,6 +568,24 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
           if (serverLabels.containsKey('feed')) {
             foundVal = serverLabels['feed']?.toString();
           }
+        } else if (key == 'impact_tab' || key == 'impact' || key == 'impact_score' || key == 'green_impact_tab') {
+          if (serverLabels.containsKey('lives_impacted')) {
+            foundVal = serverLabels['lives_impacted']?.toString();
+          } else if (serverLabels.containsKey('impact')) {
+            foundVal = serverLabels['impact']?.toString();
+          } else if (serverLabels.containsKey('impact_score')) {
+            foundVal = serverLabels['impact_score']?.toString();
+          }
+        }
+      }
+
+      // Check icons list for matching icon_name if label not in labels map
+      if (foundVal == null || foundVal.isEmpty) {
+        final iconConfig = getIconConfig('bottom_navigation', key) ??
+            getIconConfig('bottom_navigation', 'bottom_nav_${key.replaceAll('_tab', '')}') ??
+            getIconConfig('bottom_navigation', key.replaceAll('_tab', ''));
+        if (iconConfig != null && iconConfig['icon_name'] != null) {
+          foundVal = iconConfig['icon_name']?.toString();
         }
       }
 
@@ -526,35 +616,86 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     final serverFeatures = _configData['features'];
     
     // Resolve alias mappings back-and-forth between local keys and proposed backend keys
-    final aliases = {
-      'gratitude_score': 'gratitude_script',
-      'gratitude_script': 'gratitude_score',
-      'introduced_peers': 'top_community_builders',
-      'top_community_builders': 'introduced_peers',
-      'become_mentor': 'become_a_mentor',
-      'become_a_mentor': 'become_mentor',
-      'become_speaker': 'become_a_speaker',
-      'become_a_speaker': 'become_speaker',
-      'sme_story': 'vyapaar_jagat',
-      'vyapaar_jagat': 'sme_story',
-      'leadership_certificate': 'leadership_certification',
-      'leadership_certification': 'leadership_certificate',
-      'entrepreneur_certificate': 'entrepreneur_certification',
-      'entrepreneur_certification': 'entrepreneur_certificate',
-      'requirements': 'open_requirements',
-      'open_requirements': 'requirements',
-      'leadership_form': 'leadership_role',
-      'leadership_role': 'leadership_form',
-      'invite_friends': 'my_network_screen',
-      'my_network_screen': 'invite_friends',
+    final Map<String, List<String>> aliases = {
+      'geo_nearby': ['near_me', 'nearby', 'geo_nearby_screen'],
+      'near_me': ['geo_nearby', 'nearby', 'geo_nearby_screen'],
+      'nearby': ['geo_nearby', 'near_me', 'geo_nearby_screen'],
+      'geo_nearby_screen': ['geo_nearby', 'near_me', 'nearby'],
+      'community_feed': ['feed'],
+      'feed': ['community_feed'],
+      'impact_score': ['impact', 'lives_impact', 'lives_impacted', 'life_impact', 'add_impact'],
+      'impact': ['impact_score', 'lives_impact', 'lives_impacted', 'life_impact'],
+      'lives_impact': ['impact_score', 'impact', 'lives_impacted', 'life_impact'],
+      'lives_impacted': ['impact_score', 'impact', 'lives_impact', 'life_impact'],
+      'life_impact': ['impact_score', 'impact', 'lives_impact', 'lives_impacted'],
+      'coins': ['coins_wallet', 'claim_coins', 'my_coins'],
+      'coins_wallet': ['coins', 'claim_coins', 'my_coins'],
+      'claim_coins': ['coins_wallet', 'coins', 'my_coins'],
+      'my_coins': ['coins_wallet', 'coins', 'claim_coins'],
+      'gratitude_score': ['gratitude_script'],
+      'gratitude_script': ['gratitude_score'],
+      'introduced_peers': ['top_community_builders'],
+      'top_community_builders': ['introduced_peers'],
+      'become_mentor': ['become_a_mentor'],
+      'become_a_mentor': ['become_mentor'],
+      'become_speaker': ['become_a_speaker'],
+      'become_a_speaker': ['become_speaker'],
+      'sme_story': ['vyapaar_jagat'],
+      'vyapaar_jagat': ['sme_story'],
+      'leadership_certificate': ['leadership_certification'],
+      'leadership_certification': ['leadership_certificate'],
+      'entrepreneur_certificate': ['entrepreneur_certification'],
+      'entrepreneur_certification': ['entrepreneur_certificate'],
+      'requirements': ['open_requirements'],
+      'open_requirements': ['requirements'],
+      'leadership_form': ['leadership_role'],
+      'leadership_role': ['leadership_form'],
+      'invite_friends': ['my_network_screen'],
+      'my_network_screen': ['invite_friends'],
+      'visitor_registration': ['register_visitor'],
+      'register_visitor': ['visitor_registration'],
+      'circulars': ['circular'],
+      'circular': ['circulars'],
+      'last_month_activity': ['monthly_summary'],
+      'monthly_summary': ['last_month_activity'],
+      'birthday_anniversary': ['birthdays'],
+      'birthdays': ['birthday_anniversary'],
+      'business_profile': ['business_info'],
+      'business_info': ['business_profile'],
+      'user_posts': ['posts'],
+      'posts': ['user_posts'],
+      'all_activities': ['activity_summary'],
+      'activity_summary': ['all_activities'],
+      'collab_preferences': ['collaboration_preferences'],
+      'collaboration_preferences': ['collab_preferences'],
     };
 
     final List<String> keysToCheck = [featureKey];
     if (aliases.containsKey(featureKey)) {
-      keysToCheck.add(aliases[featureKey]!);
+      keysToCheck.addAll(aliases[featureKey]!);
     }
 
     for (final checkKey in keysToCheck) {
+      // Case 0: Check icons list for explicitly inactive items (is_active: false)
+      final icons = _configData['icons'];
+      if (icons is Map) {
+        for (final group in icons.values) {
+          if (group is List) {
+            for (final item in group) {
+              if (item is Map) {
+                final fKey = item['feature_key'] ?? item['menu_key'] ?? item['icon_key'] ?? '';
+                if (fKey == checkKey || fKey == 'bottom_nav_$checkKey' || fKey == 'drawer_$checkKey') {
+                  final isActive = item['is_active'] ?? item['is_enabled'] ?? item['active'];
+                  if (isActive == false || isActive == 'false' || isActive == 0) {
+                    return false;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
       // Case 1: Map format
       if (serverFeatures is Map) {
         if (serverFeatures.containsKey(checkKey)) {
@@ -563,6 +704,15 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
           if (val is String) return val.toLowerCase() == 'true' || val == '1';
           if (val is num) return val == 1;
         }
+      }
+
+      // Case 1b: Check dashboard_widgets map
+      final dashboardWidgets = _configData['dashboard_widgets'];
+      if (dashboardWidgets is Map && dashboardWidgets.containsKey(checkKey)) {
+        final val = dashboardWidgets[checkKey];
+        if (val is bool) return val;
+        if (val is String) return val.toLowerCase() == 'true' || val == '1';
+        if (val is num) return val == 1;
       }
       
       // Case 2: List of maps format
@@ -583,6 +733,18 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     
     // Check fallback in defaults list
     for (final checkKey in keysToCheck) {
+      if (AppEnvironment.product == Product.fampreneur &&
+          _defaultFeaturesFampreneur.containsKey(checkKey)) {
+        return _defaultFeaturesFampreneur[checkKey]!;
+      }
+      if (AppEnvironment.product == Product.greenpreneur &&
+          _defaultFeaturesGreenpreneur.containsKey(checkKey)) {
+        return _defaultFeaturesGreenpreneur[checkKey]!;
+      }
+      if (AppEnvironment.product == Product.peers &&
+          _defaultFeaturesPeers.containsKey(checkKey)) {
+        return _defaultFeaturesPeers[checkKey]!;
+      }
       if (_defaultFeatures.containsKey(checkKey)) {
         return _defaultFeatures[checkKey]!;
       }

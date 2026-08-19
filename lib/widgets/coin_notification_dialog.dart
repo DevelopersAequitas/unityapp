@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/services/settings_preferences_service.dart';
+import 'package:unity/services/database_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -13,6 +14,9 @@ class CoinNotificationDialog extends StatelessWidget {
   final String message;
   final int? impactEarned;
   final String? activityName;
+
+  // Track app start time to filter out old/stale past transactions
+  static final DateTime appStartTime = DateTime.now();
 
   // Track if a dialog is already showing to prevent duplicates
   static bool _isShowing = false;
@@ -68,12 +72,11 @@ class CoinNotificationDialog extends StatelessWidget {
   }) async {
     final now = DateTime.now();
 
-
     if (isManual) {
       _lastManualShowTime = now;
     } else {
-      // If this is an automatic trigger, suppress it if a manual dialog was shown recently (15 seconds)
-      if (_lastManualShowTime != null && now.difference(_lastManualShowTime!) < const Duration(seconds: 15)) {
+      // If this is an automatic trigger, suppress it if a manual dialog was shown recently (30 seconds)
+      if (_lastManualShowTime != null && now.difference(_lastManualShowTime!) < const Duration(seconds: 30)) {
         return;
       }
     }
@@ -81,17 +84,27 @@ class CoinNotificationDialog extends StatelessWidget {
     // 1. Prevent overlapping dialogs
     if (_isShowing) return;
 
-    // 2. Prevent consecutive dialog triggers within a 5-second throttle window
-    if (_lastShownTime != null && now.difference(_lastShownTime!) < const Duration(seconds: 5)) {
+    // 2. Prevent consecutive automatic dialog triggers within a 10-second throttle window
+    if (!isManual && _lastShownTime != null && now.difference(_lastShownTime!) < const Duration(seconds: 10)) {
       return;
     }
 
-    // 3. Prevent showing duplicate transaction IDs on automatic Bloc refreshes
-    if (transactionId != null) {
+    // 3. Prevent showing duplicate transaction IDs across sessions with SQLite persistence
+    if (transactionId != null && transactionId.isNotEmpty) {
       if (_shownTransactionIds.contains(transactionId)) {
         return;
       }
+      try {
+        final alreadyShown = await DatabaseService.instance.get('shown_coin_tx_$transactionId');
+        if (alreadyShown != null) {
+          _shownTransactionIds.add(transactionId);
+          return;
+        }
+      } catch (_) {}
       _shownTransactionIds.add(transactionId);
+      try {
+        await DatabaseService.instance.set('shown_coin_tx_$transactionId', true);
+      } catch (_) {}
     }
 
     // 4. Prevent showing the same activity if it was recently shown (within 60 seconds)
@@ -104,13 +117,21 @@ class CoinNotificationDialog extends StatelessWidget {
         normKey = 'p2p meeting';
       } else if (normKey.contains('testimonial')) {
         normKey = 'testimonial';
+      } else if (normKey.contains('deal') || normKey.contains('business')) {
+        normKey = 'business deal';
+      } else if (normKey.contains('referral')) {
+        normKey = 'referral';
       } else if (normKey.contains('profile')) {
         normKey = 'complete profile';
+      } else if (normKey.contains('requirement')) {
+        normKey = 'requirement';
       }
 
-      final lastShown = _lastShownActivityTimes[normKey];
-      if (lastShown != null && now.difference(lastShown) < const Duration(seconds: 60)) {
-        return;
+      if (!isManual) {
+        final lastShown = _lastShownActivityTimes[normKey];
+        if (lastShown != null && now.difference(lastShown) < const Duration(seconds: 60)) {
+          return;
+        }
       }
       _lastShownActivityTimes[normKey] = now;
     }

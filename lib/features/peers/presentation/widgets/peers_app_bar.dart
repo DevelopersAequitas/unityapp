@@ -1,23 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+// import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
-import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
-import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+// import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
+// import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+// import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+// import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
-import 'package:unity/utils/media_url_utils.dart';
+// import 'package:unity/utils/media_url_utils.dart';
+
+import 'package:unity/services/app_config_service.dart';
 
 /// AppBar for [MyPeersScreen].
-///
-/// When [isSearching] is false, shows:
-///   - "My Peers" title (left-aligned)
-///   - 🔍 search icon → triggers [onSearchOpen]
-///   - 🏆 trophy icon → navigates to LeaderboardScreen
-///   - user avatar  → navigates to ProfileScreen
-///
-/// When [isSearching] is true, the title area becomes a live search field.
 class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool isSearching;
   final TextEditingController searchController;
@@ -53,15 +47,22 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   // ── Normal title
   Widget _buildTitle() {
-    return const Padding(
-      padding: EdgeInsets.only(left: 4),
+    final title = AppConfigService.instance.translate(
+      'my_peers',
+      AppConfigService.instance
+              .getIconConfig('bottom_navigation', 'bottom_nav_my_peers')?['icon_name']
+              ?.toString() ??
+          'My Peers',
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
       child: Text(
-        'My Peers',
-        style: TextStyle(
+        title,
+        style: const TextStyle(
           fontSize: 18,
-          // fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: Color(0xFF0F172A),
-          // letterSpacing: -0.4,
         ),
       ),
     );
@@ -106,6 +107,9 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   // ── Normal action buttons
   List<Widget> _buildActions(BuildContext context) {
+    if (!AppConfigService.instance.isFeatureEnabled('peers_search')) {
+      return const [SizedBox(width: 8)];
+    }
     return [
       // 🔍 Search
       IconButton(
@@ -116,95 +120,82 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         onPressed: onSearchOpen,
       ),
-      // 🏆 Leaderboard
-      IconButton(
-        icon: const Icon(Iconsax.cup, color: Color(0xFFF97316), size: 20),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
-          );
-        },
-      ),
-      const SizedBox(width: 4),
-      // 👤 User avatar
-      _UserAvatarButton(),
       const SizedBox(width: 8),
     ];
   }
 }
 
-/// Small avatar button in the AppBar that navigates to own ProfileScreen.
-class _UserAvatarButton extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<ProfileBloc, ProfileState>(
-      builder: (context, state) {
-        String avatarUrl = '';
-        String name = 'U';
-        if (state is ProfileSuccess) {
-          avatarUrl = state.profile.avatar;
-          name = state.profile.fullName;
-        }
+// /// Small avatar button in the AppBar that navigates to own ProfileScreen.
+// class _UserAvatarButton extends StatelessWidget {
+//   @override
+//   Widget build(BuildContext context) {
+//     return BlocBuilder<ProfileBloc, ProfileState>(
+//       builder: (context, state) {
+//         String avatarUrl = '';
+//         String name = 'U';
+//         if (state is ProfileSuccess) {
+//           avatarUrl = state.profile.avatar;
+//           name = state.profile.fullName;
+//         }
 
-        final resolvedUrl = MediaUrlUtils.resolveMediaUrl(avatarUrl);
-        final hasImage =
-            resolvedUrl.isNotEmpty &&
-            !resolvedUrl.contains('peersuser.png') &&
-            (resolvedUrl.startsWith('http') ||
-                resolvedUrl.startsWith('assets/'));
+//         final resolvedUrl = MediaUrlUtils.resolveMediaUrl(avatarUrl);
+//         final hasImage =
+//             resolvedUrl.isNotEmpty &&
+//             !resolvedUrl.contains('peersuser.png') &&
+//             (resolvedUrl.startsWith('http') ||
+//                 resolvedUrl.startsWith('assets/'));
 
-        String initials = '?';
-        if (name.isNotEmpty) {
-          final parts = name.trim().split(RegExp(r'\s+'));
-          initials = parts.length > 1
-              ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-              : parts[0][0].toUpperCase();
-        }
+//         String initials = '?';
+//         if (name.isNotEmpty) {
+//           final parts = name.trim().split(RegExp(r'\s+'));
+//           initials = parts.length > 1
+//               ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+//               : parts[0][0].toUpperCase();
+//         }
 
-        return GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const ProfileScreen(isOwnProfile: true),
-              ),
-            );
-          },
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEEF2FF),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: const Color(0xFF6366F1).withValues(alpha: 0.3),
-                width: 1.5,
-              ),
-              image: hasImage
-                  ? DecorationImage(
-                      image: resolvedUrl.startsWith('http')
-                          ? NetworkImage(resolvedUrl)
-                          : AssetImage(resolvedUrl) as ImageProvider,
-                      fit: BoxFit.cover,
-                    )
-                  : null,
-            ),
-            child: !hasImage
-                ? Center(
-                    child: Text(
-                      initials,
-                      style: const TextStyle(
-                        color: Color(0xFF6366F1),
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  )
-                : null,
-          ),
-        );
-      },
-    );
-  }
-}
+//         return GestureDetector(
+//           onTap: () {
+//             Navigator.push(
+//               context,
+//               MaterialPageRoute(
+//                 builder: (_) => const ProfileScreen(isOwnProfile: true),
+//               ),
+//             );
+//           },
+//           child: Container(
+//             width: 32,
+//             height: 32,
+//             decoration: BoxDecoration(
+//               color: const Color(0xFFEEF2FF),
+//               shape: BoxShape.circle,
+//               border: Border.all(
+//                 color: const Color(0xFF6366F1).withValues(alpha: 0.3),
+//                 width: 1.5,
+//               ),
+//               image: hasImage
+//                   ? DecorationImage(
+//                       image: resolvedUrl.startsWith('http')
+//                           ? NetworkImage(resolvedUrl)
+//                           : AssetImage(resolvedUrl) as ImageProvider,
+//                       fit: BoxFit.cover,
+//                     )
+//                   : null,
+//             ),
+//             child: !hasImage
+//                 ? Center(
+//                     child: Text(
+//                       initials,
+//                       style: const TextStyle(
+//                         color: Color(0xFF6366F1),
+//                         fontSize: 11,
+//                         fontWeight: FontWeight.bold,
+//                       ),
+//                     ),
+//                   )
+//                 : null,
+//           ),
+//         );
+//       },
+//     );
+//   }
+// }

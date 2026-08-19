@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.brapps.pgu</string>
+	<string>com.unity.fempreneur</string>
 	<key>PROJECT_ID</key>
 	<string>peers-global-app</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:1064828045029:ios:015a49def3ee34e342f60c</string>
+	<string>1:1064828045029:ios:9a0a22bf5c518fdc42f60c</string>
 </dict>
 </plist>

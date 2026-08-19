@@ -307,8 +307,7 @@ class PushNotificationService {
     await _localNotificationsPlugin.initialize(
       settings: initializationSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
-        if (response.payload != null) {
-          // Handle tap on local notification
+        if (response.payload != null && response.payload!.isNotEmpty) {
           try {
             final data = jsonDecode(response.payload!) as Map<String, dynamic>;
             NotificationNavigationService.instance.handleNotificationData(data);
@@ -318,6 +317,21 @@ class PushNotificationService {
         }
       },
     );
+
+    // Check if app was launched by tapping a local notification from terminated state
+    try {
+      final launchDetails =
+          await _localNotificationsPlugin.getNotificationAppLaunchDetails();
+      if (launchDetails?.didNotificationLaunchApp ?? false) {
+        final payloadStr = launchDetails?.notificationResponse?.payload;
+        if (payloadStr != null && payloadStr.isNotEmpty) {
+          final data = jsonDecode(payloadStr) as Map<String, dynamic>;
+          NotificationNavigationService.instance.handleNotificationData(data);
+        }
+      }
+    } catch (e) {
+      debugPrint('[FCM-Local] Error checking app launch details: $e');
+    }
 
     // Create Android notification channel with high importance
     if (Platform.isAndroid) {
@@ -407,11 +421,6 @@ class PushNotificationService {
 
       final playSound =
           await SettingsPreferencesService.getNotificationSound();
-
-      debugPrint(
-        '[FCM] Foreground message received. '
-        'title="$title", body="$body", data=${message.data}',
-      );
 
       // Show Real System Notification (Local)
       if (title != null && body != null) {

@@ -7,20 +7,21 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
-/// Modal bottom sheet or dialog for viewing, downloading, and sharing certificates.
+/// Modal bottom sheet for viewing, downloading, and sharing certificates.
 class CertificateViewerDialog extends StatefulWidget {
   final String certificateUrl;
   final String title;
   final String? subtitle;
+  final String? certificateNumber;
 
   const CertificateViewerDialog({
     super.key,
     required this.certificateUrl,
     this.title = 'Official Certificate',
     this.subtitle,
+    this.certificateNumber,
   });
 
   static Future<void> show(
@@ -28,6 +29,7 @@ class CertificateViewerDialog extends StatefulWidget {
     required String certificateUrl,
     String title = 'Official Certificate',
     String? subtitle,
+    String? certificateNumber,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -37,12 +39,14 @@ class CertificateViewerDialog extends StatefulWidget {
         certificateUrl: certificateUrl,
         title: title,
         subtitle: subtitle,
+        certificateNumber: certificateNumber,
       ),
     );
   }
 
   @override
-  State<CertificateViewerDialog> createState() => _CertificateViewerDialogState();
+  State<CertificateViewerDialog> createState() =>
+      _CertificateViewerDialogState();
 }
 
 class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
@@ -62,13 +66,12 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
 
   Future<void> _downloadCertificate() async {
     if (_isPdf) {
-      // Launch PDF in browser or external viewer
       final uri = Uri.parse(widget.certificateUrl);
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
         if (mounted) {
-          AppSnackBar.show(context, message: 'Could not open PDF certificate.', type: SnackBarType.error);
+          AppSnackBar.showError(context, 'Could not open PDF certificate.');
         }
       }
       return;
@@ -77,7 +80,8 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
     setState(() => _isProcessing = true);
 
     try {
-      final String? path = await _downloadCertificateFile(widget.certificateUrl);
+      final String? path =
+          await _downloadCertificateFile(widget.certificateUrl);
       if (path == null) {
         throw Exception('Failed to download certificate file.');
       }
@@ -86,26 +90,21 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
       if (!hasAccess) {
         final granted = await Gal.requestAccess();
         if (!granted) {
-          throw Exception('Gallery access denied.');
+          throw Exception('Gallery access permission denied.');
         }
       }
 
       await Gal.putImage(path);
 
       if (mounted) {
-        AppSnackBar.show(
+        AppSnackBar.showSuccess(
           context,
-          message: 'Certificate saved to gallery successfully!',
-          type: SnackBarType.success,
+          'Certificate saved to gallery successfully!',
         );
       }
     } catch (e) {
       if (mounted) {
-        AppSnackBar.show(
-          context,
-          message: 'Failed to save certificate: $e',
-          type: SnackBarType.error,
-        );
+        AppSnackBar.showError(context, 'Failed to save certificate: $e');
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -116,11 +115,18 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
     setState(() => _isProcessing = true);
 
     try {
-      final String? path = await _downloadCertificateFile(widget.certificateUrl);
+      final certNumText = widget.certificateNumber != null &&
+              widget.certificateNumber!.isNotEmpty
+          ? '\nCertificate No: ${widget.certificateNumber}'
+          : '';
+      final shareText =
+          'Check out my official ${widget.title} from Peers Global!$certNumText\n${widget.certificateUrl}';
+
+      final String? path =
+          await _downloadCertificateFile(widget.certificateUrl);
       if (path == null) {
-        // Fallback to sharing text link if file download fails
         await Share.share(
-          'Check out my official ${widget.title} from Peers Global:\n${widget.certificateUrl}',
+          shareText,
           subject: widget.title,
         );
         return;
@@ -129,16 +135,12 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
       final XFile xFile = XFile(path);
       await Share.shareXFiles(
         [xFile],
-        text: 'Check out my official ${widget.title} from Peers Global!',
+        text: shareText,
         subject: widget.title,
       );
     } catch (e) {
       if (mounted) {
-        AppSnackBar.show(
-          context,
-          message: 'Failed to share certificate: $e',
-          type: SnackBarType.error,
-        );
+        AppSnackBar.showError(context, 'Failed to share certificate: $e');
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -148,16 +150,15 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
-    final maxHeight = mediaQuery.size.height * 0.85;
+    final sheetHeight = mediaQuery.size.height * 0.88;
 
     return Container(
-      constraints: BoxConstraints(maxHeight: maxHeight),
+      height: sheetHeight,
       decoration: BoxDecoration(
         color: AppColor.background,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
           // Drag handle
           const SizedBox(height: 12),
@@ -176,7 +177,11 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Icon(Icons.workspace_premium_rounded, color: AppColor.primary, size: 28),
+                Icon(
+                  Icons.workspace_premium_rounded,
+                  color: const Color(0xFFD4AF37),
+                  size: 28,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -184,33 +189,60 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
                     children: [
                       Text(
                         widget.title,
-                        style: AppTypography.body.bold.withColor(AppColor.textHeading),
+                        style: AppTypography.body.bold
+                            .withColor(AppColor.textHeading),
                       ),
                       if (widget.subtitle != null)
                         Text(
                           widget.subtitle!,
-                          style: AppTypography.caption.withColor(AppColor.textSecondary),
+                          style: AppTypography.caption
+                              .withColor(AppColor.textSecondary),
                         ),
                     ],
                   ),
                 ),
+                if (widget.certificateNumber != null &&
+                    widget.certificateNumber!.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: const Color(0xFFD4AF37).withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      widget.certificateNumber!,
+                      style: AppTypography.captionSmall.semiBold
+                          .withColor(const Color(0xFFB8860B)),
+                    ),
+                  ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close_rounded, color: AppColor.textSecondary),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    color: AppColor.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
 
-          const Divider(height: 20),
+          const Divider(height: 16),
 
           // Certificate Preview Body
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
+                  width: double.infinity,
                   decoration: BoxDecoration(
                     color: AppColor.backgroundLight,
                     borderRadius: BorderRadius.circular(16),
@@ -221,16 +253,22 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.picture_as_pdf_rounded, size: 64, color: AppColor.primary),
+                              Icon(
+                                Icons.picture_as_pdf_rounded,
+                                size: 64,
+                                color: AppColor.primary,
+                              ),
                               const SizedBox(height: 16),
                               Text(
                                 'PDF Certificate Document',
-                                style: AppTypography.body.semiBold.withColor(AppColor.textHeading),
+                                style: AppTypography.body.semiBold
+                                    .withColor(AppColor.textHeading),
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Tap download/open to view full PDF document',
-                                style: AppTypography.caption.withColor(AppColor.textSecondary),
+                                'Tap Open PDF to view full document',
+                                style: AppTypography.caption
+                                    .withColor(AppColor.textSecondary),
                               ),
                             ],
                           ),
@@ -240,23 +278,62 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
                           maxScale: 4.0,
                           child: CachedNetworkImage(
                             imageUrl: widget.certificateUrl,
+                            fit: BoxFit.contain,
                             placeholder: (context, url) => const Center(
                               child: CircularProgressIndicator(),
                             ),
-                            errorWidget: (context, url, error) => Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Iconsax.gallery_slash, size: 48, color: AppColor.textTertiary),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'Certificate Preview Unavailable',
-                                    style: AppTypography.caption.medium.withColor(AppColor.textSecondary),
+                            errorWidget: (context, url, error) {
+                              return Image.network(
+                                widget.certificateUrl,
+                                fit: BoxFit.contain,
+                                loadingBuilder:
+                                    (context, child, loadingProgress) {
+                                  if (loadingProgress == null) return child;
+                                  return const Center(
+                                    child: CircularProgressIndicator(),
+                                  );
+                                },
+                                errorBuilder: (context, err, stack) => Center(
+                                  child: Column(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Iconsax.gallery_slash,
+                                        size: 48,
+                                        color: AppColor.textTertiary,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'Certificate Preview Unavailable',
+                                        style: AppTypography.caption.medium
+                                            .withColor(AppColor.textSecondary),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      TextButton.icon(
+                                        onPressed: () async {
+                                          final uri = Uri.parse(
+                                            widget.certificateUrl,
+                                          );
+                                          if (await canLaunchUrl(uri)) {
+                                            await launchUrl(
+                                              uri,
+                                              mode: LaunchMode
+                                                  .externalApplication,
+                                            );
+                                          }
+                                        },
+                                        icon: const Icon(
+                                          Icons.open_in_browser,
+                                          size: 16,
+                                        ),
+                                        label: const Text('Open in Browser'),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                            fit: BoxFit.contain,
+                                ),
+                              );
+                            },
                           ),
                         ),
                 ),
@@ -274,8 +351,13 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _isProcessing ? null : _downloadCertificate,
-                    icon: Icon(_isPdf ? Icons.open_in_new_rounded : Iconsax.document_download, size: 18),
-                    label: Text(_isPdf ? 'Open PDF' : 'Save Image'),
+                    icon: Icon(
+                      _isPdf
+                          ? Icons.open_in_new_rounded
+                          : Iconsax.document_download,
+                      size: 18,
+                    ),
+                    label: Text(_isPdf ? 'Open PDF' : 'Save to Gallery'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColor.primary,
                       side: BorderSide(color: AppColor.primary),
@@ -290,8 +372,12 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: _isProcessing ? null : _shareCertificate,
-                    icon: const Icon(Iconsax.share, size: 18, color: Colors.white),
-                    label: const Text('Share'),
+                    icon: const Icon(
+                      Iconsax.share,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                    label: const Text('Share Certificate'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.primary,
                       foregroundColor: Colors.white,

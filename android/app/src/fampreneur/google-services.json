@@ -28,7 +28,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:1064828045029:android:f3471a7941cd2e5a42f60c",
         "android_client_info": {
-          "package_name": "com.unity.fampreneur"
+          "package_name": "com.unity.fempreneur"
         }
       },
       "oauth_client": [],
@@ -47,7 +47,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:1064828045029:android:f3471a7941cd2e5a42f60d",
         "android_client_info": {
-          "package_name": "com.unity.fampreneur.dev"
+          "package_name": "com.unity.fempreneur.dev"
         }
       },
       "oauth_client": [],

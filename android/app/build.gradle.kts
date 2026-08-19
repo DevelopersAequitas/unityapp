@@ -36,8 +36,8 @@ val peersVersionName = versionProperties.getProperty("peers.versionName") ?: flu
 val greenpreneurVersionCode = versionProperties.getProperty("greenpreneur.versionCode")?.toIntOrNull() ?: flutter.versionCode
 val greenpreneurVersionName = versionProperties.getProperty("greenpreneur.versionName") ?: flutter.versionName
 
-val fampreneurVersionCode = versionProperties.getProperty("fampreneur.versionCode")?.toIntOrNull() ?: flutter.versionCode
-val fampreneurVersionName = versionProperties.getProperty("fampreneur.versionName") ?: flutter.versionName
+val fampreneurVersionCode = versionProperties.getProperty("fempreneur.versionCode")?.toIntOrNull() ?: versionProperties.getProperty("fampreneur.versionCode")?.toIntOrNull() ?: flutter.versionCode
+val fampreneurVersionName = versionProperties.getProperty("fempreneur.versionName") ?: versionProperties.getProperty("fampreneur.versionName") ?: flutter.versionName
 
 android {
     namespace = "com.unity.unity"
@@ -137,6 +137,35 @@ android {
             }
             println("DEBUG: 'greenpreneurRelease' signing config created successfully.")
         }
+
+        // Load fampreneur / fempreneur keys
+        val famKeyAlias = keystoreProperties.getProperty("fempreneur.keyAlias") ?: keystoreProperties.getProperty("fampreneur.keyAlias")
+        val famKeyPassword = keystoreProperties.getProperty("fempreneur.keyPassword") ?: keystoreProperties.getProperty("fampreneur.keyPassword")
+        val famStoreFile = keystoreProperties.getProperty("fempreneur.storeFile") ?: keystoreProperties.getProperty("fampreneur.storeFile")
+        val famKsFile = famStoreFile?.takeIf { it.isNotBlank() }?.let { file(it) }
+        val famStorePassword = keystoreProperties.getProperty("fempreneur.storePassword") ?: keystoreProperties.getProperty("fampreneur.storePassword")
+        val hasValidFam = keystorePropertiesFile.exists() &&
+            famKeyAlias != null && famKeyAlias.isNotBlank() &&
+            famKeyPassword != null && famKeyPassword.isNotBlank() &&
+            famStoreFile != null && famStoreFile.isNotBlank() &&
+            famStorePassword != null && famStorePassword.isNotBlank() &&
+            famKsFile != null && famKsFile.exists()
+
+        if (hasValidFam) {
+            create("fempreneurRelease") {
+                this.keyAlias = famKeyAlias
+                this.keyPassword = famKeyPassword
+                this.storeFile = famKsFile
+                this.storePassword = famStorePassword
+            }
+            create("fampreneurRelease") {
+                this.keyAlias = famKeyAlias
+                this.keyPassword = famKeyPassword
+                this.storeFile = famKsFile
+                this.storePassword = famStorePassword
+            }
+            println("DEBUG: 'fempreneurRelease' signing config created successfully.")
+        }
     }
 
     productFlavors {
@@ -166,14 +195,16 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
-        create("fampreneur") {
+        create("fempreneur") {
             dimension = "product"
-            applicationId = "com.unity.fampreneur"
+            applicationId = "com.unity.fempreneur"
             manifestPlaceholders["applicationName"] = "com.unity.fampreneur.MyApplication"
             manifestPlaceholders["mainActivityName"] = "com.unity.fampreneur.MainActivity"
             versionCode = fampreneurVersionCode
             versionName = fampreneurVersionName
-            if (signingConfigs.findByName("fampreneurRelease") != null) {
+            if (signingConfigs.findByName("fempreneurRelease") != null) {
+                signingConfig = signingConfigs.getByName("fempreneurRelease")
+            } else if (signingConfigs.findByName("fampreneurRelease") != null) {
                 signingConfig = signingConfigs.getByName("fampreneurRelease")
             } else if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
@@ -199,19 +230,19 @@ android {
         val buildTypeName = variant.buildType.name
         
         val appName = when (flavorName) {
-            "fampreneur" -> if (buildTypeName == "debug") "Fempreneur Dev" else "Fempreneur Unity"
+            "fempreneur", "fampreneur" -> if (buildTypeName == "debug") "Fempreneur Dev" else "Fempreneur Unity"
             "greenpreneur" -> if (buildTypeName == "debug") "Greenpreneur Dev" else "Greenpreneur"
             else -> if (buildTypeName == "debug") "Unity Dev" else "Peers Global Unity"
         }
         
         val appScheme = when (flavorName) {
-            "fampreneur" -> "fampreneur"
+            "fempreneur", "fampreneur" -> "fempreneur"
             "greenpreneur" -> "greenpreneur"
             else -> "peersunity"
         }
 
         val appDomain = when (flavorName) {
-            "fampreneur" -> if (buildTypeName == "debug") "dev.fempreneur.club" else "unity.fempreneur.club"
+            "fempreneur", "fampreneur" -> if (buildTypeName == "debug") "dev.fempreneur.club" else "unity.fempreneur.club"
             "greenpreneur" -> "unity.greenpreneur.in"
             else -> if (buildTypeName == "debug") "dev.peersunity.com" else "peersunity.com"
         }

@@ -1,12 +1,20 @@
 import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/features/subscription/data/models/subscription_plan_model.dart';
 import 'package:unity/features/subscription/domain/entities/subscription_history.dart';
 
 abstract class SubscriptionRemoteDataSource {
   Future<List<SubscriptionPlanModel>> getSubscriptionPlans();
-  Future<String> startCheckout(String planCode, {String? phone});
+  Future<Map<String, dynamic>> createPaymentOrder(String membershipPlanId);
+  Future<Map<String, dynamic>> verifyPayment({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
   Future<List<SubscriptionHistory>> getSubscriptionHistory();
+  Future<String> startCheckout(String planCode, {String? phone});
 }
 
 class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
@@ -17,7 +25,20 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
 
   @override
   Future<List<SubscriptionPlanModel>> getSubscriptionPlans() async {
-    final response = await apiService.get('/membership-plans', requiresAuth: true);
+    http.Response response;
+    if (AppEnvironment.product == Product.fampreneur) {
+      try {
+        response = await apiService.get('/membership-plans', requiresAuth: false);
+      } catch (_) {
+        response = await apiService.get('/zoho/plans', requiresAuth: true);
+      }
+    } else {
+      try {
+        response = await apiService.get('/zoho/plans', requiresAuth: true);
+      } catch (_) {
+        response = await apiService.get('/membership-plans', requiresAuth: false);
+      }
+    }
 
     if (response.statusCode == 200) {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -31,9 +52,6 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
 
       return plans
           .whereType<Map<String, dynamic>>()
-          .where(
-            (p) => p['is_active'] == true || p['is_active'] == 1 || (p['status'] ?? '').toString().toLowerCase() == 'active',
-          )
           .map((p) => SubscriptionPlanModel.fromJson(p))
           .toList();
     } else {
@@ -42,8 +60,97 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
   }
 
   @override
+  Future<Map<String, dynamic>> createPaymentOrder(String membershipPlanId) async {
+    final response = await apiService.post(
+      '/payments/create-order',
+      requiresAuth: true,
+      body: {
+        'membership_plan_id': membershipPlanId,
+      },
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (body.containsKey('data') && body['data'] is Map) {
+        return Map<String, dynamic>.from(body['data'] as Map);
+      }
+      return body;
+    } else {
+      throw response;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifyPayment({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final response = await apiService.post(
+      '/payments/verify',
+      requiresAuth: true,
+      body: {
+        'razorpay_order_id': razorpayOrderId,
+        'razorpay_payment_id': razorpayPaymentId,
+        'razorpay_signature': razorpaySignature,
+      },
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (body.containsKey('data') && body['data'] is Map) {
+        return Map<String, dynamic>.from(body['data'] as Map);
+      }
+      return body;
+    } else {
+      throw response;
+    }
+  }
+
+  @override
+  Future<List<SubscriptionHistory>> getSubscriptionHistory() async {
+    http.Response response;
+    if (AppEnvironment.product == Product.fampreneur) {
+      try {
+        response = await apiService.get('/my/invoices', requiresAuth: true);
+      } catch (_) {
+        response = await apiService.get('/billing/subscriptions-history', requiresAuth: true);
+      }
+    } else {
+      try {
+        response = await apiService.get('/billing/subscriptions-history', requiresAuth: true);
+      } catch (_) {
+        response = await apiService.get('/my/invoices', requiresAuth: true);
+      }
+    }
+
+    if (response.statusCode == 200) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final rawData = body['data'];
+      List<dynamic> historyList = [];
+      if (rawData is List) {
+        historyList = rawData;
+      } else if (rawData is Map && rawData['data'] is List) {
+        historyList = rawData['data'] as List;
+      }
+
+      return historyList
+          .whereType<Map<String, dynamic>>()
+          .map((item) => SubscriptionHistory.fromJson(item))
+          .toList();
+    } else {
+      throw response;
+    }
+  }
+
+  @override
   Future<String> startCheckout(String planCode, {String? phone}) async {
-    // If a phone is supplied, try updating the user profile in background
+    if (AppEnvironment.product == Product.fampreneur) {
+      final orderData = await createPaymentOrder(planCode);
+      return orderData['order_id']?.toString() ?? '';
+    }
+
+    // OLD Flow for Greenpreneur and Peers
     if (phone != null && phone.isNotEmpty) {
       try {
         await apiService.put(
@@ -72,29 +179,6 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
         throw Exception('Checkout URL missing in server response.');
       }
       return checkoutUrl;
-    } else {
-      throw response;
-    }
-  }
-
-  @override
-  Future<List<SubscriptionHistory>> getSubscriptionHistory() async {
-    final response = await apiService.get('/billing/subscriptions-history', requiresAuth: true);
-
-    if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
-      final rawData = body['data'];
-      List<dynamic> historyList = [];
-      if (rawData is List) {
-        historyList = rawData;
-      } else if (rawData is Map && rawData['data'] is List) {
-        historyList = rawData['data'] as List;
-      }
-
-      return historyList
-          .whereType<Map<String, dynamic>>()
-          .map((item) => SubscriptionHistory.fromJson(item))
-          .toList();
     } else {
       throw response;
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
+import 'package:unity/services/app_config_service.dart';
 
 class PeerDetailsLeaderboardTile extends StatelessWidget {
   final dynamic member;
@@ -105,23 +106,25 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Image.asset(
-                        'assets/coin.png',
-                        width: 12,
-                        height: 12,
-                        fit: BoxFit.contain,
-                        color: const Color(0xFF6366F1),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '$lifeImpacted',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF6366F1),
-                          fontWeight: FontWeight.w700,
+                      if (AppConfigService.instance.isFeatureEnabled('impact_score')) ...[
+                        const SizedBox(width: 6),
+                        Image.asset(
+                          'assets/coin.png',
+                          width: 12,
+                          height: 12,
+                          fit: BoxFit.contain,
+                          color: const Color(0xFF6366F1),
                         ),
-                      ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '$lifeImpacted',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF6366F1),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
 

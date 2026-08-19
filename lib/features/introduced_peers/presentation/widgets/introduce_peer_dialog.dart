@@ -79,12 +79,15 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
     if (data is Map<String, dynamic>) {
       if (data.containsKey('data')) {
         final d = data['data'];
-        if (d is Map<String, dynamic> &&
-            d.containsKey('items') &&
-            d['items'] is List) {
-          return List<Map<String, dynamic>>.from(d['items']);
-        } else if (d is List) {
+        if (d is List) {
           return List<Map<String, dynamic>>.from(d);
+        } else if (d is Map<String, dynamic>) {
+          if (d.containsKey('items') && d['items'] is List) {
+            return List<Map<String, dynamic>>.from(d['items']);
+          }
+          if (d.containsKey('data') && d['data'] is List) {
+            return List<Map<String, dynamic>>.from(d['data']);
+          }
         }
       }
       if (data.containsKey('items') && data['items'] is List) {
@@ -117,7 +120,7 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
     try {
       final query = _searchController.text.trim();
       final endpoint =
-          '/members/limited?page=$_currentPage&per_page=20&search=${Uri.encodeComponent(query)}';
+          '/members/limited?page=$_currentPage&per_page=15&search=${Uri.encodeComponent(query)}';
       final response = await _apiService.get(endpoint, requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -141,7 +144,7 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
             hasMore = links?['next'] != null;
           }
         } else {
-          hasMore = rawItems.isNotEmpty;
+          hasMore = rawItems.length >= 15;
         }
 
         if (mounted) {
@@ -185,69 +188,79 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
   String _getProp(Map<String, dynamic> m, String prop) {
     final user = (m['user'] is Map) ? m['user'] as Map<String, dynamic> : null;
     if (prop == 'id') {
-      return (user?['id'] ?? m['user_id'] ?? m['id'] ?? '').toString();
+      return (m['id'] ?? user?['id'] ?? m['user_id'] ?? '').toString();
     }
     if (prop == 'name') {
-      return (user?['name'] ??
-              user?['display_name'] ??
-              user?['full_name'] ??
-              m['name'] ??
+      return (m['name'] ??
+              user?['name'] ??
               m['display_name'] ??
+              user?['display_name'] ??
+              m['displayName'] ??
               m['full_name'] ??
+              user?['full_name'] ??
               'Peer Member')
           .toString();
     }
     if (prop == 'photo') {
-      return (user?['profile_photo_url'] ??
-              user?['avatar'] ??
+      return (m['profile_photo_image'] ??
+              user?['profile_photo_image'] ??
               m['profile_photo_url'] ??
+              user?['profile_photo_url'] ??
               m['avatar'] ??
+              user?['avatar'] ??
               '')
           .toString();
     }
     if (prop == 'company') {
-      return (user?['company_name'] ??
-              user?['company'] ??
-              m['company_name'] ??
+      return (m['company_name'] ??
+              user?['company_name'] ??
               m['company'] ??
+              user?['company'] ??
+              m['business_name'] ??
+              user?['business_name'] ??
               '')
           .toString();
     }
     if (prop == 'designation') {
-      return (user?['designation'] ??
-              user?['position'] ??
-              m['designation'] ??
+      return (m['designation'] ??
+              user?['designation'] ??
               m['position'] ??
+              user?['position'] ??
+              m['professional_summary'] ??
+              user?['professional_summary'] ??
               '')
           .toString();
     }
     if (prop == 'city') {
-      final cityVal = user?['city'] ?? m['city'];
-      if (cityVal is Map) return (cityVal['name'] ?? '').toString();
+      final cityVal = m['city'] ?? user?['city'] ?? m['city_name'] ?? user?['city_name'];
+      if (cityVal is Map) return (cityVal['name'] ?? cityVal['city_name'] ?? '').toString();
       return (cityVal ?? '').toString();
     }
     if (prop == 'impact') {
       final val =
-          user?['life_impacted_count'] ??
-          user?['total_life_impact'] ??
           m['life_impacted_count'] ??
-          m['total_life_impact'];
+          user?['life_impacted_count'] ??
+          m['total_life_impact'] ??
+          user?['total_life_impact'];
       return val != null ? val.toString() : '';
     }
     if (prop == 'coins') {
       final val =
-          user?['coins_balance'] ??
-          user?['coins'] ??
           m['coins_balance'] ??
-          m['coins'];
+          user?['coins_balance'] ??
+          m['coins'] ??
+          user?['coins'];
       return val != null ? val.toString() : '';
     }
     if (prop == 'category') {
-      final l4 = user?['level4_category'] ?? m['level4_category'];
-      if (l4 != null && l4.toString().trim().isNotEmpty) {
+      final l4 = m['level4_category'] ??
+          user?['level4_category'] ??
+          m['level_4_category'] ??
+          user?['level_4_category'];
+      if (l4 != null && l4.toString().trim().isNotEmpty && l4.toString().trim() != 'null') {
         return l4.toString().trim();
       }
-      final cats = user?['categories'] ?? m['categories'];
+      final cats = m['categories'] ?? user?['categories'];
       if (cats is List && cats.isNotEmpty && cats.first is Map) {
         final cat = cats.first as Map;
         final parts = <String>[];
@@ -259,7 +272,7 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
         }
         if (parts.isNotEmpty) return parts.join(' > ');
       }
-      return (user?['category'] ?? m['category'] ?? '').toString();
+      return (m['category'] ?? user?['category'] ?? '').toString();
     }
     return '';
   }

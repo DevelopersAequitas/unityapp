@@ -208,7 +208,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> with AutomaticKeepAliveCl
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     final max = _scrollController.position.maxScrollExtent;
-    if (_scrollController.offset >= max - 50) {
+    if (_scrollController.offset >= max - 200) {
       context.read<PeersBloc>().add(LoadMoreDiscoverPeers());
     }
   }
@@ -250,7 +250,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> with AutomaticKeepAliveCl
 
     if (!_isSearchingUI) setState(() => _isSearchingUI = true);
 
-    _searchDebounce = Timer(const Duration(milliseconds: 700), () {
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
       _lastSearchQuery = query;
       context.read<PeersBloc>().add(SearchPeers(query));
@@ -422,25 +422,34 @@ class _MyPeersScreenState extends State<MyPeersScreen> with AutomaticKeepAliveCl
       onRefresh: () async {
         context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true));
       },
-      child: CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          // Stats row: Near Me / Connections / Matches / Requests
-          SliverToBoxAdapter(child: PeersStatsRow(state: state)),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (ScrollNotification scrollInfo) {
+          if (scrollInfo.metrics.pixels >=
+              scrollInfo.metrics.maxScrollExtent - 300) {
+            context.read<PeersBloc>().add(LoadMoreDiscoverPeers());
+          }
+          return false;
+        },
+        child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            // Stats row: Near Me / Connections / Matches / Requests
+            SliverToBoxAdapter(child: PeersStatsRow(state: state)),
 
-          // Section header: "SUGGESTED FOR YOU"
-          const SliverToBoxAdapter(child: PeersSectionHeader()),
+            // Section header: "SUGGESTED FOR YOU"
+            const SliverToBoxAdapter(child: PeersSectionHeader()),
 
-          // Peer list (discover or search results)
-          PeersListBody(
-            state: state,
-            searchQuery: query,
-            isSearchingUI: _isSearchingUI,
-            currentUserId: _currentUserId(state),
-          ),
+            // Peer list (discover or search results)
+            PeersListBody(
+              state: state,
+              searchQuery: query,
+              isSearchingUI: _isSearchingUI,
+              currentUserId: _currentUserId(state),
+            ),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-        ],
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+          ],
+        ),
       ),
     );
   }

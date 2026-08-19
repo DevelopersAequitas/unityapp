@@ -11,6 +11,8 @@ import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import '../../domain/entities/profile_entity.dart';
 import 'package:unity/models/chat_models.dart';
 
+import 'package:unity/services/app_config_service.dart';
+
 class ProfileConnectionButtons extends StatefulWidget {
   final ProfileEntity profile;
   final double Function(double) scaleFor;
@@ -38,7 +40,7 @@ class _ProfileConnectionButtonsState extends State<ProfileConnectionButtons> {
       if (context.mounted) {
         context.read<ProfileBloc>().add(ConnectUserEvent(widget.profile.id));
       }
-      if (isFree) {
+      if (isFree && AppConfigService.instance.isFeatureEnabled('subscriptions')) {
         if (context.mounted) {
           Navigator.of(context).push(SubscriptionScreen.route());
         }
@@ -59,7 +61,8 @@ class _ProfileConnectionButtonsState extends State<ProfileConnectionButtons> {
     setState(() => _isMessaging = true);
     try {
       await AccessControlService.refreshFromServerIfPossible();
-      if (AccessControlService.isFreePeer) {
+      if (AccessControlService.isFreePeer &&
+          AppConfigService.instance.isFeatureEnabled('subscriptions')) {
         if (context.mounted) {
           await showSubscriptionBottomSheet(context);
         }
@@ -113,6 +116,8 @@ class _ProfileConnectionButtonsState extends State<ProfileConnectionButtons> {
 
   @override
   Widget build(BuildContext context) {
+    final showChat = AppConfigService.instance.isFeatureEnabled('chat_messaging');
+
     return Row(
       children: [
         Expanded(
@@ -139,31 +144,33 @@ class _ProfileConnectionButtonsState extends State<ProfileConnectionButtons> {
             ),
           ),
         ),
-        SizedBox(width: widget.scaleFor(12)),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => _handleMessage(context),
-            icon: _isMessaging
-                ? SizedBox(
-                    width: widget.scaleFor(16),
-                    height: widget.scaleFor(16),
-                    child: CircularProgressIndicator(
-                      color: AppColor.primary,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : const Icon(Icons.mail_outline, size: 20),
-            label: const Text('Message'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColor.primary,
-              side: BorderSide(color: AppColor.primary),
-              padding: EdgeInsets.symmetric(vertical: widget.scaleFor(12)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(widget.scaleFor(12)),
+        if (showChat) ...[
+          SizedBox(width: widget.scaleFor(12)),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _handleMessage(context),
+              icon: _isMessaging
+                  ? SizedBox(
+                      width: widget.scaleFor(16),
+                      height: widget.scaleFor(16),
+                      child: CircularProgressIndicator(
+                        color: AppColor.primary,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Icon(Icons.mail_outline, size: 20),
+              label: const Text('Message'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColor.primary,
+                side: BorderSide(color: AppColor.primary),
+                padding: EdgeInsets.symmetric(vertical: widget.scaleFor(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(widget.scaleFor(12)),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

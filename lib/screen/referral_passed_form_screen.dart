@@ -14,6 +14,9 @@ import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/p2p_meetings/presentation/widgets/member_selection_bottom_sheet.dart';
 
 class ReferralPassedFormScreen extends StatefulWidget {
@@ -351,21 +354,37 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           // Clear all form fields
           _clearForm();
 
-          // Get root navigator context before closing (for triggering coin refresh)
-          final rootNavigator = Navigator.of(context, rootNavigator: true);
-          final rootContext = rootNavigator.context;
+          // Refresh coins and profile silently in background
+          try {
+            if (mounted) {
+              context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
+              context.read<ProfileBloc>().add(
+                const LoadProfileEvent(isOwnProfile: true),
+              );
+            }
+          } catch (_) {}
 
-          // Close the form with true result to indicate success
-          Navigator.pop(context, true);
+          String? activityId;
+          try {
+            if (response.body.isNotEmpty) {
+              final respData = jsonDecode(response.body);
+              final payload = respData['data'] ?? respData;
+              activityId = payload['id']?.toString() ?? payload['activity_id']?.toString();
+            }
+          } catch (_) {}
 
-          // After closing, refresh coins (BlocListener will show the appropriate coin popup)
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            try {
-              if (rootContext.mounted) {
-                rootContext.read<CoinBloc>().add(const RefreshCoinsEvent());
-              }
-            } catch (e) {
-              // Ignore errors
+          if (!mounted) return;
+          CoinNotificationDialog.show(
+            context,
+            coinsEarned: 3000,
+            message: 'Peers Global Coins for Referral Passed',
+            activityName: 'Referral Passed',
+            impactEarned: 1,
+            transactionId: activityId ?? 'referral_${DateTime.now().millisecondsSinceEpoch}',
+            isManual: true,
+          ).then((_) {
+            if (mounted) {
+              Navigator.pop(context, true);
             }
           });
         } else {

@@ -45,9 +45,9 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1064828045029:android:e3471a7941cd2e5a42f60c",
+        "mobilesdk_app_id": "1:1064828045029:android:d54391bd7508914d42f60c",
         "android_client_info": {
-          "package_name": "com.unity.greenpreneur"
+          "package_name": "com.unity.fempreneur"
         }
       },
       "oauth_client": [],
@@ -64,9 +64,28 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1064828045029:android:e3471a7941cd2e5a42f60d",
+        "mobilesdk_app_id": "1:1064828045029:android:2d78eb1fabac00e542f60c",
         "android_client_info": {
-          "package_name": "com.unity.greenpreneur.dev"
+          "package_name": "com.unity.fempreneur.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:e3471a7941cd2e5a42f60c",
+        "android_client_info": {
+          "package_name": "com.unity.greenpreneur"
         }
       },
       "oauth_client": [],

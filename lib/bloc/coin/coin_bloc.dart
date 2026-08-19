@@ -64,8 +64,6 @@ class CoinBloc extends Bloc<CoinEvent, CoinState> {
         final userId = data['user_id']?.toString() ?? '';
         final coinsBalance = deepSearch(data) ?? 0;
 
-        // Store previous balance for comparison
-        final previous = _previousBalance;
         _previousBalance = coinsBalance;
 
         // Save into SQLite cache for instant loading on startup
@@ -79,7 +77,7 @@ class CoinBloc extends Bloc<CoinEvent, CoinState> {
         emit(CoinLoaded(
           userId: userId,
           coinsBalance: coinsBalance,
-          previousBalance: previous,
+          previousBalance: null,
         ));
       } else {
         emit(CoinError(result['message']?.toString() ?? 'Failed to fetch coins'));
@@ -127,6 +125,14 @@ class CoinBloc extends Bloc<CoinEvent, CoinState> {
         // Use stored previous balance
         final previous = _previousBalance;
         _previousBalance = coinsBalance;
+
+        // Save into SQLite cache so cache is always in sync
+        try {
+          await DatabaseService.instance.set('cached_coin_balance', {
+            'coins': coinsBalance,
+            'user_id': userId,
+          });
+        } catch (_) {}
 
         emit(CoinLoaded(
           userId: userId,

@@ -5,6 +5,8 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 
+import 'package:unity/services/app_config_service.dart';
+
 class ProfileHeader extends StatelessWidget {
   final String? coverUrl;
   final String userId;
@@ -98,6 +100,86 @@ class ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double avatarSize = scaleFor(100);
+
+    final List<Widget> row1Items = [];
+    if (AppConfigService.instance.isFeatureEnabled('impact_score')) {
+      row1Items.add(
+        _buildStatItem(
+          AppConfigService.instance.translate('lives_impact', 'Lives Impact'),
+          NumberFormat.compact().format(lifeImpactedCount),
+          onLivesImpactTap,
+        ),
+      );
+    }
+    if (AppConfigService.instance.isFeatureEnabled('connections') ||
+        AppConfigService.instance.isFeatureEnabled('peers')) {
+      row1Items.add(
+        _buildStatItem(
+          AppConfigService.instance.translate('connections', 'Connections'),
+          isLoadingConnections
+              ? '...'
+              : NumberFormat.compact().format(connections),
+          onConnectionsTap,
+        ),
+      );
+    }
+    if (AppConfigService.instance.isFeatureEnabled('followers')) {
+      row1Items.add(
+        _buildStatItem(
+          AppConfigService.instance.translate('followers', 'Followers'),
+          NumberFormat.compact().format(followers),
+          onFollowersTap,
+        ),
+      );
+    }
+    if (AppConfigService.instance.isFeatureEnabled('coins_wallet') ||
+        AppConfigService.instance.isFeatureEnabled('claim_coins')) {
+      row1Items.add(
+        _buildStatItem(
+          AppConfigService.instance.translate('coins', 'Coins'),
+          NumberFormat.compact().format(coinsBalance),
+          onCoinsTap,
+        ),
+      );
+    }
+
+    final List<Widget> row2Items = [];
+    if (AppConfigService.instance.isFeatureEnabled('badges')) {
+      row2Items.add(
+        _buildStatItem(
+          AppConfigService.instance.translate('badges', 'My Badges'),
+          NumberFormat.compact().format(badges),
+          onBadgesTap,
+        ),
+      );
+    }
+    if (AppConfigService.instance.isFeatureEnabled('p2p_meetings')) {
+      row2Items.add(
+        _buildStatItem(
+          AppConfigService.instance.translate('p2p_meetings', 'P2P Meetings'),
+          NumberFormat.compact().format(p2pMeetings),
+          onP2pMeetingsTap,
+        ),
+      );
+    }
+    if (AppConfigService.instance.isFeatureEnabled('referrals')) {
+      row2Items.add(
+        _buildStatItem(
+          AppConfigService.instance.translate('referrals', 'Referrals'),
+          NumberFormat.compact().format(referrals),
+          onReferralsTap,
+        ),
+      );
+    }
+    if (AppConfigService.instance.isFeatureEnabled('business_deals')) {
+      row2Items.add(
+        _buildStatItem(
+          AppConfigService.instance.translate('business_deals', 'Business Deals'),
+          NumberFormat.compact().format(businessDeals),
+          onBusinessDealsTap,
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,86 +370,37 @@ class ProfileHeader extends StatelessWidget {
                       ],
                     ),
 
-                    SizedBox(height: scaleFor(16)),
-                    Divider(height: 1, color: AppColor.dividerLight),
-                    SizedBox(height: scaleFor(12)),
-
-                    // ── Stats row ──────────────────────────────────
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatItem(
-                            'Lives Impact',
-                            NumberFormat.compact().format(lifeImpactedCount),
-                            onLivesImpactTap,
-                          ),
-                        ),
-                        _buildStatDivider(),
-                        Expanded(
-                          child: _buildStatItem(
-                            'Connections',
-                            isLoadingConnections
-                                ? '...'
-                                : NumberFormat.compact().format(connections),
-                            onConnectionsTap,
-                          ),
-                        ),
-                        _buildStatDivider(),
-                        Expanded(
-                          child: _buildStatItem(
-                            'Followers',
-                            NumberFormat.compact().format(followers),
-                            onFollowersTap,
-                          ),
-                        ),
-                        _buildStatDivider(),
-                        Expanded(
-                          child: _buildStatItem(
-                            'Coins',
-                            NumberFormat.compact().format(coinsBalance),
-                            onCoinsTap,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: scaleFor(12)),
-                    Divider(height: 1, color: AppColor.dividerLight),
-                    SizedBox(height: scaleFor(12)),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatItem(
-                            'My Badges',
-                            NumberFormat.compact().format(badges),
-                            onBadgesTap,
-                          ),
-                        ),
-                        _buildStatDivider(),
-                        Expanded(
-                          child: _buildStatItem(
-                            'P2P Meetings',
-                            NumberFormat.compact().format(p2pMeetings),
-                            onP2pMeetingsTap,
-                          ),
-                        ),
-                        _buildStatDivider(),
-                        Expanded(
-                          child: _buildStatItem(
-                            'Referrals',
-                            NumberFormat.compact().format(referrals),
-                            onReferralsTap,
-                          ),
-                        ),
-                        _buildStatDivider(),
-                        Expanded(
-                          child: _buildStatItem(
-                            'Business Deals',
-                            NumberFormat.compact().format(businessDeals),
-                            onBusinessDealsTap,
-                          ),
-                        ),
-                      ],
-                    ),
+                    // ── Stats rows (Dynamically guarded & translated) ──
+                    if (row1Items.isNotEmpty || row2Items.isNotEmpty) ...[
+                      SizedBox(height: scaleFor(16)),
+                      Divider(height: 1, color: AppColor.dividerLight),
+                      SizedBox(height: scaleFor(12)),
+                    ],
+                    if (row1Items.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          for (int i = 0; i < row1Items.length; i++) ...[
+                            if (i > 0) _buildStatDivider(),
+                            Expanded(child: row1Items[i]),
+                          ],
+                        ],
+                      ),
+                    ],
+                    if (row1Items.isNotEmpty && row2Items.isNotEmpty) ...[
+                      SizedBox(height: scaleFor(12)),
+                      Divider(height: 1, color: AppColor.dividerLight),
+                      SizedBox(height: scaleFor(12)),
+                    ],
+                    if (row2Items.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          for (int i = 0; i < row2Items.length; i++) ...[
+                            if (i > 0) _buildStatDivider(),
+                            Expanded(child: row2Items[i]),
+                          ],
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

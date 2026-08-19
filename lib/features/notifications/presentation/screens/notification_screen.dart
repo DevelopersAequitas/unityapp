@@ -81,6 +81,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
         combinedPayload['type'].toString().isEmpty) {
       combinedPayload['type'] = item.type;
     }
+    if (!combinedPayload.containsKey('title') || combinedPayload['title'] == null) {
+      combinedPayload['title'] = item.title;
+    }
+    if (!combinedPayload.containsKey('body') || combinedPayload['body'] == null) {
+      combinedPayload['body'] = item.body;
+    }
 
     NotificationNavigationService.instance.handleNotificationData(
       combinedPayload,
@@ -290,8 +296,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppColor.primary.withOpacity(
-                                          0.1,
+                                        color: AppColor.primary.withValues(
+                                          alpha: 0.1,
                                         ),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
@@ -368,7 +374,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.03),
+                    color: Colors.black.withValues(alpha: 0.03),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
@@ -377,7 +383,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               child: Icon(
                 Icons.notifications_off_outlined,
                 size: 56,
-                color: AppColor.primary.withOpacity(0.4),
+                color: AppColor.primary.withValues(alpha: 0.4),
               ),
             ),
             const SizedBox(height: 24),

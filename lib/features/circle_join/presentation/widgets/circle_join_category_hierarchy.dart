@@ -20,32 +20,8 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.sectors.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColor.backgroundSecondary,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColor.borderLight),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline, size: 18, color: AppColor.textTertiary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'No specific categories found for this circle. You can still submit your request.',
-                style: AppTypography.caption.copyWith(
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
+      return const SizedBox.shrink();
     }
-
-    // If sectors are empty, nothing to show
-    if (state.sectors.isEmpty) return const SizedBox();
 
     // Logic: Only show ONE dropdown at a time (the deepest relevant one)
     // If a sector is already selected (e.g. matched from circle), we don't show it

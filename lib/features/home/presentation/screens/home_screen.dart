@@ -240,6 +240,8 @@ listener: (context, state) async {
     String message = 'Peers Global Coins';
     String? activityName;
     int? impactEarned;
+    String? transactionId;
+    DateTime? transactionTime;
     final coinService = CoinService();
     try {
       final result = await coinService.fetchCoinHistory();
@@ -248,6 +250,12 @@ listener: (context, state) async {
         final items = data['items'] as List<dynamic>? ?? [];
         if (items.isNotEmpty) {
           final latestItem = items.first as Map<String, dynamic>;
+          transactionId = latestItem['id']?.toString();
+          final createdAtStr = latestItem['created_at']?.toString();
+          if (createdAtStr != null) {
+            transactionTime = DateTime.tryParse(createdAtStr)?.toLocal();
+          }
+
           final activityType =
               latestItem['activity_type']?.toString().toLowerCase() ??
               '';
@@ -284,21 +292,27 @@ listener: (context, state) async {
           if (combined.contains('business') ||
               combined.contains('deal') ||
               combined.contains('thank') ||
-              combined.contains('p2p') ||
-              combined.contains('meeting') ||
-              combined.contains('referral') ||
               combined.contains('testimonial')) {
+            impactEarned = 5;
+          } else if (combined.contains('p2p') ||
+              combined.contains('meeting') ||
+              combined.contains('referral')) {
             impactEarned = 1;
           }
 
-          if (latestItem['impact_delta'] != null) {
+          if (latestItem['impact_delta'] != null && int.tryParse(latestItem['impact_delta'].toString()) != null && int.parse(latestItem['impact_delta'].toString()) > 0) {
             impactEarned = int.tryParse(latestItem['impact_delta'].toString());
-          } else if (latestItem['impact'] != null) {
+          } else if (latestItem['impact'] != null && int.tryParse(latestItem['impact'].toString()) != null && int.parse(latestItem['impact'].toString()) > 0) {
             impactEarned = int.tryParse(latestItem['impact'].toString());
           }
         }
       }
     } catch (_) {}
+
+    // Suppress if the transaction occurred before the current app session started
+    if (transactionTime != null && transactionTime.isBefore(CoinNotificationDialog.appStartTime.subtract(const Duration(minutes: 1)))) {
+      return;
+    }
 
     if (!context.mounted) return;
     await CoinNotificationDialog.show(
@@ -307,6 +321,7 @@ listener: (context, state) async {
       message: message,
       activityName: activityName,
       impactEarned: impactEarned,
+      transactionId: transactionId,
     );
   }
 },

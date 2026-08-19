@@ -49,9 +49,9 @@ class DefaultFirebaseOptions {
     
     if (AppEnvironment.product == Product.fampreneur) {
       if (kDebugMode) {
-        appId = '1:1064828045029:android:f3471a7941cd2e5a42f60d';
+        appId = '1:1064828045029:android:2d78eb1fabac00e542f60c';
       } else {
-        appId = '1:1064828045029:android:f3471a7941cd2e5a42f60c';
+        appId = '1:1064828045029:android:d54391bd7508914d42f60c';
       }
     } else if (AppEnvironment.product == Product.greenpreneur) {
       if (kDebugMode) {
@@ -81,7 +81,8 @@ class DefaultFirebaseOptions {
     String bundleId = 'com.brapps.pgu';
 
     if (AppEnvironment.product == Product.fampreneur) {
-      bundleId = 'com.unity.fampreneur';
+      appId = '1:1064828045029:ios:9a0a22bf5c518fdc42f60c';
+      bundleId = 'com.unity.fempreneur';
     } else if (AppEnvironment.product == Product.greenpreneur) {
       bundleId = 'com.unity.greenpreneur';
     }

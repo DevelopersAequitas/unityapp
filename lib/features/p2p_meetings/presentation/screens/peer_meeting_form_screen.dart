@@ -281,6 +281,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               activityName: 'P2P Meeting',
               impactEarned: 1,
               message: 'Peers Global Coins for P2P Meeting',
+              transactionId: 'p2p_${DateTime.now().millisecondsSinceEpoch}',
               isManual: true,
             ).then((_) {
               if (context.mounted) {

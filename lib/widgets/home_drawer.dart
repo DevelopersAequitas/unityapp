@@ -627,9 +627,12 @@ class _HomeDrawerState extends State<HomeDrawer> {
         final matchIndex = defaultDrawerItems.indexWhere((element) => element['key'] == key);
         if (matchIndex != -1) {
           final item = Map<String, dynamic>.from(defaultDrawerItems[matchIndex]);
-          if (rawItem.containsKey('display_label') || rawItem.containsKey('label')) {
-            item['label'] = rawItem['display_label'] ?? rawItem['label'];
+          final fKey = item['feature_key']?.toString() ?? rawItem['feature_key']?.toString() ?? '';
+          if (fKey.isNotEmpty && !AppConfigService.instance.isFeatureEnabled(fKey)) {
+            continue;
           }
+          final defaultTitle = rawItem['display_label']?.toString() ?? rawItem['label']?.toString() ?? item['label']?.toString() ?? key;
+          item['label'] = AppConfigService.instance.translate(key, defaultTitle);
           finalItems.add(item);
         }
       }
@@ -637,7 +640,10 @@ class _HomeDrawerState extends State<HomeDrawer> {
       for (final item in defaultDrawerItems) {
         final fKey = item['feature_key'] as String;
         if (fKey.isEmpty || AppConfigService.instance.isFeatureEnabled(fKey)) {
-          finalItems.add(item);
+          final key = item['key'] as String;
+          final updatedItem = Map<String, dynamic>.from(item);
+          updatedItem['label'] = AppConfigService.instance.translate(key, item['label'] as String);
+          finalItems.add(updatedItem);
         }
       }
     }

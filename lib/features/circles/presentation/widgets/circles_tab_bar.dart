@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
+import 'package:unity/services/app_config_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
+
 class CirclesTabBar extends StatelessWidget {
   final TabController tabController;
   final double Function(double) scaleFor;
@@ -16,6 +19,16 @@ class CirclesTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isFem = AppEnvironment.product == Product.fampreneur;
+    final String myCirclesLabel = AppConfigService.instance.translate(
+      'my_circles',
+      isFem ? 'My Chapters' : 'My Circles',
+    );
+    final String joinCircleLabel = AppConfigService.instance.translate(
+      'join_circle',
+      isFem ? 'Join a Chapter' : 'Join a Circle',
+    );
+
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
@@ -37,8 +50,8 @@ class CirclesTabBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _buildSegmentedTab(0, 'My Circles'),
-            _buildSegmentedTab(1, 'Join a Circle'),
+            _buildSegmentedTab(0, myCirclesLabel),
+            _buildSegmentedTab(1, joinCircleLabel),
           ],
         ),
       ),

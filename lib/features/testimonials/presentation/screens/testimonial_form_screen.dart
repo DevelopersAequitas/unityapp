@@ -15,6 +15,8 @@ import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import '../bloc/testimonial_bloc.dart';
 import '../bloc/testimonial_event.dart';
 import '../bloc/testimonial_state.dart';
@@ -209,13 +211,17 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             parameters: {'to_user_id': _selectedToUserId ?? ''},
           );
           context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
+          context.read<ProfileBloc>().add(
+            const LoadProfileEvent(isOwnProfile: true),
+          );
           AppSnackBar.showSuccess(context, state.successMessage ?? 'Testimonial submitted successfully!');
           CoinNotificationDialog.show(
             context,
             coinsEarned: 5000,
             message: 'Peers Global Coins for Testimonial',
             activityName: 'Write a Testimonial',
-            impactEarned: 1,
+            impactEarned: 5,
+            transactionId: 'testimonial_${DateTime.now().millisecondsSinceEpoch}',
             isManual: true,
           ).then((_) {
             if (context.mounted) {

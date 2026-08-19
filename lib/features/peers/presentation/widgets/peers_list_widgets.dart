@@ -232,31 +232,40 @@ class PeersListBody extends StatelessWidget {
     String? designation;
     String? category;
 
-    try { name = item.displayName; } catch (_) {}
-    if (name == null) { try { name = item.name; } catch (_) {} }
-    if (name == null) { try { name = item.fullName; } catch (_) {} }
+    if (item is Map) {
+      name = (item['name'] ?? item['display_name'] ?? item['userName'] ?? item['fullName'])?.toString();
+      company = (item['company_name'] ?? item['company'] ?? item['business_name'])?.toString();
+      final c = item['city'] ?? item['city_name'];
+      city = c is Map ? (c['name'] ?? c['city_name'])?.toString() : c?.toString();
+      designation = (item['designation'] ?? item['position'])?.toString();
+      category = (item['level4_category'] ?? item['category'])?.toString();
+    } else {
+      try { name = item.displayName; } catch (_) {}
+      if (name == null) { try { name = item.name; } catch (_) {} }
+      if (name == null) { try { name = item.fullName; } catch (_) {} }
 
-    try { company = item.companyName; } catch (_) {}
-    if (company == null) { try { company = item.company; } catch (_) {} }
+      try { company = item.companyName; } catch (_) {}
+      if (company == null) { try { company = item.company; } catch (_) {} }
 
-    try { city = item.cityName; } catch (_) {}
-    if (city == null) {
-      try {
-        final c = item.city;
-        if (c is Map) {
-          city = c['name']?.toString() ?? c['city_name']?.toString();
-        } else if (c != null) {
-          city = c.toString();
-        }
-      } catch (_) {}
+      try { city = item.cityName; } catch (_) {}
+      if (city == null) {
+        try {
+          final c = item.city;
+          if (c is Map) {
+            city = c['name']?.toString() ?? c['city_name']?.toString();
+          } else if (c != null) {
+            city = c.toString();
+          }
+        } catch (_) {}
+      }
+      if (city == null) { try { city = item.description; } catch (_) {} }
+
+      try { designation = item.designation; } catch (_) {}
+      if (designation == null) { try { designation = item.position; } catch (_) {} }
+      if (designation == null) { try { designation = item.businessName; } catch (_) {} }
+
+      try { category = item.category; } catch (_) {}
     }
-    if (city == null) { try { city = item.description; } catch (_) {} }
-
-    try { designation = item.designation; } catch (_) {}
-    if (designation == null) { try { designation = item.position; } catch (_) {} }
-    if (designation == null) { try { designation = item.businessName; } catch (_) {} }
-
-    try { category = item.category; } catch (_) {}
 
     final n = (name ?? '').toLowerCase();
     final comp = (company ?? '').toLowerCase();
@@ -275,6 +284,14 @@ class PeersListBody extends StatelessWidget {
     if (searchQuery.isNotEmpty) {
       final Map<String, dynamic> mergedMap = {};
 
+      for (final item in state.searchResults) {
+        if (item == null) continue;
+        final id = _memberId(item);
+        if (id.isNotEmpty && id != currentUserId) {
+          mergedMap[id] = item;
+        }
+      }
+
       void tryAdd(dynamic item) {
         if (item == null) return;
         final id = _memberId(item);
@@ -286,9 +303,6 @@ class PeersListBody extends StatelessWidget {
         }
       }
 
-      for (final item in state.searchResults) {
-        tryAdd(item);
-      }
       for (final item in state.connections) {
         tryAdd(item);
       }

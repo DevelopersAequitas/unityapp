@@ -76,9 +76,9 @@ class MemberListItem {
       }
     }
 
-    // Handle display_name with fallback to first_name + last_name
+    // Handle display_name / name with fallback to first_name + last_name
     String displayName =
-        json['display_name']?.toString() ?? json['name']?.toString() ?? '';
+        json['name']?.toString() ?? json['display_name']?.toString() ?? '';
     if (displayName.isEmpty) {
       final firstName = json['first_name']?.toString() ?? '';
       final lastName = json['last_name']?.toString() ?? '';
@@ -98,12 +98,11 @@ class MemberListItem {
           json['business_name']?.toString(),
     );
 
-    String formattedCityName = StringUtils.capitalizeEachWord(cityName ?? '');
-    String formattedCountryName = StringUtils.capitalizeEachWord(
-      countryName ?? '',
-    );
+    String formattedCityName = cityName?.trim() ?? '';
+    String formattedCountryName = countryName?.trim() ?? '';
 
-    if (formattedCountryName.isNotEmpty) {
+    if (formattedCountryName.isNotEmpty &&
+        !formattedCityName.toLowerCase().contains(formattedCountryName.toLowerCase())) {
       if (formattedCityName.isNotEmpty) {
         formattedCityName = '$formattedCityName, $formattedCountryName';
       } else {
@@ -113,8 +112,8 @@ class MemberListItem {
 
     // Handle profile photo URL - check multiple possible field names
     String? profilePhotoUrl =
-        json['profile_photo_url']?.toString() ??
         json['profile_photo_image']?.toString() ??
+        json['profile_photo_url']?.toString() ??
         json['profile_photo']?.toString() ??
         json['avatar']?.toString() ??
         json['avatar_url']?.toString() ??
@@ -137,8 +136,8 @@ class MemberListItem {
       id: json['id']?.toString() ?? '',
       displayName: displayName,
       companyName: companyName,
-      city: formattedCityName,
-      profilePhotoUrl: profilePhotoUrl,
+      city: formattedCityName.isNotEmpty ? formattedCityName : null,
+      profilePhotoUrl: (profilePhotoUrl != null && profilePhotoUrl != 'null' && profilePhotoUrl.isNotEmpty) ? profilePhotoUrl : null,
       medalRank:
           json['medal_rank']?.toString() ??
           json['rank']?.toString() ??
@@ -169,7 +168,7 @@ class MemberListItem {
           final parts = str.split('>').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
           return parts.length >= 4 ? parts[3] : parts.last;
         }
-        return str.isNotEmpty ? str : null;
+        return str.isNotEmpty && str != 'null' ? str : null;
       })(),
       lifeImpactedCount: lifeImpactedCount,
       isBookmark: json['is_bookmark'] == true || json['is_bookmarked'] == true,
@@ -180,13 +179,16 @@ class MemberListItem {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'name': displayName,
       'display_name': displayName,
       'company_name': companyName,
       'city': city,
+      'profile_photo_image': profilePhotoUrl,
       'profile_photo_url': profilePhotoUrl,
       'medal_rank': medalRank,
       'profile_match': profileMatch?.toJson(),
       'designation': designation,
+      'level4_category': category,
       'category': category,
       'life_impacted_count': lifeImpactedCount,
       'is_bookmark': isBookmark,

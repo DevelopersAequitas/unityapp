@@ -165,7 +165,9 @@ class HomeFeedState extends State<HomeFeed> {
                 items.add('get_started_checklist');
               }
               items.add('activity_shortcuts');
-              items.add('connections_section');
+              if (AppConfigService.instance.isFeatureEnabled('connections_section')) {
+                items.add('connections_section');
+              }
               if (AppConfigService.instance.isFeatureEnabled('brand_partners')) {
                 items.add('brand_partners');
               }
@@ -184,7 +186,8 @@ class HomeFeedState extends State<HomeFeed> {
                 postCount++;
 
                 // Insert match suggestions: first one is after the first post, then randomly every 20 to 30 posts
-                if (postCount == nextSuggestionPostCount) {
+                if (AppConfigService.instance.isFeatureEnabled('match_suggestions') &&
+                    postCount == nextSuggestionPostCount) {
                   items.add('match_suggestions_$suggestionsOffset');
                   suggestionsOffset += 5;
 

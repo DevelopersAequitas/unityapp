@@ -6,15 +6,15 @@
 # It is used to identify your app when requesting patches from Shorebird's servers.
 # It is not a secret and can be shared publicly.
 app_id: a6e189e6-c239-4e19-9053-7dfdaa99644a
-
 flavors:
+  fempreneur: 11191397-223a-450d-bcba-e3269c9acc34
+  greenpreneur: 4eefd7a6-3cf6-4893-87d4-73d8656b1290
   peers: a6e189e6-c239-4e19-9053-7dfdaa99644a
-  greenpreneur: a6e189e6-c239-4e19-9053-7dfdaa99644a
-  fampreneur: a6e189e6-c239-4e19-9053-7dfdaa99644a
+
+
 
 # auto_update controls if Shorebird should automatically update in the background on launch.
 # If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
 # https://pub.dev/packages/shorebird_code_push
 # Uncomment the following line to disable automatic updates.
-auto_update: false
-
+# auto_update: false

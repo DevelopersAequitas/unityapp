@@ -166,7 +166,7 @@ class CircleDetailInfoPair extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  value2,
+                  value2.toUpperCase(),
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColor.textPrimary,
                     fontWeight: FontWeight.w700,

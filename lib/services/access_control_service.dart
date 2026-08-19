@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
 
+import 'package:unity/services/app_config_service.dart';
+
 /// Centralized access control based on membership_status.
 ///
 /// - Call [AccessControlService.initFromProfile] once after loading /auth/me or /profile
@@ -28,6 +30,11 @@ class AccessControlService {
 
   /// Returns true if user has an active, unexpired Pro membership.
   static bool get isPro {
+    // If subscriptions / paywalls are disabled from backend app-config, unlock all features for free
+    if (!AppConfigService.instance.isFeatureEnabled('subscriptions')) {
+      return true;
+    }
+
     // If we have an active, unexpired end date in the future, user is Pro regardless of string status variations
     if (_membershipEndsAt != null) {
       if (_membershipEndsAt!.isAfter(DateTime.now().toUtc())) {
@@ -47,18 +54,26 @@ class AccessControlService {
   static bool get isFreePeer => !isPro;
 
   /// Initialize membership status and expiry from API profile/auth response.
+  /// Initialize membership status and expiry from API profile/auth or payment verification response.
   ///
   /// Pass the decoded JSON map that contains `membership_status` and dates.
   static Future<void> initFromProfile(Map<String, dynamic> profileData) async {
-    final status = profileData['membership_status']?.toString().trim();
+    final Map<String, dynamic> map = (profileData.containsKey('data') && profileData['data'] is Map)
+        ? Map<String, dynamic>.from(profileData['data'] as Map)
+        : profileData;
+
+    final status = (map['membership_status'] ?? map['membershipStatus'] ?? map['status'])?.toString().trim();
     if (status != null && status.isNotEmpty) {
       _membershipStatus = status;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_membershipStatusKey, status);
     }
 
-    final rawEndsAt =
-        profileData['membership_ends_at'] ?? profileData['membership_expiry'];
+    final rawEndsAt = map['membership_ends_at'] ??
+        map['membership_expiry'] ??
+        map['membership_expiry_date'] ??
+        map['membershipEndsAt'] ??
+        map['membershipExpiry'];
     if (rawEndsAt != null) {
       final parsed = DateTime.tryParse(rawEndsAt.toString());
       if (parsed != null) {

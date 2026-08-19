@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/api_service.dart';
@@ -17,19 +16,6 @@ class ChatService {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-
-      // DEBUG: Print raw other_user fields for each chat
-      final rawData = decoded['data'] ?? decoded;
-      if (rawData is List) {
-        for (final item in rawData) {
-          if (item is Map<String, dynamic>) {
-            final otherUser = item['other_user'];
-            debugPrint('=== CHAT other_user fields ===');
-            debugPrint('  other_user: $otherUser');
-          }
-        }
-      }
-
       final data = decoded['data'] ?? decoded;
       List items = [];
       if (data is List) {
@@ -37,9 +23,14 @@ class ChatService {
       } else if (data is Map<String, dynamic>) {
         items = data['items'] ?? data['data'] ?? [];
       }
-      return items.whereType<Map<String, dynamic>>().map(Chat.fromJson).toList();
+      return items
+          .whereType<Map<String, dynamic>>()
+          .map(Chat.fromJson)
+          .toList();
     }
-    throw Exception('Failed to load chats: ${_apiService.extractErrorMessage(response)}');
+    throw Exception(
+      'Failed to load chats: ${_apiService.extractErrorMessage(response)}',
+    );
   }
 
   Future<Chat> createOrGetChatWithUser(String otherUserId) async {
@@ -107,9 +98,14 @@ class ChatService {
       } else if (data is Map<String, dynamic>) {
         items = data['items'] ?? data['data'] ?? [];
       }
-      return items.whereType<Map<String, dynamic>>().map(ChatMessage.fromJson).toList();
+      return items
+          .whereType<Map<String, dynamic>>()
+          .map(ChatMessage.fromJson)
+          .toList();
     }
-    throw Exception('Failed to load messages: ${_apiService.extractErrorMessage(response)}');
+    throw Exception(
+      'Failed to load messages: ${_apiService.extractErrorMessage(response)}',
+    );
   }
 
   Future<ChatMessage> sendMessage(String chatId, String content) async {
@@ -124,10 +120,16 @@ class ChatService {
       final msgJson = decoded['data'] ?? decoded;
       return ChatMessage.fromJson(msgJson);
     }
-    throw Exception('Failed to send message: ${_apiService.extractErrorMessage(response)}');
+    throw Exception(
+      'Failed to send message: ${_apiService.extractErrorMessage(response)}',
+    );
   }
 
-  Future<ChatMessage> sendMessageWithAttachments(String chatId, {String? content, List<File>? files}) async {
+  Future<ChatMessage> sendMessageWithAttachments(
+    String chatId, {
+    String? content,
+    List<File>? files,
+  }) async {
     if (files == null || files.isEmpty) {
       return sendMessage(chatId, content ?? '');
     }
@@ -139,14 +141,18 @@ class ChatService {
     request.headers['Authorization'] = 'Bearer $token';
     request.headers['Accept'] = 'application/json';
 
-    final textContent = (content != null && content.trim().isNotEmpty) ? content.trim() : '';
+    final textContent = (content != null && content.trim().isNotEmpty)
+        ? content.trim()
+        : '';
     request.fields['content'] = textContent;
     request.fields['message'] = textContent;
     request.fields['message_text'] = textContent;
 
     for (var file in files) {
       final fileName = file.path.split('/').last.split('\\').last;
-      final ext = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : '';
+      final ext = fileName.contains('.')
+          ? fileName.split('.').last.toLowerCase()
+          : '';
       String? mimeType;
       if (['mp4', 'mov', 'avi', 'mkv', '3gp', 'webm', 'flv'].contains(ext)) {
         mimeType = ext == 'mov' ? 'video/quicktime' : 'video/$ext';
@@ -156,7 +162,9 @@ class ChatService {
         mimeType = 'audio/$ext';
       }
 
-      final mediaType = mimeType != null ? http.MediaType.parse(mimeType) : null;
+      final mediaType = mimeType != null
+          ? http.MediaType.parse(mimeType)
+          : null;
 
       request.files.add(
         await http.MultipartFile.fromPath(
@@ -176,7 +184,9 @@ class ChatService {
       final msgJson = decoded['data'] ?? decoded;
       return ChatMessage.fromJson(msgJson);
     }
-    throw Exception('Status ${response.statusCode}: ${_apiService.extractErrorMessage(response)}');
+    throw Exception(
+      'Status ${response.statusCode}: ${_apiService.extractErrorMessage(response)}',
+    );
   }
 
   Future<void> markChatRead(String chatId) async {
@@ -184,8 +194,12 @@ class ChatService {
       '/chats/$chatId/mark-read',
       requiresAuth: true,
     );
-    if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
-      throw Exception('Failed to mark read: ${_apiService.extractErrorMessage(response)}');
+    if (response.statusCode != 200 &&
+        response.statusCode != 201 &&
+        response.statusCode != 204) {
+      throw Exception(
+        'Failed to mark read: ${_apiService.extractErrorMessage(response)}',
+      );
     }
   }
 
@@ -203,7 +217,9 @@ class ChatService {
       requiresAuth: true,
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Failed to delete for me: ${_apiService.extractErrorMessage(response)}');
+      throw Exception(
+        'Failed to delete for me: ${_apiService.extractErrorMessage(response)}',
+      );
     }
   }
 
@@ -213,7 +229,9 @@ class ChatService {
       requiresAuth: true,
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Failed to delete for everyone: ${_apiService.extractErrorMessage(response)}');
+      throw Exception(
+        'Failed to delete for everyone: ${_apiService.extractErrorMessage(response)}',
+      );
     }
   }
 
@@ -223,8 +241,11 @@ class ChatService {
     final fileBaseUrl = '${uri.scheme}://${uri.authority}';
     final currentDomain = AppEnvironment.appDomain;
 
-    if (url.startsWith('http://$currentDomain') || url.startsWith('https://$currentDomain')) {
-      if (!uri.authority.contains('dev')) return url; // Let it be if we are on prod
+    if (url.startsWith('http://$currentDomain') ||
+        url.startsWith('https://$currentDomain')) {
+      if (!uri.authority.contains('dev')) {
+        return url; // Let it be if we are on prod
+      }
       url = url.replaceFirst(RegExp('https?://$currentDomain'), fileBaseUrl);
     }
 

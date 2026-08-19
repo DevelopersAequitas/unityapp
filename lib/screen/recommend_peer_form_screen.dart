@@ -14,7 +14,18 @@ import 'package:unity/widgets/contact_search_bottom_sheet.dart';
 /// Recommend A Peer form – same design as Leadership Interest.
 /// Submits to https://peersunity.com/api/v1/forms/recommend-peer
 class RecommendPeerFormScreen extends StatefulWidget {
-  const RecommendPeerFormScreen({super.key});
+  final String? initialCategory;
+  final int? initialCategoryId;
+  final String? initialCircleId;
+  final String? initialCircleName;
+
+  const RecommendPeerFormScreen({
+    super.key,
+    this.initialCategory,
+    this.initialCategoryId,
+    this.initialCircleId,
+    this.initialCircleName,
+  });
 
   @override
   State<RecommendPeerFormScreen> createState() =>
@@ -28,6 +39,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
   final _peerEmailController = TextEditingController();
   final _peerCityCountryController = TextEditingController();
   final _peerBusinessController = TextEditingController();
+  final _peerCategoryController = TextEditingController();
   final _whyValuableController = TextEditingController();
   final _noteController = TextEditingController();
   String? _peerIndustry;
@@ -36,6 +48,15 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
 
   bool _isLoading = false;
   final ApiService _apiService = ApiService();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialCategory != null &&
+        widget.initialCategory!.trim().isNotEmpty) {
+      _peerCategoryController.text = widget.initialCategory!.trim();
+    }
+  }
 
   void _pickContact() {
     showModalBottomSheet(
@@ -82,6 +103,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
     _peerEmailController.dispose();
     _peerCityCountryController.dispose();
     _peerBusinessController.dispose();
+    _peerCategoryController.dispose();
     _whyValuableController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -90,11 +112,23 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_howWellKnown == null || _isAware == null) {
+    if (_howWellKnown == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Please complete all required fields.'),
+            content: Text('Please select how well you know this person.'),
+            backgroundColor: AppColor.error,
+          ),
+        );
+      }
+      return;
+    }
+
+    if (_isAware == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Please indicate if they are aware of this referral.'),
             backgroundColor: AppColor.error,
           ),
         );
@@ -128,9 +162,28 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
       final email = _peerEmailController.text.trim();
       if (email.isNotEmpty) body['peer_email'] = email;
       final cityCountry = _peerCityCountryController.text.trim();
-      if (cityCountry.isNotEmpty) body['peer_city_country'] = cityCountry;
+      if (cityCountry.isNotEmpty) {
+        body['peer_city'] = cityCountry;
+        body['peer_city_country'] = cityCountry;
+      }
       final business = _peerBusinessController.text.trim();
       if (business.isNotEmpty) body['peer_business'] = business;
+      final category = _peerCategoryController.text.trim();
+      if (category.isNotEmpty) {
+        body['peer_category'] = category;
+        body['category'] = category;
+      }
+      if (widget.initialCategoryId != null) {
+        body['category_id'] = widget.initialCategoryId;
+      }
+      if (widget.initialCircleId != null &&
+          widget.initialCircleId!.trim().isNotEmpty) {
+        body['circle_id'] = widget.initialCircleId!.trim();
+      }
+      if (widget.initialCircleName != null &&
+          widget.initialCircleName!.trim().isNotEmpty) {
+        body['circle_name'] = widget.initialCircleName!.trim();
+      }
       if (_peerIndustry != null && _peerIndustry!.isNotEmpty) {
         body['peer_industry'] = _peerIndustry;
       }
@@ -188,6 +241,9 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
           _peerEmailController.text.trim().isNotEmpty ||
           _peerCityCountryController.text.trim().isNotEmpty ||
           _peerBusinessController.text.trim().isNotEmpty ||
+          (_peerCategoryController.text.trim().isNotEmpty &&
+              _peerCategoryController.text.trim() !=
+                  (widget.initialCategory?.trim() ?? '')) ||
           _whyValuableController.text.trim().isNotEmpty ||
           _noteController.text.trim().isNotEmpty ||
           _peerIndustry != null ||
@@ -224,14 +280,74 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (widget.initialCircleName != null ||
+                    widget.initialCategory != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColor.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColor.primary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColor.primary.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.hub_outlined,
+                            color: AppColor.primary,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (widget.initialCircleName != null)
+                                Text(
+                                  widget.initialCircleName!,
+                                  style: AppTypography.title.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: AppColor.textPrimary,
+                                  ),
+                                ),
+                              if (widget.initialCategory != null)
+                                Text(
+                                  'Open Category: ${widget.initialCategory}',
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColor.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 _sectionCard(
-                  title: 'Who are you referring?',
+                  title: 'Who are you referring? *',
                   child: _input(
                     controller: _peerNameController,
                     label: 'Friend\'s Full Name',
                     hint: 'Enter full name',
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Enter name' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Please enter friend\'s name'
+                        : null,
                     suffixIcon: IconButton(
                       icon: Icon(Icons.contact_phone_rounded, color: AppColor.primary),
                       tooltip: 'Select from Contacts',
@@ -241,7 +357,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 ),
                 const SizedBox(height: 16),
                 _sectionCard(
-                  title: 'Friend\'s Mobile Number',
+                  title: 'Friend\'s Mobile Number *',
                   subtitle: 'WhatsApp preferred',
                   child: _input(
                     controller: _peerMobileController,
@@ -249,8 +365,14 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                     hint: '10-digit number',
                     keyboardType: TextInputType.phone,
                     validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Enter mobile';
-                      if (v.trim().length < 10) return 'Valid 10-digit number';
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Please enter mobile number';
+                      }
+                      final digitsOnly =
+                          v.trim().replaceAll(RegExp(r'[^\d]'), '');
+                      if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+                        return 'Please enter a valid mobile number';
+                      }
                       return null;
                     },
                     suffixIcon: IconButton(
@@ -263,10 +385,10 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 const SizedBox(height: 16),
                 _sectionCard(
                   title: 'Friend\'s Email ID',
-                  subtitle: 'Optional but recommended',
+                  subtitle: 'Optional',
                   child: _input(
                     controller: _peerEmailController,
-                    label: 'Email',
+                    label: 'Email (Optional)',
                     hint: 'e.g. friend@example.com',
                     keyboardType: TextInputType.emailAddress,
                   ),
@@ -274,6 +396,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 const SizedBox(height: 16),
                 _sectionCard(
                   title: 'Friend\'s City & Country',
+                  subtitle: 'Optional',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -302,17 +425,32 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 ),
                 const SizedBox(height: 16),
                 _sectionCard(
+                  title: 'Category',
+                  subtitle: widget.initialCategory != null
+                      ? 'Recommending for this open category'
+                      : 'Optional',
+                  child: _input(
+                    controller: _peerCategoryController,
+                    label: 'Category / Domain',
+                    hint: 'e.g. Architect, Real Estate Consultant, etc.',
+                    readOnly: widget.initialCategory != null &&
+                        widget.initialCategory!.trim().isNotEmpty,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
                   title: 'Friend\'s Business / Profession',
-                  subtitle: 'Short text',
+                  subtitle: 'Optional',
                   child: _input(
                     controller: _peerBusinessController,
-                    label: 'Business / Profession',
+                    label: 'Business / Profession (Optional)',
                     hint: 'e.g. Software Engineer',
                   ),
                 ),
                 const SizedBox(height: 16),
                 _sectionCard(
                   title: 'Friend\'s Industry / Domain',
+                  subtitle: 'Optional',
                   child: DropdownButtonFormField<String>(
                     initialValue: _peerIndustry,
                     dropdownColor: Colors.white,
@@ -338,19 +476,16 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 _sectionCard(
                   title:
                       'Why do you think Peers Global will be valuable for them?',
-                  subtitle: 'One line / short answer',
+                  subtitle: 'Optional',
                   child: TextFormField(
                     controller: _whyValuableController,
                     maxLines: 2,
                     decoration: _decoration(hint: 'Share your thoughts'),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Please share your thoughts'
-                        : null,
                   ),
                 ),
                 const SizedBox(height: 16),
                 _sectionCard(
-                  title: 'How well do you know this person?',
+                  title: 'How well do you know this person? *',
                   child: Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -366,7 +501,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 ),
                 const SizedBox(height: 16),
                 _sectionCard(
-                  title: 'Are they aware that you are referring them?',
+                  title: 'Are they aware that you are referring them? *',
                   child: Row(
                     children: [
                       Expanded(
@@ -610,6 +745,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
     TextInputType? keyboardType,
     String? Function(String?)? validator,
     Widget? suffixIcon,
+    bool readOnly = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,6 +755,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
+          readOnly: readOnly,
           decoration: _decoration(hint: hint).copyWith(suffixIcon: suffixIcon),
           validator: validator,
         ),

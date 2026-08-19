@@ -6,12 +6,14 @@ import '../screens/circle_category_status_screen.dart';
 
 class CircleCategoryStatusSection extends StatelessWidget {
   final String circleName;
+  final String? circleId;
   final List<ClosedCategoryEntity> closedCategories;
   final List<OpenCategoryNodeEntity> openCategories;
 
   const CircleCategoryStatusSection({
     super.key,
     required this.circleName,
+    this.circleId,
     required this.closedCategories,
     required this.openCategories,
   });
@@ -57,6 +59,7 @@ class CircleCategoryStatusSection extends StatelessWidget {
               MaterialPageRoute(
                 builder: (context) => CircleCategoryStatusScreen(
                   circleName: circleName,
+                  circleId: circleId,
                   closedCategories: closedCategories,
                   openCategories: openCategories,
                 ),
