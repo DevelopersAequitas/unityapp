@@ -362,7 +362,11 @@ class _CirclesScreenState extends State<CirclesScreen>
             state.joinRequests.any((r) {
               if (r.circleId != circle.id) return false;
               final p = r.paymentStatus.toLowerCase();
-              return p == 'paid' || p == 'success' || p == 'completed';
+              final s = r.status.toLowerCase();
+              return s == 'approved' ||
+                  p == 'paid' ||
+                  p == 'success' ||
+                  p == 'completed';
             });
 
         return CircleCard(

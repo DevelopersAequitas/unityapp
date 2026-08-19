@@ -893,13 +893,21 @@ Visibility: $visibility | Connection Status: $status
                 Navigator.pop(context);
                 final shareUrl =
                     'https://${AppEnvironment.appDomain}/share?type=profile&id=${profile.id}';
-                final displayName = profile.fullName.trim().toLowerCase().startsWith('peer ')
+                final bool isFem = AppEnvironment.product == Product.fampreneur;
+                final displayName = isFem
                     ? profile.fullName.trim()
-                    : 'Peer ${profile.fullName.trim()}';
+                    : (profile.fullName.trim().toLowerCase().startsWith('peer ')
+                        ? profile.fullName.trim()
+                        : 'Peer ${profile.fullName.trim()}');
+                final appTitle = isFem
+                    ? 'Fempreneur Unity'
+                    : (AppEnvironment.product == Product.greenpreneur
+                        ? 'Greenpreneur Unity'
+                        : 'Peers Global Unity');
                 SharePlus.instance.share(
                   ShareParams(
                     text:
-                        'Connect with $displayName on Peers Global Unity!\n\n$shareUrl',
+                        'Connect with $displayName on $appTitle!\n\n$shareUrl',
                   ),
                 );
               },

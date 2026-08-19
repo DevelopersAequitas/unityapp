@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -377,7 +378,11 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           CoinNotificationDialog.show(
             context,
             coinsEarned: 3000,
-            message: 'Peers Global Coins for Referral Passed',
+            message: AppEnvironment.product == Product.fampreneur
+                ? 'Fem Coins for Referral Passed'
+                : (AppEnvironment.product == Product.greenpreneur
+                    ? 'Greenpreneur Coins for Referral Passed'
+                    : 'Peers Global Coins for Referral Passed'),
             activityName: 'Referral Passed',
             impactEarned: 1,
             transactionId: activityId ?? 'referral_${DateTime.now().millisecondsSinceEpoch}',

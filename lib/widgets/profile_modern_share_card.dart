@@ -98,7 +98,11 @@ class ProfileModernShareCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'PEERS GLOBAL PROFILE',
+            AppEnvironment.product == Product.fampreneur
+                ? 'FEMPRENEUR PROFILE'
+                : (AppEnvironment.product == Product.greenpreneur
+                    ? 'GREENPRENEUR PROFILE'
+                    : 'PEERS GLOBAL PROFILE'),
             style: AppTypography.caption.copyWith(
               color: AppColor.primary,
               fontWeight: FontWeight.w900,

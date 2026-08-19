@@ -201,20 +201,29 @@ class _GlobalPeerCertificateScreenState
       if (!mounted) return;
 
       final String websiteLink = 'https://${AppEnvironment.appDomain}';
-      final String hashtag = AppEnvironment.product == Product.fampreneur
+      final bool isFem = AppEnvironment.product == Product.fampreneur;
+      final String hashtag = isFem
           ? '#Fempreneur'
           : (AppEnvironment.product == Product.greenpreneur
               ? '#Greenpreneur'
               : '#PeersGlobal');
 
-      final displayName = widget.profile.fullName.trim().toLowerCase().startsWith('peer ')
+      final displayName = isFem
           ? widget.profile.fullName.trim()
-          : 'Peer ${widget.profile.fullName.trim()}';
+          : (widget.profile.fullName.trim().toLowerCase().startsWith('peer ')
+              ? widget.profile.fullName.trim()
+              : 'Peer ${widget.profile.fullName.trim()}');
+
+      final appTitle = isFem
+          ? 'Fempreneur Unity'
+          : (AppEnvironment.product == Product.greenpreneur
+              ? 'Greenpreneur Unity'
+              : 'Peers Global Unity');
 
       await SharePlus.instance.share(
         ShareParams(
           text:
-              'Verified Peer Certification: Connect with $displayName on Peers Global Unity! 🚀\n\n$websiteLink\n\n$hashtag #UnityPeer #GlobalCommunity',
+              'Verified Member Certification: Connect with $displayName on $appTitle! 🚀\n\n$websiteLink\n\n$hashtag #UnityMember #GlobalCommunity',
           files: [XFile(path)],
         ),
       );

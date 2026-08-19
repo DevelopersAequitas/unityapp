@@ -237,7 +237,12 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
 listener: (context, state) async {
   final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
   if (isCurrent && state is CoinLoaded && state.hasIncreased) {
-    String message = 'Peers Global Coins';
+    final String coinName = AppEnvironment.product == Product.fampreneur
+        ? 'Fem Coins'
+        : (AppEnvironment.product == Product.greenpreneur
+            ? 'Greenpreneur Coins'
+            : 'Peers Global Coins');
+    String message = coinName;
     String? activityName;
     int? impactEarned;
     String? transactionId;
@@ -277,16 +282,16 @@ listener: (context, state) async {
           if (combined.contains('business') ||
               combined.contains('deal') ||
               combined.contains('thank')) {
-            message = 'Peers Global Coins for Business Deal';
+            message = '$coinName for Business Deal';
           } else if (combined.contains('p2p') ||
               combined.contains('meeting')) {
-            message = 'Peers Global Coins for P2P Meeting';
+            message = '$coinName for P2P Meeting';
           } else if (combined.contains('referral')) {
-            message = 'Peers Global Coins for Referral Passed';
+            message = '$coinName for Referral Passed';
           } else if (combined.contains('testimonial')) {
-            message = 'Peers Global Coins for Testimonial';
+            message = '$coinName for Testimonial';
           } else if (combined.contains('requirement')) {
-            message = 'Peers Global Coins for Requirement';
+            message = '$coinName for Requirement';
           }
 
           if (combined.contains('business') ||

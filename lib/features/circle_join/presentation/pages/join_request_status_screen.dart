@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import '../../domain/entities/join_request_status.dart';
 import '../bloc/circle_join_status_bloc.dart';
@@ -52,15 +54,27 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     _pollingTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
       final state = context.read<CircleJoinStatusBloc>().state;
       if (state.request != null) {
-        final status = state.request!.status;
-        if (status == JoinRequestStatus.approved) {
+        final req = state.request!;
+        final bool isApproved = req.status == JoinRequestStatus.approved ||
+            (AppEnvironment.product == Product.fampreneur &&
+                (req.cdApproval?.status == 'approved' ||
+                    req.idApproval?.status == 'approved' ||
+                    req.status == JoinRequestStatus.pendingCircleFee));
+
+        final bool isRejected = req.isRejected ||
+            req.status == JoinRequestStatus.rejected ||
+            (AppEnvironment.product == Product.fampreneur &&
+                (req.cdApproval?.status == 'rejected' ||
+                    req.idApproval?.status == 'rejected'));
+
+        if (isApproved) {
           FirebaseAnalyticsService.logEvent(
             name: 'request_approved',
             parameters: {'request_id': widget.requestId},
           );
           timer.cancel();
           return;
-        } else if (status == JoinRequestStatus.rejected) {
+        } else if (isRejected) {
           FirebaseAnalyticsService.logEvent(
             name: 'request_rejected',
             parameters: {'request_id': widget.requestId},
@@ -157,7 +171,10 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
+    final bool isFem = AppEnvironment.product == Product.fampreneur;
+
     return BlocConsumer<CircleJoinStatusBloc, CircleJoinStatusState>(
       listener: (context, state) {
         if (state.error != null && !state.fetchingStatus) {
@@ -171,6 +188,19 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
       },
       builder: (context, state) {
         final request = state.request;
+        final bool isApproved = request != null &&
+            (request.status == JoinRequestStatus.approved ||
+                (isFem &&
+                    (request.cdApproval?.status == 'approved' ||
+                        request.idApproval?.status == 'approved' ||
+                        request.status == JoinRequestStatus.pendingCircleFee)));
+
+        final bool isRejected = request != null &&
+            (request.isRejected ||
+                request.status == JoinRequestStatus.rejected ||
+                (isFem &&
+                    (request.cdApproval?.status == 'rejected' ||
+                        request.idApproval?.status == 'rejected')));
 
         return Scaffold(
           backgroundColor: AppColor.backgroundLight,
@@ -195,7 +225,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
           body: state.isLoading
               ? _buildSkeletonLoader()
               : request == null
-              ? _buildErrorState(state.error ?? 'Request not found')
+              ? _buildErrorState(state.error ?? 'Request not found', isFem)
               : RefreshIndicator(
                   onRefresh: () async {
                     context.read<CircleJoinStatusBloc>().add(
@@ -208,17 +238,23 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (request.status == JoinRequestStatus.approved)
-                          _buildApprovedCard()
-                        else if (request.isRejected)
-                          _buildRejectedCard(request.rejection)
+                        if (isApproved)
+                          _buildApprovedCard(isFem)
+                        else if (isRejected)
+                          _buildRejectedCard(request.rejection, isFem)
                         else
-                          _buildStatusHeader(request),
+                          _buildStatusHeader(request, isFem),
                         const SizedBox(height: 24),
-                        _buildTimeline(request),
+                        _buildTimeline(
+                          request,
+                          isFem,
+                          isApproved: isApproved,
+                          isRejected: isRejected,
+                        ),
                         const SizedBox(height: 24),
-                        if (request.payment?.required == true &&
-                            request.status != JoinRequestStatus.approved)
+                        if (!isFem &&
+                            request.payment?.required == true &&
+                            !isApproved)
                           _buildPaymentCard(request, request.payment!),
                       ],
                     ),
@@ -229,7 +265,23 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     );
   }
 
-  Widget _buildStatusHeader(JoinRequestStatusEntity request) {
+  Widget _buildStatusHeader(JoinRequestStatusEntity request, bool isFem) {
+    final String title = isFem
+        ? (request.status == JoinRequestStatus.approved
+            ? 'Approved'
+            : request.isRejected
+            ? 'Rejected'
+            : 'Pending Admin Approval')
+        : request.statusLabel;
+
+    final String subtitle = isFem
+        ? (request.status == JoinRequestStatus.approved
+            ? 'Welcome to the Chapter! 🎉'
+            : request.isRejected
+            ? 'Your request was rejected by admin.'
+            : 'Your request has been submitted to the admin for review.')
+        : request.status.description;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -264,14 +316,14 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  request.statusLabel,
+                  title,
                   style: AppTypography.titleSmall.bold.copyWith(
                     color: AppColor.textHeading,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  request.status.description,
+                  subtitle,
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColor.textSecondary,
                   ),
@@ -284,7 +336,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1);
   }
 
-  Widget _buildApprovedCard() {
+  Widget _buildApprovedCard(bool isFem) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
@@ -307,7 +359,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
               .scale(delay: 200.ms, duration: 400.ms, curve: Curves.elasticOut),
           const SizedBox(height: 20),
           Text(
-            'Welcome to the Circle! 🎉',
+            isFem ? 'Welcome to the Chapter! 🎉' : 'Welcome to the Circle! 🎉',
             style: AppTypography.title.bold.copyWith(
               color: AppColor.textHeading,
               fontSize: 22,
@@ -316,7 +368,9 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Your join request has been approved and your membership is now fully active. Connect, collaborate, and empower!',
+            isFem
+                ? 'Your join request has been approved and your membership is now fully active. Connect, collaborate, and empower!'
+                : 'Your join request has been approved and your membership is now fully active. Connect, collaborate, and empower!',
             style: AppTypography.body.copyWith(color: AppColor.textSecondary),
             textAlign: TextAlign.center,
           ),
@@ -341,7 +395,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     ).animate().fadeIn(duration: 400.ms);
   }
 
-  Widget _buildRejectedCard(RejectionEntity? rejection) {
+  Widget _buildRejectedCard(RejectionEntity? rejection, bool isFem) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -358,7 +412,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
               Icon(Icons.cancel_rounded, color: AppColor.error, size: 24),
               const SizedBox(width: 10),
               Text(
-                'Join Request Rejected',
+                isFem ? 'Chapter Join Request Rejected' : 'Join Request Rejected',
                 style: AppTypography.titleSmall.bold.copyWith(
                   color: AppColor.error,
                 ),
@@ -368,7 +422,9 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
           const SizedBox(height: 12),
           Text(
             rejection?.reason ??
-                'Your application did not meet the criteria for this circle.',
+                (isFem
+                    ? 'Your application did not meet the criteria for this chapter.'
+                    : 'Your application did not meet the criteria for this circle.'),
             style: AppTypography.body.copyWith(color: AppColor.textPrimary),
           ),
           if (rejection?.rejectedBy?.name != null) ...[
@@ -398,8 +454,74 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     ).animate().shake(duration: 500.ms);
   }
 
-  Widget _buildTimeline(JoinRequestStatusEntity request) {
-    // Stage statuses
+  Widget _buildTimeline(
+    JoinRequestStatusEntity request,
+    bool isFem, {
+    bool isApproved = false,
+    bool isRejected = false,
+  }) {
+    if (isFem) {
+      final adminApproved = isApproved;
+      final adminRejected = isRejected;
+
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Application Progress',
+              style: AppTypography.titleSmall.bold.copyWith(
+                color: AppColor.textHeading,
+              ),
+            ),
+            const SizedBox(height: 24),
+            _TimelineStep(
+              title: 'Request Submitted',
+              subtitle: 'Application sent successfully',
+              status: 'completed',
+              icon: Icons.send_rounded,
+            ),
+            _TimelineStep(
+              title: 'Admin Approval',
+              subtitle: adminApproved
+                  ? 'Approved by Admin'
+                  : adminRejected
+                  ? 'Rejected by Admin'
+                  : 'Under review by Admin',
+              status: adminApproved
+                  ? 'completed'
+                  : adminRejected
+                  ? 'rejected'
+                  : 'in_progress',
+              icon: Icons.admin_panel_settings_rounded,
+            ),
+            _TimelineStep(
+              title: 'Chapter Membership Active',
+              subtitle: adminApproved
+                  ? 'Welcome to the chapter!'
+                  : 'Final activation step',
+              status: adminApproved ? 'completed' : 'inactive',
+              icon: Icons.check_circle_rounded,
+              isLast: true,
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Non-Fempreneur (Peers Global Flow)
     final cdApproved = request.cdApproval?.status == 'approved';
     final cdRejected =
         request.status == JoinRequestStatus.rejected &&
@@ -414,8 +536,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
 
     final isPaid = request.payment?.status == 'paid';
     final paymentPending = request.status == JoinRequestStatus.pendingCircleFee;
-
-    final isApproved = request.status == JoinRequestStatus.approved;
+    final hasFeePayment = request.payment?.required == true;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -482,20 +603,21 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
                 : 'inactive',
             icon: Icons.business_rounded,
           ),
-          _TimelineStep(
-            title: 'Circle Fee Payment',
-            subtitle: isPaid
-                ? 'Payment successful'
-                : paymentPending
-                ? 'Awaiting fee payment'
-                : 'Waiting',
-            status: isPaid
-                ? 'completed'
-                : paymentPending
-                ? 'in_progress'
-                : 'inactive',
-            icon: Icons.payment_rounded,
-          ),
+          if (hasFeePayment)
+            _TimelineStep(
+              title: 'Circle Fee Payment',
+              subtitle: isPaid
+                  ? 'Payment successful'
+                  : paymentPending
+                  ? 'Awaiting fee payment'
+                  : 'Waiting',
+              status: isPaid
+                  ? 'completed'
+                  : paymentPending
+                  ? 'in_progress'
+                  : 'inactive',
+              icon: Icons.payment_rounded,
+            ),
           _TimelineStep(
             title: 'Membership Active',
             subtitle: isApproved
@@ -702,7 +824,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     );
   }
 
-  Widget _buildErrorState(String error) {
+  Widget _buildErrorState(String error, bool isFem) {
     final bool isNotFound =
         error.toLowerCase().contains('not found') ||
         error.toLowerCase().contains('expired');
@@ -731,7 +853,9 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             const SizedBox(height: 8),
             Text(
               isNotFound
-                  ? 'This circle joining request has expired or was removed by the administrator. You can submit a new joining request.'
+                  ? (isFem
+                      ? 'This chapter joining request has expired or was removed by the administrator. You can submit a new joining request.'
+                      : 'This circle joining request has expired or was removed by the administrator. You can submit a new joining request.')
                   : error,
               style: AppTypography.bodySmall.copyWith(
                 color: AppColor.textSecondary,

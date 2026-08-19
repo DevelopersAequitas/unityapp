@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/features/p2p_meetings/presentation/widgets/member_selection_bottom_sheet.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/services/members_cache_service.dart';
@@ -218,7 +219,11 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           CoinNotificationDialog.show(
             context,
             coinsEarned: 5000,
-            message: 'Peers Global Coins for Testimonial',
+            message: AppEnvironment.product == Product.fampreneur
+                ? 'Fem Coins for Testimonial'
+                : (AppEnvironment.product == Product.greenpreneur
+                    ? 'Greenpreneur Coins for Testimonial'
+                    : 'Peers Global Coins for Testimonial'),
             activityName: 'Write a Testimonial',
             impactEarned: 5,
             transactionId: 'testimonial_${DateTime.now().millisecondsSinceEpoch}',

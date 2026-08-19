@@ -369,7 +369,9 @@ class CoinNotificationDialog extends StatelessWidget {
             // Message (if different from default and not empty)
             if (message.isNotEmpty &&
                 message != 'Coins Earned' &&
-                message != 'Peers Global Coins') ...[
+                message != 'Peers Global Coins' &&
+                message != 'Fem Coins' &&
+                message != 'Greenpreneur Coins') ...[
               const SizedBox(height: 12),
               Text(
                 message,

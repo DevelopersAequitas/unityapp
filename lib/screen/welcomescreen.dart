@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -155,9 +156,14 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final defaultTitle = AppEnvironment.product == Product.fampreneur
+        ? "Welcome to Fempreneur"
+        : (AppEnvironment.product == Product.greenpreneur
+            ? "Welcome to Greenpreneur"
+            : "Welcome to Peers Global");
     final titleText = AppConfigService.instance.translate(
       'welcome_title',
-      "Welcome to Peers Global",
+      defaultTitle,
     );
     const welcomePrefix = "Welcome to";
     final hasWelcomePrefix = titleText.toLowerCase().startsWith(

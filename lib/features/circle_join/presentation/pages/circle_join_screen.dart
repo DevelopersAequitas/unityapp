@@ -71,7 +71,7 @@ class _CircleJoinScreenState extends State<CircleJoinScreen> {
       listener: (context, state) {
         if (state.isSuccess) {
           Navigator.of(context).pop(true);
-          if (AccessControlService.isFreePeer) {
+          if (!isFem && AccessControlService.isFreePeer) {
             Navigator.push(context, SubscriptionScreen.route());
           }
         }

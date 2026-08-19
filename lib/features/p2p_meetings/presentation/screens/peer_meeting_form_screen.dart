@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/services/members_cache_service.dart';
@@ -280,7 +281,11 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               coinsEarned: 3000,
               activityName: 'P2P Meeting',
               impactEarned: 1,
-              message: 'Peers Global Coins for P2P Meeting',
+              message: AppEnvironment.product == Product.fampreneur
+                  ? 'Fem Coins for P2P Meeting'
+                  : (AppEnvironment.product == Product.greenpreneur
+                      ? 'Greenpreneur Coins for P2P Meeting'
+                      : 'Peers Global Coins for P2P Meeting'),
               transactionId: 'p2p_${DateTime.now().millisecondsSinceEpoch}',
               isManual: true,
             ).then((_) {

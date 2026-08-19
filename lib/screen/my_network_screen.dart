@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
@@ -240,10 +241,15 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
             InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: () {
+                final communityName = AppEnvironment.product == Product.fampreneur
+                    ? 'Fempreneur'
+                    : (AppEnvironment.product == Product.greenpreneur
+                        ? 'Greenpreneur'
+                        : 'Peers Global');
                 SharePlus.instance.share(
                   ShareParams(
                     text:
-                        '''Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.
+                        '''Just joined $communityName - A powerful community where entrepreneurs grow together through collaboration.
 
 It's World's first AI-powered Community of Collaboration.
 Join me inside. Use my personal invite link:

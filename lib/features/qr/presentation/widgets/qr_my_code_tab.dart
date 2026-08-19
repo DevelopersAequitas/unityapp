@@ -51,14 +51,26 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
 
       final buffer = byteData.buffer.asUint8List();
       final tempDir = await getTemporaryDirectory();
-      final file = await File('${tempDir.path}/peers_qr_code.png').create();
+      final String prefix = AppEnvironment.product == Product.fampreneur
+          ? 'fempreneur'
+          : (AppEnvironment.product == Product.greenpreneur
+                ? 'greenpreneur'
+                : 'peers');
+      final file = await File('${tempDir.path}/${prefix}_qr_code.png').create();
       await file.writeAsBytes(buffer);
 
-      final shareUrl = 'https://${AppEnvironment.appDomain}/share?type=profile&id=${widget.userId}';
+      final shareUrl =
+          'https://${AppEnvironment.appDomain}/share?type=profile&id=${widget.userId}';
+      final appTitle = AppEnvironment.product == Product.fampreneur
+          ? 'Fempreneur Unity'
+          : (AppEnvironment.product == Product.greenpreneur
+                ? 'Greenpreneur Unity'
+                : 'Peers Global Unity');
 
       await SharePlus.instance.share(
         ShareParams(
-          text: 'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl',
+          text:
+              'Connect with me on $appTitle! Scan my QR code or click here: $shareUrl',
           files: [XFile(file.path)],
         ),
       );
@@ -73,8 +85,14 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
 
   @override
   Widget build(BuildContext context) {
-    final String qrData = 'https://peersunity.com/?profile=${widget.userId}';
+    final String qrData =
+        'https://${AppEnvironment.appDomain}/?profile=${widget.userId}';
     final resolvedAvatarUrl = MediaUrlUtils.resolveMediaUrl(widget.userAvatar);
+    final String appTitle = AppEnvironment.product == Product.fampreneur
+        ? 'Fempreneur Unity'
+        : (AppEnvironment.product == Product.greenpreneur
+              ? 'Greenpreneur Unity'
+              : 'Peers Global Unity');
     String initials = '?';
     if (widget.userName.trim().isNotEmpty) {
       final parts = widget.userName.trim().split(RegExp(r'\s+'));
@@ -114,19 +132,8 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Image.asset(
-                        //   'assets/circlelogo.png',
-                        //   width: 26,
-                        //   height: 26,
-                        //   errorBuilder: (context, e, _) => Icon(
-                        //     Iconsax.people,
-                        //     size: 22,
-                        //     color: AppColor.primary,
-                        //   ),
-                        // ),
-                        // const SizedBox(width: 8),
                         Text(
-                          'Peers Global Unity',
+                          appTitle,
                           style: AppTypography.caption.copyWith(
                             color: AppColor.primary,
                             fontWeight: FontWeight.w800,
@@ -153,26 +160,30 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                       child: ClipOval(
                         child: resolvedAvatarUrl.isNotEmpty
                             ? (() {
-                                final bool isNetwork = resolvedAvatarUrl.startsWith('http');
-                                final bool isAsset = resolvedAvatarUrl.startsWith('assets/');
+                                final bool isNetwork = resolvedAvatarUrl
+                                    .startsWith('http');
+                                final bool isAsset = resolvedAvatarUrl
+                                    .startsWith('assets/');
                                 if (isNetwork) {
                                   return Image.network(
                                     resolvedAvatarUrl,
                                     width: 80,
                                     height: 80,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) => Container(
-                                      color: AppColor.primary,
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        initials,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 32,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            Container(
+                                              color: AppColor.primary,
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                initials,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 32,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
                                   );
                                 } else if (isAsset) {
                                   return Image.asset(
@@ -180,18 +191,20 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                                     width: 80,
                                     height: 80,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) => Container(
-                                      color: AppColor.primary,
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        initials,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 32,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            Container(
+                                              color: AppColor.primary,
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                initials,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 32,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
                                   );
                                 } else {
                                   return Container(
@@ -283,7 +296,8 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                               version: QrVersions.auto,
                               size: 190.0,
                               backgroundColor: Colors.white,
-                              errorCorrectionLevel: QrErrorCorrectLevel.H, // Higher to support center overlay
+                              errorCorrectionLevel: QrErrorCorrectLevel
+                                  .H, // Higher to support center overlay
                               eyeStyle: QrEyeStyle(
                                 eyeShape: QrEyeShape.square,
                                 color: AppColor.primary,
@@ -307,41 +321,51 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                                 borderRadius: BorderRadius.circular(10),
                                 child: resolvedAvatarUrl.isNotEmpty
                                     ? (() {
-                                        final bool isNetwork = resolvedAvatarUrl.startsWith('http');
-                                        final bool isAsset = resolvedAvatarUrl.startsWith('assets/');
+                                        final bool isNetwork = resolvedAvatarUrl
+                                            .startsWith('http');
+                                        final bool isAsset = resolvedAvatarUrl
+                                            .startsWith('assets/');
                                         if (isNetwork) {
                                           return Image.network(
                                             resolvedAvatarUrl,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) => Container(
-                                              color: AppColor.primary,
-                                              alignment: Alignment.center,
-                                              child: Text(
-                                                initials,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
+                                            errorBuilder:
+                                                (context, error, stackTrace) =>
+                                                    Container(
+                                                      color: AppColor.primary,
+                                                      alignment:
+                                                          Alignment.center,
+                                                      child: Text(
+                                                        initials,
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ),
                                           );
                                         } else if (isAsset) {
                                           return Image.asset(
                                             resolvedAvatarUrl,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) => Container(
-                                              color: AppColor.primary,
-                                              alignment: Alignment.center,
-                                              child: Text(
-                                                initials,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
+                                            errorBuilder:
+                                                (context, error, stackTrace) =>
+                                                    Container(
+                                                      color: AppColor.primary,
+                                                      alignment:
+                                                          Alignment.center,
+                                                      child: Text(
+                                                        initials,
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ),
                                           );
                                         } else {
                                           return Container(
@@ -381,7 +405,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
 
                     // Footer hint
                     Text(
-                      'peersunity.com',
+                      AppEnvironment.appDomain,
                       style: AppTypography.caption.copyWith(
                         color: AppColor.textTertiary,
                         letterSpacing: 0.4,
@@ -399,11 +423,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Iconsax.scan,
-                  size: 14,
-                  color: AppColor.textSecondary,
-                ),
+                Icon(Iconsax.scan, size: 14, color: AppColor.textSecondary),
                 const SizedBox(width: 6),
                 Text(
                   'Point any camera to scan & connect',
@@ -453,7 +473,11 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                         ),
                         const SizedBox(width: 12),
                         Text(
-                          'Invite Peers',
+                          AppEnvironment.product == Product.fampreneur
+                              ? 'Invite Members'
+                              : (AppEnvironment.product == Product.greenpreneur
+                                    ? 'Invite Greenpreneurs'
+                                    : 'Invite Peers'),
                           style: AppTypography.titleSmall.copyWith(
                             color: AppColor.textHeading,
                             fontWeight: FontWeight.w800,
@@ -475,10 +499,16 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                       height: 46,
                       child: OutlinedButton.icon(
                         onPressed: () {
+                          final communityName =
+                              AppEnvironment.product == Product.fampreneur
+                              ? 'Fempreneur'
+                              : (AppEnvironment.product == Product.greenpreneur
+                                    ? 'Greenpreneur'
+                                    : 'Peers Global');
                           SharePlus.instance.share(
                             ShareParams(
                               text:
-                                  "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://${AppEnvironment.appDomain}/register?ref=${widget.referralCode}\nSee you there",
+                                  "Just joined $communityName - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://${AppEnvironment.appDomain}/register?ref=${widget.referralCode}\nSee you there",
                             ),
                           );
                         },

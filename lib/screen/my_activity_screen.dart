@@ -5,6 +5,7 @@ import 'package:unity/features/collaborations/presentation/screens/collaboration
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
@@ -113,7 +114,12 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               state is CoinLoaded &&
               state.hasIncreased &&
               state.increaseAmount != null) {
-            String message = 'Peers Global Coins';
+            final String coinName = AppEnvironment.product == Product.fampreneur
+                ? 'Fem Coins'
+                : (AppEnvironment.product == Product.greenpreneur
+                    ? 'Greenpreneur Coins'
+                    : 'Peers Global Coins');
+            String message = coinName;
             String? activityName;
             int? impactEarned;
             String? transactionId;
@@ -155,16 +161,16 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                   if (combined.contains('business') ||
                       combined.contains('deal') ||
                       combined.contains('thank')) {
-                    message = 'Peers Global Coins for Business Deal';
+                    message = '$coinName for Business Deal';
                   } else if (combined.contains('p2p') ||
                       combined.contains('meeting')) {
-                    message = 'Peers Global Coins for P2P Meeting';
+                    message = '$coinName for P2P Meeting';
                   } else if (combined.contains('referral')) {
-                    message = 'Peers Global Coins for Referral Passed';
+                    message = '$coinName for Referral Passed';
                   } else if (combined.contains('testimonial')) {
-                    message = 'Peers Global Coins for Testimonial';
+                    message = '$coinName for Testimonial';
                   } else if (combined.contains('requirement')) {
-                    message = 'Peers Global Coins for Requirement';
+                    message = '$coinName for Requirement';
                   }
 
                   if (combined.contains('business') ||

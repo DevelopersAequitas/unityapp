@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -475,7 +476,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 const SizedBox(height: 16),
                 _sectionCard(
                   title:
-                      'Why do you think Peers Global will be valuable for them?',
+                      'Why do you think ${AppEnvironment.product == Product.fampreneur ? 'Fempreneur' : (AppEnvironment.product == Product.greenpreneur ? 'Greenpreneur' : 'Peers Global')} will be valuable for them?',
                   subtitle: 'Optional',
                   child: TextFormField(
                     controller: _whyValuableController,
@@ -526,7 +527,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 ),
                 const SizedBox(height: 16),
                 _sectionCard(
-                  title: 'Any note for the Peers Global team?',
+                  title: 'Any note for the ${AppEnvironment.product == Product.fampreneur ? 'Fempreneur' : (AppEnvironment.product == Product.greenpreneur ? 'Greenpreneur' : 'Peers Global')} team?',
                   subtitle: 'Optional',
                   child: TextFormField(
                     controller: _noteController,

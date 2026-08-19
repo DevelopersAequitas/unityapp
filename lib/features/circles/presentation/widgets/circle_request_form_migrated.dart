@@ -11,6 +11,7 @@ import '../bloc/circles_bloc.dart';
 import '../bloc/circles_state.dart';
 import '../../domain/entities/circle_entity.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class CircleRequestFormMigrated extends StatefulWidget {
@@ -42,11 +43,12 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
   @override
   Widget build(BuildContext context) {
     final scaleFor = widget.scaleFor;
+    final bool isFem = AppEnvironment.product == Product.fampreneur;
 
     return BlocConsumer<CircleJoinRequestBloc, CircleJoinRequestState>(
       listener: (context, state) {
         if (state.isSuccess) {
-          if (AccessControlService.isFreePeer) {
+          if (!isFem && AccessControlService.isFreePeer) {
             _reasonController.clear();
             _typeAheadController.clear();
             _otherCategoryNameController.clear();
@@ -55,7 +57,11 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Join request submitted successfully!'),
+                content: Text(
+                  isFem
+                      ? 'Chapter join request submitted successfully!'
+                      : 'Join request submitted successfully!',
+                ),
                 backgroundColor: AppColor.success,
               ),
             );

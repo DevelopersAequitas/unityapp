@@ -186,10 +186,24 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
         itemCount: _matchingCircles.length,
         itemBuilder: (context, index) {
           final circle = _matchingCircles[index];
-          final isJoinedEffective = _myCircles.any((c) => c.id == circle.id);
+          final isJoinedEffective = _myCircles.any((c) => c.id == circle.id) ||
+              _joinRequests.any((r) {
+                final cId = (r is CircleJoinRequestEntity)
+                    ? r.circleId
+                    : (r.circleId ?? '');
+                final s = (r is CircleJoinRequestEntity)
+                    ? r.status.toLowerCase()
+                    : (r.status ?? '').toString().toLowerCase();
+                return cId == circle.id && s == 'approved';
+              });
           final isPending = _joinRequests.any(
             (r) =>
-                r.circleId == circle.id && r.status.toLowerCase() == 'pending',
+                ((r is CircleJoinRequestEntity)
+                    ? r.circleId
+                    : (r.circleId ?? '')) == circle.id &&
+                ((r is CircleJoinRequestEntity)
+                    ? r.status.toLowerCase()
+                    : (r.status ?? '').toString().toLowerCase()).startsWith('pending'),
           );
 
           return CircleCard(

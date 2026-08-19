@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/database_service.dart';
 import 'package:unity/models/post_model.dart';
@@ -147,10 +148,16 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
     if (_isProcessing || _localRequirement == null) return;
     setState(() => _isProcessing = true);
     try {
+      final appTitle = AppEnvironment.product == Product.fampreneur
+          ? 'Fempreneur Unity'
+          : (AppEnvironment.product == Product.greenpreneur
+              ? 'Greenpreneur Unity'
+              : 'Peers Global Unity');
       await RequirementShareService.instance.shareRequirement(
         key: _shareKey,
         requirement: _localRequirement!,
-        shareText: 'Check out this requirement: ${_localRequirement!.subject} on Peers Global Unity!',
+        shareText:
+            'Check out this requirement: ${_localRequirement!.subject} on $appTitle!',
       );
     } catch (e) {
       if (mounted) AppSnackBar.show(context, message: 'Error sharing: $e', type: SnackBarType.error);

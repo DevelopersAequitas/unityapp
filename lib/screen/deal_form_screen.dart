@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -438,7 +439,11 @@ class _DealFormScreenState extends State<DealFormScreen> {
             CoinNotificationDialog.show(
               context,
               coinsEarned: 10000,
-              message: 'Peers Global Coins for Business Deal',
+              message: AppEnvironment.product == Product.fampreneur
+                  ? 'Fem Coins for Business Deal'
+                  : (AppEnvironment.product == Product.greenpreneur
+                      ? 'Greenpreneur Coins for Business Deal'
+                      : 'Peers Global Coins for Business Deal'),
               activityName: 'Business Deal',
               impactEarned: 5,
               transactionId: activityId.isNotEmpty ? activityId : 'deal_${DateTime.now().millisecondsSinceEpoch}',

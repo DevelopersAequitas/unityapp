@@ -1,5 +1,7 @@
 import 'package:unity/features/circle_join/domain/entities/join_request_status.dart';
 
+import 'package:unity/core/constants/app_environment.dart';
+
 class JoinRequestStatusModel extends JoinRequestStatusEntity {
   const JoinRequestStatusModel({
     required super.id,
@@ -16,20 +18,46 @@ class JoinRequestStatusModel extends JoinRequestStatusEntity {
   factory JoinRequestStatusModel.fromJson(Map<String, dynamic> json) {
     final statusStr = json['status']?.toString() ?? '';
     final statusEnum = JoinRequestStatus.fromString(statusStr);
-    
+
+    final cdApproval = json['cd_approval'] != null
+        ? ApprovalModel.fromJson(json['cd_approval'] as Map<String, dynamic>)
+        : null;
+    final idApproval = json['id_approval'] != null
+        ? ApprovalModel.fromJson(json['id_approval'] as Map<String, dynamic>)
+        : null;
+
+    final isFem = AppEnvironment.product == Product.fampreneur;
+    final isFemApproved = isFem &&
+        (statusEnum == JoinRequestStatus.approved ||
+            statusStr.toLowerCase() == 'approved' ||
+            statusEnum == JoinRequestStatus.pendingCircleFee ||
+            cdApproval?.status.toLowerCase() == 'approved' ||
+            idApproval?.status.toLowerCase() == 'approved');
+
     final isRejected = json['is_rejected'] == true ||
-        statusEnum == JoinRequestStatus.rejected;
+        statusEnum == JoinRequestStatus.rejected ||
+        (isFem &&
+            (cdApproval?.status.toLowerCase() == 'rejected' ||
+                idApproval?.status.toLowerCase() == 'rejected'));
+
+    final effectiveStatus = isFemApproved
+        ? JoinRequestStatus.approved
+        : isRejected
+        ? JoinRequestStatus.rejected
+        : statusEnum;
+
+    final effectiveLabel = isFemApproved
+        ? 'Approved'
+        : isRejected
+        ? 'Rejected'
+        : (json['status_label']?.toString() ?? 'Pending Approval');
 
     return JoinRequestStatusModel(
       id: json['id']?.toString() ?? '',
-      status: statusEnum,
-      statusLabel: json['status_label']?.toString() ?? 'Pending Approval',
-      cdApproval: json['cd_approval'] != null
-          ? ApprovalModel.fromJson(json['cd_approval'] as Map<String, dynamic>)
-          : null,
-      idApproval: json['id_approval'] != null
-          ? ApprovalModel.fromJson(json['id_approval'] as Map<String, dynamic>)
-          : null,
+      status: effectiveStatus,
+      statusLabel: effectiveLabel,
+      cdApproval: cdApproval,
+      idApproval: idApproval,
       payment: json['payment'] != null
           ? PaymentModel.fromJson(json['payment'] as Map<String, dynamic>)
           : null,

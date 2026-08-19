@@ -4,6 +4,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/constants/app_assets.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class RequirementShareCard extends StatelessWidget {
   final Requirement requirement;
@@ -297,7 +298,11 @@ class RequirementShareCard extends StatelessWidget {
                 style: AppTypography.bodySmall.bold.copyWith(color: AppColor.textHeading),
               ),
               Text(
-                'Peer of Peers Global',
+                AppEnvironment.product == Product.fampreneur
+                    ? 'Member of Fempreneur'
+                    : (AppEnvironment.product == Product.greenpreneur
+                        ? 'Member of Greenpreneur'
+                        : 'Peer of Peers Global'),
                 style: AppTypography.caption.copyWith(fontSize: 10),
               ),
             ],
@@ -317,7 +322,11 @@ class RequirementShareCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Peers Global',
+                AppEnvironment.product == Product.fampreneur
+                    ? 'Fempreneur'
+                    : (AppEnvironment.product == Product.greenpreneur
+                        ? 'Greenpreneur'
+                        : 'Peers Global'),
                 style: AppTypography.h3.copyWith(
                   color: AppColor.primary,
                   fontWeight: FontWeight.w900,

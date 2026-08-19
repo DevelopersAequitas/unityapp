@@ -5,6 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import '../bloc/circle_join_bloc.dart';
 import 'circle_join_category_hierarchy.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class CircleJoinDialog extends StatefulWidget {
@@ -31,7 +32,8 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
       listener: (context, state) {
         if (state.isSuccess) {
           Navigator.of(context).pop(true);
-          if (AccessControlService.isFreePeer) {
+          final bool isFem = AppEnvironment.product == Product.fampreneur;
+          if (!isFem && AccessControlService.isFreePeer) {
             Navigator.push(context, SubscriptionScreen.route());
           }
         }

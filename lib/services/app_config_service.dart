@@ -520,13 +520,15 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
         final decoded = jsonDecode(body);
         
         if (decoded is Map<String, dynamic>) {
-          Map<String, dynamic>? data;
+          Map<String, dynamic> data;
           if (decoded['data'] is Map<String, dynamic>) {
-            data = decoded['data'] as Map<String, dynamic>;
-            if (data['data'] is Map<String, dynamic>) {
-              data = data['data'] as Map<String, dynamic>;
-            } else if (data['config'] is Map<String, dynamic>) {
-              data = data['config'] as Map<String, dynamic>;
+            final subData = decoded['data'] as Map<String, dynamic>;
+            if (subData['data'] is Map<String, dynamic>) {
+              data = subData['data'] as Map<String, dynamic>;
+            } else if (subData['config'] is Map<String, dynamic>) {
+              data = subData['config'] as Map<String, dynamic>;
+            } else {
+              data = subData;
             }
           } else if (decoded['config'] is Map<String, dynamic>) {
             data = decoded['config'] as Map<String, dynamic>;
@@ -534,7 +536,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
             data = decoded;
           }
 
-          if (data != null && data.isNotEmpty) {
+          if (data.isNotEmpty) {
             _configData = data;
             
             // Save to local cache
@@ -694,31 +696,10 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
       'activity_summary': ['all_activities'],
       'collab_preferences': ['collaboration_preferences'],
       'collaboration_preferences': ['collab_preferences'],
-    final aliases = {
-      'gratitude_score': 'gratitude_script',
-      'gratitude_script': 'gratitude_score',
-      'introduced_peers': 'top_community_builders',
-      'top_community_builders': 'introduced_peers',
-      'become_mentor': 'become_a_mentor',
-      'become_a_mentor': 'become_mentor',
-      'become_speaker': 'become_a_speaker',
-      'become_a_speaker': 'become_speaker',
-      'sme_story': 'vyapaar_jagat',
-      'vyapaar_jagat': 'sme_story',
-      'leadership_certificate': 'leadership_certification',
-      'leadership_certification': 'leadership_certificate',
-      'entrepreneur_certificate': 'entrepreneur_certification',
-      'entrepreneur_certification': 'entrepreneur_certificate',
-      'requirements': 'open_requirements',
-      'open_requirements': 'requirements',
-      'leadership_form': 'leadership_role',
-      'leadership_role': 'leadership_form',
-      'invite_friends': 'my_network_screen',
-      'my_network_screen': 'invite_friends',
-      'circle': 'circles',
-      'circles': 'circle',
-      'connections': 'my_connections',
-      'my_connections': 'connections',
+      'circle': ['circles'],
+      'circles': ['circle'],
+      'connections': ['my_connections'],
+      'my_connections': ['connections'],
     };
 
     final List<String> keysToCheck = [featureKey];

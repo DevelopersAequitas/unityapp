@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/qr/presentation/widgets/qr_scanner_overlay.dart';
@@ -27,10 +28,10 @@ class _QrScanTabState extends State<QrScanTab> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // mobile_scanner handles camera permission natively on both iOS and Android.
-    // Just create the controller — no manual permission_handler needed.
     _controller = MobileScannerController(
       detectionSpeed: DetectionSpeed.noDuplicates,
+      facing: CameraFacing.back,
+      torchEnabled: false,
     );
   }
 
@@ -41,27 +42,26 @@ class _QrScanTabState extends State<QrScanTab> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Re-check when user returns from Settings after granting permission.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _permissionDenied) {
-      _retryAfterSettings();
+    if (state == AppLifecycleState.resumed) {
+      _checkPermission();
     }
   }
 
-  Future<void> _retryAfterSettings() async {
+  Future<void> _checkPermission() async {
     final status = await Permission.camera.status;
-    if (status.isGranted && mounted) {
+    if (mounted) {
       setState(() {
-        _permissionDenied = false;
+        _permissionDenied = status.isDenied || status.isPermanentlyDenied;
       });
-      await _controller.start();
     }
   }
 
   void _onDetect(BarcodeCapture capture) {
     if (!_isScanning) return;
-    final List<Barcode> barcodes = capture.barcodes;
+
+    final barcodes = capture.barcodes;
     for (final barcode in barcodes) {
       final String? rawValue = barcode.rawValue;
       if (rawValue == null) continue;
@@ -70,14 +70,20 @@ class _QrScanTabState extends State<QrScanTab> with WidgetsBindingObserver {
       final uri = Uri.tryParse(rawValue);
 
       if (uri != null) {
-        if (uri.scheme == 'peersunity') {
+        if (uri.scheme == 'peersunity' ||
+            uri.scheme == 'fampreneur' ||
+            uri.scheme == 'greenpreneur' ||
+            uri.scheme == AppEnvironment.appScheme) {
           if (uri.host == 'profile') {
             scannedId = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
           } else if (uri.pathSegments.isNotEmpty && uri.pathSegments.first == 'profile') {
             scannedId = uri.pathSegments.length > 1 ? uri.pathSegments[1] : null;
           }
           scannedId ??= uri.queryParameters['profile'] ?? uri.queryParameters['id'];
-        } else if (uri.host.contains('peersunity.com')) {
+        } else if (uri.host.contains('peersunity.com') ||
+            uri.host.contains('fempreneur.club') ||
+            uri.host.contains('greenpreneur.in') ||
+            uri.host.contains(AppEnvironment.appDomain)) {
           scannedId = uri.queryParameters['profile'] ?? uri.queryParameters['id'];
           if (scannedId == null || scannedId.isEmpty) {
             if (uri.pathSegments.length >= 2 && uri.pathSegments[0] == 'profile') {
@@ -92,15 +98,21 @@ class _QrScanTabState extends State<QrScanTab> with WidgetsBindingObserver {
       }
 
       if (scannedId == null) {
-        if (rawValue.startsWith('https://peersunity.com/profile/')) {
-          scannedId = rawValue.replaceFirst('https://peersunity.com/profile/', '');
+        if (rawValue.contains('/profile/')) {
+          final parts = rawValue.split('/profile/');
+          if (parts.length > 1) {
+            scannedId = parts[1].split('?').first;
+          }
         } else if (rawValue.contains('profile=')) {
           final parts = rawValue.split('profile=');
           if (parts.length > 1) {
             scannedId = parts[1].split('&').first;
           }
-        } else if (rawValue.startsWith('peersunity://profile/')) {
-          scannedId = rawValue.replaceFirst('peersunity://profile/', '');
+        } else if (rawValue.contains('://profile/')) {
+          final parts = rawValue.split('://profile/');
+          if (parts.length > 1) {
+            scannedId = parts[1].split('?').first;
+          }
         } else if (rawValue.startsWith('unitypeers_qr_profile:')) {
           scannedId = rawValue.replaceFirst('unitypeers_qr_profile:', '');
         }
@@ -172,7 +184,7 @@ class _QrScanTabState extends State<QrScanTab> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 12),
               Text(
-                'To scan QR codes and connect with other peers, please enable camera access in your device settings.',
+                'To scan QR codes and connect with other ${AppEnvironment.product == Product.fampreneur ? 'members' : (AppEnvironment.product == Product.greenpreneur ? 'greenpreneurs' : 'peers')}, please enable camera access in your device settings.',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(
                   color: AppColor.textSecondary,

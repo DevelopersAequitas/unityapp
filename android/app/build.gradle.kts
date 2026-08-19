@@ -238,33 +238,16 @@ android {
         val variant = this
         val flavorName = variant.flavorName
         val buildTypeName = variant.buildType.name
-        
-        val appName = when (flavorName) {
-            "fempreneur", "fampreneur" -> if (buildTypeName == "debug") "Fempreneur Dev" else "Fempreneur Unity"
-            "greenpreneur" -> if (buildTypeName == "debug") "Greenpreneur Dev" else "Greenpreneur"
-            else -> if (buildTypeName == "debug") "Unity Dev" else "Peers Global Unity"
-        }
-        
-        val appScheme = when (flavorName) {
-            "fempreneur", "fampreneur" -> "fempreneur"
-            "greenpreneur" -> "greenpreneur"
-            else -> "peersunity"
-        }
-
-        val appDomain = when (flavorName) {
-            "fempreneur", "fampreneur" -> if (buildTypeName == "debug") "dev.fempreneur.club" else "unity.fempreneur.club"
-            "greenpreneur" -> "unity.greenpreneur.in"
-            else -> if (buildTypeName == "debug") "dev.peersunity.com" else "peersunity.com"
 
         // Override debug display name and domain for dev builds if needed
         if (buildTypeName == "debug") {
             val debugAppName = when (flavorName) {
-                "fampreneur" -> "Fempreneur Dev"
+                "fempreneur", "fampreneur" -> "Fempreneur Dev"
                 "greenpreneur" -> "Greenpreneur Dev"
                 else -> "Unity Dev"
             }
             val debugAppDomain = when (flavorName) {
-                "fampreneur" -> "dev.fempreneur.club"
+                "fempreneur", "fampreneur" -> "dev.fempreneur.club"
                 "greenpreneur" -> "unity.greenpreneur.in"
                 else -> "dev.peersunity.com"
             }

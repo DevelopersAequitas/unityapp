@@ -67,34 +67,34 @@
             ]
         },
         {
-            "name": "Fampreneur Dev (Debug)",
+            "name": "Fempreneur Dev (Debug)",
             "request": "launch",
             "type": "dart",
             "program": "lib/main_dev.dart",
             "args": [
                 "--flavor",
-                "fampreneur"
+                "fempreneur"
             ]
         },
         {
-            "name": "Fampreneur Prod (Debug)",
+            "name": "Fempreneur Prod (Debug)",
             "request": "launch",
             "type": "dart",
             "program": "lib/main_prod.dart",
             "args": [
                 "--flavor",
-                "fampreneur"
+                "fempreneur"
             ]
         },
         {
-            "name": "Fampreneur Prod (Release)",
+            "name": "Fempreneur Prod (Release)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release",
             "program": "lib/main_prod.dart",
             "args": [
                 "--flavor",
-                "fampreneur"
+                "fempreneur"
             ]
         }
     ]

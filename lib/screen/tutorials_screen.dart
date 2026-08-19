@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -184,17 +185,25 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
                   children: [
                     _isLoading
                         ? Text(
-                            'Learn with Peers Global',
+                            AppEnvironment.product == Product.fampreneur
+                                ? 'Learn with Fempreneur'
+                                : (AppEnvironment.product == Product.greenpreneur
+                                    ? 'Learn with Greenpreneur'
+                                    : 'Learn with Peers Global'),
                             style: AppTypography.title.bold.withColor(
                               AppColor.textHeading,
                             ),
                           )
                         : Text(
-                                'Learn with Peers Global',
-                                style: AppTypography.title.bold.withColor(
-                                  AppColor.textHeading,
-                                ),
-                              )
+                            AppEnvironment.product == Product.fampreneur
+                                ? 'Learn with Fempreneur'
+                                : (AppEnvironment.product == Product.greenpreneur
+                                    ? 'Learn with Greenpreneur'
+                                    : 'Learn with Peers Global'),
+                            style: AppTypography.title.bold.withColor(
+                              AppColor.textHeading,
+                            ),
+                          )
                               .animate()
                               .fadeIn(duration: 400.ms)
                               .slideY(begin: 0.2, end: 0),
@@ -353,7 +362,7 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
                         SizedBox(width: scaleFor(8)),
                         Expanded(
                           child: Text(
-                            '${video['channelName'] ?? 'Peers Global'} • ${video['views'] ?? ''}',
+                            '${video['channelName'] ?? (AppEnvironment.product == Product.fampreneur ? 'Fempreneur' : (AppEnvironment.product == Product.greenpreneur ? 'Greenpreneur' : 'Peers Global'))} • ${video['views'] ?? ''}',
                             style: AppTypography.bodyMedium.withColor(
                               AppColor.textSecondary,
                             ),
