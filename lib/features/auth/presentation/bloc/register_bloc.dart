@@ -119,7 +119,7 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       }
       if (AppEnvironment.product == Product.greenpreneur ||
           AppEnvironment.product == Product.fampreneur) {
-        await AuthStorage().clearToken();
+        await AuthStorage().setPendingApproval(true);
       }
       emit(state.copyWith(status: RegisterStatus.success));
     } else {

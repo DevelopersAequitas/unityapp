@@ -172,6 +172,9 @@ android {
         create("peers") {
             dimension = "product"
             applicationId = "com.peers.peersunity"
+            manifestPlaceholders["appName"] = "Peers Global Unity"
+            manifestPlaceholders["appScheme"] = "peersunity"
+            manifestPlaceholders["appDomain"] = "peersunity.com"
             manifestPlaceholders["applicationName"] = "com.unity.unity.MyApplication"
             manifestPlaceholders["mainActivityName"] = "com.unity.unity.MainActivity"
             versionCode = peersVersionCode
@@ -185,6 +188,9 @@ android {
         create("greenpreneur") {
             dimension = "product"
             applicationId = "com.unity.greenpreneur"
+            manifestPlaceholders["appName"] = "Greenpreneur"
+            manifestPlaceholders["appScheme"] = "greenpreneur"
+            manifestPlaceholders["appDomain"] = "unity.greenpreneur.in"
             manifestPlaceholders["applicationName"] = "com.unity.greenpreneur.MyApplication"
             manifestPlaceholders["mainActivityName"] = "com.unity.greenpreneur.MainActivity"
             versionCode = greenpreneurVersionCode
@@ -198,6 +204,9 @@ android {
         create("fempreneur") {
             dimension = "product"
             applicationId = "com.unity.fempreneur"
+            manifestPlaceholders["appName"] = "Fempreneur Unity"
+            manifestPlaceholders["appScheme"] = "fampreneur"
+            manifestPlaceholders["appDomain"] = "unity.fempreneur.club"
             manifestPlaceholders["applicationName"] = "com.unity.fampreneur.MyApplication"
             manifestPlaceholders["mainActivityName"] = "com.unity.fampreneur.MainActivity"
             versionCode = fampreneurVersionCode
@@ -215,6 +224,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
+            manifestPlaceholders["appName"] = "Unity Dev"
         }
         release {
             proguardFiles(
@@ -245,11 +255,22 @@ android {
             "fempreneur", "fampreneur" -> if (buildTypeName == "debug") "dev.fempreneur.club" else "unity.fempreneur.club"
             "greenpreneur" -> "unity.greenpreneur.in"
             else -> if (buildTypeName == "debug") "dev.peersunity.com" else "peersunity.com"
+
+        // Override debug display name and domain for dev builds if needed
+        if (buildTypeName == "debug") {
+            val debugAppName = when (flavorName) {
+                "fampreneur" -> "Fempreneur Dev"
+                "greenpreneur" -> "Greenpreneur Dev"
+                else -> "Unity Dev"
+            }
+            val debugAppDomain = when (flavorName) {
+                "fampreneur" -> "dev.fempreneur.club"
+                "greenpreneur" -> "unity.greenpreneur.in"
+                else -> "dev.peersunity.com"
+            }
+            variant.mergedFlavor.manifestPlaceholders["appName"] = debugAppName
+            variant.mergedFlavor.manifestPlaceholders["appDomain"] = debugAppDomain
         }
-        
-        variant.mergedFlavor.manifestPlaceholders["appName"] = appName
-        variant.mergedFlavor.manifestPlaceholders["appScheme"] = appScheme
-        variant.mergedFlavor.manifestPlaceholders["appDomain"] = appDomain
     }
 
     // AGP 8.5.1+: uncompressed JNI in the bundle + 16 KB zip alignment for Play.

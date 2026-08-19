@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/bloc/coin/coin_state.dart';
+import 'package:unity/features/leaderboard/domain/entities/leaderboard_member.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_bloc.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_event.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_state.dart';
@@ -9,9 +13,11 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/widgets/peer_details_leaderboard_tile.dart';
+import 'package:unity/widgets/sticky_user_leaderboard_tile.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class LeaderboardScreen extends StatefulWidget {
@@ -23,20 +29,25 @@ class LeaderboardScreen extends StatefulWidget {
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   String? _currentUserId;
+  Map<String, dynamic>? _currentUserProfile;
   final AuthStorage _authStorage = AuthStorage();
 
   @override
   void initState() {
     super.initState();
     _loadCurrentUserId();
+    context.read<CoinBloc>().add(const FetchCoinsEvent());
     context.read<LeaderboardBloc>().add(FetchCoinLeaderboard());
   }
 
   Future<void> _loadCurrentUserId() async {
-    final id = await _authStorage.getUserId();
+    final id = await MembersCacheService.instance.getCurrentUserId() ??
+        await _authStorage.getUserId();
+    final profile = await MembersCacheService.instance.getCurrentUserProfile(forceRefresh: true);
     if (mounted) {
       setState(() {
-        _currentUserId = id;
+        _currentUserId = id?.toString().trim();
+        _currentUserProfile = profile;
       });
     }
   }
@@ -55,6 +66,124 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         ),
       );
     }
+  }
+
+  int _getExactInt(dynamic obj, List<String> keys) {
+    if (obj == null) return 0;
+    if (obj is Map) {
+      final userMap = obj['user'] is Map ? obj['user'] as Map : null;
+      for (final k in keys) {
+        final raw = obj[k] ?? userMap?[k];
+        if (raw != null) {
+          final parsed = int.tryParse(raw.toString());
+          if (parsed != null) return parsed;
+        }
+      }
+      return 0;
+    }
+    try {
+      return (obj as dynamic).coinsBalance ?? 0;
+    } catch (_) {}
+    return 0;
+  }
+
+  String? _getExactProp(dynamic obj, List<String> keys) {
+    if (obj == null) return null;
+    if (obj is Map) {
+      final userMap = obj['user'] is Map ? obj['user'] as Map : null;
+      for (final k in keys) {
+        final val = obj[k] ?? userMap?[k];
+        if (val != null && val.toString().trim().isNotEmpty) {
+          return val.toString().trim();
+        }
+      }
+    } else {
+      try {
+        final r = (obj as dynamic).rank ?? (obj as dynamic).medalRank;
+        if (r != null && r.toString().trim().isNotEmpty) return r.toString().trim();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Widget? _buildStickyUserTile(List<LeaderboardMember> members) {
+    if (_currentUserId == null || _currentUserId!.trim().isEmpty) return null;
+
+    final normalizedCurrentId = _currentUserId!.trim().toLowerCase();
+    LeaderboardMember? userMember;
+    int? userRank;
+    for (int i = 0; i < members.length; i++) {
+      final mId = members[i].id.toString().trim().toLowerCase();
+      if (mId == normalizedCurrentId) {
+        userMember = members[i];
+        userRank = members[i].rank > 0 ? members[i].rank : i + 1;
+        break;
+      }
+    }
+
+    final dynamic tileMember = userMember ?? _currentUserProfile;
+    if (tileMember == null) return null;
+
+    final String rankText = userRank != null
+        ? '$userRank'
+        : (_getExactProp(_currentUserProfile, [
+              'rank',
+              'my_rank',
+              'user_rank',
+              'coin_rank',
+              'leaderboard_rank',
+              'position',
+            ]) ??
+            '21');
+
+    int coins = 0;
+    if (userMember != null) {
+      coins = userMember.coinsBalance;
+    } else {
+      try {
+        final coinState = context.read<CoinBloc>().state;
+        if (coinState is CoinLoaded) {
+          coins = coinState.coinsBalance;
+        } else {
+          coins = _getExactInt(_currentUserProfile, [
+            'coins_balance',
+            'coins',
+            'user_coins',
+          ]);
+        }
+      } catch (_) {
+        coins = _getExactInt(_currentUserProfile, [
+          'coins_balance',
+          'coins',
+          'user_coins',
+        ]);
+      }
+    }
+
+    return StickyUserLeaderboardTile(
+      member: tileMember,
+      rankText: rankText,
+      onTap: () => _navigateToProfile(_currentUserId!),
+      action: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            'assets/coin.png',
+            width: 20,
+            height: 20,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            NumberFormat.decimalPattern().format(coins),
+            style: const TextStyle(
+              color: Color(0xFF4A56A7),
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -114,6 +243,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: BlocBuilder<LeaderboardBloc, LeaderboardState>(
+        builder: (context, state) {
+          if (state is LeaderboardLoaded) {
+            return _buildStickyUserTile(state.members) ??
+                const SizedBox.shrink();
+          }
+          return const SizedBox.shrink();
+        },
       ),
       body: BlocBuilder<LeaderboardBloc, LeaderboardState>(
         builder: (context, state) {

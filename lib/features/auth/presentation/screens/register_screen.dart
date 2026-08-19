@@ -13,6 +13,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/features/auth/presentation/screens/pending_approval_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -56,57 +57,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               AppEnvironment.product == Product.fampreneur;
 
           if (isReviewRequiredApp) {
-            showDialog(
-              context: context,
-              barrierDismissible: false,
-              builder: (dialogContext) => AlertDialog(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                title: Row(
-                  children: [
-                    Icon(Icons.mark_email_read_rounded, color: AppColor.primary, size: 28),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Account Under Review',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                      ),
-                    ),
-                  ],
-                ),
-                content: const Text(
-                  'Your registration has been submitted successfully.\n\nYour account is currently under review by our administration team. Once approved, you will receive a confirmation email, after which you can log in with your credentials.',
-                  style: TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF374151)),
-                ),
-                actions: [
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    ),
-                    onPressed: () async {
-                      await AuthStorage().clearToken();
-                      if (dialogContext.mounted) {
-                        Navigator.of(dialogContext).pop();
-                      }
-                      if (context.mounted) {
-                        Navigator.of(context).pushAndRemoveUntil(
-                          MaterialPageRoute(builder: (_) => const LoginScreen()),
-                          (route) => false,
-                        );
-                      }
-                    },
-                    child: const Text(
-                      'Back to Login',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const PendingApprovalScreen()),
+              (route) => false,
             );
           } else {
             // Peers Global Unity flow

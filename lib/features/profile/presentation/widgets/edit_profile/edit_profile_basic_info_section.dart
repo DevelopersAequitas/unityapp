@@ -83,12 +83,14 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           maxLines: null,
           keyboardType: TextInputType.multiline,
         ),
+        // Gender selection commented out as requested
         // SizedBox(height: 24.0),
         // _buildSectionLabel('Gender', Iconsax.profile_2user),
         // SizedBox(height: 12.0),
         // _buildGenderOption('Male', 'male'),
         // _buildGenderOption('Female', 'female'),
         // _buildGenderOption('Other', 'other'),
+        SizedBox(height: 24.0),
         _buildSectionLabel('Location', Iconsax.location),
         SizedBox(height: 12.0),
         CustomTextField(

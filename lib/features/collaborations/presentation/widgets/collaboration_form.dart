@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/collaborations/domain/entities/collaboration_params.dart';
 import 'package:unity/features/collaborations/domain/entities/collaboration_type.dart';
 import 'package:unity/features/collaborations/domain/entities/industry.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
+import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/shared_widgets/primary_pill_button.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 import '../bloc/collaborations_bloc.dart';
 import '../bloc/collaborations_event.dart';
 import '../bloc/collaborations_state.dart';
-import 'industry_picker_field.dart';
+import 'business_status_section.dart';
 import 'collaboration_type_selector.dart';
+import 'industry_picker_field.dart';
 import 'opportunity_details_section.dart';
 import 'scope_geography_section.dart';
-import 'business_status_section.dart';
 
 class CollaborationForm extends StatefulWidget {
   const CollaborationForm({super.key});
@@ -86,7 +87,8 @@ class _CollaborationFormState extends State<CollaborationForm> {
   @override
   Widget build(BuildContext context) {
     return FormDiscardBarrier(
-      hasUnsavedChanges: () => _titleController.text.trim().isNotEmpty ||
+      hasUnsavedChanges: () =>
+          _titleController.text.trim().isNotEmpty ||
           _descriptionController.text.trim().isNotEmpty ||
           _countriesController.text.trim().isNotEmpty ||
           _selectedType != null ||
@@ -99,16 +101,34 @@ class _CollaborationFormState extends State<CollaborationForm> {
       child: BlocBuilder<CollaborationsBloc, CollaborationsState>(
         builder: (context, state) {
           if (state is CollaborationsLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Loading options...',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            );
           }
           if (state is CollaborationsError &&
               state is! CollaborationsDataLoaded) {
             return Center(
-              child: PrimaryPillButton(
-                onPressed: () => context.read<CollaborationsBloc>().add(
-                  LoadCollaborationsInitialData(),
-                ),
-                label: 'Retry',
+              child: ErrorStateView(
+                onRetry: () => context.read<CollaborationsBloc>().add(
+                      LoadCollaborationsInitialData(),
+                    ),
+                errorMessage: state.message,
+                screenName: 'CollaborationForm',
               ),
             );
           }
@@ -121,8 +141,11 @@ class _CollaborationFormState extends State<CollaborationForm> {
                     Expanded(
                       child: SingleChildScrollView(
                         padding: isWide
-                            ? const EdgeInsets.all(32)
-                            : const EdgeInsets.all(16),
+                            ? const EdgeInsets.all(24)
+                            : const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 20,
+                              ),
                         child: Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 640),
@@ -131,9 +154,9 @@ class _CollaborationFormState extends State<CollaborationForm> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // _buildHeader(),
-                                  // const SizedBox(height: 24),
-                                  _buildSection(
+                                  _buildHeaderCard(),
+                                  const SizedBox(height: 16),
+                                  _buildSectionCard(
                                     title: 'What Are You Looking For?',
                                     child: CollaborationTypeSelector(
                                       options: state.collaborationTypes,
@@ -142,8 +165,8 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                           setState(() => _selectedType = val),
                                     ),
                                   ),
-                                  const SizedBox(height: 24),
-                                  _buildSection(
+                                  const SizedBox(height: 16),
+                                  _buildSectionCard(
                                     title: 'Opportunity Details',
                                     child: OpportunityDetailsSection(
                                       titleController: _titleController,
@@ -151,8 +174,8 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                           _descriptionController,
                                     ),
                                   ),
-                                  const SizedBox(height: 24),
-                                  _buildSection(
+                                  const SizedBox(height: 16),
+                                  _buildSectionCard(
                                     title: 'Scope & Geography',
                                     child: ScopeGeographySection(
                                       selectedScope: _selectedScope,
@@ -166,9 +189,9 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 24),
-                                  _buildSection(
-                                    title: 'Industry',
+                                  const SizedBox(height: 16),
+                                  _buildSectionCard(
+                                    title: 'Industry Sector',
                                     child: IndustryPickerField(
                                       industries: state.industries,
                                       selectedIndustry: _selectedIndustry,
@@ -177,8 +200,8 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 24),
-                                  _buildSection(
+                                  const SizedBox(height: 16),
+                                  _buildSectionCard(
                                     title: 'Business Status',
                                     child: BusinessStatusSection(
                                       selectedBusinessStage:
@@ -192,11 +215,12 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                       onYearsChanged: (val) => setState(
                                         () => _selectedYearsInOperation = val,
                                       ),
-                                      onUrgencyChanged: (val) =>
-                                          setState(() => _selectedUrgency = val),
+                                      onUrgencyChanged: (val) => setState(
+                                        () => _selectedUrgency = val,
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(height: 40),
+                                  const SizedBox(height: 24),
                                 ],
                               ),
                             ),
@@ -204,7 +228,10 @@ class _CollaborationFormState extends State<CollaborationForm> {
                         ),
                       ),
                     ),
-                    _buildSubmitButton(state is CollaborationsSubmitting, isWide),
+                    _buildSubmitButton(
+                      state is CollaborationsSubmitting,
+                      isWide,
+                    ),
                   ],
                 );
               },
@@ -216,57 +243,78 @@ class _CollaborationFormState extends State<CollaborationForm> {
     );
   }
 
-  // Widget _buildHeader() {
-  //   return Container(
-  //     width: double.infinity,
-  //     padding: const EdgeInsets.all(20),
-  //     decoration: BoxDecoration(
-  //       color: Colors.white.withValues(alpha: 0.6),
-  //       borderRadius: BorderRadius.circular(20),
-  //       border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
-  //     ),
-  //     child: Column(
-  //       crossAxisAlignment: CrossAxisAlignment.start,
-  //       children: [
-  //         Text(
-  //           'Partner Search',
-  //           style: AppTypography.h3.copyWith(color: AppColor.primary),
-  //         ),
-  //         const SizedBox(height: 4),
-  //         Text(
-  //           'Find serious partners. Build real business.',
-  //           style: AppTypography.bodyMedium.copyWith(
-  //             color: AppColor.textSecondary,
-  //           ),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
-
-  Widget _buildSection({required String title, required Widget child}) {
+  Widget _buildHeaderCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(12),
-        // boxShadow: [
-        //   BoxShadow(
-        //     color: Colors.black.withValues(alpha: 0.05),
-        //     blurRadius: 10,
-        //     offset: const Offset(0, 4),
-        //   ),
-        // ],
+        color: AppColor.cardBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColor.cardBorder.withValues(alpha: 0.8),
+          width: 1.0,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColor.shadowLight,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Partner Search',
+            style: AppTypography.headingMedium.copyWith(
+              color: AppColor.textHeading,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Find serious partners and build meaningful business collaborations.',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.textSecondary,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionCard({
+    required String title,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColor.cardBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColor.cardBorder.withValues(alpha: 0.8),
+          width: 1.0,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColor.shadowLight,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: AppTypography.titleSmall.copyWith(
-              color: AppColor.textPrimary,
-              fontWeight: FontWeight.bold,
+            style: AppTypography.cardTitle.copyWith(
+              color: AppColor.textHeading,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 16),
@@ -278,24 +326,45 @@ class _CollaborationFormState extends State<CollaborationForm> {
 
   Widget _buildSubmitButton(bool isSubmitting, bool isWide) {
     return Container(
+      decoration: BoxDecoration(
+        color: AppColor.cardBackground,
+        border: Border(
+          top: BorderSide(
+            color: AppColor.borderLight.withValues(alpha: 0.8),
+            width: 1.0,
+          ),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColor.shadowLight,
+            blurRadius: 10,
+            offset: Offset(0, -3),
+          ),
+        ],
+      ),
       padding: EdgeInsets.fromLTRB(
         isWide ? 32 : 16,
-        16,
+        14,
         isWide ? 32 : 16,
-        isWide ? 32 : 24,
+        isWide ? 24 : 16,
       ),
-
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: PrimaryPillButton(
-            onPressed: isSubmitting ? null : _submit,
-            label: 'Submit Collaboration Opportunity',
-            isLoading: isSubmitting,
-            // isAnimated: true,
+          child: SizedBox(
+            width: double.infinity,
+            child: PrimaryPillButton(
+              onPressed: isSubmitting ? null : _submit,
+              label: 'Submit Collaboration Opportunity',
+              isLoading: isSubmitting,
+              borderRadius: 14.0,
+              hasElevation: true,
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+

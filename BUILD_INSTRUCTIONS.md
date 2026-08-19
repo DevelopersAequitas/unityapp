@@ -8,6 +8,7 @@ This document provides complete instructions for building, running, and releasin
 1. **[unityapp](file:///d:/office%20project/unityapp)**: Multi-flavor repository containing:
    - `peers` flavor (`com.peers.peersunity` / Shorebird App ID: `a6e189e6-c239-4e19-9053-7dfdaa99644a`)
    - `greenpreneur` flavor (`com.unity.greenpreneur` / Shorebird App ID: `a6e189e6-c239-4e19-9053-7dfdaa99644a`)
+   - `fampreneur` flavor (`com.unity.fampreneur` - Fempreneur Unity)
 2. **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)**: Standalone repository specifically for Greenpreneur (No flavors / Shorebird App ID: `a6e189e6-c239-4e19-9053-7dfdaa99644a`).
 
 ---

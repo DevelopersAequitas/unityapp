@@ -55,6 +55,7 @@ class AppNavigationService {
     String? searchQuery,
   }) {
     if (searchQuery != null) {
+      searchQueryNotifier.value = null;
       searchQueryNotifier.value = searchQuery;
     }
     if (_switchTabCallback != null) {
