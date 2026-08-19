@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/impact/domain/entities/impact_member.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_event.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_state.dart';
@@ -7,9 +8,11 @@ import 'package:unity/features/impact/presentation/screens/how_to_earn_impact_sc
 import 'package:unity/theme/color/app_color.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/widgets/peer_details_leaderboard_tile.dart';
+import 'package:unity/widgets/sticky_user_leaderboard_tile.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class ImpactLeaderboardScreen extends StatefulWidget {
@@ -22,6 +25,7 @@ class ImpactLeaderboardScreen extends StatefulWidget {
 
 class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
   String? _currentUserId;
+  Map<String, dynamic>? _currentUserProfile;
   final AuthStorage _authStorage = AuthStorage();
 
   @override
@@ -32,10 +36,13 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
   }
 
   Future<void> _loadCurrentUserId() async {
-    final id = await _authStorage.getUserId();
+    final id = await MembersCacheService.instance.getCurrentUserId() ??
+        await _authStorage.getUserId();
+    final profile = await MembersCacheService.instance.getCurrentUserProfile(forceRefresh: true);
     if (mounted) {
       setState(() {
-        _currentUserId = id;
+        _currentUserId = id?.toString().trim();
+        _currentUserProfile = profile;
       });
     }
   }
@@ -54,6 +61,98 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
         ),
       );
     }
+  }
+
+  int _getExactInt(dynamic obj, List<String> keys) {
+    if (obj == null) return 0;
+    if (obj is Map) {
+      final userMap = obj['user'] is Map ? obj['user'] as Map : null;
+      for (final k in keys) {
+        final raw = obj[k] ?? userMap?[k];
+        if (raw != null) {
+          final parsed = int.tryParse(raw.toString());
+          if (parsed != null) return parsed;
+        }
+      }
+      return 0;
+    }
+    try {
+      return (obj as dynamic).lifeImpactedCount ?? 0;
+    } catch (_) {}
+    return 0;
+  }
+
+  String? _getExactProp(dynamic obj, List<String> keys) {
+    if (obj == null) return null;
+    if (obj is Map) {
+      final userMap = obj['user'] is Map ? obj['user'] as Map : null;
+      for (final k in keys) {
+        final val = obj[k] ?? userMap?[k];
+        if (val != null && val.toString().trim().isNotEmpty) {
+          return val.toString().trim();
+        }
+      }
+    } else {
+      try {
+        final r = (obj as dynamic).rank ?? (obj as dynamic).medalRank;
+        if (r != null && r.toString().trim().isNotEmpty) return r.toString().trim();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Widget? _buildStickyUserTile(List<ImpactMember> members) {
+    if (_currentUserId == null || _currentUserId!.trim().isEmpty) return null;
+
+    final normalizedCurrentId = _currentUserId!.trim().toLowerCase();
+    ImpactMember? userMember;
+    int? userRank;
+    for (int i = 0; i < members.length; i++) {
+      final mId = members[i].id.toString().trim().toLowerCase();
+      if (mId == normalizedCurrentId) {
+        userMember = members[i];
+        userRank = members[i].rank > 0 ? members[i].rank : i + 1;
+        break;
+      }
+    }
+
+    final dynamic tileMember = userMember ?? _currentUserProfile;
+    if (tileMember == null) return null;
+
+    final String rankText = userRank != null
+        ? '$userRank'
+        : (_getExactProp(_currentUserProfile, [
+              'rank',
+              'my_rank',
+              'user_rank',
+              'impact_rank',
+              'leaderboard_rank',
+              'position',
+            ]) ??
+            '21');
+
+    final int impactCount = userMember != null
+        ? userMember.lifeImpactedCount
+        : _getExactInt(_currentUserProfile, [
+            'life_impacted_count',
+            'total_life_impact',
+            'life_impacted',
+            'life_impact',
+          ]);
+
+    return StickyUserLeaderboardTile(
+      member: tileMember,
+      rankText: rankText,
+      onTap: () => _navigateToProfile(_currentUserId!),
+      action: Text(
+        "${NumberFormat.decimalPattern().format(impactCount)} Impact",
+        style: const TextStyle(
+          color: Color(0xFF4A56A7),
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
+      ),
+    );
   }
 
   @override
@@ -115,6 +214,16 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar:
+          BlocBuilder<ImpactLeaderboardBloc, ImpactLeaderboardState>(
+        builder: (context, state) {
+          if (state is ImpactLeaderboardLoaded) {
+            return _buildStickyUserTile(state.members) ??
+                const SizedBox.shrink();
+          }
+          return const SizedBox.shrink();
+        },
       ),
       body: BlocBuilder<ImpactLeaderboardBloc, ImpactLeaderboardState>(
         builder: (context, state) {

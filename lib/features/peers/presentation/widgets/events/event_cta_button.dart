@@ -39,7 +39,7 @@ class EventCTAButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFF1F5F9),
           disabledBackgroundColor: const Color(0xFFF1F5F9),
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -49,7 +49,7 @@ class EventCTAButton extends StatelessWidget {
           style: TextStyle(
             color: Color(0xFF94A3B8),
             fontWeight: FontWeight.bold,
-            fontSize: 15,
+            fontSize: 13.5,
           ),
         ),
       );
@@ -60,7 +60,7 @@ class EventCTAButton extends StatelessWidget {
         onPressed: null,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF1E293B),
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -150,13 +150,13 @@ class EventCTAButton extends StatelessWidget {
           style: TextStyle(
             color: Colors.red.shade300,
             fontWeight: FontWeight.bold,
-            fontSize: 15,
+            fontSize: 13.5,
           ),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFFEF2F2),
           disabledBackgroundColor: const Color(0xFFFEF2F2),
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: Colors.red.shade200),
@@ -179,12 +179,12 @@ class EventCTAButton extends StatelessWidget {
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 15,
+            fontSize: 13.5,
           ),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFF59E0B),
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -207,12 +207,12 @@ class EventCTAButton extends StatelessWidget {
           style: TextStyle(
             color: Colors.white70,
             fontWeight: FontWeight.bold,
-            fontSize: 15,
+            fontSize: 13.5,
           ),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF64748B),
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -237,12 +237,12 @@ class EventCTAButton extends StatelessWidget {
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 15,
+              fontSize: 13.5,
             ),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFF59E0B),
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
@@ -258,12 +258,12 @@ class EventCTAButton extends StatelessWidget {
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 15,
+            fontSize: 13.5,
           ),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF00B574),
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -290,12 +290,12 @@ class EventCTAButton extends StatelessWidget {
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 15,
+              fontSize: 13.5,
             ),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFFF2E93),
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
@@ -314,12 +314,12 @@ class EventCTAButton extends StatelessWidget {
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 15,
+              fontSize: 13.5,
             ),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColor.primary,
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
@@ -339,12 +339,12 @@ class EventCTAButton extends StatelessWidget {
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 15,
+              fontSize: 13.5,
             ),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF10B981),
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
@@ -364,7 +364,7 @@ class EventCTAButton extends StatelessWidget {
               onPressed: onRegisterTap,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF00B574),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -375,7 +375,7 @@ class EventCTAButton extends StatelessWidget {
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 15,
+                  fontSize: 13.5,
                 ),
               ),
             ),
@@ -422,12 +422,12 @@ class EventCTAButton extends StatelessWidget {
         style: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.bold,
-          fontSize: 15,
+          fontSize: 13.5,
         ),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColor.success,
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,
       ),

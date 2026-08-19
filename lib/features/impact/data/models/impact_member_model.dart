@@ -20,13 +20,13 @@ class ImpactMemberModel extends ImpactMember {
         ? json['user'] as Map<String, dynamic>
         : (json['user'] is Map ? Map<String, dynamic>.from(json['user'] as Map) : null);
 
-    final String id = (json['id'] ??
-            json['userId'] ??
+    final String id = (userMap?['id'] ??
             json['user_id'] ??
-            json['member_id'] ??
-            userMap?['id'] ??
+            json['userId'] ??
             userMap?['userId'] ??
             userMap?['user_id'] ??
+            json['id'] ??
+            json['member_id'] ??
             '')
         .toString();
 

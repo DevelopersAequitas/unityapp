@@ -120,6 +120,24 @@ class ProfileModel extends ProfileEntity {
     super.introducerCompany,
   });
 
+  static int _parseExactInt(Map data, List<String> exactKeys) {
+    for (final key in exactKeys) {
+      if (data.containsKey(key) && data[key] != null) {
+        final parsed = int.tryParse(data[key].toString());
+        if (parsed != null) return parsed;
+      }
+      if (data['user'] is Map && (data['user'] as Map).containsKey(key) && (data['user'] as Map)[key] != null) {
+        final parsed = int.tryParse(((data['user'] as Map)[key]).toString());
+        if (parsed != null) return parsed;
+      }
+      if (data['data'] is Map && (data['data'] as Map).containsKey(key) && (data['data'] as Map)[key] != null) {
+        final parsed = int.tryParse(((data['data'] as Map)[key]).toString());
+        if (parsed != null) return parsed;
+      }
+    }
+    return 0;
+  }
+
   static int _deepFindIntKey(Map data, List<String> substrings) {
     int? search(Map m) {
       for (var sub in substrings) {
@@ -627,8 +645,8 @@ class ProfileModel extends ProfileEntity {
       followersCount: _deepFindIntKey(profileData, ['follower']),
       followingCount: _deepFindIntKey(profileData, ['following']),
       meetingsDoneCount: _deepFindIntKey(profileData, ['meeting']),
-      coinsBalance: _deepFindIntKey(profileData, ['coin']),
-      lifeImpactedCount: _deepFindIntKey(profileData, ['impact']),
+      coinsBalance: _parseExactInt(profileData, ['coins_balance', 'coins', 'user_coins', 'total_coins']),
+      lifeImpactedCount: _parseExactInt(profileData, ['life_impacted_count', 'total_life_impact', 'life_impacted', 'life_impact']),
       creativesCount: _deepFindIntKey(profileData, ['creative']),
       connectionStatus:
           profileData['connection_status']?.toString() ??

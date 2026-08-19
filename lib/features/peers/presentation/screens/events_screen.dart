@@ -26,13 +26,16 @@ import 'package:unity/shared_widgets/error_state_view.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_loading_skeleton.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_category_row.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_card.dart';
+import 'package:unity/features/peers/presentation/widgets/events/event_date_selector.dart';
+import 'package:unity/features/peers/presentation/widgets/events/event_filter_bar.dart';
+import 'package:unity/features/peers/presentation/widgets/events/event_timeline_tile.dart';
+import 'package:unity/features/peers/presentation/widgets/events/event_timeline_skeleton.dart';
 import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
+import 'package:unity/features/peers/presentation/screens/event_details_screen.dart';
 import 'package:unity/features/peers/presentation/widgets/events/cross_circle_reason_dialog.dart';
 import 'package:unity/services/event_service.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/phone_input_text_field.dart';
-
-
 
 class EventsScreen extends StatefulWidget {
   final String? filterCircleId;
@@ -51,10 +54,11 @@ class _EventsScreenState extends State<EventsScreen>
   String _selectedCategory = 'All';
 
   // Drop-down filters
-  final String _selectedFormat = 'All';
-  final String _selectedOpenTo = 'All';
-  final String _selectedDateRange = 'All';
-  final String _selectedTopic = 'All';
+  String _selectedFormat = 'All';
+  String _selectedOpenTo = 'All';
+  String _selectedDateRange = 'All';
+  DateTime? _customSelectedDate;
+  String _selectedTopic = 'All';
 
   final Set<String> _bookmarkedIds = {};
 
@@ -344,7 +348,14 @@ class _EventsScreenState extends State<EventsScreen>
         if (!matchesTopic) return false;
       }
 
-      if (_selectedDateRange != 'All') {
+      if (_customSelectedDate != null) {
+        final target = _customSelectedDate!;
+        final targetStart = DateTime(target.year, target.month, target.day);
+        final targetEnd = DateTime(target.year, target.month, target.day, 23, 59, 59, 999);
+        if (event.startAt.isAfter(targetEnd) || event.endAt.isBefore(targetStart)) {
+          return false;
+        }
+      } else if (_selectedDateRange != 'All') {
         final todayStart = DateTime(now.year, now.month, now.day);
         final todayEnd = DateTime(
           now.year,
@@ -454,10 +465,23 @@ class _EventsScreenState extends State<EventsScreen>
                 if (_activeFilterCircleId != null)
                   _buildCircleFilterBanner()
                 else ...[
-                  EventCategoryRow(
+                  EventDateSelector(
+                    selectedDateRange: _selectedDateRange,
+                    customSelectedDate: _customSelectedDate,
+                    onDateRangeSelected: (range) {
+                      setState(() {
+                        _selectedDateRange = range;
+                      });
+                    },
+                    onCustomDateSelected: (date) {
+                      setState(() {
+                        _customSelectedDate = date;
+                      });
+                    },
+                  ),
+                  EventFilterBar(
                     selectedCategory: _selectedCategory,
-                    onCategorySelected: (cat) =>
-                        setState(() => _selectedCategory = cat),
+                    onCategorySelected: (cat) => setState(() => _selectedCategory = cat),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -467,14 +491,14 @@ class _EventsScreenState extends State<EventsScreen>
                       return BlocBuilder<EventBloc, EventBlocState>(
                         builder: (context, state) {
                           if (state is EventLoading) {
-                            return const EventLoadingSkeleton();
+                            return const EventTimelineSkeleton();
                           } else if (state is EventLoaded) {
                             final filtered = _getFilteredEvents(state.events);
                             return _buildEventsList(filtered, state);
                           } else if (state is EventError) {
                             return _buildErrorState(state.message);
                           }
-                          return const EventLoadingSkeleton();
+                          return const EventTimelineSkeleton();
                         },
                       );
                     },
@@ -667,14 +691,16 @@ class _EventsScreenState extends State<EventsScreen>
       itemCount: events.length,
       itemBuilder: (context, index) {
         final event = events[index];
+        final isLast = index == events.length - 1;
         final isCirclePeer =
             event.circle != null &&
             joinedCircles.any(
               (c) => c.id.toString() == event.circle!.id.toString(),
             );
 
-        return EventCard(
+        return EventTimelineTile(
           event: event,
+          isLast: isLast,
           isBookmarked: _bookmarkedIds.contains(event.occurrenceId),
           isRegisteringThisEvent: eventState.isOccurrenceRegistering(
             event.occurrenceId,
@@ -701,6 +727,33 @@ class _EventsScreenState extends State<EventsScreen>
             );
           },
           onOpenUrl: _openUrl,
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => EventDetailsScreen(
+                  event: event,
+                  isCirclePeer: isCirclePeer,
+                  hasAnyCircle: hasAnyCircle,
+                  onRegisterTap: () => _handleRegistrationTap(event, isCirclePeer),
+                  onShowQRCodeTap: () => _showQRCodeDialog(event),
+                  onCancelAttendanceTap: () {
+                    AppSnackBar.showInfo(
+                      context,
+                      "Response updated: You won't be attending.",
+                    );
+                  },
+                  onOpenUrl: _openUrl,
+                ),
+              ),
+            ).then((_) {
+              if (context.mounted) {
+                context.read<EventBloc>().add(
+                  const FetchEventsEvent(forceRefresh: true),
+                );
+              }
+            });
+          },
         );
       },
     );

@@ -119,6 +119,17 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'total_peers_impacted': 'Total Peers Impacted',
     'could_not_load_impacts': 'Could Not Load Impacts',
     'impact_details': 'Impact Details',
+    'connections_section_title': 'FEM CONNECTIONS',
+    'my_connections': 'My Connections',
+    'circle_directory': 'Circle Directory',
+    'district_directory': 'District Directory',
+    'explore_circles': 'Explore Circles',
+    'tap_to_join_circle': 'Tap to join a circle',
+    'district': 'District',
+    'search_peers_near_you': 'Search peers near you',
+    'no_city_added': 'No City Added',
+    'please_add_city_prompt': 'Please add your city to search and explore peers in your district directory.',
+    'add_city': 'Add City',
   };
 
   // Default config values as fallbacks (Greenpreneur Spec)
@@ -193,6 +204,17 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'retry': 'Retry',
     'no_impacts_yet': 'No Impacts Submitted Yet',
     'submit_an_impact_from_the_activities_tab': 'Submit an impact from the Activities tab to see it here.',
+    'connections_section_title': 'GREEN CONNECTIONS',
+    'my_connections': 'My Connections',
+    'circle_directory': 'Eco-Circle Directory',
+    'district_directory': 'District Directory',
+    'explore_circles': 'Explore Eco-Circles',
+    'tap_to_join_circle': 'Tap to join a circle',
+    'district': 'District',
+    'search_peers_near_you': 'Search peers near you',
+    'no_city_added': 'No City Added',
+    'please_add_city_prompt': 'Please add your city to search and explore peers in your district directory.',
+    'add_city': 'Add City',
   };
 
   // Default config values as fallbacks (Peers Spec)
@@ -267,6 +289,17 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'retry': 'Retry',
     'no_impacts_yet': 'No Impacts Submitted Yet',
     'submit_an_impact_from_the_activities_tab': 'Submit an impact from the Activities tab to see it here.',
+    'connections_section_title': 'MY CONNECTIONS',
+    'my_connections': 'My Connections',
+    'circle_directory': 'Circle Directory',
+    'district_directory': 'District Directory',
+    'explore_circles': 'Explore Circles',
+    'tap_to_join_circle': 'Tap to join a circle',
+    'district': 'District',
+    'search_peers_near_you': 'Search peers near you',
+    'no_city_added': 'No City Added',
+    'please_add_city_prompt': 'Please add your city to search and explore peers in your district directory.',
+    'add_city': 'Add City',
   };
 
   static final Map<String, bool> _defaultFeatures = {
@@ -368,22 +401,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Checks if the configuration data matches the current product flavor to avoid cross-contamination.
   bool _isValidConfigForProduct(Map<String, dynamic> data) {
-    final appName = data['app_info']?['app_name']?.toString().toLowerCase() ?? '';
-    final isGreenConfig = appName.contains('greenpreneur');
-    final isFamConfig = appName.contains('fempreneur') || appName.contains('fampreneur');
-    
-    if (AppEnvironment.product == Product.peers && (isGreenConfig || isFamConfig)) {
-      debugPrint('[AppConfig] Config validation failed for Peers Global Unity');
-      return false;
-    }
-    if (AppEnvironment.product == Product.greenpreneur && !isGreenConfig) {
-      debugPrint('[AppConfig] Config validation failed for Greenpreneur');
-      return false;
-    }
-    if (AppEnvironment.product == Product.fampreneur && !isFamConfig && !isGreenConfig) {
-      debugPrint('[AppConfig] Config validation failed for Fampreneur');
-      return false;
-    }
+    if (data.isEmpty) return false;
     return true;
   }
 
@@ -419,7 +437,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
   /// Does not throw/fail app startup if the server is unreachable.
   Future<void> fetchFromServer() async {
     try {
-      debugPrint('[AppConfig] Fetching config from server...');
+      debugPrint('[AppConfig] Fetching config from server: ${ApiEndpoints.appConfig}');
       final response = await _apiService.get(
         ApiEndpoints.appConfig,
         requiresAuth: false, // Bootstrapper can be fetched before login
@@ -430,13 +448,21 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
         final decoded = jsonDecode(body);
         
         if (decoded is Map<String, dynamic>) {
-          final data = decoded['data'] ?? decoded;
-          if (data is Map<String, dynamic>) {
-            if (!_isValidConfigForProduct(data)) {
-              debugPrint('[AppConfig] Mismatched config fetched from server. Discarding.');
-              return;
+          Map<String, dynamic>? data;
+          if (decoded['data'] is Map<String, dynamic>) {
+            data = decoded['data'] as Map<String, dynamic>;
+            if (data['data'] is Map<String, dynamic>) {
+              data = data['data'] as Map<String, dynamic>;
+            } else if (data['config'] is Map<String, dynamic>) {
+              data = data['config'] as Map<String, dynamic>;
             }
-            
+          } else if (decoded['config'] is Map<String, dynamic>) {
+            data = decoded['config'] as Map<String, dynamic>;
+          } else {
+            data = decoded;
+          }
+
+          if (data != null && data.isNotEmpty) {
             _configData = data;
             
             // Save to local cache
@@ -445,7 +471,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
             _configVersion++;
             notifyListeners();
             _forceGlobalRepaint();
-            debugPrint('[AppConfig] Configuration successfully updated from server and cached');
+            debugPrint('[AppConfig] Configuration successfully updated from server and cached (version: $_configVersion)');
             return;
           }
         }
@@ -547,6 +573,10 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
       'leadership_role': 'leadership_form',
       'invite_friends': 'my_network_screen',
       'my_network_screen': 'invite_friends',
+      'circle': 'circles',
+      'circles': 'circle',
+      'connections': 'my_connections',
+      'my_connections': 'connections',
     };
 
     final List<String> keysToCheck = [featureKey];
@@ -684,13 +714,49 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Checks if a dashboard widget is enabled
   bool isWidgetEnabled(String widgetKey) {
-    final widgets = _configData['dashboard_widgets'];
-    if (widgets is Map && widgets.containsKey(widgetKey)) {
-      final val = widgets[widgetKey];
+    // 1. Direct check in dashboard_widgets / widgets map
+    final widgets = _configData['dashboard_widgets'] ?? _configData['widgets'];
+    if (widgets is Map) {
+      if (widgets.containsKey(widgetKey)) {
+        final val = widgets[widgetKey];
+        if (val is bool) return val;
+        if (val is String) return val.toLowerCase() == 'true' || val == '1';
+        if (val is num) return val == 1;
+      }
+      final widgetAliases = {
+        'circle_directory': ['circle_directory', 'circles_directory', 'circle_widget', 'circles'],
+        'district_directory': ['district_directory', 'districts_directory', 'district_widget', 'city_directory', 'district'],
+        'connections_section': ['connections_section', 'connections', 'home_connections'],
+      };
+      if (widgetAliases.containsKey(widgetKey)) {
+        for (final alt in widgetAliases[widgetKey]!) {
+          if (widgets.containsKey(alt)) {
+            final val = widgets[alt];
+            if (val is bool) return val;
+            if (val is String) return val.toLowerCase() == 'true' || val == '1';
+            if (val is num) return val == 1;
+          }
+        }
+      }
+    }
+
+    // 2. Direct check in features map ONLY for explicit widgetKey name
+    final features = _configData['features'];
+    if (features is Map && features.containsKey(widgetKey)) {
+      final val = features[widgetKey];
       if (val is bool) return val;
       if (val is String) return val.toLowerCase() == 'true' || val == '1';
       if (val is num) return val == 1;
     }
+
+    // 3. Top-level check in config data
+    if (_configData.containsKey(widgetKey)) {
+      final val = _configData[widgetKey];
+      if (val is bool) return val;
+      if (val is String) return val.toLowerCase() == 'true' || val == '1';
+      if (val is num) return val == 1;
+    }
+
     return true; // Default to true
   }
 

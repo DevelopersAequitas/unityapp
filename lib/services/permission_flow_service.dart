@@ -4,6 +4,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/constants/app_assets.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/contacts_service.dart';
 import 'package:unity/services/push_notification_service.dart';
@@ -248,7 +250,7 @@ class _PermissionDialogState extends State<PermissionDialog> {
                 const SizedBox(height: 24),
                 // Dialog Prompt Title
                 Text(
-                  "Allow Unity to access your contacts, microphone, camera, location, and notifications?",
+                  "Allow ${AppEnvironment.appName} to access your contacts, microphone, camera, location, and notifications?",
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w600,
@@ -331,7 +333,7 @@ class _PermissionDialogState extends State<PermissionDialog> {
               padding: const EdgeInsets.all(4),
               child: ClipOval(
                 child: Image.asset(
-                  'assets/icon.png',
+                  AppAssets.unityLogo,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
                     return Container(

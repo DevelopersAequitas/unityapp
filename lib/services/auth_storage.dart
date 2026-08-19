@@ -49,6 +49,26 @@ class AuthStorage {
     return prefs.getString(_userPhoneKey);
   }
 
+  static const String _pendingApprovalKey = 'pending_approval_status';
+
+  /// Saves whether the account is currently pending admin approval
+  Future<void> setPendingApproval(bool isPending) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pendingApprovalKey, isPending);
+  }
+
+  /// Checks if the account is currently marked as pending admin approval
+  Future<bool> isPendingApproval() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_pendingApprovalKey) ?? false;
+  }
+
+  /// Clears pending approval state
+  Future<void> clearPendingApproval() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pendingApprovalKey);
+  }
+
   /// Saves the user ID to SharedPreferences
   Future<void> saveUserId(String userId) async {
     final prefs = await SharedPreferences.getInstance();

@@ -19,6 +19,7 @@ import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
+import 'package:unity/features/auth/presentation/screens/pending_approval_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:unity/services/profile_service.dart';
@@ -114,6 +115,44 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       if (hasValidToken) {
+        final isPending = await _authStorage.isPendingApproval();
+        if (isPending) {
+          final isApproved = await _checkIfAccountApproved(token);
+          if (!mounted) return;
+          if (isApproved) {
+            await _authStorage.clearPendingApproval();
+            _updateTimezoneInBackground();
+            context.read<AuthBloc>().add(AuthLoggedIn(token));
+            Navigator.of(context).pushAndRemoveUntil(
+              PageRouteBuilder(
+                pageBuilder: (context, animation, secondaryAnimation) =>
+                    const MainLayoutScreen(),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) {
+                      return FadeTransition(opacity: animation, child: child);
+                    },
+                transitionDuration: const Duration(milliseconds: 800),
+              ),
+              (Route<dynamic> route) => false,
+            );
+            return;
+          } else {
+            Navigator.of(context).pushAndRemoveUntil(
+              PageRouteBuilder(
+                pageBuilder: (context, animation, secondaryAnimation) =>
+                    const PendingApprovalScreen(),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) {
+                      return FadeTransition(opacity: animation, child: child);
+                    },
+                transitionDuration: const Duration(milliseconds: 800),
+              ),
+              (Route<dynamic> route) => false,
+            );
+            return;
+          }
+        }
+
         final tokenVerification = await _verifyBearerToken(token);
         if (!mounted) return;
 
@@ -194,6 +233,51 @@ class _SplashScreenState extends State<SplashScreen> {
     } catch (e) {
       debugPrint('[SplashScreen] Bearer token verification network exception: $e');
       return (isExpired: false, message: null);
+    }
+  }
+
+  Future<bool> _checkIfAccountApproved(String token) async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get(
+        '/profile',
+        requiresAuth: true,
+        suppressDialog: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final body = jsonDecode(response.body);
+        Map<String, dynamic> data = {};
+        if (body is Map<String, dynamic>) {
+          if (body['data'] is Map<String, dynamic>) {
+            data = Map<String, dynamic>.from(body['data'] as Map);
+          } else {
+            data = Map<String, dynamic>.from(body);
+          }
+        }
+
+        final status = (data['status'] ?? data['approval_status'] ?? '').toString().toLowerCase().trim();
+        final isApproved = data['is_approved'];
+        final isActive = data['is_active'];
+
+        if (status == 'pending' ||
+            status == 'under_review' ||
+            status == 'review' ||
+            status == 'unapproved' ||
+            isApproved == false ||
+            isApproved == 0 ||
+            isApproved == '0' ||
+            isActive == false ||
+            isActive == 0 ||
+            isActive == '0') {
+          return false;
+        }
+        return true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('[SplashScreen] _checkIfAccountApproved error: $e');
+      return false;
     }
   }
 
