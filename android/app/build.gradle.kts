@@ -17,8 +17,22 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
     println("DEBUG: Loaded key.properties from ${keystorePropertiesFile.absolutePath}")
-} else {
-    println("DEBUG: key.properties NOT FOUND at ${keystorePropertiesFile.absolutePath}")
+}
+val appKeystorePropertiesFile = file("key.properties")
+if (appKeystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(appKeystorePropertiesFile))
+    println("DEBUG: Loaded app/key.properties from ${appKeystorePropertiesFile.absolutePath}")
+}
+
+fun resolveKeystoreFile(fileName: String?): File? {
+    if (fileName.isNullOrBlank()) return null
+    val f1 = file(fileName)
+    if (f1.exists()) return f1
+    val f2 = rootProject.file(fileName)
+    if (f2.exists()) return f2
+    val f3 = rootProject.file("app/$fileName")
+    if (f3.exists()) return f3
+    return f1
 }
 
 val versionProperties = Properties()
@@ -72,8 +86,8 @@ android {
         val keyPassword = keystoreProperties.getProperty("keyPassword")
         val storeFile = keystoreProperties.getProperty("storeFile")
         val storePassword = keystoreProperties.getProperty("storePassword")
-        val ksFile = storeFile?.takeIf { it.isNotBlank() }?.let { file(it) }
-        val hasValidKeystore = keystorePropertiesFile.exists() &&
+        val ksFile = resolveKeystoreFile(storeFile)
+        val hasValidKeystore = (keystorePropertiesFile.exists() || appKeystorePropertiesFile.exists()) &&
             keyAlias != null && keyAlias.isNotBlank() &&
             keyPassword != null && keyPassword.isNotBlank() &&
             storeFile != null && storeFile.isNotBlank() &&
@@ -87,18 +101,18 @@ android {
                 this.storeFile = ksFile
                 this.storePassword = storePassword
             }
-            println("DEBUG: 'release' signing config created successfully.")
+            println("DEBUG: 'release' signing config created successfully with ${ksFile?.name}.")
         } else {
             println("DEBUG: 'release' signing config NOT created due to missing/invalid properties.")
         }
 
         // Load peers keys
-        val peersKeyAlias = keystoreProperties.getProperty("peers.keyAlias")
-        val peersKeyPassword = keystoreProperties.getProperty("peers.keyPassword")
-        val peersStoreFile = keystoreProperties.getProperty("peers.storeFile")
-        val peersKsFile = peersStoreFile?.takeIf { it.isNotBlank() }?.let { file(it) }
-        val peersStorePassword = keystoreProperties.getProperty("peers.storePassword")
-        val hasValidPeers = keystorePropertiesFile.exists() &&
+        val peersKeyAlias = keystoreProperties.getProperty("peers.keyAlias") ?: keyAlias
+        val peersKeyPassword = keystoreProperties.getProperty("peers.keyPassword") ?: keyPassword
+        val peersStoreFile = keystoreProperties.getProperty("peers.storeFile") ?: storeFile
+        val peersKsFile = resolveKeystoreFile(peersStoreFile)
+        val peersStorePassword = keystoreProperties.getProperty("peers.storePassword") ?: storePassword
+        val hasValidPeers = (keystorePropertiesFile.exists() || appKeystorePropertiesFile.exists()) &&
             peersKeyAlias != null && peersKeyAlias.isNotBlank() &&
             peersKeyPassword != null && peersKeyPassword.isNotBlank() &&
             peersStoreFile != null && peersStoreFile.isNotBlank() &&
@@ -112,16 +126,16 @@ android {
                 this.storeFile = peersKsFile
                 this.storePassword = peersStorePassword
             }
-            println("DEBUG: 'peersRelease' signing config created successfully.")
+            println("DEBUG: 'peersRelease' signing config created successfully with ${peersKsFile?.name}.")
         }
 
         // Load greenpreneur keys
         val gpKeyAlias = keystoreProperties.getProperty("greenpreneur.keyAlias")
         val gpKeyPassword = keystoreProperties.getProperty("greenpreneur.keyPassword")
         val gpStoreFile = keystoreProperties.getProperty("greenpreneur.storeFile")
-        val gpKsFile = gpStoreFile?.takeIf { it.isNotBlank() }?.let { file(it) }
+        val gpKsFile = resolveKeystoreFile(gpStoreFile)
         val gpStorePassword = keystoreProperties.getProperty("greenpreneur.storePassword")
-        val hasValidGp = keystorePropertiesFile.exists() &&
+        val hasValidGp = (keystorePropertiesFile.exists() || appKeystorePropertiesFile.exists()) &&
             gpKeyAlias != null && gpKeyAlias.isNotBlank() &&
             gpKeyPassword != null && gpKeyPassword.isNotBlank() &&
             gpStoreFile != null && gpStoreFile.isNotBlank() &&
@@ -135,16 +149,16 @@ android {
                 this.storeFile = gpKsFile
                 this.storePassword = gpStorePassword
             }
-            println("DEBUG: 'greenpreneurRelease' signing config created successfully.")
+            println("DEBUG: 'greenpreneurRelease' signing config created successfully with ${gpKsFile?.name}.")
         }
 
         // Load fampreneur / fempreneur keys
         val famKeyAlias = keystoreProperties.getProperty("fempreneur.keyAlias") ?: keystoreProperties.getProperty("fampreneur.keyAlias")
         val famKeyPassword = keystoreProperties.getProperty("fempreneur.keyPassword") ?: keystoreProperties.getProperty("fampreneur.keyPassword")
         val famStoreFile = keystoreProperties.getProperty("fempreneur.storeFile") ?: keystoreProperties.getProperty("fampreneur.storeFile")
-        val famKsFile = famStoreFile?.takeIf { it.isNotBlank() }?.let { file(it) }
+        val famKsFile = resolveKeystoreFile(famStoreFile)
         val famStorePassword = keystoreProperties.getProperty("fempreneur.storePassword") ?: keystoreProperties.getProperty("fampreneur.storePassword")
-        val hasValidFam = keystorePropertiesFile.exists() &&
+        val hasValidFam = (keystorePropertiesFile.exists() || appKeystorePropertiesFile.exists()) &&
             famKeyAlias != null && famKeyAlias.isNotBlank() &&
             famKeyPassword != null && famKeyPassword.isNotBlank() &&
             famStoreFile != null && famStoreFile.isNotBlank() &&
@@ -164,7 +178,7 @@ android {
                 this.storeFile = famKsFile
                 this.storePassword = famStorePassword
             }
-            println("DEBUG: 'fempreneurRelease' signing config created successfully.")
+            println("DEBUG: 'fempreneurRelease' signing config created successfully with ${famKsFile?.name}.")
         }
     }
 
