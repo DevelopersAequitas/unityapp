@@ -40,6 +40,10 @@ class AppEnvironment {
     'dev1@gmail.com',
     'dev2@gmail.com',
     'dev3@gmail.com',
+    'test@gmail.com',
+    'test1@gmail.com',
+    'tester@gmail.com',
+    'tester1@gmail.com',
   ];
 
   static const List<String> devPasswordEmails = [
@@ -57,6 +61,10 @@ class AppEnvironment {
     'dev1@gmail.com',
     'dev2@gmail.com',
     'dev3@gmail.com',
+    'test@gmail.com',
+    'test1@gmail.com',
+    'tester@gmail.com',
+    'tester1@gmail.com',
   ];
 
   static const List<String> devPhones = [
