@@ -180,12 +180,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Validates email or phone format
   String? _validateInput(String? value) {
+    final isFampreneur = AppEnvironment.product == Product.fampreneur;
     if (value == null || value.trim().isEmpty) {
-      return 'Email or mobile number is required';
+      return isFampreneur ? 'Email address is required' : 'Email or mobile number is required';
     }
 
     final trimmed = value.trim();
-    if (trimmed.contains('@')) {
+    if (isFampreneur || trimmed.contains('@')) {
       // Basic email validation regex
       final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
       if (!emailRegex.hasMatch(trimmed)) {
@@ -386,7 +387,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ? 450
                               : constraints.maxWidth * 0.90;
 
-                          final bool isPhoneNumber = _isDigitsOnly(
+                          final bool isPhoneNumber = AppEnvironment.product != Product.fampreneur && _isDigitsOnly(
                             _emailController.text,
                           );
 
@@ -441,9 +442,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                     /// Email or Mobile Number Field
                                     CustomTextField(
                                       controller: _emailController,
-                                      label: "EMAIL ADDRESS OR PHONE NUMBER",
-                                      hint:
-                                          "e.g. +91 1111111111 or name@company.com",
+                                      label: AppEnvironment.product == Product.fampreneur
+                                          ? "EMAIL ADDRESS"
+                                          : "EMAIL ADDRESS OR PHONE NUMBER",
+                                      hint: AppEnvironment.product == Product.fampreneur
+                                          ? "e.g. name@company.com"
+                                          : "e.g. +91 1111111111 or name@company.com",
                                       keyboardType: TextInputType.emailAddress,
                                       validator: _validateInput,
                                       focusNode: _emailFocus,
