@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/app_config_service.dart';
 
 /// FeatureGuard is a wrapper widget that checks if a feature is enabled
 /// in the [AppConfigService] before rendering its child.
-/// 
+///
 /// If the feature is disabled, it will render the [fallback] widget.
 /// If no [fallback] is provided, it defaults to a standard placeholder screen or [SizedBox.shrink()].
 class FeatureGuard extends StatelessWidget {
@@ -35,7 +36,12 @@ class FeatureGuard extends StatelessWidget {
     if (showPlaceholderScreen) {
       return Scaffold(
         appBar: AppBar(
-          title: Text(AppConfigService.instance.translate('app_name', 'Greenpreneur')),
+          title: Text(
+            AppConfigService.instance.translate(
+              'app_name',
+              AppEnvironment.appName,
+            ),
+          ),
         ),
         body: Center(
           child: Padding(
@@ -60,9 +66,9 @@ class FeatureGuard extends StatelessWidget {
                 Text(
                   'This module is temporarily unavailable or undergoing maintenance.',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey.shade500,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade500),
                 ),
               ],
             ),

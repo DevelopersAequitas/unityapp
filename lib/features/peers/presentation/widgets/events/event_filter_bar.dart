@@ -13,11 +13,12 @@ class EventFilterBar extends StatelessWidget {
 
   static const List<String> categories = [
     'All',
-    'My Events',
-    'Circle',
+    'Global',
     'City',
-    'State',
-    'National',
+    'Circle',
+    'Cross Circle',
+    'Other Cities',
+    'My Events',
     'Completed',
   ];
 

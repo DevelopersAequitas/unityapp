@@ -33,6 +33,7 @@ import 'package:unity/features/peers/presentation/widgets/events/event_timeline_
 import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
 import 'package:unity/features/peers/presentation/screens/event_details_screen.dart';
 import 'package:unity/features/peers/presentation/widgets/events/cross_circle_reason_dialog.dart';
+import 'package:unity/features/peers/domain/utils/event_scope_helper.dart';
 import 'package:unity/services/event_service.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/phone_input_text_field.dart';
@@ -149,6 +150,17 @@ class _EventsScreenState extends State<EventsScreen>
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
 
+    // Retrieve user profile location and joined circles
+    final profileState = context.read<ProfileBloc>().state;
+    String? userCity;
+    final Set<String> joinedCircleIds = {};
+    if (profileState is ProfileSuccess) {
+      userCity = profileState.profile.city;
+      for (final circle in profileState.profile.joinedCircles) {
+        joinedCircleIds.add(circle.id.toString());
+      }
+    }
+
     // 1. Filter out past/ended occurrences (unless Completed category is selected)
     DateTime activeFilterStart = todayStart;
     if (_selectedDateRange == 'This Weekend') {
@@ -184,142 +196,29 @@ class _EventsScreenState extends State<EventsScreen>
         if (!matchesQuery) return false;
       }
 
+      final scopeCategory = EventScopeHelper.classifyEvent(
+        event,
+        userCity: userCity,
+        joinedCircleIds: joinedCircleIds,
+      );
+
       if (_selectedCategory == 'My Events') {
         final isBookmarked = _bookmarkedIds.contains(event.occurrenceId);
         final isJoined = event.userRegistration != null;
         if (!isBookmarked && !isJoined) return false;
+      } else if (_selectedCategory == 'Global') {
+        if (scopeCategory != EventScopeCategory.global) return false;
+      } else if (_selectedCategory == 'City') {
+        if (scopeCategory != EventScopeCategory.city) return false;
+      } else if (_selectedCategory == 'Circle') {
+        if (scopeCategory != EventScopeCategory.circle) return false;
+      } else if (_selectedCategory == 'Cross Circle') {
+        if (scopeCategory != EventScopeCategory.crossCircle) return false;
+      } else if (_selectedCategory == 'Other Cities') {
+        if (scopeCategory != EventScopeCategory.otherCity) return false;
       } else if (_selectedCategory != 'All' &&
           _selectedCategory != 'Completed') {
-        // Retrieve user profile location info
-        final profileState = context.read<ProfileBloc>().state;
-        String? userCity;
-        String? userState;
-        String? userCountry;
-        if (profileState is ProfileSuccess) {
-          userCity = profileState.profile.city;
-          userState = profileState.profile.state;
-          userCountry = profileState.profile.country;
-        }
-
-        String scope = 'Circle';
-        if (event.eventCategory != null && event.eventCategory!.isNotEmpty) {
-          final cat = event.eventCategory!.trim().toLowerCase();
-          if (cat == 'circle') {
-            scope = 'Circle';
-          } else if (cat == 'city') {
-            scope = 'City';
-          } else if (cat == 'state') {
-            scope = 'State';
-          } else if (cat == 'national') {
-            scope = 'National';
-          } else {
-            scope = cat[0].toUpperCase() + cat.substring(1);
-          }
-        } else {
-          // Infer scope from location details if category is null
-          if (event.location?.state != null &&
-              event.location!.state!.isNotEmpty) {
-            final st = event.location!.state!.toLowerCase();
-            if (st.contains('national') ||
-                st.contains('india') ||
-                st.contains('country')) {
-              scope = 'National';
-            } else {
-              scope = 'State';
-            }
-          } else if (event.location?.city != null &&
-              event.location!.city!.isNotEmpty) {
-            scope = 'City';
-          } else if (event.circle != null ||
-              event.eventType == 'circle_meeting') {
-            scope = 'Circle';
-          } else {
-            scope = 'National';
-          }
-        }
-
-        final selCat = _selectedCategory.toLowerCase();
-
-        final List<String> eventLocationParts = [];
-        if (event.locationText != null) {
-          eventLocationParts.add(event.locationText!);
-        }
-        if (event.location?.city != null) {
-          eventLocationParts.add(event.location!.city!);
-        }
-        if (event.location?.state != null) {
-          eventLocationParts.add(event.location!.state!);
-        }
-        if (event.location?.venueName != null) {
-          eventLocationParts.add(event.location!.venueName!);
-        }
-        if (event.location?.addressLine != null) {
-          eventLocationParts.add(event.location!.addressLine!);
-        }
-        if (event.location?.text != null) {
-          eventLocationParts.add(event.location!.text!);
-        }
-
-        final combinedEventLocation = eventLocationParts
-            .join(' ')
-            .trim()
-            .toLowerCase();
-
-        if (selCat == 'circle') {
-          if (scope.toLowerCase() != 'circle') return false;
-        } else if (selCat == 'city') {
-          bool matchesCity = false;
-          if (userCity != null && userCity.trim().isNotEmpty) {
-            final uc = userCity.trim().toLowerCase();
-            if (combinedEventLocation.contains(uc)) {
-              matchesCity = true;
-            }
-          }
-          if (userCity != null && userCity.trim().isNotEmpty) {
-            if (!matchesCity) return false;
-          } else {
-            if (scope.toLowerCase() != 'city' &&
-                (event.location?.city == null ||
-                    event.location!.city!.isEmpty)) {
-              return false;
-            }
-          }
-        } else if (selCat == 'state') {
-          bool matchesState = false;
-          if (userState != null && userState.trim().isNotEmpty) {
-            final us = userState.trim().toLowerCase();
-            if (combinedEventLocation.contains(us)) {
-              matchesState = true;
-            }
-          }
-          if (userState != null && userState.trim().isNotEmpty) {
-            if (!matchesState) return false;
-          } else {
-            if (scope.toLowerCase() != 'state' &&
-                (event.location?.state == null ||
-                    event.location!.state!.isEmpty)) {
-              return false;
-            }
-          }
-        } else if (selCat == 'national') {
-          bool matchesNational = false;
-          if (userCountry != null && userCountry.trim().isNotEmpty) {
-            final uco = userCountry.trim().toLowerCase();
-            if (combinedEventLocation.contains(uco) ||
-                combinedEventLocation.contains('india') ||
-                combinedEventLocation.contains('national')) {
-              matchesNational = true;
-            }
-          } else {
-            matchesNational =
-                combinedEventLocation.contains('india') ||
-                combinedEventLocation.contains('national') ||
-                scope.toLowerCase() == 'national';
-          }
-          if (!matchesNational) return false;
-        } else {
-          if (scope.toLowerCase() != selCat) return false;
-        }
+        if (scopeCategory != EventScopeCategory.other) return false;
       }
 
       if (_selectedFormat != 'All') {
@@ -351,8 +250,17 @@ class _EventsScreenState extends State<EventsScreen>
       if (_customSelectedDate != null) {
         final target = _customSelectedDate!;
         final targetStart = DateTime(target.year, target.month, target.day);
-        final targetEnd = DateTime(target.year, target.month, target.day, 23, 59, 59, 999);
-        if (event.startAt.isAfter(targetEnd) || event.endAt.isBefore(targetStart)) {
+        final targetEnd = DateTime(
+          target.year,
+          target.month,
+          target.day,
+          23,
+          59,
+          59,
+          999,
+        );
+        if (event.startAt.isAfter(targetEnd) ||
+            event.endAt.isBefore(targetStart)) {
           return false;
         }
       } else if (_selectedDateRange != 'All') {
@@ -400,7 +308,7 @@ class _EventsScreenState extends State<EventsScreen>
             }
             break;
           case 'Completed':
-            // Already handled at activeEvents level
+            // Handled at activeEvents level
             break;
         }
       }
@@ -409,7 +317,7 @@ class _EventsScreenState extends State<EventsScreen>
     }).toList();
 
     // 3. Filter out repeating/recurring duplicate occurrences of the same eventId.
-    // We only want to show the single nearest upcoming occurrence for each unique eventId.
+    // Show single nearest upcoming occurrence for each unique eventId.
     final Map<String, EventModel> nearestOccurrences = {};
     for (final event in filteredOccurrences) {
       final existing = nearestOccurrences[event.eventId];
@@ -418,7 +326,32 @@ class _EventsScreenState extends State<EventsScreen>
       }
     }
 
-    return nearestOccurrences.values.toList();
+    final resultList = nearestOccurrences.values.toList();
+
+    // 4. Sort by Scope Priority Hierarchy:
+    // 1st: Global -> 2nd: City -> 3rd: Circle -> 4th: Cross Circle -> 5th: Other City -> 6th: Other / Default
+    // Tie-breaker: chronological order by startAt
+    resultList.sort((a, b) {
+      final catA = EventScopeHelper.classifyEvent(
+        a,
+        userCity: userCity,
+        joinedCircleIds: joinedCircleIds,
+      );
+      final catB = EventScopeHelper.classifyEvent(
+        b,
+        userCity: userCity,
+        joinedCircleIds: joinedCircleIds,
+      );
+      final prioA = EventScopeHelper.getCategoryPriority(catA);
+      final prioB = EventScopeHelper.getCategoryPriority(catB);
+
+      if (prioA != prioB) {
+        return prioA.compareTo(prioB);
+      }
+      return a.startAt.compareTo(b.startAt);
+    });
+
+    return resultList;
   }
 
   @override
@@ -680,10 +613,14 @@ class _EventsScreenState extends State<EventsScreen>
 
     final profileState = context.read<ProfileBloc>().state;
     bool hasAnyCircle = false;
-    List<dynamic> joinedCircles = [];
+    String? userCity;
+    final Set<String> joinedCircleIds = {};
     if (profileState is ProfileSuccess) {
-      joinedCircles = profileState.profile.joinedCircles;
-      hasAnyCircle = joinedCircles.isNotEmpty;
+      userCity = profileState.profile.city;
+      for (final circle in profileState.profile.joinedCircles) {
+        joinedCircleIds.add(circle.id.toString());
+      }
+      hasAnyCircle = joinedCircleIds.isNotEmpty;
     }
 
     return ListView.builder(
@@ -694,9 +631,7 @@ class _EventsScreenState extends State<EventsScreen>
         final isLast = index == events.length - 1;
         final isCirclePeer =
             event.circle != null &&
-            joinedCircles.any(
-              (c) => c.id.toString() == event.circle!.id.toString(),
-            );
+            joinedCircleIds.contains(event.circle!.id.toString());
 
         return EventTimelineTile(
           event: event,
@@ -707,6 +642,8 @@ class _EventsScreenState extends State<EventsScreen>
           ),
           isCirclePeer: isCirclePeer,
           hasAnyCircle: hasAnyCircle,
+          userCity: userCity,
+          joinedCircleIds: joinedCircleIds,
           onBookmarkTap: () {
             setState(() {
               if (_bookmarkedIds.contains(event.occurrenceId)) {

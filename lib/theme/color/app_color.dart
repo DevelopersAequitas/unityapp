@@ -50,6 +50,23 @@ class AppColorUtils {
         case 'text_primary_color': return const Color(0xFF466186);
         case 'text_secondary_color': return const Color(0xFF6B7280);
       }
+    } else {
+      switch (configKey) {
+        case 'primary_color': return const Color(0xFF0047AB);
+        case 'primary_dark_color': return const Color(0xFF003380);
+        case 'primary_light_color': return const Color(0xFF1E6BC7);
+        case 'primary_ultra_light_color': return const Color(0xFFE6F0FA);
+        case 'secondary_color': return const Color(0xFF0D3157);
+        case 'secondary_light_color': return const Color(0xFF1A4A7A);
+        case 'background_color': return const Color(0xFFFFFFFF);
+        case 'background_light_color': return const Color(0xFFF8F9FA);
+        case 'background_secondary_color': return const Color(0xFFF5F7FA);
+        case 'background_dark_color': return const Color(0xFFF0F2F5);
+        case 'card_background_color': return const Color(0xFFFFFFFF);
+        case 'card_border_color': return const Color(0xFFE5E7EB);
+        case 'text_primary_color': return const Color(0xFF1F2937);
+        case 'text_secondary_color': return const Color(0xFF6B7280);
+      }
     }
     return Color(fallbackValue);
   }
@@ -58,13 +75,34 @@ class AppColorUtils {
 class AppColor {
   AppColor._();
 
+  static int get _defaultPrimaryInt {
+    if (AppEnvironment.product == Product.fampreneur) return 0xFF6A1B9A;
+    if (AppEnvironment.product == Product.greenpreneur) return 0xFF0F8307;
+    return 0xFF0047AB;
+  }
+  static int get _defaultPrimaryDarkInt {
+    if (AppEnvironment.product == Product.fampreneur) return 0xFF5700AD;
+    if (AppEnvironment.product == Product.greenpreneur) return 0xFF1B5E20;
+    return 0xFF003380;
+  }
+  static int get _defaultPrimaryLightInt {
+    if (AppEnvironment.product == Product.fampreneur) return 0xFF9C27B0;
+    if (AppEnvironment.product == Product.greenpreneur) return 0xFF81C784;
+    return 0xFF1E6BC7;
+  }
+  static int get _defaultPrimaryUltraLightInt {
+    if (AppEnvironment.product == Product.fampreneur) return 0xFFE8F5E9;
+    if (AppEnvironment.product == Product.greenpreneur) return 0xFFE8F5E9;
+    return 0xFFE6F0FA;
+  }
+
   // ============================================
   // PRIMARY BRAND COLORS
   // ============================================
-  static Color get primary => AppColorUtils.getColor('primary_color', 0xFF0F8307);
-  static Color get primaryDark => AppColorUtils.getColor('primary_dark_color', 0xFF1B5E20);
-  static Color get primaryLight => AppColorUtils.getColor('primary_light_color', 0xFF81C784);
-  static Color get primaryUltraLight => AppColorUtils.getColor('primary_ultra_light_color', 0xFFE8F5E9);
+  static Color get primary => AppColorUtils.getColor('primary_color', _defaultPrimaryInt);
+  static Color get primaryDark => AppColorUtils.getColor('primary_dark_color', _defaultPrimaryDarkInt);
+  static Color get primaryLight => AppColorUtils.getColor('primary_light_color', _defaultPrimaryLightInt);
+  static Color get primaryUltraLight => AppColorUtils.getColor('primary_ultra_light_color', _defaultPrimaryUltraLightInt);
 
   // Legacy support (keeping for backward compatibility)
   static Color get buttonbackgroundcolor => primary;

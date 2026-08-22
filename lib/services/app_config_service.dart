@@ -12,8 +12,8 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
 
   final ApiService _apiService = ApiService();
   
-  // Storage keys
-  static const String _configKey = 'app_config_data_v2';
+  // Storage keys (Scoped to each product to guarantee zero cross-flavor cache pollution)
+  static String get _configKey => 'app_config_data_${AppEnvironment.product.name}_v2';
 
   // Config cache in memory
   Map<String, dynamic> _configData = {};
@@ -474,13 +474,94 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
   /// Checks if the configuration data matches the current product flavor to avoid cross-contamination.
   bool _isValidConfigForProduct(Map<String, dynamic> data) {
     if (data.isEmpty) return false;
-    return true;
+
+    // Extract candidate indicators from incoming data
+    final appInfo = data['app_info'] ?? data['branding'];
+    final labels = data['labels'];
+    final colors = data['colors'];
+
+    String? appName;
+    if (appInfo is Map && appInfo['app_name'] != null) {
+      appName = appInfo['app_name'].toString().toLowerCase();
+    } else if (labels is Map && labels['app_name'] != null) {
+      appName = labels['app_name'].toString().toLowerCase();
+    }
+
+    String? primaryColor;
+    if (colors is Map && colors['primary_color'] != null) {
+      primaryColor = colors['primary_color'].toString().toLowerCase();
+    } else if (appInfo is Map && appInfo['primary_color'] != null) {
+      primaryColor = appInfo['primary_color'].toString().toLowerCase();
+    }
+
+    String? peerLabel;
+    if (labels is Map && labels['peer'] != null) {
+      peerLabel = labels['peer'].toString().toLowerCase();
+    }
+
+    String? circleLabel;
+    if (labels is Map && labels['circle'] != null) {
+      circleLabel = labels['circle'].toString().toLowerCase();
+    }
+
+    switch (AppEnvironment.product) {
+      case Product.peers:
+        if (appName != null && (appName.contains('greenpreneur') || appName.contains('fempreneur') || appName.contains('fampreneur'))) {
+          return false;
+        }
+        if (peerLabel != null && (peerLabel.contains('green') || peerLabel.contains('fem'))) {
+          return false;
+        }
+        if (circleLabel != null && (circleLabel.contains('eco') || circleLabel.contains('fem'))) {
+          return false;
+        }
+        if (primaryColor != null && (primaryColor.contains('0f8307') || primaryColor.contains('6a1b9a'))) {
+          return false;
+        }
+        return true;
+
+      case Product.greenpreneur:
+        if (appName != null && (appName.contains('peers') || appName.contains('fempreneur') || appName.contains('fampreneur'))) {
+          return false;
+        }
+        if (peerLabel != null && (peerLabel == 'peer' || peerLabel.contains('fem'))) {
+          return false;
+        }
+        if (circleLabel != null && (circleLabel == 'circle' || circleLabel.contains('fem'))) {
+          return false;
+        }
+        if (primaryColor != null && (primaryColor.contains('0047ab') || primaryColor.contains('6a1b9a'))) {
+          return false;
+        }
+        return true;
+
+      case Product.fampreneur:
+        if (appName != null && (appName.contains('peers') || appName.contains('greenpreneur'))) {
+          return false;
+        }
+        if (peerLabel != null && (peerLabel.contains('green') || peerLabel == 'peer')) {
+          return false;
+        }
+        if (circleLabel != null && (circleLabel.contains('eco') || circleLabel == 'circle')) {
+          return false;
+        }
+        if (primaryColor != null && (primaryColor.contains('0047ab') || primaryColor.contains('0f8307'))) {
+          return false;
+        }
+        return true;
+    }
   }
 
   /// Loads configuration from local persistent storage (cache)
   Future<void> loadFromStorage() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+
+      // Clean up legacy non-product-scoped dirty cache if present
+      if (prefs.containsKey('app_config_data_v2')) {
+        await prefs.remove('app_config_data_v2');
+      }
+
       final jsonStr = prefs.getString(_configKey);
       if (jsonStr != null && jsonStr.isNotEmpty) {
         final Map<String, dynamic> decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
@@ -491,14 +572,14 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _forceGlobalRepaint();
           });
-          debugPrint('[AppConfig] Loaded configuration from cache');
+          debugPrint('[AppConfig] Loaded configuration from cache for product: ${AppEnvironment.product.name}');
         } else {
           // Clear dirty cache mismatch
           await prefs.remove(_configKey);
-          debugPrint('[AppConfig] Removed mismatched configuration from cache');
+          debugPrint('[AppConfig] Removed mismatched configuration from cache for product: ${AppEnvironment.product.name}');
         }
       } else {
-        debugPrint('[AppConfig] No cached configuration found, using local defaults');
+        debugPrint('[AppConfig] No cached configuration found for product: ${AppEnvironment.product.name}, using local defaults');
       }
     } catch (e) {
       debugPrint('[AppConfig] Error loading from storage: $e');
@@ -537,6 +618,10 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
           }
 
           if (data.isNotEmpty) {
+            if (!_isValidConfigForProduct(data)) {
+              debugPrint('[AppConfig] Server config rejected: does not match active product (${AppEnvironment.product.name})');
+              return;
+            }
             _configData = data;
             
             // Save to local cache
@@ -618,7 +703,24 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
       }
 
       if (foundVal != null && foundVal.isNotEmpty) {
-        return foundVal;
+        // Enforce brand safety on server labels to avoid cross-tenant contamination
+        final lower = foundVal.toLowerCase();
+        if (AppEnvironment.product == Product.peers) {
+          if (lower.contains('green') || lower.contains('eco-') || lower.contains('fem')) {
+            foundVal = null;
+          }
+        } else if (AppEnvironment.product == Product.greenpreneur) {
+          if (lower.contains('fem')) {
+            foundVal = null;
+          }
+        } else if (AppEnvironment.product == Product.fampreneur) {
+          if (lower.contains('green') || lower.contains('eco-')) {
+            foundVal = null;
+          }
+        }
+        if (foundVal != null && foundVal.isNotEmpty) {
+          return foundVal;
+        }
       }
     }
 
@@ -787,30 +889,59 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Returns branding configuration value (colors, urls, etc.)
   dynamic getAppInfo(String infoKey) {
-    // Safeguard Fampreneur identity: if running Fampreneur flavor but server config is Greenpreneur/Peers,
-    // lock key branding identifiers to their correct Fampreneur defaults.
-
-
     // Check the 'colors' block if the key is a color
     if (infoKey.endsWith('color') || infoKey.contains('color')) {
       final colorsData = _configData['colors'];
       if (colorsData is Map && colorsData.containsKey(infoKey)) {
-        final val = colorsData[infoKey];
-        if (infoKey == 'secondary_color' && val == '#81C784') {
-          return '#0F172A';
+        final val = colorsData[infoKey]?.toString();
+        if (val != null && val.isNotEmpty) {
+          final valLower = val.toLowerCase();
+          if (AppEnvironment.product == Product.peers) {
+            // Peers must NOT use green or purple primary colors
+            if (infoKey == 'primary_color' && (valLower.contains('0f8307') || valLower.contains('6a1b9a') || valLower.contains('1b5e20'))) {
+              return _defaultAppInfoPeers[infoKey];
+            }
+            if (infoKey == 'text_primary_color' && valLower.contains('338b0e')) {
+              return _defaultAppInfoPeers[infoKey];
+            }
+          } else if (AppEnvironment.product == Product.greenpreneur) {
+            if (infoKey == 'primary_color' && (valLower.contains('0047ab') || valLower.contains('6a1b9a'))) {
+              return _defaultAppInfoGreenpreneur[infoKey];
+            }
+          } else if (AppEnvironment.product == Product.fampreneur) {
+            if (infoKey == 'primary_color' && (valLower.contains('0047ab') || valLower.contains('0f8307'))) {
+              return _defaultAppInfoFampreneur[infoKey];
+            }
+          }
+          if (infoKey == 'secondary_color' && val == '#81C784') {
+            return '#0F172A';
+          }
+          return val;
         }
-        return val;
       }
     }
 
     final serverAppInfo = _configData['app_info'] ?? _configData['branding'];
     if (serverAppInfo is Map && serverAppInfo.containsKey(infoKey)) {
       final val = serverAppInfo[infoKey];
-      // Safeguard: Migrate legacy light green secondary color to slate gray for premium readability
-      if (infoKey == 'secondary_color' && val == '#81C784') {
-        return '#0F172A';
+      if (val != null) {
+        if (infoKey == 'app_name') {
+          final valStr = val.toString();
+          if (AppEnvironment.product == Product.peers && (valStr.contains('Greenpreneur') || valStr.contains('Fempreneur'))) {
+            return _defaultAppInfoPeers['app_name'];
+          }
+          if (AppEnvironment.product == Product.greenpreneur && (valStr.contains('Peers') || valStr.contains('Fempreneur'))) {
+            return _defaultAppInfoGreenpreneur['app_name'];
+          }
+          if (AppEnvironment.product == Product.fampreneur && (valStr.contains('Peers') || valStr.contains('Greenpreneur'))) {
+            return _defaultAppInfoFampreneur['app_name'];
+          }
+        }
+        if (infoKey == 'secondary_color' && val == '#81C784') {
+          return '#0F172A';
+        }
+        return val;
       }
-      return val;
     }
     
     if (AppEnvironment.product == Product.fampreneur) {

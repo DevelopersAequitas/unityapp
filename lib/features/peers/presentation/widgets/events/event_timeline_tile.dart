@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/models/event_model.dart';
+import 'package:unity/features/peers/domain/utils/event_scope_helper.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'event_cta_button.dart';
@@ -13,6 +14,8 @@ class EventTimelineTile extends StatelessWidget {
   final bool isRegisteringThisEvent;
   final bool isCirclePeer;
   final bool hasAnyCircle;
+  final String? userCity;
+  final Set<String> joinedCircleIds;
   final VoidCallback onBookmarkTap;
   final VoidCallback onRegisterTap;
   final VoidCallback onShowQRCodeTap;
@@ -28,6 +31,8 @@ class EventTimelineTile extends StatelessWidget {
     required this.isRegisteringThisEvent,
     required this.isCirclePeer,
     required this.hasAnyCircle,
+    this.userCity,
+    this.joinedCircleIds = const {},
     required this.onBookmarkTap,
     required this.onRegisterTap,
     required this.onShowQRCodeTap,
@@ -152,6 +157,15 @@ class EventTimelineTile extends StatelessWidget {
         event.onlineMeetingUrl != null ||
         event.location == null;
 
+    final scopeCategory = EventScopeHelper.classifyEvent(
+      event,
+      userCity: userCity,
+      joinedCircleIds: joinedCircleIds,
+    );
+    final scopeLabel = EventScopeHelper.getCategoryLabel(scopeCategory);
+    final scopeBgColor = EventScopeHelper.getCategoryBadgeBgColor(scopeCategory);
+    final scopeTextColor = EventScopeHelper.getCategoryBadgeTextColor(scopeCategory);
+
     final statusText = isEnded
         ? 'Ended'
         : isRegistered
@@ -171,9 +185,28 @@ class EventTimelineTile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header row: Status + Circle + Bookmark
+        // 1. Scope Badge + Status Badge + Bookmark
         Row(
           children: [
+            // Scope Category Badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: scopeBgColor,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                scopeLabel,
+                style: TextStyle(
+                  color: scopeTextColor,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            // Live / Status Badge
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
@@ -189,22 +222,7 @@ class EventTimelineTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            if (event.circle != null)
-              Expanded(
-                child: Text(
-                  event.circle!.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColor.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              )
-            else
-              const Spacer(),
+            const Spacer(),
             GestureDetector(
               onTap: onBookmarkTap,
               child: Icon(
@@ -217,7 +235,32 @@ class EventTimelineTile extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
-        // Title
+        // 2. Circle / Organizer Context (if present)
+        if (event.circle != null &&
+            event.circle!.name.trim().toLowerCase() !=
+                event.title.trim().toLowerCase()) ...[
+          Row(
+            children: [
+              Icon(Iconsax.activity, size: 12, color: AppColor.primary),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  event.circle!.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColor.primary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
+
+        // 3. Title
         Text(
           event.title,
           style: AppTypography.titleSmall.bold.copyWith(
@@ -227,16 +270,48 @@ class EventTimelineTile extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
-        // Location
+        // 4. Speakers (if any present in API)
+        if (event.speakers.isNotEmpty) ...[
+          Row(
+            children: [
+              Icon(Iconsax.microphone, size: 14, color: AppColor.textSecondary),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  event.speakers.map((s) => s.name).take(2).join(', ') +
+                      (event.speakers.length > 2
+                          ? ' +${event.speakers.length - 2} more'
+                          : ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColor.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
+
+        // 5. Location / Venue
         Row(
           children: [
-            Icon(Iconsax.location, size: 14, color: AppColor.textSecondary),
+            Icon(
+              isOnline ? Iconsax.video : Iconsax.location,
+              size: 14,
+              color: AppColor.textSecondary,
+            ),
             const SizedBox(width: 4),
             Expanded(
               child: Text(
                 event.locationText ??
                     event.location?.venueName ??
-                    (isOnline ? 'Online Meeting' : 'In-Person'),
+                    (event.location?.city != null
+                        ? '${event.location!.city}${event.location?.state != null ? ', ${event.location!.state}' : ''}'
+                        : (isOnline ? 'Online Meeting' : 'In-Person')),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: AppColor.textSecondary, fontSize: 12),
@@ -246,7 +321,7 @@ class EventTimelineTile extends StatelessWidget {
         ),
         const SizedBox(height: 4),
 
-        // Time / Duration
+        // 6. Time & Pricing / Seats Row
         Row(
           children: [
             Icon(Iconsax.clock, size: 14, color: AppColor.textSecondary),
@@ -259,11 +334,31 @@ class EventTimelineTile extends StatelessWidget {
                 style: TextStyle(color: AppColor.textSecondary, fontSize: 12),
               ),
             ),
+            // Price / Free Tag
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: event.isPaid
+                    ? const Color(0xFFF59E0B).withValues(alpha: 0.1)
+                    : const Color(0xFF10B981).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                event.isPaid ? '₹${event.ticketPrice}' : 'Free',
+                style: TextStyle(
+                  color: event.isPaid
+                      ? const Color(0xFFD97706)
+                      : const Color(0xFF059669),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 10),
 
-        // CTA Button
+        // 7. CTA Button
         SizedBox(
           width: double.infinity,
           child: EventCTAButton(

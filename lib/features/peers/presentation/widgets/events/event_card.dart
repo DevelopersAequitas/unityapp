@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:unity/models/event_model.dart';
+import 'package:unity/features/peers/domain/utils/event_scope_helper.dart';
 import 'package:unity/features/peers/presentation/screens/event_details_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_bloc.dart';
@@ -15,6 +16,8 @@ class EventCard extends StatelessWidget {
   final bool isRegisteringThisEvent;
   final bool isCirclePeer;
   final bool hasAnyCircle;
+  final String? userCity;
+  final Set<String> joinedCircleIds;
   final VoidCallback onBookmarkTap;
   final VoidCallback onRegisterTap;
   final VoidCallback onShowQRCodeTap;
@@ -28,6 +31,8 @@ class EventCard extends StatelessWidget {
     required this.isRegisteringThisEvent,
     required this.isCirclePeer,
     required this.hasAnyCircle,
+    this.userCity,
+    this.joinedCircleIds = const {},
     required this.onBookmarkTap,
     required this.onRegisterTap,
     required this.onShowQRCodeTap,
@@ -52,23 +57,14 @@ class EventCard extends StatelessWidget {
     final durationHours =
         event.endAt.difference(event.startAt).inMinutes / 60.0;
 
-    // Determine tag text & colors for non-circle events
-    String tag;
-    Color tagBgColor;
-    Color tagTextColor;
-    if (event.eventCategory != null && event.eventCategory!.isNotEmpty) {
-      tag = event.eventCategory!.toUpperCase();
-      tagBgColor = const Color(0xFFEEF2FF);
-      tagTextColor = const Color(0xFF6366F1);
-    } else if (isOnline) {
-      tag = 'VIRTUAL';
-      tagBgColor = const Color(0xFFEEF2FF);
-      tagTextColor = const Color(0xFF6366F1);
-    } else {
-      tag = 'SPECIAL';
-      tagBgColor = const Color(0xFFEEF2FF);
-      tagTextColor = const Color(0xFF6366F1);
-    }
+    final scopeCategory = EventScopeHelper.classifyEvent(
+      event,
+      userCity: userCity,
+      joinedCircleIds: joinedCircleIds,
+    );
+    final tag = EventScopeHelper.getCategoryLabel(scopeCategory);
+    final tagBgColor = EventScopeHelper.getCategoryBadgeBgColor(scopeCategory);
+    final tagTextColor = EventScopeHelper.getCategoryBadgeTextColor(scopeCategory);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
@@ -170,46 +166,26 @@ class EventCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          if (isCirclePeer)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0F172A),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                'CIRCLE',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            )
-                          else
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tagBgColor,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                tag,
-                                style: TextStyle(
-                                  color: tagTextColor,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
-                                ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tagBgColor,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              tag,
+                              style: TextStyle(
+                                color: tagTextColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
                               ),
                             ),
+                          ),
+                          const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -294,7 +270,7 @@ class EventCard extends StatelessWidget {
                               ? Icons.bookmark
                               : Icons.bookmark_outline,
                           color: isBookmarked
-                              ? const Color(0xFF6366F1)
+                              ? AppColor.primary
                               : const Color(0xFF9CA3AF),
                           size: 24,
                         ),
@@ -312,8 +288,8 @@ class EventCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  // Speakers row (for non-circle or when speakers exist)
-                  if (!isCirclePeer && event.speakers.isNotEmpty) ...[
+                  // Speakers row from API data
+                  if (event.speakers.isNotEmpty) ...[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -325,9 +301,10 @@ class EventCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            event.speakers.length == 1
-                                ? event.speakers.first.name
-                                : 'Multiple Industry Leaders',
+                            event.speakers.map((s) => s.name).take(2).join(', ') +
+                                (event.speakers.length > 2
+                                    ? ' +${event.speakers.length - 2} more'
+                                    : ''),
                             style: const TextStyle(
                               color: Color(0xFF64748B),
                               fontSize: 14,
@@ -342,9 +319,9 @@ class EventCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Iconsax.location,
-                        color: Color(0xFF9CA3AF),
+                      Icon(
+                        isOnline ? Iconsax.video : Iconsax.location,
+                        color: const Color(0xFF9CA3AF),
                         size: 18,
                       ),
                       const SizedBox(width: 8),
@@ -352,8 +329,9 @@ class EventCard extends StatelessWidget {
                         child: Text(
                           event.locationText ??
                               event.location?.venueName ??
-                              event.location?.text ??
-                              (isOnline ? 'Online' : 'In-Person'),
+                              (event.location?.city != null
+                                  ? '${event.location!.city}${event.location?.state != null ? ', ${event.location!.state}' : ''}'
+                                  : (isOnline ? 'Online Meeting' : 'In-Person')),
                           style: const TextStyle(
                             color: Color(0xFF64748B),
                             fontSize: 14,
@@ -385,27 +363,47 @@ class EventCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (isCirclePeer) ...[
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Circle Members Only',
-                      style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                  const SizedBox(height: 16),
+                  // Price & Eligibility Info from API data
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        event.visitorRegistrationEnabled
+                            ? 'Open to All'
+                            : (isCirclePeer
+                                ? 'Circle Members Only'
+                                : 'Members Only'),
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Open to All',
-                      style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: event.isPaid
+                              ? const Color(0xFFF59E0B).withValues(alpha: 0.1)
+                              : const Color(0xFF10B981).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          event.isPaid ? '₹${event.ticketPrice}' : 'Free',
+                          style: TextStyle(
+                            color: event.isPaid
+                                ? const Color(0xFFD97706)
+                                : const Color(0xFF059669),
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
