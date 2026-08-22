@@ -188,6 +188,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
     required String postId,
     required File creativeImage,
   }) async {
+    // Only upload activity creative for Peers Global app (disabled in Fempreneur and Greenpreneur)
+    if (AppEnvironment.product != Product.peers) return;
+
     final authStorage = AuthStorage();
     final token = await authStorage.getToken();
     if (token == null || token.isEmpty) return;
@@ -299,41 +302,46 @@ class _DealFormScreenState extends State<DealFormScreen> {
       return;
     }
 
+    final bool isPeersApp = AppEnvironment.product == Product.peers;
+
     setState(() {
       _isSubmitting = true;
-      _isUploadingCreative = true;
+      _isUploadingCreative = isPeersApp;
     });
 
     File? capturedImageFile;
     String? mediaFileId;
 
-    try {
-      final RenderRepaintBoundary? boundary =
-          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    // Only capture and upload creative card image for Peers Global app
+    if (isPeersApp) {
+      try {
+        final RenderRepaintBoundary? boundary =
+            _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
 
-      if (boundary != null) {
-        await Future.delayed(const Duration(milliseconds: 100));
-        final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (boundary != null) {
+          await Future.delayed(const Duration(milliseconds: 100));
+          final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+          final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
 
-        if (byteData != null) {
-          final buffer = byteData.buffer.asUint8List();
-          final directory = await getTemporaryDirectory();
-          final String fileName =
-              'Business_Deal_Card_${DateTime.now().millisecondsSinceEpoch}.png';
-          final imagePath = '${directory.path}/$fileName';
-          final imageFile = File(imagePath);
-          await imageFile.writeAsBytes(buffer);
-          capturedImageFile = imageFile;
+          if (byteData != null) {
+            final buffer = byteData.buffer.asUint8List();
+            final directory = await getTemporaryDirectory();
+            final String fileName =
+                'Business_Deal_Card_${DateTime.now().millisecondsSinceEpoch}.png';
+            final imagePath = '${directory.path}/$fileName';
+            final imageFile = File(imagePath);
+            await imageFile.writeAsBytes(buffer);
+            capturedImageFile = imageFile;
 
-          final profileService = ProfileService();
-          final uploadResult = await profileService.uploadFile(imageFile);
-          if (uploadResult['success'] == true) {
-            mediaFileId = uploadResult['file_id']?.toString();
+            final profileService = ProfileService();
+            final uploadResult = await profileService.uploadFile(imageFile);
+            if (uploadResult['success'] == true) {
+              mediaFileId = uploadResult['file_id']?.toString();
+            }
           }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     try {
       final authStorage = AuthStorage();
@@ -367,7 +375,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
         body['referral_id'] = widget.referralId;
       }
 
-      if (mediaFileId != null) {
+      if (isPeersApp && mediaFileId != null) {
         body['media'] = [
           {'file_id': mediaFileId},
         ];
@@ -392,7 +400,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
             '';
         final postId = payload['post_id']?.toString() ?? '';
 
-        if (capturedImageFile != null &&
+        if (isPeersApp &&
+            capturedImageFile != null &&
             activityId.isNotEmpty &&
             postId.isNotEmpty) {
           await _uploadActivityCreative(
@@ -567,11 +576,13 @@ class _DealFormScreenState extends State<DealFormScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Completed Business Deal Card Preview
-                _buildSectionHeader('Completed Business Deal Card Preview'),
-                const SizedBox(height: 8),
-                _buildCreativeCardPreview(),
-                const SizedBox(height: 24),
+                // Completed Business Deal Card Preview (Only for Peers Global app)
+                if (AppEnvironment.product == Product.peers) ...[
+                  _buildSectionHeader('Completed Business Deal Card Preview'),
+                  const SizedBox(height: 8),
+                  _buildCreativeCardPreview(),
+                  const SizedBox(height: 24),
+                ],
 
                 // Submit Button
                 SizedBox(

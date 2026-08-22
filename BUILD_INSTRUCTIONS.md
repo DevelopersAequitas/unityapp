@@ -63,7 +63,7 @@ Generate build artifacts for iOS distribution.
 | :--- | :--- | :--- |
 | **[unityapp](file:///d:/office%20project/unityapp)** | `peers` | `flutter build ipa --flavor peers --target lib/main_prod.dart --release --build-name=1.8.8 --build-number=50` |
 | **[unityapp](file:///d:/office%20project/unityapp)** | `greenpreneur` | `flutter build ipa --flavor greenpreneur --target lib/main_prod.dart --release --build-name=1.0.0 --build-number=5` |
-| **[unityapp](file:///d:/office%20project/unityapp)** | `fampreneur` | `flutter build ipa --flavor fampreneur --target lib/main_prod.dart --release --build-name=1.0.0 --build-number=1` |
+| **[unityapp](file:///d:/office%20project/unityapp)** | `fempreneur` | `flutter build ipa --flavor fempreneur --target lib/main_prod.dart --release --build-name=1.0.0 --build-number=7` |
 | **[Greenpreneur-app](file:///d:/office%20project/Greenpreneur-app)** | *N/A* | `flutter build ipa --release` |
 
 ---

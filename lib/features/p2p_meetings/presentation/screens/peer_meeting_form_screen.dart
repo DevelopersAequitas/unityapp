@@ -340,10 +340,13 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 const SizedBox(height: 8),
                 _buildAttachmentSection(),
                 const SizedBox(height: 16),
-                _buildLabel('Completed Meeting Card Preview'),
-                const SizedBox(height: 8),
-                _buildCreativeCardPreview(),
-                const SizedBox(height: 24),
+                // Completed Meeting Card Preview (Only for Peers Global app)
+                if (AppEnvironment.product == Product.peers) ...[
+                  _buildLabel('Completed Meeting Card Preview'),
+                  const SizedBox(height: 8),
+                  _buildCreativeCardPreview(),
+                  const SizedBox(height: 24),
+                ],
                 BlocBuilder<P2PMeetingBloc, P2PMeetingState>(
                   builder: (context, state) => SizedBox(
                     width: double.infinity,
@@ -879,33 +882,38 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       screenName: 'PeerMeetingFormScreen',
     );
 
+    final bool isPeersApp = AppEnvironment.product == Product.peers;
+
     setState(() {
       _isAutoSubmitting = true;
     });
 
     File? capturedImage;
-    try {
-      final RenderRepaintBoundary? boundary =
-          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    // Only capture meeting card creative for Peers Global app
+    if (isPeersApp) {
+      try {
+        final RenderRepaintBoundary? boundary =
+            _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
 
-      if (boundary != null) {
-        await Future.delayed(const Duration(milliseconds: 100));
-        final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (boundary != null) {
+          await Future.delayed(const Duration(milliseconds: 100));
+          final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+          final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
 
-        if (byteData != null) {
-          final buffer = byteData.buffer.asUint8List();
-          final directory = await getTemporaryDirectory();
-          final String fileName =
-              'P2P_Meeting_Card_${DateTime.now().millisecondsSinceEpoch}.png';
-          final imagePath = '${directory.path}/$fileName';
-          final imageFile = File(imagePath);
-          await imageFile.writeAsBytes(buffer);
-          capturedImage = imageFile;
+          if (byteData != null) {
+            final buffer = byteData.buffer.asUint8List();
+            final directory = await getTemporaryDirectory();
+            final String fileName =
+                'P2P_Meeting_Card_${DateTime.now().millisecondsSinceEpoch}.png';
+            final imagePath = '${directory.path}/$fileName';
+            final imageFile = File(imagePath);
+            await imageFile.writeAsBytes(buffer);
+            capturedImage = imageFile;
+          }
         }
+      } catch (e) {
+        debugPrint('Error generating card: ${e.toString()}');
       }
-    } catch (e) {
-      debugPrint('Error generating card: ${e.toString()}');
     }
 
     if (mounted) {
@@ -920,7 +928,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           mediaFileIds: bloc.state.uploadedMediaId != null
               ? [bloc.state.uploadedMediaId!]
               : null,
-          creativeImage: capturedImage,
+          creativeImage: isPeersApp ? capturedImage : null,
         ),
       );
     }
