@@ -748,6 +748,10 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Checks if a feature key is enabled. Falls back to local default features map.
   bool isFeatureEnabled(String featureKey) {
+    if (AppEnvironment.product == Product.fampreneur &&
+        (featureKey == 'business_profile' || featureKey == 'business_info')) {
+      return true;
+    }
     final serverFeatures = _configData['features'];
     
     // Resolve alias mappings back-and-forth between local keys and proposed backend keys

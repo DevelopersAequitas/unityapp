@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import '../../domain/usecases/get_p2p_meetings_usecase.dart';
 import '../../domain/usecases/submit_p2p_meeting_usecase.dart';
 import '../../domain/usecases/upload_p2p_meeting_media_usecase.dart';
@@ -143,7 +144,10 @@ class P2PMeetingBloc extends Bloc<P2PMeetingEvent, P2PMeetingState> {
         '📝 Extracted from submission response: activityId=$activityId, postId=$postId',
       );
 
-      if (event.creativeImage != null && activityId != null && postId != null) {
+      if (AppEnvironment.product == Product.peers &&
+          event.creativeImage != null &&
+          activityId != null &&
+          postId != null) {
         debugPrint('📤 Attempting to upload activity creative card image...');
         await uploadActivityCreativeUseCase.execute(
           activityId: activityId,

@@ -45,7 +45,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
-import 'package:unity/screen/referrals_screen.dart';
+import 'package:unity/features/referrals/presentation/screens/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/models/post_model.dart';

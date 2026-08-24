@@ -7,6 +7,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import '../models/p2p_meeting_dto.dart';
 
 abstract class P2PMeetingRemoteDataSource {
@@ -156,6 +157,9 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
     required String postId,
     required File creativeImage,
   }) async {
+    // Only upload activity creative for Peers Global app (disabled in Fempreneur and Greenpreneur)
+    if (AppEnvironment.product != Product.peers) return;
+
     final authStorage = AuthStorage();
     final token = await authStorage.getToken();
     if (token == null || token.isEmpty) {

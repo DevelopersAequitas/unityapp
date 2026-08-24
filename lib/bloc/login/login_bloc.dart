@@ -378,7 +378,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
   void _syncFlavorForInput(String? emailVal, String? phoneVal) {
     if (emailVal != null && emailVal.isNotEmpty) {
-      if (AppEnvironment.devEmails.contains(emailVal.toLowerCase())) {
+      final emailLower = emailVal.toLowerCase();
+      if (AppEnvironment.devEmails.contains(emailLower) ||
+          emailLower.startsWith('test')) {
         AppEnvironment.flavor = Flavor.dev;
       }
     } else if (phoneVal != null && phoneVal.isNotEmpty) {

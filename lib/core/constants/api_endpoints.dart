@@ -133,6 +133,16 @@ class ApiEndpoints {
   static String testimonialsWithFilter(String filter) =>
       '/activities/testimonials?filter=$filter';
 
+  // Referrals
+  static const String referrals = '/activities/referrals';
+  static String referralsWithFilter(String filter) =>
+      '/activities/referrals?filter=$filter';
+  static const String referralStatuses = '/activities/referrals/statuses';
+  static String referralStatus(String referralId) =>
+      '/activities/referrals/$referralId/status';
+  static String referralStats(String userId) =>
+      '/referrals/stats/$userId';
+
   // Events
   static const String events = '/events';
   static const String eventPopups = '/events/popups';
@@ -229,4 +239,8 @@ class ApiEndpoints {
   // User Certifications (Unified endpoint)
   static String userCertifications(String userId) =>
       '/certifications/user/$userId';
+
+  // Mentor & Speaker
+  static const String becomeAMentor = '/become-a-mentor';
+  static const String becomeASpeaker = '/become-a-speaker';
 }
