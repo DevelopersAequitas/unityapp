@@ -101,8 +101,8 @@ class _BottomNavBarState extends State<BottomNavBar>
                       activeIcon: Iconsax.people5,
                       inactiveIcon: Iconsax.people,
                       label: AppConfigService.instance.translate(
-                        'peers_tab',
-                        AppConfigService.instance.getIconConfig('bottom_navigation', 'bottom_nav_my_peers')?['icon_name']?.toString() ?? 'My Peers',
+                        'my_peers_tab',
+                        'My Peers',
                       ),
                       index: 1,
                       isActive: widget.currentIndex == 1,
@@ -127,8 +127,8 @@ class _BottomNavBarState extends State<BottomNavBar>
                         ),
                       ),
                       label: AppConfigService.instance.translate(
-                        'circles_tab',
-                        AppConfigService.instance.getIconConfig('bottom_navigation', 'bottom_nav_circles')?['icon_name']?.toString() ?? 'My Circle',
+                        'my_circle_tab',
+                        'My Circles',
                       ),
                       index: 3,
                       isActive: widget.currentIndex == 3,

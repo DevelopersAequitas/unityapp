@@ -135,17 +135,36 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                             Column(
                               children: [
                                 // Animated Core Lottie Illustration
-                                const MaintenanceIllustration(size: 240),
+                                const MaintenanceIllustration(size: 230),
                                 const SizedBox(height: 12),
 
-                                // Peers Global Philosophical Subtitle
+                                // Title Heading
+                                Text(
+                                  entity.title.isNotEmpty
+                                      ? entity.title
+                                      : "We’re under maintenance",
+                                  style: AppTypography.title.copyWith(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark
+                                        ? Colors.white
+                                        : AppColor.textPrimary,
+                                    letterSpacing: -0.3,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 8),
+
+                                // Subtitle / Description Message
                                 Text(
                                   entity.message.isNotEmpty
                                       ? entity.message
                                       : defaultMessage,
                                   style: AppTypography.body.copyWith(
-                                    fontSize: 13.5,
-                                    color: AppColor.textSecondary,
+                                    fontSize: 14,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : AppColor.textSecondary,
                                     height: 1.45,
                                   ),
                                   textAlign: TextAlign.center,

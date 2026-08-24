@@ -260,8 +260,12 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'tier_premium': 'Chartered Peer',
     'tier_investor': 'Charter Investor',
     'follow_us': 'Follow Us On',
-    'my_peers_tab': 'My Network',
-    'my_circle_tab': 'Circle',
+    'my_peers_tab': 'My Peers',
+    'peers_tab': 'My Peers',
+    'my_peers': 'My Peers',
+    'my_circle_tab': 'My Circles',
+    'circles_tab': 'My Circles',
+    'my_circles': 'My Circles',
     'home_tab': 'Feed',
     'post_prompt': 'Write post content here...',
     'add_impact': 'Add Impact',
@@ -435,7 +439,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'primary_dark_color': '#1b5e20',
     'primary_light_color': '#81C784',
     'primary_ultra_light_color': '#e8f5e9',
-    'secondary_color': '#454545', 
+    'secondary_color': '#0F172A', 
     'secondary_light_color': '#475569',
     'background_color': '#f5f7fa',
     'background_light_color': '#F8F9FA',
@@ -443,7 +447,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'background_dark_color': '#F0F2F5',
     'card_background_color': '#FFFFFF',
     'card_border_color': '#E5E7EB',
-    'text_primary_color': '#338b0e',
+    'text_primary_color': '#1F2937',
     'text_secondary_color': '#6b7280',
     'splash_bg_color': '#FFFFFF',
     'playstore_url': 'https://play.google.com/store/apps/details?id=com.unity.greenpreneur',
@@ -456,8 +460,8 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'primary_dark_color': '#003380',
     'primary_light_color': '#1E6BC7',
     'primary_ultra_light_color': '#E6F0FA',
-    'secondary_color': '#0D3157',
-    'secondary_light_color': '#1A4A7A',
+    'secondary_color': '#1E293B',
+    'secondary_light_color': '#475569',
     'background_color': '#FFFFFF',
     'background_light_color': '#F8F9FA',
     'background_secondary_color': '#F5F7FA',
@@ -671,13 +675,19 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
       // Check common alias mappings for bottom navigation tabs
       if (foundVal == null || foundVal.isEmpty) {
         if (key == 'peers_tab' || key == 'my_peers_tab') {
-          if (serverLabels.containsKey('my_peers')) {
+          if (AppEnvironment.product == Product.peers) {
+            foundVal = 'My Peers';
+          } else if (serverLabels.containsKey('my_peers')) {
             foundVal = serverLabels['my_peers']?.toString();
           } else if (serverLabels.containsKey('peers')) {
             foundVal = serverLabels['peers']?.toString();
           }
-        } else if (key == 'circles_tab' || key == 'my_circle_tab') {
-          if (serverLabels.containsKey('circles')) {
+        } else if (key == 'circles_tab' || key == 'my_circle_tab' || key == 'my_circles_tab') {
+          if (AppEnvironment.product == Product.peers) {
+            foundVal = 'My Circles';
+          } else if (serverLabels.containsKey('my_circles')) {
+            foundVal = serverLabels['my_circles']?.toString();
+          } else if (serverLabels.containsKey('circles')) {
             foundVal = serverLabels['circles']?.toString();
           } else if (serverLabels.containsKey('circle')) {
             foundVal = serverLabels['circle']?.toString();
@@ -920,24 +930,42 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
         if (val != null && val.isNotEmpty) {
           final valLower = val.toLowerCase();
           if (AppEnvironment.product == Product.peers) {
-            // Peers must NOT use green or purple primary colors
-            if (infoKey == 'primary_color' && (valLower.contains('0f8307') || valLower.contains('6a1b9a') || valLower.contains('1b5e20'))) {
-              return _defaultAppInfoPeers[infoKey];
+            // Peers MUST use the exact brand primary blue (#0047AB) and dark neutrals
+            if (infoKey == 'primary_color') {
+              return '#0047AB';
             }
-            if (infoKey == 'text_primary_color' && valLower.contains('338b0e')) {
-              return _defaultAppInfoPeers[infoKey];
+            if (infoKey == 'primary_dark_color') {
+              return '#003380';
+            }
+            if (infoKey == 'primary_light_color') {
+              return '#1E6BC7';
+            }
+            if (infoKey == 'primary_ultra_light_color') {
+              return '#E6F0FA';
+            }
+            if (infoKey == 'secondary_color' && (valLower.contains('1d4ed8') || valLower.contains('0d3157') || valLower.contains('81c784'))) {
+              return '#1E293B';
+            }
+            if (infoKey == 'text_primary_color' && (valLower.contains('338b0e') || valLower.contains('466186'))) {
+              return '#1F2937';
             }
           } else if (AppEnvironment.product == Product.greenpreneur) {
-            if (infoKey == 'primary_color' && (valLower.contains('0047ab') || valLower.contains('6a1b9a'))) {
+            if (infoKey == 'primary_color' && (valLower.contains('0047ab') || valLower.contains('6a1b9a') || valLower.contains('2563eb'))) {
               return _defaultAppInfoGreenpreneur[infoKey];
             }
+            if (infoKey == 'secondary_color' && (valLower.contains('81c784') || valLower.contains('1d4ed8'))) {
+              return '#0F172A';
+            }
+            if (infoKey == 'text_primary_color' && (valLower.contains('338b0e') || valLower.contains('466186'))) {
+              return '#1F2937';
+            }
           } else if (AppEnvironment.product == Product.fampreneur) {
-            if (infoKey == 'primary_color' && (valLower.contains('0047ab') || valLower.contains('0f8307'))) {
+            if (infoKey == 'primary_color' && (valLower.contains('0047ab') || valLower.contains('0f8307') || valLower.contains('2563eb'))) {
               return _defaultAppInfoFampreneur[infoKey];
             }
           }
-          if (infoKey == 'secondary_color' && val == '#81C784') {
-            return '#0F172A';
+          if (infoKey == 'secondary_color' && (val == '#81C784' || val == '#1D4ED8' || val == '#0D3157')) {
+            return '#1E293B';
           }
           return val;
         }
@@ -960,8 +988,11 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
             return _defaultAppInfoFampreneur['app_name'];
           }
         }
-        if (infoKey == 'secondary_color' && val == '#81C784') {
-          return '#0F172A';
+        if (AppEnvironment.product == Product.peers && infoKey == 'primary_color') {
+          return '#0047AB';
+        }
+        if (infoKey == 'secondary_color' && (val == '#81C784' || val == '#1D4ED8' || val == '#0D3157')) {
+          return '#1E293B';
         }
         return val;
       }

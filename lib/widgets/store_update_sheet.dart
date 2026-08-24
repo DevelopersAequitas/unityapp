@@ -75,31 +75,67 @@ class StoreUpdateSheet extends StatefulWidget {
       final isIOS = Platform.isIOS;
 
       if (isAndroid) {
-        final packageName = AppEnvironment.packageName;
-        final marketUri = Uri.parse('market://details?id=$packageName');
-        final webUrl = playStoreUrl ?? AppEnvironment.playStoreUrl;
-        final webUri = Uri.parse(webUrl);
+        final rawUrl = (playStoreUrl != null && playStoreUrl.trim().isNotEmpty)
+            ? playStoreUrl.trim()
+            : AppEnvironment.playStoreUrl;
 
-        if (await canLaunchUrl(marketUri)) {
-          await launchUrl(marketUri, mode: LaunchMode.externalApplication);
-          return;
+        final webUri = Uri.parse(rawUrl);
+
+        // Extract package name from URL if possible, otherwise use AppEnvironment.packageName
+        String? targetPackage;
+        if (webUri.queryParameters.containsKey('id')) {
+          targetPackage = webUri.queryParameters['id'];
+        } else if (rawUrl.contains('/apps/testing/')) {
+          targetPackage = rawUrl.split('/apps/testing/').last.split('?').first;
         }
-        if (await canLaunchUrl(webUri)) {
-          await launchUrl(webUri, mode: LaunchMode.externalApplication);
+        targetPackage ??= AppEnvironment.packageName;
+
+        // Prioritize official Google Play HTTPS App Link.
+        // Android's App Link system binds 'play.google.com' directly to Google Play Store (com.android.vending),
+        // preventing OEM app stores (Vivo V-Appstore, Xiaomi GetApps, Oppo App Market) from hijacking generic 'market://' intents.
+        final googlePlayWebUri = Uri.parse(
+          rawUrl.startsWith('http')
+              ? rawUrl
+              : 'https://play.google.com/store/apps/details?id=$targetPackage',
+        );
+
+        if (await canLaunchUrl(googlePlayWebUri)) {
+          final launched = await launchUrl(
+            googlePlayWebUri,
+            mode: LaunchMode.externalApplication,
+          );
+          if (launched) return;
+        }
+
+        // Fallback to market URI only if direct Google Play App Link fails
+        final marketUri = Uri.parse('market://details?id=$targetPackage');
+        if (await canLaunchUrl(marketUri)) {
+          await launchUrl(
+            marketUri,
+            mode: LaunchMode.externalApplication,
+          );
           return;
         }
       } else if (isIOS) {
+        final rawUrl = (appStoreUrl != null && appStoreUrl.trim().isNotEmpty)
+            ? appStoreUrl.trim()
+            : AppEnvironment.appStoreUrl;
         final storeId = AppEnvironment.appStoreId;
         final itmsUri = Uri.parse('itms-apps://itunes.apple.com/app/id$storeId');
-        final webUrl = appStoreUrl ?? AppEnvironment.appStoreUrl;
-        final webUri = Uri.parse(webUrl);
+        final webUri = Uri.parse(rawUrl);
 
         if (await canLaunchUrl(itmsUri)) {
-          await launchUrl(itmsUri, mode: LaunchMode.externalApplication);
-          return;
+          final launched = await launchUrl(
+            itmsUri,
+            mode: LaunchMode.externalApplication,
+          );
+          if (launched) return;
         }
         if (await canLaunchUrl(webUri)) {
-          await launchUrl(webUri, mode: LaunchMode.externalApplication);
+          await launchUrl(
+            webUri,
+            mode: LaunchMode.externalApplication,
+          );
           return;
         }
       } else {

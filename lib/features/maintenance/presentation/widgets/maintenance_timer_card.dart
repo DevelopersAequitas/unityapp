@@ -21,13 +21,18 @@ class MaintenanceTimerCard extends StatelessWidget {
     final minutes = (remaining.inMinutes % 60).toString().padLeft(2, '0');
     final seconds = (remaining.inSeconds % 60).toString().padLeft(2, '0');
 
-    String returnTimeText = 'Shortly';
+    final isScheduledOnly = entity.isScheduled && !entity.isActive;
+    final isFinished = remaining <= Duration.zero;
+
+    String returnTimeText = 'shortly';
     if (entity is MaintenanceModel) {
       returnTimeText = (entity as MaintenanceModel).formattedReturnTime;
     } else if (entity.endTime != null) {
       returnTimeText =
           '${entity.endTime!.hour.toString().padLeft(2, '0')}:${entity.endTime!.minute.toString().padLeft(2, '0')}';
     }
+
+    final durationMins = entity.expectedDurationMinutes;
 
     return Container(
       width: double.infinity,
@@ -53,7 +58,9 @@ class MaintenanceTimerCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              color: AppColor.primary.withValues(alpha: 0.08),
+              color: isScheduledOnly
+                  ? const Color(0xFFFEF3C7)
+                  : AppColor.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -63,17 +70,23 @@ class MaintenanceTimerCard extends StatelessWidget {
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: AppColor.primary,
+                    color: isScheduledOnly
+                        ? const Color(0xFFD97706)
+                        : AppColor.primary,
                     shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'UPGRADE IN PROGRESS',
+                  isScheduledOnly
+                      ? 'SCHEDULED MAINTENANCE'
+                      : 'MAINTENANCE IN PROGRESS',
                   style: AppTypography.caption.copyWith(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColor.primary,
+                    color: isScheduledOnly
+                        ? const Color(0xFF92400E)
+                        : AppColor.primary,
                     letterSpacing: 0.6,
                   ),
                 ),
@@ -83,16 +96,44 @@ class MaintenanceTimerCard extends StatelessWidget {
           const SizedBox(height: 16),
 
           // Countdown Units Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildDigitBox(hours, 'HOURS'),
-              _buildSeparator(),
-              _buildDigitBox(minutes, 'MINUTES'),
-              _buildSeparator(),
-              _buildDigitBox(seconds, 'SECONDS'),
-            ],
-          ),
+          if (!isFinished) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildDigitBox(hours, 'HOURS'),
+                _buildSeparator(),
+                _buildDigitBox(minutes, 'MINUTES'),
+                _buildSeparator(),
+                _buildDigitBox(seconds, 'SECONDS'),
+              ],
+            ),
+          ] else ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColor.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Finishing up improvements...',
+                    style: AppTypography.body.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
 
           // Estimated return subtext
@@ -105,11 +146,17 @@ class MaintenanceTimerCard extends StatelessWidget {
                 color: AppColor.textSecondary,
               ),
               const SizedBox(width: 6),
-              Text(
-                'Expected back $returnTimeText',
-                style: AppTypography.caption.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.textSecondary,
+              Flexible(
+                child: Text(
+                  durationMins != null && durationMins > 0
+                      ? 'Duration: $durationMins mins • Expected back $returnTimeText'
+                      : 'Expected back $returnTimeText',
+                  style: AppTypography.caption.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: AppColor.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],

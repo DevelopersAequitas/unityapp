@@ -47,7 +47,7 @@ class AppColorUtils {
         case 'background_dark_color': return const Color(0xFFF0F2F5);
         case 'card_background_color': return const Color(0xFFFFFFFF);
         case 'card_border_color': return const Color(0xFFE5E7EB);
-        case 'text_primary_color': return const Color(0xFF466186);
+        case 'text_primary_color': return const Color(0xFF1F2937);
         case 'text_secondary_color': return const Color(0xFF6B7280);
       }
     } else {
@@ -56,8 +56,8 @@ class AppColorUtils {
         case 'primary_dark_color': return const Color(0xFF003380);
         case 'primary_light_color': return const Color(0xFF1E6BC7);
         case 'primary_ultra_light_color': return const Color(0xFFE6F0FA);
-        case 'secondary_color': return const Color(0xFF0D3157);
-        case 'secondary_light_color': return const Color(0xFF1A4A7A);
+        case 'secondary_color': return const Color(0xFF1E293B);
+        case 'secondary_light_color': return const Color(0xFF475569);
         case 'background_color': return const Color(0xFFFFFFFF);
         case 'background_light_color': return const Color(0xFFF8F9FA);
         case 'background_secondary_color': return const Color(0xFFF5F7FA);
@@ -111,11 +111,11 @@ class AppColor {
   // ============================================
   // SECONDARY COLORS
   // ============================================
-  static Color get secondary => AppColorUtils.getColor('secondary_color', 0xFF0D3157);
-  static Color get secondaryLight => AppColorUtils.getColor('secondary_light_color', 0xFF1A4A7A);
+  static Color get secondary => AppColorUtils.getColor('secondary_color', 0xFF1E293B);
+  static Color get secondaryLight => AppColorUtils.getColor('secondary_light_color', 0xFF475569);
 
   static Color get secondaryColor => secondary;
-  static Color get headingtext => secondary;
+  static Color get headingtext => textHeading;
 
   // ============================================
   // BACKGROUND COLORS

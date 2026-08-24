@@ -290,7 +290,7 @@ class PostCardContent extends StatelessWidget {
           TextSpan(
             text: segment.text,
             style: AppTypography.bodyMedium.copyWith(
-              color: AppColor.headingtext,
+              color: AppColor.textPrimary,
             ),
           ),
         );

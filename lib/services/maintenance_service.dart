@@ -48,7 +48,7 @@ class MaintenanceService with WidgetsBindingObserver {
   /// Quick helper: Schedule maintenance to start in [startInMinutes] (default: 30 minutes from now)
   static void testScheduledIn({
     int startInMinutes = 30,
-    int durationMinutes = 90,
+    int durationMinutes = 5,
     String? title,
     String? message,
   }) {
@@ -63,20 +63,20 @@ class MaintenanceService with WidgetsBindingObserver {
     mockCustomMessage = message;
     instance.fetchMaintenanceStatus();
     debugPrint(
-      '🧪 [MaintenanceService] Testing Scheduled Maintenance (Starts in $startInMinutes mins).',
+      '🧪 [MaintenanceService] Testing Scheduled Maintenance (Starts in $startInMinutes mins, duration $durationMinutes mins).',
     );
   }
 
   /// Quick helper: Activate Full-Screen Maintenance Mode immediately (ends in [durationMinutes] mins)
   static void testActiveNow({
-    int durationMinutes = 60,
+    int durationMinutes = 5,
     String? title,
     String? message,
   }) {
     final now = DateTime.now();
     enableMockScheduled = false;
     enableMockActive = true;
-    mockScheduledStartTime = now.subtract(const Duration(minutes: 5));
+    mockScheduledStartTime = now.subtract(const Duration(minutes: 1));
     mockScheduledEndTime = now.add(Duration(minutes: durationMinutes));
     mockCustomTitle = title;
     mockCustomMessage = message;
@@ -96,8 +96,8 @@ class MaintenanceService with WidgetsBindingObserver {
     enableMockScheduled = true;
     enableMockActive = false;
     final now = DateTime.now();
-    mockScheduledStartTime = startTime ?? now.add(const Duration(hours: 2));
-    mockScheduledEndTime = endTime ?? now.add(const Duration(hours: 4));
+    mockScheduledStartTime = startTime ?? now.add(const Duration(minutes: 15));
+    mockScheduledEndTime = endTime ?? now.add(const Duration(minutes: 20));
     mockCustomTitle = title;
     mockCustomMessage = message;
     instance.fetchMaintenanceStatus();
@@ -108,7 +108,7 @@ class MaintenanceService with WidgetsBindingObserver {
 
   /// Quick helper: Test custom active dates
   static void testActive({DateTime? endTime, String? title, String? message}) {
-    testActiveNow(durationMinutes: 60, title: title, message: message);
+    testActiveNow(durationMinutes: 5, title: title, message: message);
   }
 
   /// Reset all testing overrides to restore normal operation / query backend
@@ -193,32 +193,40 @@ class MaintenanceService with WidgetsBindingObserver {
   MaintenanceModel getMockModel() {
     final now = DateTime.now();
     if (enableMockActive) {
+      final startTime =
+          mockScheduledStartTime ?? now.subtract(const Duration(minutes: 1));
+      final endTime = mockScheduledEndTime ?? now.add(const Duration(minutes: 5));
       return MaintenanceModel(
         status: MaintenanceStatus.active,
-        title: mockCustomTitle ?? "We're under maintenance",
+        title: mockCustomTitle ?? "We’re under maintenance",
         message:
             mockCustomMessage ??
-            "We're making a few improvements to the app. The app will be back shortly. Thanks for waiting with us ❤️",
-        startTime:
-            mockScheduledStartTime ?? now.subtract(const Duration(minutes: 5)),
-        endTime: mockScheduledEndTime ?? now.add(const Duration(hours: 1)),
-        expectedDurationMinutes: 60,
+            "We’re making a few improvements to the platform. The app will be back shortly. Thanks for waiting with us ❤️",
+        startTime: startTime,
+        endTime: endTime,
+        expectedDurationMinutes: endTime.difference(startTime).inMinutes > 0
+            ? endTime.difference(startTime).inMinutes
+            : 5,
+        supportEmail: "support@peersunity.com",
       );
     }
 
     if (enableMockScheduled) {
       final startTime =
-          mockScheduledStartTime ?? now.add(const Duration(minutes: 30));
-      final endTime = mockScheduledEndTime ?? now.add(const Duration(hours: 2));
+          mockScheduledStartTime ?? now.add(const Duration(minutes: 15));
+      final endTime = mockScheduledEndTime ?? now.add(const Duration(minutes: 20));
       return MaintenanceModel(
         status: MaintenanceStatus.scheduled,
-        title: mockCustomTitle ?? "Scheduled Maintenance",
+        title: mockCustomTitle ?? "We’re under maintenance",
         message:
             mockCustomMessage ??
-            "Scheduled maintenance is coming up. We'll be making improvements to keep the platform running smoothly.",
+            "We’re making a few improvements to the platform. The app will be back shortly. Thanks for waiting with us ❤️",
         startTime: startTime,
         endTime: endTime,
-        expectedDurationMinutes: endTime.difference(startTime).inMinutes,
+        expectedDurationMinutes: endTime.difference(startTime).inMinutes > 0
+            ? endTime.difference(startTime).inMinutes
+            : 5,
+        supportEmail: "support@peersunity.com",
       );
     }
     return MaintenanceModel.empty;
@@ -249,10 +257,17 @@ class MaintenanceService with WidgetsBindingObserver {
         Map<String, dynamic>? data;
 
         if (jsonResponse is Map<String, dynamic>) {
-          if (jsonResponse['data'] != null &&
-              jsonResponse['data'] is Map<String, dynamic>) {
+          if (jsonResponse['data'] is Map<String, dynamic>) {
             data = jsonResponse['data'] as Map<String, dynamic>;
-          } else {
+          } else if (jsonResponse['data'] == null ||
+              jsonResponse['data'] == false ||
+              (jsonResponse['data'] is List &&
+                  (jsonResponse['data'] as List).isEmpty)) {
+            data = null;
+          } else if (jsonResponse.containsKey('start_time') ||
+              jsonResponse.containsKey('startTime') ||
+              jsonResponse['status'] == 'scheduled' ||
+              jsonResponse['status'] == 'active') {
             data = jsonResponse;
           }
         }
@@ -263,6 +278,11 @@ class MaintenanceService with WidgetsBindingObserver {
           _scheduleExactStartTimer(model);
           _handleStateTransition(model);
           return model;
+        } else {
+          // Empty or non-maintenance state
+          maintenanceNotifier.value = MaintenanceModel.empty;
+          _handleStateTransition(MaintenanceModel.empty);
+          return MaintenanceModel.empty;
         }
       }
     } catch (e) {

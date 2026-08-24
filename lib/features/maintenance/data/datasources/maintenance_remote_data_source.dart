@@ -34,7 +34,15 @@ class MaintenanceRemoteDataSourceImpl implements MaintenanceRemoteDataSource {
         if (jsonResponse is Map<String, dynamic>) {
           if (jsonResponse['data'] is Map<String, dynamic>) {
             data = jsonResponse['data'] as Map<String, dynamic>;
-          } else {
+          } else if (jsonResponse['data'] == null ||
+              jsonResponse['data'] == false ||
+              (jsonResponse['data'] is List &&
+                  (jsonResponse['data'] as List).isEmpty)) {
+            data = null;
+          } else if (jsonResponse.containsKey('start_time') ||
+              jsonResponse.containsKey('startTime') ||
+              jsonResponse['status'] == 'scheduled' ||
+              jsonResponse['status'] == 'active') {
             data = jsonResponse;
           }
         }

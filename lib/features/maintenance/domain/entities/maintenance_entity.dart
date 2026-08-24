@@ -31,18 +31,63 @@ class MaintenanceEntity {
     message: '',
   );
 
-  bool get isScheduled => status == MaintenanceStatus.scheduled;
+  bool get isScheduled {
+    if (status != MaintenanceStatus.scheduled) return false;
+    if (startTime == null) return false;
+    // If the start time or end time has already arrived or passed, it's no longer scheduled
+    if (DateTime.now().isAfter(startTime!)) {
+      return false;
+    }
+    if (endTime != null && DateTime.now().isAfter(endTime!)) {
+      return false;
+    }
+    return true;
+  }
 
   bool get isActive {
-    if (status == MaintenanceStatus.active) return true;
+    if (status == MaintenanceStatus.completed || status == MaintenanceStatus.none) {
+      return false;
+    }
+    if (status == MaintenanceStatus.active) {
+      if (endTime != null && DateTime.now().isAfter(endTime!)) {
+        return false;
+      }
+      return true;
+    }
     if (status == MaintenanceStatus.scheduled && startTime != null) {
+      if (endTime != null && DateTime.now().isAfter(endTime!)) {
+        return false;
+      }
+      if (expectedDurationMinutes != null && expectedDurationMinutes! > 0) {
+        final estimatedEnd =
+            startTime!.add(Duration(minutes: expectedDurationMinutes!));
+        if (DateTime.now().isAfter(estimatedEnd)) {
+          return false;
+        }
+      }
       return DateTime.now().isAfter(startTime!);
     }
     return false;
   }
 
-  bool get isCompleted =>
-      status == MaintenanceStatus.completed || status == MaintenanceStatus.none;
+  bool get isCompleted {
+    if (status == MaintenanceStatus.completed || status == MaintenanceStatus.none) {
+      return true;
+    }
+    if (endTime != null && DateTime.now().isAfter(endTime!)) {
+      return true;
+    }
+    if (startTime != null &&
+        expectedDurationMinutes != null &&
+        expectedDurationMinutes! > 0) {
+      final estimatedEnd =
+          startTime!.add(Duration(minutes: expectedDurationMinutes!));
+      if (DateTime.now().isAfter(estimatedEnd)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   Duration? get timeRemainingUntilStart {
     if (startTime == null) return null;

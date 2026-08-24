@@ -29,7 +29,7 @@ class ActivityGridCard extends StatelessWidget {
         : const Color.fromARGB(255, 255, 255, 255);
 
     final iconColor = AppColor.primary;
-    final titleColor = AppColor.secondary;
+    final titleColor = AppColor.textPrimary;
 
     final iconBoxSize = scaleFor(52);
 

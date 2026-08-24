@@ -85,8 +85,8 @@ class PostCardHeader extends StatelessWidget {
                   child: Text(
                     resolvedName.toUpperCase(),
                     style: TextStyle(
-                      fontWeight: FontWeight.w500,
-                      color: AppColor.headingtext,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textHeading,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
