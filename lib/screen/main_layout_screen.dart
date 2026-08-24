@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/models/event_popup_model.dart';
 import 'package:unity/services/event_service.dart';
+import 'package:unity/services/notification_navigation_service.dart';
 import 'package:unity/services/realtime_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
@@ -50,13 +51,10 @@ import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/permission_flow_service.dart';
 import 'package:unity/services/contacts_service.dart';
-import 'package:unity/services/notification_navigation_service.dart';
-import 'package:unity/widgets/update_dialogs.dart';
+import 'package:upgrader/upgrader.dart';
+import 'package:unity/services/app_upgrader_service.dart';
 import 'package:unity/services/app_update_manager.dart';
 import 'package:unity/services/version_check_service.dart';
-
-/// Set to `true` to force show the premium update dialog on app start for testing.
-const bool _kDebugForceUpdateDialog = false;
 
 /// Set to `true` to always show the event popup on every app start,
 /// ignoring the SharedPreferences "already seen" flag (debug/testing only).
@@ -172,9 +170,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     if (_hasShownEventPopupThisSession) return;
 
     // Check if force update is required
-    final isForceUpdate =
-        _kDebugForceUpdateDialog ||
-        await VersionCheckService.isForceUpdateRequired();
+    final isForceUpdate = await VersionCheckService.isForceUpdateRequired();
     if (isForceUpdate) {
       debugPrint(
         '[MainLayoutScreen] Suppressing event popup since force update is required.',
@@ -357,8 +353,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
 
-    // Initialize realtime service after first frame to allow async calls.
+    // Initialize realtime service and check for updates after first frame to allow async calls.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _checkForForceUpdateOnHome();
       await RealtimeService().init();
       // Listen for real‑time popup events.
       _eventPopupSubscription = RealtimeService().eventPopupStream.listen(
@@ -549,21 +546,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   }
 
   void _checkForForceUpdateOnHome() async {
-    // If the debug override flag is enabled, delay slightly and show the dialog immediately
-    if (_kDebugForceUpdateDialog) {
-      await Future.delayed(const Duration(seconds: 5));
-      if (!mounted) return;
-      await UpdateDialogs.showForceUpdateDialog(
-        context,
-        title: 'Update Required',
-        message:
-            'For a better, faster, and more secure experience, install the latest version.',
-        appStoreUrl: null,
-        playStoreUrl: null,
-      );
-      return;
-    }
-
     try {
       await AppUpdateManager.checkAndProcessUpdates(context);
     } catch (e) {
@@ -765,48 +747,51 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       },
       child: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, homeState) {
-          return Scaffold(
-            key: _scaffoldKey,
-            extendBody: true,
-            drawer: const HomeDrawer(),
-            floatingActionButton: _currentIndex == 0
-                ? ExpandablePostFAB(
-                    onTap: () async {
-                      final postFeedBloc = context.read<PostFeedBloc>();
-                      final result = await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CreatePostScreen(),
-                        ),
-                      );
-                      if (result == true && mounted) {
-                        postFeedBloc.add(const RefreshPostsEvent());
-                      }
-                    },
-                  )
-                : null,
-            body: NotificationListener<ScrollNotification>(
-              onNotification: (ScrollNotification notification) {
-                if (notification is OverscrollNotification &&
-                    notification.depth == 0) {
-                  if (_currentIndex == 0 && notification.overscroll < -5.0) {
-                    _openOwnProfile();
+          return UpgradeAlert(
+            upgrader: AppUpgraderService.getUpgrader(),
+            child: Scaffold(
+              key: _scaffoldKey,
+              extendBody: true,
+              drawer: const HomeDrawer(),
+              floatingActionButton: _currentIndex == 0
+                  ? ExpandablePostFAB(
+                      onTap: () async {
+                        final postFeedBloc = context.read<PostFeedBloc>();
+                        final result = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const CreatePostScreen(),
+                          ),
+                        );
+                        if (result == true && mounted) {
+                          postFeedBloc.add(const RefreshPostsEvent());
+                        }
+                      },
+                    )
+                  : null,
+              body: NotificationListener<ScrollNotification>(
+                onNotification: (ScrollNotification notification) {
+                  if (notification is OverscrollNotification &&
+                      notification.depth == 0) {
+                    if (_currentIndex == 0 && notification.overscroll < -5.0) {
+                      _openOwnProfile();
+                    }
                   }
-                }
-                return false;
-              },
-              child: PageView(
-                controller: _pageController,
-                onPageChanged: _onPageChanged,
-                physics: const PageScrollPhysics(),
-                children: _screens,
+                  return false;
+                },
+                child: PageView(
+                  controller: _pageController,
+                  onPageChanged: _onPageChanged,
+                  physics: const PageScrollPhysics(),
+                  children: _screens,
+                ),
               ),
-            ),
-            bottomNavigationBar: BottomNavBar(
-              currentIndex: _currentIndex,
-              onTap: _onTabTapped,
-              requestsCount: homeState.connectionRequestsCount,
-              alertsCount: homeState.meetingRequestsCount,
+              bottomNavigationBar: BottomNavBar(
+                currentIndex: _currentIndex,
+                onTap: _onTabTapped,
+                requestsCount: homeState.connectionRequestsCount,
+                alertsCount: homeState.meetingRequestsCount,
+              ),
             ),
           );
         },

@@ -193,8 +193,9 @@ class ApiEndpoints {
   static const String activeImpactCycle = '/life-impact/cycles/active';
   static const String introVideos = '/intro-videos';
 
-  // App Config
+  // App Config & Maintenance
   static const String appConfig = '/app/config';
+  static const String maintenance = '/app/maintenance';
 
   // Introduced Peers & Introducers
   static const String introducedPeers = '/profile/introduced-peers';

@@ -10,6 +10,11 @@ import 'package:unity/features/feedback/data/repositories_impl/feedback_reposito
 import 'package:unity/features/feedback/domain/usecases/submit_feedback_usecase.dart';
 import 'package:unity/features/feedback/domain/usecases/get_feedback_categories_usecase.dart';
 import 'package:unity/features/feedback/domain/usecases/check_feedback_submitted_usecase.dart';
+import 'package:unity/features/maintenance/data/datasources/maintenance_remote_data_source.dart';
+import 'package:unity/features/maintenance/data/repositories_impl/maintenance_repository_impl.dart';
+import 'package:unity/features/maintenance/domain/usecases/get_maintenance_status_usecase.dart';
+import 'package:unity/features/maintenance/presentation/bloc/maintenance_bloc.dart';
+import 'package:unity/features/maintenance/presentation/bloc/maintenance_event.dart';
 import 'package:unity/features/feedback/presentation/bloc/feedback_event.dart';
 import 'package:unity/features/feedback/presentation/bloc/feedback_bloc.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
@@ -491,6 +496,16 @@ List<BlocProvider> get appBlocProviders => [
         getTopIntroducersUseCase: GetTopIntroducersUseCase(repository),
         introducePeerUseCase: IntroducePeerUseCase(repository),
       )..add(const FetchIntroducedPeersData());
+    },
+  ),
+  BlocProvider<MaintenanceBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = MaintenanceRemoteDataSourceImpl(apiService: apiService);
+      final repository = MaintenanceRepositoryImpl(remoteDataSource: dataSource);
+      return MaintenanceBloc(
+        getMaintenanceStatusUseCase: GetMaintenanceStatusUseCase(repository),
+      )..add(const CheckMaintenanceStatusEvent(isSilent: true));
     },
   ),
 ];

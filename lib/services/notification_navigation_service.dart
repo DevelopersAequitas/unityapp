@@ -17,7 +17,7 @@ import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/auth_storage.dart';
-
+import 'package:unity/services/maintenance_service.dart';
 import 'package:unity/main.dart' show rootNavigatorKey;
 
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
@@ -163,6 +163,14 @@ class NotificationNavigationService {
     Map<String, dynamic> data, {
     bool isFromNotificationScreen = false,
   }) {
+    if (MaintenanceService.instance.maintenanceNotifier.value.isActive ||
+        MaintenanceService.enableMockActive) {
+      debugPrint(
+        '[FCM-Nav] Maintenance is currently active. Suppressing notification navigation.',
+      );
+      return;
+    }
+
     // Build a unified payload map combining top-level keys AND nested 'data' keys
     final Map<String, dynamic> mergedPayload = Map<String, dynamic>.from(data);
     if (data['data'] is Map) {

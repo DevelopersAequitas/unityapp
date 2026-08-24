@@ -23,6 +23,8 @@ import 'package:unity/features/auth/presentation/screens/pending_approval_screen
 import 'package:unity/services/members_cache_service.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/services/maintenance_service.dart';
+import 'package:unity/features/maintenance/presentation/screens/maintenance_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -65,6 +67,31 @@ class _SplashScreenState extends State<SplashScreen> {
         }
       }
       // ── End OS Version Gate ────────────────────────────────────────────
+
+      // ── Maintenance Mode Gate ──────────────────────────────────────────
+      // If backend maintenance is currently active, block and route directly to MaintenanceScreen
+      if (mounted) {
+        final isMaintenance = await MaintenanceService.instance.isMaintenanceActive();
+        if (isMaintenance && mounted) {
+          debugPrint(
+            '[SplashScreen] Maintenance is active. Directing to MaintenanceScreen...',
+          );
+          Navigator.of(context).pushAndRemoveUntil(
+            PageRouteBuilder(
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  const MaintenanceScreen(),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                return FadeTransition(opacity: animation, child: child);
+              },
+              transitionDuration: const Duration(milliseconds: 500),
+            ),
+            (route) => false,
+          );
+          return;
+        }
+      }
+      // ── End Maintenance Mode Gate ──────────────────────────────────────
 
       if (mounted) {
         await _checkAuthAndNavigate();
@@ -121,6 +148,7 @@ class _SplashScreenState extends State<SplashScreen> {
           if (!mounted) return;
           if (isApproved) {
             await _authStorage.clearPendingApproval();
+            if (!mounted) return;
             _updateTimezoneInBackground();
             context.read<AuthBloc>().add(AuthLoggedIn(token));
             Navigator.of(context).pushAndRemoveUntil(

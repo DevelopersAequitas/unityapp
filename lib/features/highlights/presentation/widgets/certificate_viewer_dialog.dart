@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -125,18 +124,22 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
       final String? path =
           await _downloadCertificateFile(widget.certificateUrl);
       if (path == null) {
-        await Share.share(
-          shareText,
-          subject: widget.title,
+        await SharePlus.instance.share(
+          ShareParams(
+            text: shareText,
+            subject: widget.title,
+          ),
         );
         return;
       }
 
       final XFile xFile = XFile(path);
-      await Share.shareXFiles(
-        [xFile],
-        text: shareText,
-        subject: widget.title,
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          subject: widget.title,
+          files: [xFile],
+        ),
       );
     } catch (e) {
       if (mounted) {
@@ -299,7 +302,7 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
                                         MainAxisAlignment.center,
                                     children: [
                                       Icon(
-                                        Iconsax.gallery_slash,
+                                        Icons.image_not_supported_outlined,
                                         size: 48,
                                         color: AppColor.textTertiary,
                                       ),
@@ -354,7 +357,7 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
                     icon: Icon(
                       _isPdf
                           ? Icons.open_in_new_rounded
-                          : Iconsax.document_download,
+                          : Icons.file_download_outlined,
                       size: 18,
                     ),
                     label: Text(_isPdf ? 'Open PDF' : 'Save to Gallery'),
@@ -373,7 +376,7 @@ class _CertificateViewerDialogState extends State<CertificateViewerDialog> {
                   child: ElevatedButton.icon(
                     onPressed: _isProcessing ? null : _shareCertificate,
                     icon: const Icon(
-                      Iconsax.share,
+                      Icons.share_rounded,
                       size: 18,
                       color: Colors.white,
                     ),

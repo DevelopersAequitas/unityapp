@@ -270,9 +270,15 @@ class AuthApiService {
 
       // Normal flow: Call verify OTP API endpoint
       final isPhone = trimmedPhone.isNotEmpty;
-      final endpoint = '/auth/verify-otp';
+      final endpoint =
+          isPhone ? '/auth/verify-whatsapp-otp' : '/auth/verify-otp';
       final Map<String, dynamic> verifyBody = isPhone
-          ? {'mobile': trimmedPhone, 'phone': trimmedPhone, 'otp': otpToUse}
+          ? {
+              'mobile': trimmedPhone,
+              'phone': trimmedPhone,
+              'otp': otpToUse,
+              'device_name': deviceName,
+            }
           : {'email': trimmedEmail, 'otp': otpToUse, 'device_name': deviceName};
 
       final resolvedUrl = '${AppEnvironment.baseUrl}$endpoint';

@@ -1,78 +1,54 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/constants/app_assets.dart';
-import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/app_changelog_service.dart';
+import 'package:unity/widgets/store_update_sheet.dart';
 
-/// UpdateDialogs - Displays force update and new features dialogs
+/// UpdateDialogs - Displays force update and new features dialogs / native store sheets
 class UpdateDialogs {
-  /// Show force update dialog (cannot dismiss)
+  /// Show native store update sheet (blocking if force update)
   /// User MUST update to continue using the app
   static Future<void> showForceUpdateDialog(
     BuildContext context, {
-    required String title,
-    required String message,
+    String? title,
+    String? message,
     required String? appStoreUrl,
     required String? playStoreUrl,
+    String? currentVersion,
+    String? latestVersion,
+    String? releaseNotes,
   }) async {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible:
-          false, // Force update cannot be dismissed by tapping outside
-      builder: (BuildContext context) {
-        return PopScope(
-          canPop:
-              false, // Force update cannot be dismissed using system back button
-          child: Dialog(
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 24,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: CustomUpdateDialogWidget(
-              appStoreUrl: appStoreUrl,
-              playStoreUrl: playStoreUrl,
-              isForceUpdate: true,
-            ),
-          ),
-        );
-      },
+    return StoreUpdateSheet.show(
+      context,
+      appStoreUrl: appStoreUrl,
+      playStoreUrl: playStoreUrl,
+      isForceUpdate: true,
+      currentVersion: currentVersion,
+      latestVersion: latestVersion,
+      releaseNotes: releaseNotes,
     );
   }
 
-  /// Show optional update dialog (can dismiss)
-  /// User CAN dismiss with close button or tapping outside
+  /// Show optional update sheet (can dismiss)
   static Future<void> showNewFeaturesDialog(
     BuildContext context, {
-    required String title,
-    required String message,
-    required String? newFeaturesMessage,
+    String? title,
+    String? message,
+    String? newFeaturesMessage,
     required String? appStoreUrl,
     required String? playStoreUrl,
+    String? currentVersion,
+    String? latestVersion,
+    String? releaseNotes,
   }) async {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: true, // Optional update can be dismissed
-      builder: (BuildContext context) {
-        return Dialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: CustomUpdateDialogWidget(
-            appStoreUrl: appStoreUrl,
-            playStoreUrl: playStoreUrl,
-            isForceUpdate: false,
-          ),
-        );
-      },
+    return StoreUpdateSheet.show(
+      context,
+      appStoreUrl: appStoreUrl,
+      playStoreUrl: playStoreUrl,
+      isForceUpdate: false,
+      currentVersion: currentVersion,
+      latestVersion: latestVersion,
+      releaseNotes: releaseNotes,
     );
   }
 
@@ -81,36 +57,10 @@ class UpdateDialogs {
     String? appStoreUrl,
     String? playStoreUrl,
   ) async {
-    try {
-      String? url;
-
-      // Check platform and use appropriate store URL
-      if (Platform.isIOS) {
-        // iOS: Use App Store URL
-        url =
-            appStoreUrl ??
-            'https://apps.apple.com/in/app/peers-global-unity/id6739198477';
-      } else if (Platform.isAndroid) {
-        // Android: Use Play Store URL
-        url = playStoreUrl ?? AppEnvironment.playStoreUrl;
-      } else {
-        // Fallback for other platforms
-        url =
-            appStoreUrl ??
-            playStoreUrl ??
-            'https://apps.apple.com/in/app/peers-global-unity/id6739198477';
-      }
-
-      if (url.isNotEmpty) {
-        if (await canLaunchUrl(Uri.parse(url))) {
-          await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-        } else {
-          debugPrint('Could not launch URL: $url');
-        }
-      }
-    } catch (e) {
-      debugPrint('Error opening store link: $e');
-    }
+    await StoreUpdateSheet.openStore(
+      appStoreUrl: appStoreUrl,
+      playStoreUrl: playStoreUrl,
+    );
   }
 }
 

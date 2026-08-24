@@ -14,6 +14,7 @@ import 'package:unity/services/crashlytics_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/auth_storage.dart';
 
+import 'package:unity/services/maintenance_service.dart';
 import 'package:unity/firebase_options.dart';
 import 'package:unity/http_overrides_stub.dart'
     if (dart.library.io) 'package:unity/http_overrides_io.dart'
@@ -67,6 +68,9 @@ void main() async {
       // Load dynamic app configuration cache/defaults early
       await AppConfigService.instance.loadFromStorage();
       AppConfigService.instance.startBackgroundPolling();
+
+      // Initialize maintenance state monitoring early
+      MaintenanceService.instance.initialize();
 
       // Initialize flavor based on logged-in email
       try {

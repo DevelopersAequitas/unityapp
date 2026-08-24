@@ -225,6 +225,9 @@ class ApiService {
   /// This ensures all protected API calls include the authentication token.
   Future<Map<String, String>> _buildHeaders({required bool requiresAuth}) async {
     final headers = <String, String>{};
+    final productName = AppEnvironment.product.name;
+    headers['X-Product'] = productName;
+    headers['X-App-Flavor'] = productName;
     if (AppEnvironment.product == Product.fampreneur) {
       headers['X-App-ID'] = 'fampreneur_mobile';
     } else if (AppEnvironment.product == Product.greenpreneur) {
@@ -233,14 +236,10 @@ class ApiService {
       headers['X-App-ID'] = 'peers_mobile';
     }
 
-    if (requiresAuth) {
-      // Retrieve token from storage
-      final token = await _authStorage.getToken();
-      
-      // Add Authorization header if token exists
-      if (token != null && token.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $token';
-      }
+    // Always attach Authorization header if token exists in AuthStorage
+    final token = await _authStorage.getToken();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
     }
 
     return headers;
