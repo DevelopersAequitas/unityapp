@@ -113,14 +113,14 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                           width: 12,
                           height: 12,
                           fit: BoxFit.contain,
-                          color: const Color(0xFF6366F1),
+                          color: AppColor.primary,
                         ),
                         const SizedBox(width: 3),
                         Text(
                           '$lifeImpacted',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
-                            color: Color(0xFF6366F1),
+                            color: AppColor.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -149,9 +149,9 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       category.toString().trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: Color(0xFF6366F1),
+                        color: AppColor.primary,
                         fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,

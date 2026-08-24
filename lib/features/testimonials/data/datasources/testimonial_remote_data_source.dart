@@ -9,6 +9,11 @@ import '../models/testimonial_dto.dart';
 
 abstract class TestimonialRemoteDataSource {
   Future<List<TestimonialDto>> getTestimonials({required String filter});
+  Future<List<TestimonialDto>> getUserTestimonials({
+    required String userId,
+    int page = 1,
+    int perPage = 10,
+  });
   Future<String> uploadMedia(File file);
   Future<void> submitTestimonial({
     required String toUserId,
@@ -47,6 +52,47 @@ class TestimonialRemoteDataSourceImpl implements TestimonialRemoteDataSource {
           .toList();
     } else {
       throw Exception('Failed to load testimonials (Status: ${response.statusCode})');
+    }
+  }
+
+  @override
+  Future<List<TestimonialDto>> getUserTestimonials({
+    required String userId,
+    int page = 1,
+    int perPage = 10,
+  }) async {
+    final authStorage = AuthStorage();
+    final token = await authStorage.getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Please login again to continue');
+    }
+
+    final endpoint =
+        '${ApiEndpoints.userTestimonials(userId)}?page=$page&per_page=$perPage';
+    debugPrint('📡 FETCH_USER_TESTIMONIALS: $endpoint');
+
+    final response = await apiService.get(
+      endpoint,
+      requiresAuth: true,
+    );
+
+    debugPrint(
+      '📨 FETCH_USER_TESTIMONIALS_RESPONSE: statusCode=${response.statusCode}',
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final decodedData = jsonDecode(response.body);
+      final List<dynamic> items = _extractItems(decodedData);
+      debugPrint('📦 Extracted ${items.length} user testimonials for userId=$userId');
+
+      return items
+          .whereType<Map<String, dynamic>>()
+          .map((item) => TestimonialDto.fromJson(item, false))
+          .toList();
+    } else {
+      throw Exception(
+        'Failed to load user testimonials (Status: ${response.statusCode})',
+      );
     }
   }
 
@@ -109,9 +155,17 @@ class TestimonialRemoteDataSourceImpl implements TestimonialRemoteDataSource {
     if (data is Map<String, dynamic>) {
       if (data.containsKey('data') && data['data'] is Map) {
         final dataMap = data['data'] as Map<String, dynamic>;
+        if (dataMap.containsKey('testimonials') && dataMap['testimonials'] is List) {
+          return dataMap['testimonials'] as List<dynamic>;
+        }
         if (dataMap.containsKey('items') && dataMap['items'] is List) {
           return dataMap['items'] as List<dynamic>;
         }
+        if (dataMap.containsKey('data') && dataMap['data'] is List) {
+          return dataMap['data'] as List<dynamic>;
+        }
+      } else if (data.containsKey('testimonials') && data['testimonials'] is List) {
+        return data['testimonials'] as List<dynamic>;
       } else if (data.containsKey('items') && data['items'] is List) {
         return data['items'] as List<dynamic>;
       } else if (data.containsKey('data') && data['data'] is List) {

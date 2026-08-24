@@ -16,6 +16,7 @@ import 'package:unity/features/profile/presentation/widgets/member_profile_conta
 import 'package:unity/features/profile/presentation/widgets/member_profile_experience.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_expertise_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_business_section.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_testimonials_section.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/screen/edit_post_screen.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
@@ -462,6 +463,14 @@ Visibility: $visibility | Connection Status: $status
 
             // Business Profile Card Grid
             MemberProfileBusinessSection(member: member),
+
+            // Testimonials Section
+            ProfileTestimonialsSection(
+              userId: member.id.isNotEmpty ? member.id : widget.memberId,
+              isOwnProfile: false,
+              memberName: member.fullName,
+              scaleFor: scaleFor,
+            ),
 
             // Posts Section
             if (mediaPosts.isNotEmpty) ...[

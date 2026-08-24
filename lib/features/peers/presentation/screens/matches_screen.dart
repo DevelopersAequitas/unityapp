@@ -18,6 +18,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 
 class MatchesScreen extends StatefulWidget {
@@ -78,59 +79,17 @@ class _MatchesScreenState extends State<MatchesScreen> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF8FAFF), Color(0xFFFFF5F5)],
-        ),
+      decoration: BoxDecoration(
+        gradient: AppColor.screenGradient,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: SharedAppBar(
-          titleText: 'Discovery',
-          // isTransparent: true,
+          titleText: AppConfigService.instance.translate(
+            'discovery',
+            AppConfigService.instance.translate('matches', 'Discovery'),
+          ),
           useRoundedCorners: false,
-          // actions: [
-          //   BlocBuilder<PeersBloc, PeersState>(
-          //     builder: (context, state) {
-          //       if (state is PeersLoaded && state.matches.isNotEmpty) {
-          //         return Container(
-          //           margin: const EdgeInsets.only(right: 16),
-          //           padding: const EdgeInsets.symmetric(
-          //             horizontal: 12,
-          //             vertical: 6,
-          //           ),
-          //           decoration: BoxDecoration(
-          //             color: AppColor.primary.withValues(alpha: 0.1),
-          //             borderRadius: BorderRadius.circular(20),
-          //             border: Border.all(
-          //               color: AppColor.primary.withValues(alpha: 0.2),
-          //             ),
-          //           ),
-          //           child: Row(
-          //             children: [
-          //               Icon(
-          //                 Iconsax.heart5,
-          //                 size: 14,
-          //                 color: AppColor.primary,
-          //               ),
-          //               const SizedBox(width: 4),
-          //               Text(
-          //                 '${state.matches.length >= 10 ? '10+' : state.matches.length} Matches',
-          //                 style: AppTypography.bodySmall.copyWith(
-          //                   color: AppColor.primary,
-          //                   fontWeight: FontWeight.bold,
-          //                 ),
-          //               ),
-          //             ],
-          //           ),
-          //         ).animate().fadeIn().scale();
-          //       }
-          //       return const SizedBox.shrink();
-          //     },
-          //   ),
-          // ],
         ),
         body: Stack(
           children: [
@@ -626,7 +585,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
         const SizedBox(width: 32),
         _buildActionButton(
           icon: Iconsax.user_add,
-          backgroundColor: const Color(0xFF1B3F9E), // vibrant deep blue
+          backgroundColor: AppColor.primary,
           iconColor: Colors.white,
           onTap: () {
             if (_currentIndex < matches.length) {

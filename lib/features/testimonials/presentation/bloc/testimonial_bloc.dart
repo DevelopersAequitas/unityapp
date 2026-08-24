@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/testimonials/domain/entities/testimonial.dart';
 import '../../domain/usecases/get_testimonials_usecase.dart';
 import '../../domain/usecases/submit_testimonial_usecase.dart';
 import '../../domain/usecases/upload_testimonial_media_usecase.dart';
@@ -7,18 +8,61 @@ import 'testimonial_state.dart';
 
 class TestimonialBloc extends Bloc<TestimonialEvent, TestimonialState> {
   final GetTestimonialsUseCase getTestimonialsUseCase;
+  final GetUserTestimonialsUseCase getUserTestimonialsUseCase;
   final SubmitTestimonialUseCase submitTestimonialUseCase;
   final UploadTestimonialMediaUseCase uploadTestimonialMediaUseCase;
 
   TestimonialBloc({
     required this.getTestimonialsUseCase,
+    required this.getUserTestimonialsUseCase,
     required this.submitTestimonialUseCase,
     required this.uploadTestimonialMediaUseCase,
   }) : super(const TestimonialState()) {
     on<FetchTestimonialsEvent>(_onFetchTestimonials);
+    on<FetchUserTestimonialsEvent>(_onFetchUserTestimonials);
     on<UploadTestimonialMediaEvent>(_onUploadMedia);
     on<SubmitTestimonialEvent>(_onSubmitTestimonial);
     on<ResetTestimonialFormEvent>(_onResetForm);
+  }
+
+  Future<void> _onFetchUserTestimonials(
+    FetchUserTestimonialsEvent event,
+    Emitter<TestimonialState> emit,
+  ) async {
+    final userId = event.userId;
+    if (userId.isEmpty) return;
+
+    final updatedLoading = Map<String, bool>.from(state.isUserLoadingMap);
+    updatedLoading[userId] = true;
+    emit(state.copyWith(isUserLoadingMap: updatedLoading, error: null));
+
+    try {
+      final testimonials =
+          await getUserTestimonialsUseCase.execute(userId: userId);
+      testimonials.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      final updatedMap =
+          Map<String, List<Testimonial>>.from(state.userTestimonialsMap);
+      updatedMap[userId] = testimonials;
+
+      final updatedLoadingFinish =
+          Map<String, bool>.from(state.isUserLoadingMap);
+      updatedLoadingFinish[userId] = false;
+
+      emit(state.copyWith(
+        userTestimonialsMap: updatedMap,
+        isUserLoadingMap: updatedLoadingFinish,
+      ));
+    } catch (e) {
+      final updatedLoadingFinish =
+          Map<String, bool>.from(state.isUserLoadingMap);
+      updatedLoadingFinish[userId] = false;
+
+      emit(state.copyWith(
+        isUserLoadingMap: updatedLoadingFinish,
+        error: e.toString(),
+      ));
+    }
   }
 
   Future<void> _onFetchTestimonials(
@@ -108,6 +152,12 @@ class TestimonialBloc extends Bloc<TestimonialEvent, TestimonialState> {
         successMessage: 'Testimonial submitted successfully!',
         uploadedMediaId: null, // Clear uploaded media on success
       ));
+
+      // Refresh testimonials for this user so profile updates instantly
+      if (event.toUserId.isNotEmpty) {
+        add(FetchUserTestimonialsEvent(userId: event.toUserId, isRefresh: true));
+      }
+      add(const FetchTestimonialsEvent(filter: 'given', isRefresh: true));
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
@@ -121,11 +171,7 @@ class TestimonialBloc extends Bloc<TestimonialEvent, TestimonialState> {
     ResetTestimonialFormEvent event,
     Emitter<TestimonialState> emit,
   ) {
-    emit(TestimonialState(
-      givenTestimonials: state.givenTestimonials,
-      receivedTestimonials: state.receivedTestimonials,
-      isGivenLoading: state.isGivenLoading,
-      isReceivedLoading: state.isReceivedLoading,
+    emit(state.copyWith(
       isSubmitting: false,
       submissionSuccess: false,
       isUploadingMedia: false,

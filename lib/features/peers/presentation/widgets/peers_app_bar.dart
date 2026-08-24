@@ -87,11 +87,14 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
               controller: searchController,
               autofocus: autofocus,
               style: const TextStyle(fontSize: 14, color: Color(0xFF1E293B)),
-              decoration: const InputDecoration(
-                hintText: 'Search peers by name, city or industry',
+              decoration: InputDecoration(
+                hintText: AppConfigService.instance.translate(
+                  'search_peers_hint',
+                  'Search peers by name, city or industry',
+                ),
                 border: InputBorder.none,
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(vertical: 8),
               ),
               onChanged: onSearchChanged,
             ),

@@ -50,3 +50,16 @@ class SubmitTestimonialEvent extends TestimonialEvent {
   @override
   List<Object?> get props => [toUserId, content, mediaId, referralId];
 }
+
+class FetchUserTestimonialsEvent extends TestimonialEvent {
+  final String userId;
+  final bool isRefresh;
+
+  const FetchUserTestimonialsEvent({
+    required this.userId,
+    this.isRefresh = false,
+  });
+
+  @override
+  List<Object?> get props => [userId, isRefresh];
+}

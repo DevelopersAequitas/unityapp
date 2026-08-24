@@ -747,6 +747,20 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
         (featureKey == 'business_profile' || featureKey == 'business_info')) {
       return true;
     }
+    if (AppEnvironment.product == Product.peers &&
+        (featureKey == 'geo_nearby' ||
+            featureKey == 'near_me' ||
+            featureKey == 'nearby' ||
+            featureKey == 'geo_nearby_screen')) {
+      final serverFeatures = _configData['features'];
+      if (serverFeatures is Map && serverFeatures.containsKey('geo_nearby')) {
+        final val = serverFeatures['geo_nearby'];
+        if (val is bool) return val;
+        if (val is String) return val.toLowerCase() == 'true' || val == '1';
+        if (val is num) return val == 1;
+      }
+      return true;
+    }
     final serverFeatures = _configData['features'];
     
     // Resolve alias mappings back-and-forth between local keys and proposed backend keys
@@ -822,7 +836,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
             for (final item in group) {
               if (item is Map) {
                 final fKey = item['feature_key'] ?? item['menu_key'] ?? item['icon_key'] ?? '';
-                if (fKey == checkKey || fKey == 'bottom_nav_$checkKey' || fKey == 'drawer_$checkKey') {
+                if (fKey == checkKey) {
                   final isActive = item['is_active'] ?? item['is_enabled'] ?? item['active'];
                   if (isActive == false || isActive == 'false' || isActive == 0) {
                     return false;

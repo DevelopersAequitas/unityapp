@@ -14,6 +14,46 @@ class ShimmerWidget extends StatefulWidget {
 
   @override
   State<ShimmerWidget> createState() => _ShimmerWidgetState();
+
+  static Widget rectangular({
+    required double height,
+    double width = double.infinity,
+    BorderRadius? borderRadius,
+    Color baseColor = const Color(0xFFE2E8F0),
+    Color highlightColor = const Color(0xFFF8FAFC),
+  }) {
+    return ShimmerWidget(
+      baseColor: baseColor,
+      highlightColor: highlightColor,
+      child: Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          color: baseColor,
+          borderRadius: borderRadius ?? BorderRadius.circular(8),
+        ),
+      ),
+    );
+  }
+
+  static Widget circular({
+    required double size,
+    Color baseColor = const Color(0xFFE2E8F0),
+    Color highlightColor = const Color(0xFFF8FAFC),
+  }) {
+    return ShimmerWidget(
+      baseColor: baseColor,
+      highlightColor: highlightColor,
+      child: Container(
+        height: size,
+        width: size,
+        decoration: BoxDecoration(
+          color: baseColor,
+          shape: BoxShape.circle,
+        ),
+      ),
+    );
+  }
 }
 
 class _ShimmerWidgetState extends State<ShimmerWidget>

@@ -4,6 +4,8 @@ import '../../domain/entities/testimonial.dart';
 class TestimonialState extends Equatable {
   final List<Testimonial> givenTestimonials;
   final List<Testimonial> receivedTestimonials;
+  final Map<String, List<Testimonial>> userTestimonialsMap;
+  final Map<String, bool> isUserLoadingMap;
   final bool isGivenLoading;
   final bool isReceivedLoading;
   final bool isSubmitting;
@@ -16,6 +18,8 @@ class TestimonialState extends Equatable {
   const TestimonialState({
     this.givenTestimonials = const [],
     this.receivedTestimonials = const [],
+    this.userTestimonialsMap = const {},
+    this.isUserLoadingMap = const {},
     this.isGivenLoading = false,
     this.isReceivedLoading = false,
     this.isSubmitting = false,
@@ -29,6 +33,8 @@ class TestimonialState extends Equatable {
   TestimonialState copyWith({
     List<Testimonial>? givenTestimonials,
     List<Testimonial>? receivedTestimonials,
+    Map<String, List<Testimonial>>? userTestimonialsMap,
+    Map<String, bool>? isUserLoadingMap,
     bool? isGivenLoading,
     bool? isReceivedLoading,
     bool? isSubmitting,
@@ -41,6 +47,8 @@ class TestimonialState extends Equatable {
     return TestimonialState(
       givenTestimonials: givenTestimonials ?? this.givenTestimonials,
       receivedTestimonials: receivedTestimonials ?? this.receivedTestimonials,
+      userTestimonialsMap: userTestimonialsMap ?? this.userTestimonialsMap,
+      isUserLoadingMap: isUserLoadingMap ?? this.isUserLoadingMap,
       isGivenLoading: isGivenLoading ?? this.isGivenLoading,
       isReceivedLoading: isReceivedLoading ?? this.isReceivedLoading,
       isSubmitting: isSubmitting ?? this.isSubmitting,
@@ -56,6 +64,8 @@ class TestimonialState extends Equatable {
   List<Object?> get props => [
         givenTestimonials,
         receivedTestimonials,
+        userTestimonialsMap,
+        isUserLoadingMap,
         isGivenLoading,
         isReceivedLoading,
         isSubmitting,

@@ -1,3 +1,4 @@
+import 'package:unity/constants/notification_catalog.dart';
 import 'package:unity/features/notifications/domain/entities/notification_item.dart';
 
 class NotificationModel extends NotificationItem {
@@ -28,19 +29,33 @@ class NotificationModel extends NotificationItem {
       combinedPayload.addAll(json['payload']['data'] as Map<String, dynamic>);
     }
 
-    final type = json['type']?.toString().trim() ??
+    String type = json['type']?.toString().trim() ??
         combinedPayload['type']?.toString().trim() ??
         '';
 
+    if (type.isEmpty) {
+      type = combinedPayload['notification_type']?.toString().trim() ??
+          combinedPayload['mailable']?.toString().trim() ??
+          combinedPayload['activity_type']?.toString().trim() ??
+          combinedPayload['action']?.toString().trim() ??
+          '';
+    }
+
+    // Try matching catalog item for accurate default title/body/icon
+    final catalogMatch = NotificationCatalog.findMatch(combinedPayload);
+
     // Extract title
     String title = 'Notification';
-    final t = combinedPayload['title']?.toString().trim();
+    final t = combinedPayload['title']?.toString().trim() ??
+        combinedPayload['subject']?.toString().trim();
     if (t != null && t.isNotEmpty) {
       title = t;
+    } else if (catalogMatch != null) {
+      title = catalogMatch.title;
     }
 
     if (title == 'Notification') {
-      if (type.toLowerCase() == 'new_message') {
+      if (type.toLowerCase() == 'new_message' || type.toLowerCase() == 'chat_message') {
         title = 'New Message';
       } else if (type == 'p2p_meeting_accepted') {
         title = 'Meeting Accepted';
@@ -59,36 +74,49 @@ class NotificationModel extends NotificationItem {
     }
 
     // Extract body
-    String body = combinedPayload['body']?.toString().trim() ?? '';
+    String body = combinedPayload['body']?.toString().trim() ??
+        combinedPayload['message']?.toString().trim() ??
+        '';
 
     if (body.isEmpty) {
-      if (type == 'p2p_meeting_accepted') {
+      if (catalogMatch != null) {
+        body = catalogMatch.defaultBody;
+      } else if (type == 'p2p_meeting_accepted') {
         body = 'Your meeting request has been accepted.';
-      }
-      if (type == 'p2p_meeting_rejected') {
+      } else if (type == 'p2p_meeting_rejected') {
         body = 'Your meeting request has been rejected.';
-      }
-      if (type == 'p2p_meeting_request') {
+      } else if (type == 'p2p_meeting_request') {
         body = 'You have a new meeting request.';
       }
     }
 
     // Special body for message
-    if (type.toLowerCase() == 'new_message') {
+    if (type.toLowerCase() == 'new_message' ||
+        type.toLowerCase() == 'chat_message' ||
+        type.toLowerCase() == 'circle_chat_message') {
       final sender = combinedPayload['sender'];
       final senderName = (sender is Map<String, dynamic>)
           ? sender['display_name']?.toString().trim() ?? 'Someone'
-          : 'Someone';
-      final messageText = combinedPayload['preview']?.toString().trim() ?? '';
+          : combinedPayload['sender_name']?.toString().trim() ?? 'Someone';
+      final messageText = combinedPayload['preview']?.toString().trim() ??
+          combinedPayload['preview_text']?.toString().trim() ??
+          combinedPayload['message']?.toString().trim() ??
+          '';
       if (messageText.isNotEmpty) {
-        body = 'From: $senderName\n$messageText';
+        body = '$senderName: $messageText';
       } else {
-        body = 'From: $senderName';
+        body = 'New message from $senderName';
       }
     }
 
+    // Interpolate template placeholders like {{circle_name}}, {{user_name}}, etc.
+    title = _interpolateVariables(title, combinedPayload);
+    body = _interpolateVariables(body, combinedPayload);
+
     return NotificationModel(
-      id: json['id']?.toString() ?? '',
+      id: json['id']?.toString() ??
+          json['notification_id']?.toString() ??
+          DateTime.now().millisecondsSinceEpoch.toString(),
       type: type,
       title: title,
       body: body,
@@ -100,5 +128,15 @@ class NotificationModel extends NotificationItem {
           json['readAt'] != null,
       readAt: json['read_at']?.toString() ?? json['readAt']?.toString(),
     );
+  }
+
+  static String _interpolateVariables(String template, Map<String, dynamic> data) {
+    var result = template;
+    data.forEach((key, value) {
+      if (value != null && value is! Map && value is! List) {
+        result = result.replaceAll('{{$key}}', value.toString());
+      }
+    });
+    return result;
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/constants/notification_catalog.dart';
 import 'package:unity/utils/date_time_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -28,6 +29,11 @@ class NotificationTile extends StatelessWidget {
   }
 
   IconData _getIconData(NotificationItem item) {
+    final catalogMatch = NotificationCatalog.findMatch(item.payload);
+    if (catalogMatch != null) {
+      return catalogMatch.icon;
+    }
+
     final type = item.type.toLowerCase();
     final notificationType = (item.payload['notification_type'] ?? '').toString().toLowerCase();
     final activityType = (item.payload['activity_type'] ?? '').toString().toLowerCase();
@@ -35,6 +41,7 @@ class NotificationTile extends StatelessWidget {
     final action = (item.payload['action'] ?? '').toString().toLowerCase();
     final entityType = (item.payload['entity_type'] ?? '').toString().toLowerCase();
     final category = (item.payload['category'] ?? '').toString().toLowerCase();
+    final feature = (item.payload['feature'] ?? '').toString().toLowerCase();
 
     bool matches(String keyword) =>
         type.contains(keyword) ||
@@ -43,7 +50,8 @@ class NotificationTile extends StatelessWidget {
         notifiableType.contains(keyword) ||
         action.contains(keyword) ||
         entityType.contains(keyword) ||
-        category.contains(keyword);
+        category.contains(keyword) ||
+        feature.contains(keyword);
 
     if (matches('message') || matches('chat')) {
       return Icons.chat_bubble_outline_rounded;
@@ -54,7 +62,10 @@ class NotificationTile extends StatelessWidget {
     if (matches('circle')) {
       return Icons.groups_outlined;
     }
-    if (matches('business_deal') || matches('deal')) {
+    if (matches('membership') || matches('expire') || matches('renewal') || matches('upgrade')) {
+      return Icons.card_membership_rounded;
+    }
+    if (matches('business_deal') || matches('deal') || matches('offer') || matches('collaboration')) {
       return Icons.handshake_outlined;
     }
     if (matches('requirement')) {
@@ -66,6 +77,30 @@ class NotificationTile extends StatelessWidget {
     if (matches('testimonial')) {
       return Icons.star_outline_rounded;
     }
+    if (matches('coin') || matches('wallet') || matches('reward') || matches('claim')) {
+      return Icons.monetization_on_outlined;
+    }
+    if (matches('impact') || matches('story')) {
+      return Icons.volunteer_activism_outlined;
+    }
+    if (matches('leaderboard') || matches('streak') || matches('leader')) {
+      return Icons.emoji_events_outlined;
+    }
+    if (matches('event') || matches('qr')) {
+      return Icons.event_available_outlined;
+    }
+    if (matches('partner') || matches('brand')) {
+      return Icons.storefront_outlined;
+    }
+    if (matches('certif')) {
+      return Icons.workspace_premium_outlined;
+    }
+    if (matches('support') || matches('ticket')) {
+      return Icons.support_agent_rounded;
+    }
+    if (matches('update') || matches('version')) {
+      return Icons.system_update_rounded;
+    }
     if (matches('connection') || matches('follow') || matches('peer') || matches('recommend')) {
       return Icons.person_add_outlined;
     }
@@ -73,6 +108,11 @@ class NotificationTile extends StatelessWidget {
   }
 
   Color _getIconColor(NotificationItem item, Color primaryColor) {
+    final catalogMatch = NotificationCatalog.findMatch(item.payload);
+    if (catalogMatch != null) {
+      return catalogMatch.accentColor;
+    }
+
     final type = item.type.toLowerCase();
     final notificationType = (item.payload['notification_type'] ?? '').toString().toLowerCase();
     final activityType = (item.payload['activity_type'] ?? '').toString().toLowerCase();
@@ -80,6 +120,7 @@ class NotificationTile extends StatelessWidget {
     final action = (item.payload['action'] ?? '').toString().toLowerCase();
     final entityType = (item.payload['entity_type'] ?? '').toString().toLowerCase();
     final category = (item.payload['category'] ?? '').toString().toLowerCase();
+    final feature = (item.payload['feature'] ?? '').toString().toLowerCase();
 
     bool matches(String keyword) =>
         type.contains(keyword) ||
@@ -88,7 +129,8 @@ class NotificationTile extends StatelessWidget {
         notifiableType.contains(keyword) ||
         action.contains(keyword) ||
         entityType.contains(keyword) ||
-        category.contains(keyword);
+        category.contains(keyword) ||
+        feature.contains(keyword);
 
     if (matches('message') || matches('chat')) {
       return const Color(0xFF0EA5E9); // Teal / Sky Blue
@@ -99,7 +141,10 @@ class NotificationTile extends StatelessWidget {
     if (matches('circle')) {
       return const Color(0xFFF59E0B); // Amber / Orange
     }
-    if (matches('business_deal') || matches('deal')) {
+    if (matches('membership') || matches('expire') || matches('upgrade')) {
+      return const Color(0xFFEC4899); // Pink
+    }
+    if (matches('business_deal') || matches('deal') || matches('collaboration')) {
       return const Color(0xFF10B981); // Green
     }
     if (matches('requirement')) {
@@ -108,8 +153,20 @@ class NotificationTile extends StatelessWidget {
     if (matches('referral')) {
       return const Color(0xFF8B5CF6); // Violet / Purple
     }
-    if (matches('testimonial')) {
+    if (matches('testimonial') || matches('leaderboard') || matches('streak')) {
       return const Color(0xFFEAB308); // Gold / Yellow
+    }
+    if (matches('coin') || matches('wallet') || matches('reward')) {
+      return const Color(0xFFF59E0B); // Amber
+    }
+    if (matches('impact') || matches('story')) {
+      return const Color(0xFF10B981); // Emerald
+    }
+    if (matches('partner') || matches('brand')) {
+      return const Color(0xFF14B8A6); // Teal
+    }
+    if (matches('certif')) {
+      return const Color(0xFF8B5CF6); // Purple
     }
     if (matches('connection') || matches('follow') || matches('peer') || matches('recommend')) {
       return const Color(0xFF06B6D4); // Cyan
@@ -127,19 +184,19 @@ class NotificationTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isUnread ? primaryColor.withOpacity(0.06) : Colors.white,
+        color: isUnread ? primaryColor.withValues(alpha: 0.06) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isUnread
-              ? primaryColor.withOpacity(0.15)
-              : Colors.black.withOpacity(0.04),
+              ? primaryColor.withValues(alpha: 0.15)
+              : Colors.black.withValues(alpha: 0.04),
           width: isUnread ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
             color: isUnread
-                ? primaryColor.withOpacity(0.04)
-                : Colors.black.withOpacity(0.01),
+                ? primaryColor.withValues(alpha: 0.04)
+                : Colors.black.withValues(alpha: 0.01),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -198,7 +255,7 @@ class NotificationTile extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: iconColor.withOpacity(0.1),
+                          color: iconColor.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         child: Center(
@@ -225,7 +282,7 @@ class NotificationTile extends StatelessWidget {
                                     style: AppTypography.bodyLarge.bold.copyWith(
                                       color: isUnread
                                           ? AppColor.textPrimary
-                                          : AppColor.textPrimary.withOpacity(0.8),
+                                          : AppColor.textPrimary.withValues(alpha: 0.8),
                                       fontSize: 14.5,
                                       height: 1.25,
                                     ),
@@ -235,7 +292,7 @@ class NotificationTile extends StatelessWidget {
                                 Text(
                                   _formatTime(item.createdAt),
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColor.textSecondary.withOpacity(0.7),
+                                    color: AppColor.textSecondary.withValues(alpha: 0.7),
                                     fontSize: 11,
                                   ),
                                 ),
@@ -244,12 +301,12 @@ class NotificationTile extends StatelessWidget {
                             const SizedBox(height: 5),
                             Text(
                               item.body,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodyMedium.copyWith(
                                 color: isUnread
                                     ? AppColor.textSecondary
-                                    : AppColor.textSecondary.withOpacity(0.7),
+                                    : AppColor.textSecondary.withValues(alpha: 0.7),
                                 fontSize: 13,
                                 height: 1.3,
                               ),

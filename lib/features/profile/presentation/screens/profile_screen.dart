@@ -22,6 +22,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_connection_b
 import 'package:unity/features/profile/presentation/widgets/profile_circles_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_referral_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_social_links_section.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_testimonials_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_collab_preferences.dart';
 import 'package:unity/services/app_config_service.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
@@ -871,10 +872,27 @@ DOB: ${p.dob} | Gender: ${p.gender}
                     profile: profile,
                     scaleFor: _scaleFor,
                   ),
-                  if (AppConfigService.instance.isFeatureEnabled('user_posts')) ...[
+                ],
+              ),
+            ),
+            ProfileTestimonialsSection(
+              userId: profile.id,
+              isOwnProfile: widget.isOwnProfile,
+              scaleFor: _scaleFor,
+            ),
+            if (AppConfigService.instance.isFeatureEnabled('user_posts')) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _kHorizontalPadding,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     SizedBox(height: _scaleFor(24)),
                     Text(
-                      AppConfigService.instance.translate('posts', 'Posts').toUpperCase(),
+                      AppConfigService.instance
+                          .translate('posts', 'Posts')
+                          .toUpperCase(),
                       style: AppTypography.caption.copyWith(
                         color: AppColor.textTertiary,
                         letterSpacing: 1.2,
@@ -882,10 +900,8 @@ DOB: ${p.dob} | Gender: ${p.gender}
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-            if (AppConfigService.instance.isFeatureEnabled('user_posts')) ...[
               if (state.isLoadingPosts ||
                 (widget.isOwnProfile &&
                     _isLoadingCreatives &&

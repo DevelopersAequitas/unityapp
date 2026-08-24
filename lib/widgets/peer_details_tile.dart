@@ -73,16 +73,17 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   }
 
   Color _initialsColor(String name) {
-    if (name.isEmpty) return const Color(0xFF6366F1);
+    if (name.isEmpty) return AppColor.primary;
     final hash = name.codeUnits.fold(0, (p, e) => p + e);
-    const palette = [
-      Color(0xFF6366F1),
-      Color(0xFF8B5CF6),
-      Color(0xFFEC4899),
-      Color(0xFFF59E0B),
-      Color(0xFF10B981),
-      Color(0xFF3B82F6),
-      Color(0xFF14B8A6),
+    final palette = [
+      AppColor.primary,
+      AppColor.primaryDark,
+      const Color(0xFF8B5CF6),
+      const Color(0xFFEC4899),
+      const Color(0xFFF59E0B),
+      const Color(0xFF10B981),
+      const Color(0xFF3B82F6),
+      const Color(0xFF14B8A6),
     ];
     return palette[hash.abs() % palette.length];
   }
@@ -166,28 +167,28 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: AppColor.primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(100),
                             border: Border.all(
-                              color: const Color(0xFFBFDBFE),
+                              color: AppColor.primary.withValues(alpha: 0.25),
                               width: 1,
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.verified,
                                 size: 10,
-                                color: Color(0xFF2563EB),
+                                color: AppColor.primary,
                               ),
-                              SizedBox(width: 3),
+                              const SizedBox(width: 3),
                               Text(
                                 'VERIFIED',
                                 style: TextStyle(
                                   fontSize: 8.5,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF2563EB),
+                                  color: AppColor.primary,
                                 ),
                               ),
                             ],
@@ -196,17 +197,17 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                       ],
                       if (AppConfigService.instance.isFeatureEnabled('impact_score')) ...[
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.person,
                           size: 13,
-                          color: Color(0xFF6366F1),
+                          color: AppColor.primary,
                         ),
                         const SizedBox(width: 3),
                         Text(
                           '$lifeImpacted',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
-                            color: Color(0xFF6366F1),
+                            color: AppColor.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -261,9 +262,9 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                     const SizedBox(height: 2),
                     Text(
                       company.trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: Color(0xFF6366F1),
+                        color: AppColor.primary,
                         fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,

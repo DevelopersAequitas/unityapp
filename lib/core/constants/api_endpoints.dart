@@ -132,6 +132,8 @@ class ApiEndpoints {
   static const String testimonials = '/activities/testimonials';
   static String testimonialsWithFilter(String filter) =>
       '/activities/testimonials?filter=$filter';
+  static String userTestimonials(String userId) =>
+      '/users/$userId/testimonials';
 
   // Referrals
   static const String referrals = '/activities/referrals';

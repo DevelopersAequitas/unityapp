@@ -14,6 +14,19 @@ class TestimonialRepositoryImpl implements TestimonialRepository {
   }
 
   @override
+  Future<List<Testimonial>> getUserTestimonials({
+    required String userId,
+    int page = 1,
+    int perPage = 10,
+  }) {
+    return remoteDataSource.getUserTestimonials(
+      userId: userId,
+      page: page,
+      perPage: perPage,
+    );
+  }
+
+  @override
   Future<String> uploadMedia(File file) {
     return remoteDataSource.uploadMedia(file);
   }

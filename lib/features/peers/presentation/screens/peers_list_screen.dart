@@ -394,7 +394,11 @@ class _PeersListScreenState extends State<PeersListScreen> {
             builder: (context, state) {
               if (_filteredItems.isEmpty) {
                 if (state is PeersLoading || state is PeersInitial) {
-                  return const Center(child: CircularProgressIndicator());
+                  return Center(
+                    child: CircularProgressIndicator(
+                      color: AppColor.primary,
+                    ),
+                  );
                 }
                 return Center(
                   child: Text(
@@ -406,6 +410,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
                 );
               }
               return RefreshIndicator(
+                color: AppColor.primary,
                 onRefresh: () async {
                   context.read<PeersBloc>().add(
                     const LoadPeersData(forceRefresh: true),

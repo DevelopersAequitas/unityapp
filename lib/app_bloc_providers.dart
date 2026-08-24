@@ -524,6 +524,7 @@ List<BlocProvider> get appBlocProviders => [
       final repository = TestimonialRepositoryImpl(dataSource);
       return TestimonialBloc(
         getTestimonialsUseCase: GetTestimonialsUseCase(repository),
+        getUserTestimonialsUseCase: GetUserTestimonialsUseCase(repository),
         submitTestimonialUseCase: SubmitTestimonialUseCase(repository),
         uploadTestimonialMediaUseCase: UploadTestimonialMediaUseCase(repository),
       );
