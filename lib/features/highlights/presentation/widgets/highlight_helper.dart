@@ -18,7 +18,7 @@ import 'package:unity/features/impact/presentation/screens/last_month_activity_s
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
 import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
-import 'package:unity/screen/referrals_screen.dart';
+import 'package:unity/features/referrals/presentation/screens/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
@@ -27,8 +27,8 @@ import 'package:unity/features/requirements/presentation/screens/my_requirements
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
-import 'package:unity/screen/become_a_mentor_form_screen.dart';
-import 'package:unity/screen/become_a_speaker_form_screen.dart';
+import 'package:unity/features/mentor_speaker/presentation/screens/become_a_mentor_form_screen.dart';
+import 'package:unity/features/mentor_speaker/presentation/screens/become_a_speaker_form_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/coin_milestones_screen.dart';

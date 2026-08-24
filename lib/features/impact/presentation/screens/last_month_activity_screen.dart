@@ -25,7 +25,7 @@ import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
-import 'package:unity/screen/referrals_screen.dart';
+import 'package:unity/features/referrals/presentation/screens/referrals_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';

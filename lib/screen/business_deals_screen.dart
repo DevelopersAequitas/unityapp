@@ -620,17 +620,35 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       child: Scaffold(
         backgroundColor: AppColor.backgroundLight,
         appBar: SharedAppBar(
-          title: Text('Business Deals'),
-          bottom: TabBar(
-            controller: _tabController,
-            labelColor: AppColor.primary,
-            unselectedLabelColor: AppColor.textSecondary,
-            indicatorColor: AppColor.primary,
-            indicatorWeight: 3,
-            tabs: [
-              Tab(text: 'Received (${_getReceivedCount()})'),
-              Tab(text: 'Given (${_getGivenCount()})'),
+          backgroundColor: Colors.white,
+          elevation: 0,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Business Deals'),
+              Text('Manage your business deals', style: AppTypography.appBarSubtitle),
             ],
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(60),
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TabBar(
+                controller: _tabController,
+                indicatorColor: AppColor.buttonbackgroundcolor,
+                indicatorWeight: 3,
+                indicatorSize: TabBarIndicatorSize.label,
+                labelColor: AppColor.buttonbackgroundcolor,
+                unselectedLabelColor: AppColor.textSecondary,
+                labelStyle: AppTypography.tabLabelSelected,
+                unselectedLabelStyle: AppTypography.tabLabel.copyWith(fontWeight: FontWeight.w500),
+                tabs: [
+                  Tab(text: 'Received (${_getReceivedCount()})'),
+                  Tab(text: 'Given (${_getGivenCount()})'),
+                ],
+              ),
+            ),
           ),
         ),
         body: Column(
@@ -640,10 +658,10 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
               margin: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 10,
                     offset: const Offset(0, 2),
                   ),
@@ -652,12 +670,10 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  hintText: 'Search By Name, Amount, Or Comment...',
-                  hintStyle: AppTypography.bodySmall.copyWith(
-                    color: AppColor.textTertiary,
-                  ),
+                  hintText: 'Search by name, amount, or comment...',
+                  hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
                   prefixIcon: Icon(
-                    Icons.search,
+                    Icons.search_rounded,
                     color: AppColor.iconSecondary,
                     size: 22,
                   ),
@@ -684,8 +700,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
+                    horizontal: 20,
+                    vertical: 16,
                   ),
                 ),
                 onChanged: (value) {
@@ -846,11 +862,11 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             _loadGivenDeals();
             _loadReceivedDeals();
           },
-          backgroundColor: AppColor.primary,
+          backgroundColor: AppColor.buttonbackgroundcolor,
           icon: const Icon(Icons.add, color: Colors.white),
-          label: const Text(
+          label: Text(
             'Add Business Deal',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            style: AppTypography.button,
           ),
         ),
         // bottomNavigationBar: BottomNavBar(

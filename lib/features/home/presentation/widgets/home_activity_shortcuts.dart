@@ -4,7 +4,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/app_config_service.dart';
 import 'package:unity/features/intro_videos/presentation/screens/intro_videos_screen.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
-import 'package:unity/screen/referrals_screen.dart';
+import 'package:unity/features/referrals/presentation/screens/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';

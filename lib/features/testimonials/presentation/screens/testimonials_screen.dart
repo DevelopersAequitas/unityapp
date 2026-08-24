@@ -165,29 +165,29 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
         return Scaffold(
           backgroundColor: AppColor.backgroundLight,
           appBar: SharedAppBar(
-            title: const Text('Testimonials'),
+            backgroundColor: Colors.white,
+            elevation: 0,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Testimonials'),
+                Text('Manage your testimonials', style: AppTypography.appBarSubtitle),
+              ],
+            ),
             bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(56),
+              preferredSize: const Size.fromHeight(60),
               child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
+                color: Colors.white,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: TabBar(
                   controller: _tabController,
                   indicatorColor: AppColor.buttonbackgroundcolor,
                   indicatorWeight: 3,
+                  indicatorSize: TabBarIndicatorSize.label,
                   labelColor: AppColor.buttonbackgroundcolor,
                   unselectedLabelColor: AppColor.textSecondary,
-                  labelStyle: AppTypography.body.semiBold,
-                  unselectedLabelStyle: AppTypography.body.medium,
-                  dividerColor: Colors.transparent,
+                  labelStyle: AppTypography.tabLabelSelected,
+                  unselectedLabelStyle: AppTypography.tabLabel.copyWith(fontWeight: FontWeight.w500),
                   tabs: [
                     Tab(text: 'Given ($givenCount)'),
                     Tab(text: 'Received ($receivedCount)'),
@@ -199,21 +199,22 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           body: Column(
             children: [
               Container(
-                padding: EdgeInsets.fromLTRB(horizontalPadding, 16, horizontalPadding, 16),
-                decoration: const BoxDecoration(
+                margin: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
                   color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Search Testimonials...',
+                    hintText: 'Search by name or content...',
                     hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
                     prefixIcon: Icon(Icons.search_rounded, color: AppColor.iconSecondary, size: 22),
                     suffixIcon: ValueListenableBuilder<TextEditingValue>(
@@ -225,14 +226,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                             )
                           : const SizedBox.shrink(),
                     ),
-                    filled: true,
-                    fillColor: AppColor.backgroundLight,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
-                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   ),
                   onChanged: (_) => setState(() {}),
@@ -249,35 +245,23 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
               ),
             ],
           ),
-          floatingActionButton: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.4),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: FloatingActionButton.extended(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const TestimonialFormScreen()),
-                ).then((success) {
-                  if (success == true) {
-                    _loadTabData(_tabController.index);
-                  }
-                });
-              },
-              backgroundColor: AppColor.buttonbackgroundcolor,
-              elevation: 0,
-              icon: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
-              label: Text(
-                'Add Testimonial',
-                style: AppTypography.button.bold.withColor(Colors.white).copyWith(letterSpacing: 0.3),
-              ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const TestimonialFormScreen()),
+              ).then((success) {
+                if (success == true) {
+                  _loadTabData(_tabController.index);
+                }
+              });
+            },
+            backgroundColor: AppColor.buttonbackgroundcolor,
+            elevation: 4,
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: Text(
+              'Add Testimonial',
+              style: AppTypography.button,
             ),
           ),
         );

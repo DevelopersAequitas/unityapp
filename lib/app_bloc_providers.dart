@@ -163,11 +163,68 @@ import 'package:unity/features/ads/presentation/bloc/ads_event.dart';
 import 'package:unity/features/ads/domain/usecases/get_ads_usecase.dart';
 import 'package:unity/features/ads/data/repositories_impl/ads_repository_impl.dart';
 
+import 'package:unity/features/mentor_speaker/data/datasources/mentor_remote_data_source.dart';
+import 'package:unity/features/mentor_speaker/data/repositories_impl/mentor_repository_impl.dart';
+import 'package:unity/features/mentor_speaker/domain/usecases/get_mentor_submissions_usecase.dart';
+import 'package:unity/features/mentor_speaker/domain/usecases/submit_mentor_application_usecase.dart';
+import 'package:unity/features/mentor_speaker/presentation/bloc/mentor_bloc.dart';
+
+import 'package:unity/features/mentor_speaker/data/datasources/speaker_remote_data_source.dart';
+import 'package:unity/features/mentor_speaker/data/repositories_impl/speaker_repository_impl.dart';
+import 'package:unity/features/mentor_speaker/domain/usecases/get_speaker_submissions_usecase.dart';
+import 'package:unity/features/mentor_speaker/domain/usecases/submit_speaker_application_usecase.dart';
+import 'package:unity/features/mentor_speaker/presentation/bloc/speaker_bloc.dart';
+
+import 'package:unity/features/referrals/data/datasources/referral_remote_data_source.dart';
+import 'package:unity/features/referrals/data/repositories_impl/referral_repository_impl.dart';
+import 'package:unity/features/referrals/domain/usecases/get_referrals_usecase.dart';
+import 'package:unity/features/referrals/domain/usecases/get_referral_stats_usecase.dart';
+import 'package:unity/features/referrals/domain/usecases/get_referral_statuses_usecase.dart';
+import 'package:unity/features/referrals/domain/usecases/submit_referral_usecase.dart';
+import 'package:unity/features/referrals/domain/usecases/update_referral_status_usecase.dart';
+import 'package:unity/features/referrals/presentation/bloc/referral_bloc.dart';
+
 /// All application-level [BlocProvider]s in one place.
 ///
 /// Import this file and pass [appBlocProviders] directly to
 /// [MultiBlocProvider.providers] to keep `main.dart` minimal.
 List<BlocProvider> get appBlocProviders => [
+  BlocProvider<ReferralBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = ReferralRemoteDataSourceImpl(apiService);
+      final repository = ReferralRepositoryImpl(dataSource);
+      return ReferralBloc(
+        getReferralsUseCase: GetReferralsUseCase(repository),
+        getReferralStatsUseCase: GetReferralStatsUseCase(repository),
+        getReferralStatusesUseCase: GetReferralStatusesUseCase(repository),
+        submitReferralUseCase: SubmitReferralUseCase(repository),
+        updateReferralStatusUseCase: UpdateReferralStatusUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<MentorBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = MentorRemoteDataSourceImpl(apiService);
+      final repository = MentorRepositoryImpl(dataSource);
+      return MentorBloc(
+        getMentorSubmissionsUseCase: GetMentorSubmissionsUseCase(repository),
+        submitMentorApplicationUseCase: SubmitMentorApplicationUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<SpeakerBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = SpeakerRemoteDataSourceImpl(apiService);
+      final repository = SpeakerRepositoryImpl(dataSource);
+      return SpeakerBloc(
+        getSpeakerSubmissionsUseCase: GetSpeakerSubmissionsUseCase(repository),
+        submitSpeakerApplicationUseCase: SubmitSpeakerApplicationUseCase(repository),
+      );
+    },
+  ),
   BlocProvider<GeoNearbyBloc>(
     create: (context) {
       final apiService = ApiService();

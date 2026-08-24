@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/p2p_meetings/presentation/widgets/member_selection_bottom_sheet.dart';
+import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
@@ -510,8 +511,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
           _selectedToUserId != null ||
           _selectedBusinessType != null,
       child: Scaffold(
-        backgroundColor: Colors.grey.shade100,
-        appBar: SharedAppBar(elevation: 0, titleText: 'Add Business Deal'),
+        backgroundColor: AppColor.backgroundLight,
+        appBar: SharedAppBar(title: const Text('Add Business Deal')),
 
         body: Form(
           key: _formKey,
@@ -587,35 +588,13 @@ class _DealFormScreenState extends State<DealFormScreen> {
                 // Submit Button
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
+                  child: PrimaryPillButton(
+                    label: 'Add Business Deal',
                     onPressed: (_isSubmitting || _isUploadingCreative)
                         ? null
                         : _captureAndSubmitDeal,
-                    icon: (_isSubmitting || _isUploadingCreative)
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
-                        : const Icon(Icons.add_business, color: Colors.white),
-                    label: Text(
-                      (_isSubmitting || _isUploadingCreative)
-                          ? 'Submitting...'
-                          : 'Add Business Deal',
-                      style: AppTypography.button.withColor(Colors.white),
-                    ),
+                    isLoading: (_isSubmitting || _isUploadingCreative),
+                    backgroundColor: AppColor.buttonbackgroundcolor,
                   ),
                 ),
               ],
