@@ -511,9 +511,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
           ContactsService.uploadContacts();
         }
       });
-
-      // Trigger the premium force update check after app loads on home tab
-      _checkForForceUpdateOnHome();
     });
   }
 

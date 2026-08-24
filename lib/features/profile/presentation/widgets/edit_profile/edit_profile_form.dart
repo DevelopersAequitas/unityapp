@@ -34,6 +34,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/utils/dialog_utils.dart';
+import 'package:video_player/video_player.dart';
 
 class EditProfileForm extends StatefulWidget {
   final UserProfile profile;
@@ -208,15 +209,18 @@ class _EditProfileFormState extends State<EditProfileForm> {
       if (matchedMain == null || matchedMain.id == -1) {
         final initialSubIdStr = widget.profile.businessCategoryId;
         final initialSubName = widget.profile.businessSubCategory?.trim();
-        final initialSubId =
-            initialSubIdStr != null ? int.tryParse(initialSubIdStr) : null;
-        final normSub =
-            initialSubName != null ? normalize(initialSubName) : null;
+        final initialSubId = initialSubIdStr != null
+            ? int.tryParse(initialSubIdStr)
+            : null;
+        final normSub = initialSubName != null
+            ? normalize(initialSubName)
+            : null;
 
         if (initialSubId != null || normSub != null) {
           for (final mainCat in mainCategories) {
-            final subResult =
-                await registerBloc.getSubCategoriesUseCase(mainCat.id);
+            final subResult = await registerBloc.getSubCategoriesUseCase(
+              mainCat.id,
+            );
             if (!mounted) return;
             if (subResult.isSuccess && subResult.successData != null) {
               final subs = subResult.successData!;
@@ -270,10 +274,12 @@ class _EditProfileFormState extends State<EditProfileForm> {
           // Try matching initial subcategory
           final initialSubIdStr = widget.profile.businessCategoryId;
           final initialSubName = widget.profile.businessSubCategory?.trim();
-          final initialSubId =
-              initialSubIdStr != null ? int.tryParse(initialSubIdStr) : null;
-          final normSub =
-              initialSubName != null ? normalize(initialSubName) : null;
+          final initialSubId = initialSubIdStr != null
+              ? int.tryParse(initialSubIdStr)
+              : null;
+          final normSub = initialSubName != null
+              ? normalize(initialSubName)
+              : null;
 
           CategoryModel? matchedSub;
           if (initialSubId != null || normSub != null) {
@@ -343,7 +349,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
       if (result.isSuccess && result.successData != null) {
         final fetched = result.successData!;
         final hasOther = fetched.any(
-          (c) => c.name.trim().toLowerCase() == 'other' || c.name.trim().toLowerCase() == 'others',
+          (c) =>
+              c.name.trim().toLowerCase() == 'other' ||
+              c.name.trim().toLowerCase() == 'others',
         );
         final list = List<CategoryModel>.from(fetched);
         if (!hasOther) {
@@ -425,7 +433,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
     _phoneController = TextEditingController(text: initialPhone);
     if (initialPhone.isEmpty) {
       AuthStorage().getUserPhone().then((stored) {
-        if (stored != null && stored.isNotEmpty && mounted && _phoneController.text.isEmpty) {
+        if (stored != null &&
+            stored.isNotEmpty &&
+            mounted &&
+            _phoneController.text.isEmpty) {
           _phoneController.text = stored;
         }
       });
@@ -524,6 +535,23 @@ DOB: ${p.dob} | Gender: ${p.gender}
         (videoMedia.id.isNotEmpty
             ? videoMedia.id
             : (videoMedia.url.isNotEmpty ? videoMedia.url : null));
+    if (_introVideoId == null || _introVideoId!.isEmpty) {
+      SharedPreferences.getInstance().then((prefs) {
+        final localId = prefs.getString('my_saved_intro_video_id');
+        final localUrl = prefs.getString('my_saved_intro_video_url');
+        if (mounted && (_introVideoId == null || _introVideoId!.isEmpty)) {
+          if (localId != null && localId.isNotEmpty) {
+            setState(() {
+              _introVideoId = localId;
+            });
+          } else if (localUrl != null && localUrl.isNotEmpty) {
+            setState(() {
+              _introVideoId = localUrl;
+            });
+          }
+        }
+      });
+    }
     _media = List.from(p.media);
   }
 
@@ -623,21 +651,32 @@ DOB: ${p.dob} | Gender: ${p.gender}
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Text('30-Sec Intro Video', style: AppTypography.titleSmall.bold),
+              const SizedBox(height: 6),
               Text(
-                'Select Video Source',
-                style: AppTypography.titleSmall.bold,
+                'Record or select a video up to 30 seconds to showcase on your profile',
+                textAlign: TextAlign.center,
+                style: AppTypography.labelSmall.withColor(Colors.grey[600]!),
               ),
               const SizedBox(height: 16),
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
+                    color: AppColor.buttonbackgroundcolor.withValues(
+                      alpha: 0.1,
+                    ),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.videocam_rounded, color: AppColor.buttonbackgroundcolor),
+                  child: Icon(
+                    Icons.videocam_rounded,
+                    color: AppColor.buttonbackgroundcolor,
+                  ),
                 ),
-                title: const Text('Record Video (Camera)', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: const Text(
+                  'Record Video (Camera)',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 subtitle: const Text('Record a short intro (max 30s)'),
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
@@ -648,10 +687,18 @@ DOB: ${p.dob} | Gender: ${p.gender}
                     color: Colors.blue.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.video_library_rounded, color: Colors.blue),
+                  child: const Icon(
+                    Icons.video_library_rounded,
+                    color: Colors.blue,
+                  ),
                 ),
-                title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: const Text('Select a video from your gallery (max 30s)'),
+                title: const Text(
+                  'Choose from Gallery',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Select a video from your gallery (max 30s)',
+                ),
                 onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
             ],
@@ -669,10 +716,146 @@ DOB: ${p.dob} | Gender: ${p.gender}
 
     if (file != null) {
       final File videoFile = File(file.path);
+      final int sizeInBytes = await videoFile.length();
+      final double sizeInMb = sizeInBytes / (1024 * 1024);
+
+      // Duration validation: Verify video duration <= 30 seconds
+      try {
+        final tempController = VideoPlayerController.file(videoFile);
+        await tempController.initialize();
+        final duration = tempController.value.duration;
+        await tempController.dispose();
+
+        if (duration.inSeconds > 31) {
+          if (mounted) {
+            AppSnackBar.showError(
+              context,
+              'Selected video is ${duration.inSeconds}s long. Intro video must be 30 seconds or less.',
+            );
+          }
+          return;
+        }
+      } catch (e) {
+        debugPrint('Note: Video duration probe error: $e');
+      }
+
       if (mounted) {
-        context.read<EditProfileBloc>().add(UploadVideoEvent(file: videoFile));
+        _showPreUploadPreviewDialog(videoFile, sizeInMb);
       }
     }
+  }
+
+  void _showPreUploadPreviewDialog(File videoFile, double sizeInMb) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Preview Intro Video',
+                        style: AppTypography.h3.copyWith(
+                          color: Colors.white,
+                          fontSize: 16,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${sizeInMb.toStringAsFixed(1)} MB • Max 30s',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 380),
+                  child: _LocalVideoPreviewPlayer(videoFile: videoFile),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          _pickIntroVideo();
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white54),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        child: const Text('Retake'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          if (mounted) {
+                            context.read<EditProfileBloc>().add(
+                              UploadVideoEvent(file: videoFile),
+                            );
+                          }
+                        },
+                        icon: const Icon(
+                          Icons.cloud_upload_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          'Upload Video',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2C3278),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _submit() {
@@ -738,9 +921,12 @@ Selected DOB: $_selectedDate
         state: _stateController.text.trim(),
         country: _countryController.text.trim(),
         preferredLanguage: _preferredLanguage,
-        businessSubCategory: (_selectedLevel4Category != null &&
-                (_selectedLevel4Category!.name.trim().toLowerCase() == 'other' ||
-                    _selectedLevel4Category!.name.trim().toLowerCase() == 'others' ||
+        businessSubCategory:
+            (_selectedLevel4Category != null &&
+                (_selectedLevel4Category!.name.trim().toLowerCase() ==
+                        'other' ||
+                    _selectedLevel4Category!.name.trim().toLowerCase() ==
+                        'others' ||
                     _selectedLevel4Category!.id == -1))
             ? _otherSubCategoryNameController.text.trim()
             : _businessSubCategoryController.text.trim(),
@@ -819,7 +1005,9 @@ Selected DOB: $_selectedDate
               isManual: true,
             );
             if (!context.mounted) return;
-            context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
+            context.read<CoinBloc>().add(
+              const RefreshCoinsEvent(isSilent: true),
+            );
           }
         } catch (e) {
           debugPrint('Error claiming profile completion coin: $e');
@@ -979,8 +1167,7 @@ Selected DOB: $_selectedDate
                               selectedGender: _selectedGender,
                               onGenderChanged: (v) => setStateRoute(() {
                                 setState(
-                                  () =>
-                                      _selectedGender = v.isEmpty ? null : v,
+                                  () => _selectedGender = v.isEmpty ? null : v,
                                 );
                               }),
                             ),
@@ -1105,13 +1292,17 @@ Selected DOB: $_selectedDate
                               isSubCategory: true,
                               items: _level4Categories,
                               onSelected: (category) {
-                                final isOther = category.name.trim().toLowerCase() == 'other' ||
-                                    category.name.trim().toLowerCase() == 'others' ||
+                                final isOther =
+                                    category.name.trim().toLowerCase() ==
+                                        'other' ||
+                                    category.name.trim().toLowerCase() ==
+                                        'others' ||
                                     category.id == -1;
                                 setStateRoute(() {
                                   setState(() {
                                     _selectedLevel4Category = category;
-                                    _businessSubCategoryController.text = category.name;
+                                    _businessSubCategoryController.text =
+                                        category.name;
                                     if (isOther) {
                                       _otherSubCategoryNameController.clear();
                                     }
@@ -1502,7 +1693,9 @@ Selected DOB: $_selectedDate
         if (state is EditProfileSuccess) {
           AppSnackBar.showSuccess(context, state.message);
           try {
-            context.read<ProfileBloc>().add(const LoadProfileEvent(isOwnProfile: true));
+            context.read<ProfileBloc>().add(
+              const LoadProfileEvent(isOwnProfile: true),
+            );
           } catch (_) {}
           _checkAndClaimProfileCompletionCoins(context).then((_) {
             if (context.mounted) {
@@ -1558,6 +1751,85 @@ Selected DOB: $_selectedDate
         onOpenContactVisibility: () => _openContactVisibility(context),
         onLaunchExternalUrl: _launchExternalUrl,
         onLogout: () => DialogUtils.showLogoutDialog(context),
+      ),
+    );
+  }
+}
+
+class _LocalVideoPreviewPlayer extends StatefulWidget {
+  final File videoFile;
+
+  const _LocalVideoPreviewPlayer({required this.videoFile});
+
+  @override
+  State<_LocalVideoPreviewPlayer> createState() =>
+      _LocalVideoPreviewPlayerState();
+}
+
+class _LocalVideoPreviewPlayerState extends State<_LocalVideoPreviewPlayer> {
+  late VideoPlayerController _controller;
+  bool _isInitialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.file(widget.videoFile)
+      ..initialize().then((_) {
+        if (mounted) {
+          setState(() {
+            _isInitialized = true;
+          });
+          _controller.setLooping(true);
+          _controller.play();
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isInitialized) {
+      return const AspectRatio(
+        aspectRatio: 9 / 16,
+        child: Center(child: CircularProgressIndicator(color: Colors.white)),
+      );
+    }
+    return AspectRatio(
+      aspectRatio: _controller.value.aspectRatio > 0
+          ? _controller.value.aspectRatio
+          : 9 / 16,
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _controller.value.isPlaying
+                ? _controller.pause()
+                : _controller.play();
+          });
+        },
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            VideoPlayer(_controller),
+            if (!_controller.value.isPlaying)
+              Container(
+                decoration: const BoxDecoration(
+                  color: Colors.black45,
+                  shape: BoxShape.circle,
+                ),
+                padding: const EdgeInsets.all(12),
+                child: const Icon(
+                  Icons.play_arrow,
+                  color: Colors.white,
+                  size: 36,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

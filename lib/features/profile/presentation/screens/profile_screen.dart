@@ -9,9 +9,11 @@ import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
 import 'package:unity/features/profile/presentation/screens/activity_summary_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_views_history_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_influencer_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_views_row.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
@@ -347,7 +349,9 @@ DOB: ${p.dob} | Gender: ${p.gender}
                 ),
                 actions: [
                   if (widget.isOwnProfile &&
-                      AppConfigService.instance.isFeatureEnabled('all_activities'))
+                      AppConfigService.instance.isFeatureEnabled(
+                        'all_activities',
+                      ))
                     BlocBuilder<ProfileBloc, ProfileState>(
                       builder: (context, profileState) {
                         return IconButton(
@@ -389,7 +393,10 @@ DOB: ${p.dob} | Gender: ${p.gender}
                           alignment: Alignment.center,
                           children: [
                             IconButton(
-                              tooltip: AppConfigService.instance.translate('menu', 'Menu'),
+                              tooltip: AppConfigService.instance.translate(
+                                'menu',
+                                'Menu',
+                              ),
                               icon: Icon(
                                 Iconsax.menu_1,
                                 color: AppColor.textPrimary,
@@ -674,9 +681,7 @@ DOB: ${p.dob} | Gender: ${p.gender}
                 );
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const CoinsScreen(),
-                  ),
+                  MaterialPageRoute(builder: (context) => const CoinsScreen()),
                 );
               },
               onBadgesTap: () {
@@ -793,11 +798,15 @@ DOB: ${p.dob} | Gender: ${p.gender}
                         : null,
                   ),
                   if (widget.isOwnProfile &&
-                      AppConfigService.instance.isFeatureEnabled('leadership_certificate') &&
+                      AppConfigService.instance.isFeatureEnabled(
+                        'leadership_certificate',
+                      ) &&
                       (profile.membershipStatus?.toLowerCase() == 'member' ||
                           profile.membershipStatus?.toLowerCase() == 'active' ||
                           (profile.membershipEndsAt != null &&
-                              profile.membershipEndsAt!.isAfter(DateTime.now())))) ...[
+                              profile.membershipEndsAt!.isAfter(
+                                DateTime.now(),
+                              )))) ...[
                     SizedBox(height: _scaleFor(16)),
                     ProfileCertificateRow(
                       profile: profile,
@@ -806,38 +815,43 @@ DOB: ${p.dob} | Gender: ${p.gender}
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => GlobalPeerCertificateScreen(
-                              profile: profile,
-                            ),
+                            builder: (context) =>
+                                GlobalPeerCertificateScreen(profile: profile),
                           ),
                         );
                       },
                     ),
                   ],
                   if (widget.isOwnProfile) ...[
-                    // SizedBox(height: _scaleFor(16)),
-                    // ProfileViewsRow(
-                    //   scaleFor: _scaleFor,
-                    //   onTap: () {
-                    //     Navigator.push(
-                    //       context,
-                    //       MaterialPageRoute(
-                    //         builder: (context) =>
-                    //             const ProfileViewsHistoryScreen(),
-                    //       ),
-                    //     );
-                    //   },
-                    // ),
-                    if (AppConfigService.instance.isFeatureEnabled('referrals')) ...[
+                    SizedBox(height: _scaleFor(16)),
+                    ProfileViewsRow(
+                      scaleFor: _scaleFor,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const ProfileViewsHistoryScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    if (AppConfigService.instance.isFeatureEnabled(
+                      'referrals',
+                    )) ...[
                       SizedBox(height: _scaleFor(16)),
                       ProfileReferralSection(
-                        referralCode: state.referralCode ?? profile.referralCode,
+                        referralCode:
+                            state.referralCode ?? profile.referralCode,
                         scaleFor: _scaleFor,
                       ),
                     ],
                   ],
 
-                  if (profile.joinedCircles.isNotEmpty && AppConfigService.instance.isFeatureEnabled('circles')) ...[
+                  if (profile.joinedCircles.isNotEmpty &&
+                      AppConfigService.instance.isFeatureEnabled(
+                        'circles',
+                      )) ...[
                     SizedBox(height: _scaleFor(16)),
                     ProfileCirclesSection(
                       circles: profile.joinedCircles,
@@ -847,7 +861,9 @@ DOB: ${p.dob} | Gender: ${p.gender}
                   ],
                   SizedBox(height: _scaleFor(16)),
                   ProfileExtensiveInfo(profile: profile, scaleFor: _scaleFor),
-                  if (AppConfigService.instance.isFeatureEnabled('collab_preferences') &&
+                  if (AppConfigService.instance.isFeatureEnabled(
+                        'collab_preferences',
+                      ) &&
                       (profile.willingToMentor ||
                           profile.openToCrossCityCollaboration ||
                           profile.openToSpeakingAtEvents)) ...[
@@ -903,171 +919,215 @@ DOB: ${p.dob} | Gender: ${p.gender}
                 ),
               ),
               if (state.isLoadingPosts ||
-                (widget.isOwnProfile &&
-                    _isLoadingCreatives &&
-                    mergedList.isEmpty))
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: CircularProgressIndicator(),
-                ),
-              )
-            else if (_creativesError != null &&
-                widget.isOwnProfile &&
-                mergedList.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: _kHorizontalPadding,
-                ),
-                child: Container(
-                  padding: EdgeInsets.symmetric(vertical: _scaleFor(24)),
-                  alignment: Alignment.center,
-                  child: Column(
-                    children: [
-                      Text(
-                        _creativesError!,
-                        style: TextStyle(
-                          color: Colors.redAccent,
-                          fontSize: _scaleFor(14),
-                        ),
-                      ),
-                      SizedBox(height: _scaleFor(12)),
-                      ElevatedButton(
-                        onPressed: _fetchCreatives,
-                        child: const Text('Retry'),
-                      ),
-                    ],
+                  (widget.isOwnProfile &&
+                      _isLoadingCreatives &&
+                      mergedList.isEmpty))
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: CircularProgressIndicator(),
                   ),
-                ),
-              )
-            else if (mergedList.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: _kHorizontalPadding,
-                ),
-                child: Container(
-                  height: _scaleFor(160),
-                  alignment: Alignment.center,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.grid_off_outlined,
-                        size: _scaleFor(48),
-                        color: AppColor.textTertiary.withValues(alpha: 0.5),
-                      ),
-                      SizedBox(height: _scaleFor(12)),
-                      Text(
-                        'No Posts Yet',
-                        style: TextStyle(
-                          color: AppColor.textTertiary,
-                          fontSize: _scaleFor(14),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
+                )
+              else if (_creativesError != null &&
+                  widget.isOwnProfile &&
+                  mergedList.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _kHorizontalPadding,
                   ),
-                ),
-              )
-            else
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: mergedList.length,
-                itemBuilder: (context, index) {
-                  final post = mergedList[index];
-                  final isLiked = _likedStates[post.id] ?? post.isLiked;
-                  final likesCount = _likeCounts[post.id] ?? post.likes;
-                  final commentsCount =
-                      _commentCounts[post.id] ?? post.comments;
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: _scaleFor(24)),
+                    alignment: Alignment.center,
+                    child: Column(
+                      children: [
+                        Text(
+                          _creativesError!,
+                          style: TextStyle(
+                            color: Colors.redAccent,
+                            fontSize: _scaleFor(14),
+                          ),
+                        ),
+                        SizedBox(height: _scaleFor(12)),
+                        ElevatedButton(
+                          onPressed: _fetchCreatives,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (mergedList.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _kHorizontalPadding,
+                  ),
+                  child: Container(
+                    height: _scaleFor(160),
+                    alignment: Alignment.center,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.grid_off_outlined,
+                          size: _scaleFor(48),
+                          color: AppColor.textTertiary.withValues(alpha: 0.5),
+                        ),
+                        SizedBox(height: _scaleFor(12)),
+                        Text(
+                          'No Posts Yet',
+                          style: TextStyle(
+                            color: AppColor.textTertiary,
+                            fontSize: _scaleFor(14),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: mergedList.length,
+                  itemBuilder: (context, index) {
+                    final post = mergedList[index];
+                    final isLiked = _likedStates[post.id] ?? post.isLiked;
+                    final likesCount = _likeCounts[post.id] ?? post.likes;
+                    final commentsCount =
+                        _commentCounts[post.id] ?? post.comments;
 
-                  final displayPost = post.copyWith(
-                    isLiked: isLiked,
-                    likes: likesCount,
-                    comments: commentsCount,
-                  );
+                    final displayPost = post.copyWith(
+                      isLiked: isLiked,
+                      likes: likesCount,
+                      comments: commentsCount,
+                    );
 
-                  return PostCard(
-                    post: displayPost,
-                    onLike: () {
-                      final currentLiked =
-                          _likedStates[post.id] ?? post.isLiked;
-                      final newLiked = !currentLiked;
-                      final currentLikes = _likeCounts[post.id] ?? post.likes;
-                      final newLikes = newLiked
-                          ? currentLikes + 1
-                          : (currentLikes > 0 ? currentLikes - 1 : 0);
+                    return PostCard(
+                      post: displayPost,
+                      onLike: () {
+                        final currentLiked =
+                            _likedStates[post.id] ?? post.isLiked;
+                        final newLiked = !currentLiked;
+                        final currentLikes = _likeCounts[post.id] ?? post.likes;
+                        final newLikes = newLiked
+                            ? currentLikes + 1
+                            : (currentLikes > 0 ? currentLikes - 1 : 0);
 
-                      setState(() {
-                        _likedStates[post.id] = newLiked;
-                        _likeCounts[post.id] = newLikes;
-                      });
-
-                      context.read<PostFeedBloc>().add(
-                        ToggleLikeEvent(postId: post.id, isLiked: currentLiked),
-                      );
-                    },
-                    onComment: () async {
-                      final updatedPost = await showModalBottomSheet<PostModel>(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (context) => CommentBottomSheet(post: displayPost),
-                      );
-                      if (updatedPost != null) {
                         setState(() {
-                          _commentCounts[post.id] = updatedPost.comments;
-                          // Preserve local like state & count so commenting never overrides/removes like state
-                          if (!_likeCounts.containsKey(post.id)) {
-                            _likeCounts[post.id] = updatedPost.likes;
-                          }
-                          if (!_likedStates.containsKey(post.id)) {
-                            _likedStates[post.id] = updatedPost.isLiked;
-                          }
+                          _likedStates[post.id] = newLiked;
+                          _likeCounts[post.id] = newLikes;
                         });
-                        if (context.mounted) {
-                          context.read<ProfileBloc>().add(
-                            LoadProfileEvent(
-                              isOwnProfile: widget.userId == null,
-                            ),
-                          );
-                        }
-                      }
-                    },
-                    onShare: () async {
-                      try {
-                        final shareLink =
-                            'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
-                        final displayPostUserName = displayPost.userName.trim().toLowerCase().startsWith('peer ')
-                            ? displayPost.userName.trim()
-                            : 'Peer ${displayPost.userName.trim()}';
-                        final shareText = displayPost.content.isNotEmpty
-                            ? '${displayPost.content}\n\n$shareLink'
-                            : 'Check out this post from $displayPostUserName:\n$shareLink';
-                        await SharePlus.instance.share(
-                          ShareParams(
-                            text: shareText,
-                            subject: 'Post from $displayPostUserName',
+
+                        context.read<PostFeedBloc>().add(
+                          ToggleLikeEvent(
+                            postId: post.id,
+                            isLiked: currentLiked,
                           ),
                         );
-                      } catch (e) {
-                        debugPrint('Error sharing: $e');
-                      }
-                    },
-                    onReport: () {},
-                    onBlock: () {},
-                    onDelete: widget.isOwnProfile
-                        ? () async {
-                            final result = await _postService.deletePost(
-                              post.id,
+                      },
+                      onComment: () async {
+                        final updatedPost =
+                            await showModalBottomSheet<PostModel>(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (context) =>
+                                  CommentBottomSheet(post: displayPost),
                             );
-                            if (result['success'] == true) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Post deleted successfully'),
-                                  ),
-                                );
+                        if (updatedPost != null) {
+                          setState(() {
+                            _commentCounts[post.id] = updatedPost.comments;
+                            // Preserve local like state & count so commenting never overrides/removes like state
+                            if (!_likeCounts.containsKey(post.id)) {
+                              _likeCounts[post.id] = updatedPost.likes;
+                            }
+                            if (!_likedStates.containsKey(post.id)) {
+                              _likedStates[post.id] = updatedPost.isLiked;
+                            }
+                          });
+                          if (context.mounted) {
+                            context.read<ProfileBloc>().add(
+                              LoadProfileEvent(
+                                isOwnProfile: widget.userId == null,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      onShare: () async {
+                        try {
+                          final shareLink =
+                              'https://${AppEnvironment.appDomain}/share?type=post&id=${displayPost.id}';
+                          final displayPostUserName =
+                              displayPost.userName
+                                  .trim()
+                                  .toLowerCase()
+                                  .startsWith('peer ')
+                              ? displayPost.userName.trim()
+                              : 'Peer ${displayPost.userName.trim()}';
+                          final shareText = displayPost.content.isNotEmpty
+                              ? '${displayPost.content}\n\n$shareLink'
+                              : 'Check out this post from $displayPostUserName:\n$shareLink';
+                          await SharePlus.instance.share(
+                            ShareParams(
+                              text: shareText,
+                              subject: 'Post from $displayPostUserName',
+                            ),
+                          );
+                        } catch (e) {
+                          debugPrint('Error sharing: $e');
+                        }
+                      },
+                      onReport: () {},
+                      onBlock: () {},
+                      onDelete: widget.isOwnProfile
+                          ? () async {
+                              final result = await _postService.deletePost(
+                                post.id,
+                              );
+                              if (result['success'] == true) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Post deleted successfully',
+                                      ),
+                                    ),
+                                  );
+                                  context.read<ProfileBloc>().add(
+                                    LoadProfileEvent(
+                                      isOwnProfile: widget.userId == null,
+                                    ),
+                                  );
+                                  if (widget.isOwnProfile) {
+                                    _fetchCreatives();
+                                  }
+                                }
+                              } else {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        result['message'] ??
+                                            'Failed to delete post',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            }
+                          : null,
+                      onEdit: widget.isOwnProfile
+                          ? () async {
+                              final result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      EditPostScreen(post: post),
+                                ),
+                              );
+                              if (result == true && context.mounted) {
                                 context.read<ProfileBloc>().add(
                                   LoadProfileEvent(
                                     isOwnProfile: widget.userId == null,
@@ -1077,45 +1137,13 @@ DOB: ${p.dob} | Gender: ${p.gender}
                                   _fetchCreatives();
                                 }
                               }
-                            } else {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      result['message'] ??
-                                          'Failed to delete post',
-                                    ),
-                                  ),
-                                );
-                              }
                             }
-                          }
-                        : null,
-                    onEdit: widget.isOwnProfile
-                        ? () async {
-                            final result = await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => EditPostScreen(post: post),
-                              ),
-                            );
-                            if (result == true && context.mounted) {
-                              context.read<ProfileBloc>().add(
-                                LoadProfileEvent(
-                                  isOwnProfile: widget.userId == null,
-                                ),
-                              );
-                              if (widget.isOwnProfile) {
-                                _fetchCreatives();
-                              }
-                            }
-                          }
-                        : null,
-                    currentUserId: state.profile.id,
-                    currentUserDisplayName: state.profile.fullName,
-                  );
-                },
-              ),
+                          : null,
+                      currentUserId: state.profile.id,
+                      currentUserDisplayName: state.profile.fullName,
+                    );
+                  },
+                ),
             ],
             SizedBox(height: _scaleFor(40)),
           ],
@@ -1224,13 +1252,13 @@ DOB: ${p.dob} | Gender: ${p.gender}
                 final displayName = isFem
                     ? profile.fullName.trim()
                     : (profile.fullName.trim().toLowerCase().startsWith('peer ')
-                        ? profile.fullName.trim()
-                        : 'Peer ${profile.fullName.trim()}');
+                          ? profile.fullName.trim()
+                          : 'Peer ${profile.fullName.trim()}');
                 final appTitle = isFem
                     ? 'Fempreneur Unity'
                     : (AppEnvironment.product == Product.greenpreneur
-                        ? 'Greenpreneur Unity'
-                        : 'Peers Global Unity');
+                          ? 'Greenpreneur Unity'
+                          : 'Peers Global Unity');
                 SharePlus.instance.share(
                   ShareParams(
                     text:

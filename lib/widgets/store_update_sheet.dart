@@ -30,6 +30,8 @@ class StoreUpdateSheet extends StatefulWidget {
     this.customFeatures,
   });
 
+  static bool _isShowing = false;
+
   /// Shows the native store update bottom sheet
   static Future<void> show(
     BuildContext context, {
@@ -41,28 +43,37 @@ class StoreUpdateSheet extends StatefulWidget {
     String? releaseNotes,
     List<String>? customFeatures,
   }) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      isDismissible: !isForceUpdate,
-      enableDrag: !isForceUpdate,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.7),
-      builder: (BuildContext context) {
-        return PopScope(
-          canPop: !isForceUpdate,
-          child: StoreUpdateSheet(
-            appStoreUrl: appStoreUrl,
-            playStoreUrl: playStoreUrl,
-            isForceUpdate: isForceUpdate,
-            currentVersion: currentVersion,
-            latestVersion: latestVersion,
-            releaseNotes: releaseNotes,
-            customFeatures: customFeatures,
-          ),
-        );
-      },
-    );
+    if (_isShowing) {
+      debugPrint('[StoreUpdateSheet] Sheet is already presented. Skipping duplicate presentation.');
+      return;
+    }
+    _isShowing = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        isDismissible: !isForceUpdate,
+        enableDrag: !isForceUpdate,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: 0.7),
+        builder: (BuildContext context) {
+          return PopScope(
+            canPop: !isForceUpdate,
+            child: StoreUpdateSheet(
+              appStoreUrl: appStoreUrl,
+              playStoreUrl: playStoreUrl,
+              isForceUpdate: isForceUpdate,
+              currentVersion: currentVersion,
+              latestVersion: latestVersion,
+              releaseNotes: releaseNotes,
+              customFeatures: customFeatures,
+            ),
+          );
+        },
+      );
+    } finally {
+      _isShowing = false;
+    }
   }
 
   /// Opens the native store (Google Play or Apple App Store) directly with fallback to web URL
@@ -110,10 +121,7 @@ class StoreUpdateSheet extends StatefulWidget {
         // Fallback to market URI only if direct Google Play App Link fails
         final marketUri = Uri.parse('market://details?id=$targetPackage');
         if (await canLaunchUrl(marketUri)) {
-          await launchUrl(
-            marketUri,
-            mode: LaunchMode.externalApplication,
-          );
+          await launchUrl(marketUri, mode: LaunchMode.externalApplication);
           return;
         }
       } else if (isIOS) {
@@ -121,7 +129,9 @@ class StoreUpdateSheet extends StatefulWidget {
             ? appStoreUrl.trim()
             : AppEnvironment.appStoreUrl;
         final storeId = AppEnvironment.appStoreId;
-        final itmsUri = Uri.parse('itms-apps://itunes.apple.com/app/id$storeId');
+        final itmsUri = Uri.parse(
+          'itms-apps://itunes.apple.com/app/id$storeId',
+        );
         final webUri = Uri.parse(rawUrl);
 
         if (await canLaunchUrl(itmsUri)) {
@@ -132,10 +142,7 @@ class StoreUpdateSheet extends StatefulWidget {
           if (launched) return;
         }
         if (await canLaunchUrl(webUri)) {
-          await launchUrl(
-            webUri,
-            mode: LaunchMode.externalApplication,
-          );
+          await launchUrl(webUri, mode: LaunchMode.externalApplication);
           return;
         }
       } else {
@@ -303,7 +310,7 @@ class _StoreUpdateSheetState extends State<StoreUpdateSheet> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Peers Global Unity Network',
+                      'Community Of Collaboration ',
                       style: TextStyle(
                         fontSize: 13,
                         color: Colors.grey.shade600,
@@ -521,16 +528,12 @@ class _StoreUpdateSheetState extends State<StoreUpdateSheet> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    isIOS
-                        ? Icons.apple
-                        : Icons.play_arrow_rounded,
+                    isIOS ? Icons.apple : Icons.play_arrow_rounded,
                     size: 22,
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    isIOS
-                        ? 'Update on App Store'
-                        : 'Update on Google Play',
+                    isIOS ? 'Update on App Store' : 'Update on Google Play',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

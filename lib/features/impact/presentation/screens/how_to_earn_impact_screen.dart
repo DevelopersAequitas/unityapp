@@ -10,10 +10,43 @@ class HowToEarnImpactScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final impacts = [
-      ('Business Deal', '5'),
-      ('Referral', '1'),
-      ('Testimonial', '5'),
-      ('P2P Meetings', '1'),
+      (
+        'Closed a business deal through Peers Global',
+        '+5 Lives',
+        'Business & Growth',
+      ),
+      ('Gave a qualified business referral', '+1 Life', 'Business & Growth'),
+      ('Created a collaboration opportunity', '+1 Life', 'Business & Growth'),
+      (
+        'Connected two members for collaboration',
+        '+1 Life',
+        'Business & Growth',
+      ),
+      (
+        'Received a testimonial or review from a peer',
+        '+5 Lives',
+        'Trust & Visibility',
+      ),
+      (
+        'Brought a quality visitor to a circle meeting',
+        '+1 Life',
+        'Network & Community',
+      ),
+      (
+        'Referred a new member who joins Peers Global',
+        '+5 Lives',
+        'Network & Community',
+      ),
+      (
+        'Actively helped onboard a new member',
+        '+1 Life',
+        'Network & Community',
+      ),
+      (
+        'Actively contributed to circle growth',
+        '+1 Life',
+        'Network & Community',
+      ),
     ];
 
     return Scaffold(
@@ -27,7 +60,7 @@ class HowToEarnImpactScreen extends StatelessWidget {
           // Educational Header Section
           SliverToBoxAdapter(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               decoration: BoxDecoration(
                 color: AppColor.primary.withValues(alpha: 0.05),
                 borderRadius: const BorderRadius.vertical(
@@ -50,16 +83,16 @@ class HowToEarnImpactScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'The Impact System',
+                    'Your Life Impact Score',
                     style: AppTypography.headingMedium.copyWith(
                       fontWeight: FontWeight.w900,
                       color: AppColor.textHeading,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Text(
-                    'Impact measures the positive difference you make in your peers\' lives. It reflects your commitment to supporting others through mentorship and guidance.',
+                    'Study this. Know it. Start counting from today. Every action below earns you impact — tracked in the Unity App.',
                     style: AppTypography.body.copyWith(
                       color: AppColor.textSecondary,
                       height: 1.5,
@@ -74,7 +107,7 @@ class HowToEarnImpactScreen extends StatelessWidget {
           // Column Headers
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 12),
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
               child: Row(
                 children: [
                   SizedBox(
@@ -89,7 +122,7 @@ class HowToEarnImpactScreen extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      'IMPACT CATEGORY',
+                      'ACTION & CATEGORY',
                       style: AppTypography.caption.copyWith(
                         fontWeight: FontWeight.w900,
                         color: AppColor.primary,
@@ -100,7 +133,7 @@ class HowToEarnImpactScreen extends StatelessWidget {
                   SizedBox(
                     width: 90,
                     child: Text(
-                      'LIVES',
+                      'IMPACT',
                       style: AppTypography.caption.copyWith(
                         fontWeight: FontWeight.w900,
                         color: AppColor.primary,
@@ -121,16 +154,17 @@ class HowToEarnImpactScreen extends StatelessWidget {
               delegate: SliverChildBuilderDelegate((context, index) {
                 final impact = impacts[index];
                 return Container(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: Colors.grey.withValues(alpha: 0.1),
+                        color: Colors.grey.withValues(alpha: 0.12),
                         width: 1,
                       ),
                     ),
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       SizedBox(
                         width: 35,
@@ -143,14 +177,29 @@ class HowToEarnImpactScreen extends StatelessWidget {
                         ),
                       ),
                       Expanded(
-                        child: Text(
-                          impact.$1,
-                          style: AppTypography.body.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.textHeading,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              impact.$1,
+                              style: AppTypography.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.textHeading,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              impact.$3,
+                              style: AppTypography.caption.copyWith(
+                                color: Colors.grey[500],
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       SizedBox(
                         width: 90,
                         child: Align(

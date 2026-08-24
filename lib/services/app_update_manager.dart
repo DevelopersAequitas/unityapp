@@ -10,9 +10,15 @@ import 'package:unity/shared_widgets/app_snackbar.dart';
 /// based on user configuration settings.
 class AppUpdateManager {
   static final _shorebird = ShorebirdUpdater();
+  static bool _isProcessingUpdates = false;
 
   /// Runs the full update verification sequence.
   static Future<void> checkAndProcessUpdates(BuildContext context) async {
+    if (_isProcessingUpdates) {
+      debugPrint('[AppUpdateManager] Update check is already in progress. Skipping duplicate run.');
+      return;
+    }
+    _isProcessingUpdates = true;
     try {
       // 1. Mandatory Check: Always check for Force Updates from backend API first.
       // Force update overrides user preferences as the app cannot continue without it.
@@ -94,6 +100,8 @@ class AppUpdateManager {
       }
     } catch (e) {
       debugPrint('[AppUpdateManager] Error processing updates: $e');
+    } finally {
+      _isProcessingUpdates = false;
     }
   }
 }
