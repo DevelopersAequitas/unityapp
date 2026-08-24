@@ -374,12 +374,12 @@ class ApiService {
 
   Exception _handleException(dynamic e) {
     final errStr = e.toString().toLowerCase();
-    if (errStr.contains('socketexception') ||
-        errStr.contains('network') ||
-        errStr.contains('connection') ||
-        errStr.contains('failed host lookup') ||
-        errStr.contains('timeout') ||
-        errStr.contains('timed out')) {
+    if (errStr.contains('timeout') || errStr.contains('timed out')) {
+      return Exception('Request timed out. Server is taking too long to respond. Please try again.');
+    }
+    if (errStr.contains('failed host lookup') ||
+        errStr.contains('no address associated with hostname') ||
+        errStr.contains('network is unreachable')) {
       return Exception('You are offline. Connect to network.');
     }
     if (AppEnvironment.flavor == Flavor.dev) {

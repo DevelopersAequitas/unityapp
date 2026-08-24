@@ -611,10 +611,62 @@ DOB: ${p.dob} | Gender: ${p.gender}
   }
 
   Future<void> _pickIntroVideo() async {
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Select Video Source',
+                style: AppTypography.titleSmall.bold,
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.videocam_rounded, color: AppColor.buttonbackgroundcolor),
+                ),
+                title: const Text('Record Video (Camera)', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Record a short intro (max 30s)'),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.video_library_rounded, color: Colors.blue),
+                ),
+                title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Select a video from your gallery (max 30s)'),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
     final XFile? file = await _picker.pickVideo(
-      source: ImageSource.gallery,
+      source: source,
       maxDuration: const Duration(seconds: 30),
     );
+
     if (file != null) {
       final File videoFile = File(file.path);
       if (mounted) {

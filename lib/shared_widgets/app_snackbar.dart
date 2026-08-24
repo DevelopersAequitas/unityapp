@@ -16,15 +16,13 @@ class AppSnackBar {
 
     String displayMessage = message;
     final lowerMsg = message.toLowerCase();
-    final isOffline = lowerMsg.contains('timed out') ||
-        lowerMsg.contains('timeout') ||
-        lowerMsg.contains('network') ||
-        lowerMsg.contains('connection') ||
-        lowerMsg.contains('host') ||
-        lowerMsg.contains('socket') ||
-        lowerMsg.contains('offline');
+    final isTrueOffline = lowerMsg.contains('failed host lookup') ||
+        lowerMsg.contains('no address associated with hostname') ||
+        lowerMsg.contains('network is unreachable') ||
+        lowerMsg == 'offline' ||
+        lowerMsg == 'you are offline';
 
-    if (isOffline) {
+    if (isTrueOffline) {
       displayMessage = "You are offline. Connect to network.";
     }
 

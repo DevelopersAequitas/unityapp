@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:dio/dio.dart' as dio_pkg;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' as http_parser;
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
@@ -191,25 +194,8 @@ class ProfileService {
       }
       _debugUploaddebugPrint(uploadId, '🔐 AUTH_TOKEN_ACQUIRED');
 
-      // Create multipart request to /files/upload
-      final uri = Uri.parse('$baseUrl/files/upload');
-      final request = http.MultipartRequest('POST', uri);
-
-      // Add authorization header
-      request.headers['Authorization'] = 'Bearer $token';
-      request.headers['Accept'] = 'application/json';
-
-      _debugUploaddebugPrint(uploadId, '📝 READING_FILE_BYTES');
-      // Read file bytes
-      final fileBytes = await file.readAsBytes();
-      final fileName = file.path.split('/').last;
-      _debugUploaddebugPrint(
-        uploadId,
-        '✅ FILE_BYTES_READ: ${fileBytes.length} bytes',
-      );
-
-      // Determine field name and content type based on file type
-      final fileExtension = fileName.split('.').last.toLowerCase();
+      final fileName = file.path.split(RegExp(r'[/\\]')).last;
+      final fileExtension = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : '';
       final isVideo = [
         'mp4',
         'mov',
@@ -223,70 +209,79 @@ class ProfileService {
         '🎯 FILE_TYPE: extension=$fileExtension, isVideo=$isVideo, platform=${Platform.operatingSystem}',
       );
 
-      // API expects 'file' as the field name
-      final fieldName = 'file';
-
       // Determine content type
-      String? contentType;
+      String contentTypeStr;
       if (isVideo) {
-        // iOS requires special handling for MOV files
         if (Platform.isIOS && fileExtension == 'mov') {
-          contentType = 'video/quicktime';
-          _debugUploaddebugPrint(
-            uploadId,
-            '📹 iOS_MOV_DETECTED: using video/quicktime',
-          );
+          contentTypeStr = 'video/quicktime';
         } else {
-          contentType = 'video/$fileExtension';
-          _debugUploaddebugPrint(
-            uploadId,
-            '📹 VIDEO_CONTENT_TYPE: video/$fileExtension',
-          );
+          contentTypeStr = 'video/$fileExtension';
         }
       } else {
         switch (fileExtension) {
           case 'jpg':
           case 'jpeg':
-            contentType = 'image/jpeg';
+            contentTypeStr = 'image/jpeg';
             break;
           case 'png':
-            contentType = 'image/png';
+            contentTypeStr = 'image/png';
             break;
           case 'gif':
-            contentType = 'image/gif';
+            contentTypeStr = 'image/gif';
             break;
           case 'webp':
-            contentType = 'image/webp';
+            contentTypeStr = 'image/webp';
             break;
           default:
-            contentType = 'image/jpeg';
+            contentTypeStr = 'image/jpeg';
         }
-        _debugUploaddebugPrint(
-          uploadId,
-          '🖼️ IMAGE_CONTENT_TYPE: $contentType',
-        );
       }
 
-      // Create multipart file
-      final multipartFile = http.MultipartFile.fromBytes(
-        fieldName,
-        fileBytes,
-        filename: fileName,
-        contentType: http.MediaType.parse(contentType),
+      final mimeParts = contentTypeStr.split('/');
+      final mediaType = http_parser.MediaType(
+        mimeParts.first,
+        mimeParts.length > 1 ? mimeParts[1] : 'octet-stream',
       );
 
-      request.files.add(multipartFile);
+      final dio = dio_pkg.Dio(
+        dio_pkg.BaseOptions(
+          connectTimeout: const Duration(minutes: 2),
+          sendTimeout: const Duration(minutes: 10),
+          receiveTimeout: const Duration(minutes: 10),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0',
+          },
+        ),
+      );
 
+      final formData = dio_pkg.FormData.fromMap({
+        'file': await dio_pkg.MultipartFile.fromFile(
+          file.path,
+          filename: fileName,
+          contentType: mediaType,
+        ),
+      });
+
+      final uploadUrl = '$baseUrl/files/upload';
       _debugUploaddebugPrint(
         uploadId,
-        '📦 MULTIPART_FILE_CREATED: $fileName ($contentType)',
+        '📦 SENDING_DIO_REQUEST_TO: $uploadUrl ($fileName, $contentTypeStr)',
       );
-      _debugUploaddebugPrint(uploadId, '🌐 SENDING_REQUEST_TO: $uri');
 
-      // Send request
-      _debugUploaddebugPrint(uploadId, '⏱️ REQUEST_SEND_START');
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
+      final response = await dio.post(
+        uploadUrl,
+        data: formData,
+        onSendProgress: (sent, total) {
+          if (total > 0 && kDebugMode) {
+            final progress = (sent / total * 100).toStringAsFixed(1);
+            debugPrint('📤 UPLOAD_PROGRESS[$uploadId]: $progress% ($sent / $total bytes)');
+          }
+        },
+      );
 
       _debugUploaddebugPrint(
         uploadId,
@@ -298,11 +293,19 @@ class ProfileService {
           uploadId,
           '✅ RESPONSE_SUCCESS: statusCode=${response.statusCode}',
         );
-        final responseBody = response.body;
-        final data = jsonDecode(responseBody);
+
+        final dynamic rawData = response.data;
+        Map<String, dynamic> data;
+        if (rawData is Map<String, dynamic>) {
+          data = rawData;
+        } else if (rawData is String) {
+          data = jsonDecode(rawData);
+        } else {
+          data = <String, dynamic>{};
+        }
 
         // Check if there is a nested original failure response from Laravel/Nestjs
-        if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+        if (data['data'] is Map<String, dynamic>) {
           final nestedData = data['data'] as Map<String, dynamic>;
           if (nestedData['original'] is Map<String, dynamic>) {
             final original = nestedData['original'] as Map<String, dynamic>;
@@ -321,19 +324,31 @@ class ProfileService {
         String? fileId;
         String? fileUrl;
         try {
-          if (data is Map<String, dynamic>) {
-            // Check direct keys first
-            fileId = data['id']?.toString() ??
-                data['file_id']?.toString() ??
-                data['fileId']?.toString() ??
-                data['file_url']?.toString() ??
-                data['fileUrl']?.toString() ??
-                data['url']?.toString() ??
-                data['path']?.toString();
+          // Check direct keys first
+          fileId = data['id']?.toString() ??
+              data['file_id']?.toString() ??
+              data['fileId']?.toString() ??
+              data['file_url']?.toString() ??
+              data['fileUrl']?.toString() ??
+              data['url']?.toString() ??
+              data['path']?.toString();
 
-            // Check nested 'file' object
-            if (fileId == null && data['file'] is Map<String, dynamic>) {
-              final nested = data['file'] as Map<String, dynamic>;
+          // Check nested 'file' object
+          if (fileId == null && data['file'] is Map<String, dynamic>) {
+            final nested = data['file'] as Map<String, dynamic>;
+            fileId = nested['id']?.toString() ??
+                nested['file_id']?.toString() ??
+                nested['fileId']?.toString() ??
+                nested['file_url']?.toString() ??
+                nested['fileUrl']?.toString() ??
+                nested['url']?.toString() ??
+                nested['path']?.toString();
+          }
+
+          // Check nested 'data' object or list
+          if (fileId == null) {
+            if (data['data'] is Map<String, dynamic>) {
+              final nested = data['data'] as Map<String, dynamic>;
               fileId = nested['id']?.toString() ??
                   nested['file_id']?.toString() ??
                   nested['fileId']?.toString() ??
@@ -341,53 +356,39 @@ class ProfileService {
                   nested['fileUrl']?.toString() ??
                   nested['url']?.toString() ??
                   nested['path']?.toString();
+            } else if (data['data'] is List) {
+              final list = data['data'] as List;
+              if (list.isNotEmpty && list.first is Map) {
+                final firstItem = list.first as Map<String, dynamic>;
+                fileId = firstItem['id']?.toString() ??
+                    firstItem['file_id']?.toString() ??
+                    firstItem['fileId']?.toString() ??
+                    firstItem['file_url']?.toString() ??
+                    firstItem['fileUrl']?.toString() ??
+                    firstItem['url']?.toString() ??
+                    firstItem['path']?.toString();
+              }
             }
+          }
 
-            // Check nested 'data' object or list
-            if (fileId == null) {
-              if (data['data'] is Map<String, dynamic>) {
-                final nested = data['data'] as Map<String, dynamic>;
-                fileId = nested['id']?.toString() ??
-                    nested['file_id']?.toString() ??
-                    nested['fileId']?.toString() ??
-                    nested['file_url']?.toString() ??
-                    nested['fileUrl']?.toString() ??
-                    nested['url']?.toString() ??
-                    nested['path']?.toString();
-              } else if (data['data'] is List) {
-                final list = data['data'] as List;
-                if (list.isNotEmpty && list.first is Map) {
-                  final firstItem = list.first as Map<String, dynamic>;
-                  fileId = firstItem['id']?.toString() ??
-                      firstItem['file_id']?.toString() ??
-                      firstItem['fileId']?.toString() ??
-                      firstItem['file_url']?.toString() ??
-                      firstItem['fileUrl']?.toString() ??
-                      firstItem['url']?.toString() ??
-                      firstItem['path']?.toString();
+          // Ultimate fallback: scan for any string values in root keys matching id/url/path
+          if (fileId == null) {
+            for (final entry in data.entries) {
+              final k = entry.key.toLowerCase();
+              if (entry.value != null &&
+                  (k.contains('id') || k.contains('url') || k.contains('path') || k.contains('file'))) {
+                if (entry.value is! Map && entry.value is! List) {
+                  fileId = entry.value.toString();
+                  break;
                 }
               }
             }
+          }
 
-            // Ultimate fallback: scan for any string values in root keys matching id/url/path
-            if (fileId == null) {
-              for (final entry in data.entries) {
-                final k = entry.key.toLowerCase();
-                if (entry.value != null &&
-                    (k.contains('id') || k.contains('url') || k.contains('path') || k.contains('file'))) {
-                  if (entry.value is! Map && entry.value is! List) {
-                    fileId = entry.value.toString();
-                    break;
-                  }
-                }
-              }
-            }
-
-            // Extract file URL if present, fallback to fileId
-            fileUrl = data['url']?.toString() ?? data['file_url']?.toString() ?? data['fileUrl']?.toString();
-            if (fileUrl == null && data['data'] is Map<String, dynamic>) {
-              fileUrl = data['data']['url']?.toString() ?? data['data']['file_url']?.toString() ?? data['data']['fileUrl']?.toString();
-            }
+          // Extract file URL if present, fallback to fileId
+          fileUrl = data['url']?.toString() ?? data['file_url']?.toString() ?? data['fileUrl']?.toString();
+          if (fileUrl == null && data['data'] is Map<String, dynamic>) {
+            fileUrl = data['data']['url']?.toString() ?? data['data']['file_url']?.toString() ?? data['data']['fileUrl']?.toString();
           }
         } catch (e) {
           _debugUploaddebugPrint(uploadId, '❌ ERROR_EXTRACTING_FILE_ID: $e');
@@ -416,29 +417,35 @@ class ProfileService {
           'message': 'File uploaded successfully',
         };
       } else {
-        // Log error response for debugging
         _debugUploaddebugPrint(
           uploadId,
           '❌ UPLOAD_FAILED: statusCode=${response.statusCode}',
         );
-
-        final errorBody = response.body;
-        String errorMessage = 'Failed to upload file';
-        try {
-          final errorData = jsonDecode(errorBody);
-          errorMessage =
-              errorData['message'] ??
-              errorData['error'] ??
-              errorData['errors']?.toString() ??
-              'Failed to upload file';
-        } catch (e) {
-          errorMessage = 'Server error: ${response.statusCode}';
-        }
-
-        _debugUploaddebugPrint(uploadId, '📛 ERROR_MESSAGE: $errorMessage');
-
-        return {'success': false, 'message': errorMessage};
+        return {
+          'success': false,
+          'message': 'Server error: ${response.statusCode}',
+        };
       }
+    } on dio_pkg.DioException catch (e) {
+      _debugUploaddebugPrint(uploadId, '❌ DIO_EXCEPTION: ${e.type} status=${e.response?.statusCode}');
+      String errorMessage = 'Failed to upload video';
+      if (e.type == dio_pkg.DioExceptionType.sendTimeout ||
+          e.type == dio_pkg.DioExceptionType.receiveTimeout ||
+          e.type == dio_pkg.DioExceptionType.connectionTimeout ||
+          e.response?.statusCode == 504) {
+        errorMessage = 'Upload timed out (504 Gateway Timeout). The video file is too large for the network connection. Please select a video under 20 MB (max 30s).';
+      } else if (e.response?.statusCode == 413) {
+        errorMessage = 'Video file is too large for the server (413 Payload Too Large). Please choose a shorter video under 20 MB.';
+      } else if (e.response?.data is Map && e.response?.data['message'] != null) {
+        errorMessage = e.response?.data['message'].toString() ?? errorMessage;
+      } else if (e.message != null && e.message!.isNotEmpty) {
+        errorMessage = e.message!;
+      }
+
+      return {
+        'success': false,
+        'message': errorMessage,
+      };
     } catch (e) {
       _debugUploaddebugPrint(uploadId, '💥 EXCEPTION_CAUGHT: $e');
       return {
@@ -935,18 +942,13 @@ class ProfileService {
         'success': false,
         'message': 'Network error. Please check your connection.',
       };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error. Please check your connection.',
-      };
     }
   }
 
   /// Records a profile view when viewing another user's profile.
   /// 
   /// API Endpoint: POST https://dev.peersunity.com/api/v1/profile/view
-  /// Request Body: {"viewed_id": "<viewed_user_uuid>"}
+  /// Request Body: `{"viewed_id": "<viewed_user_uuid>"}`
   Future<Map<String, dynamic>> recordProfileView(String viewedId) async {
     try {
       if (viewedId.trim().isEmpty) {

@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/update_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/upload_profile_file_usecase.dart';
@@ -405,6 +406,17 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
 
       await updateProfileUseCase(data: payload);
       debugPrint('✅ Profile updated successfully');
+
+      // Persist intro video ID & URL locally so Intro Videos Screen can display it immediately
+      if (event.introVideoId != null && event.introVideoId!.isNotEmpty) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final resolvedUrl = MediaUrlUtils.resolveMediaUrl(event.introVideoId!);
+          await prefs.setString('my_saved_intro_video_id', event.introVideoId!);
+          await prefs.setString('my_saved_intro_video_url', resolvedUrl);
+        } catch (_) {}
+      }
+
       emit(const EditProfileSuccess('Profile updated successfully!'));
     } catch (e) {
       debugPrint('❌ Profile update failed: $e');
@@ -462,6 +474,25 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
     emit(const VideoUploading());
     try {
       final fileId = await uploadProfileFileUseCase(event.file);
+      final resolvedUrl = MediaUrlUtils.resolveMediaUrl(fileId);
+
+      // 1. Immediately persist intro video to SharedPreferences so it shows in Intro Videos tab
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('my_saved_intro_video_id', fileId);
+        await prefs.setString('my_saved_intro_video_url', resolvedUrl);
+      } catch (_) {}
+
+      // 2. Immediately patch profile with intro video ID
+      try {
+        await updateProfileUseCase(data: {
+          'intro_video_id': _sanitizeId(fileId),
+          'intro_video_url': resolvedUrl,
+        });
+      } catch (e) {
+        debugPrint('[EditProfileBloc] Note: Immediate profile sync failed, will be saved on form submit: $e');
+      }
+
       emit(VideoUploadSuccess(fileId: fileId));
     } catch (e) {
       emit(VideoUploadError(message: e.toString()));

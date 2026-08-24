@@ -25,6 +25,9 @@ class IntroVideosScreen extends StatefulWidget {
 
 class _IntroVideosScreenState extends State<IntroVideosScreen> {
   final ApiService _apiService = ApiService();
+  static List<dynamic>? _memoryCachedVideos;
+  static DateTime? _lastFetchTime;
+
   List<dynamic> _allVideos = [];
   List<dynamic> _filteredVideos = [];
   List<String> _watchedVideos = [];
@@ -37,14 +40,66 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
   void initState() {
     super.initState();
     _loadWatchedVideos();
-    _fetchIntroVideos();
+    _initAndLoadCachedVideos();
+  }
+
+  Future<void> _initAndLoadCachedVideos() async {
+    // 1. If in-memory cache exists, render IMMEDIATELY (0ms load time)
+    if (_memoryCachedVideos != null && _memoryCachedVideos!.isNotEmpty) {
+      if (mounted) {
+        setState(() {
+          _allVideos = List<dynamic>.from(_memoryCachedVideos!);
+          _isLoading = false;
+          _errorMessage = '';
+        });
+        _applyFilter(_selectedFilter);
+      }
+
+      // Check if cache is older than 5 minutes; if so, refresh in background
+      final isStale =
+          _lastFetchTime == null ||
+          DateTime.now().difference(_lastFetchTime!) >
+              const Duration(minutes: 5);
+      if (isStale) {
+        _fetchIntroVideos(isBackgroundRefresh: true);
+      }
+      return;
+    }
+
+    // 2. Check persistent disk cache from SharedPreferences
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedJsonStr = prefs.getString('cached_intro_videos_list_v1');
+      if (cachedJsonStr != null && cachedJsonStr.isNotEmpty) {
+        final List<dynamic> decoded = json.decode(cachedJsonStr);
+        if (decoded.isNotEmpty) {
+          _memoryCachedVideos = decoded;
+          if (mounted) {
+            setState(() {
+              _allVideos = List<dynamic>.from(decoded);
+              _isLoading = false;
+              _errorMessage = '';
+            });
+            _applyFilter(_selectedFilter);
+          }
+          // Refresh in background
+          _fetchIntroVideos(isBackgroundRefresh: true);
+          return;
+        }
+      }
+    } catch (_) {}
+
+    // 3. No cache available at all -> fetch with loading spinner
+    _fetchIntroVideos(isBackgroundRefresh: false);
   }
 
   Future<void> _loadWatchedVideos() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _watchedVideos = prefs.getStringList('watched_intro_videos') ?? [];
-    });
+    if (mounted) {
+      setState(() {
+        _watchedVideos = prefs.getStringList('watched_intro_videos') ?? [];
+      });
+    }
   }
 
   Future<void> _markVideoAsWatched(String videoId) async {
@@ -52,7 +107,7 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
       final prefs = await SharedPreferences.getInstance();
       _watchedVideos.add(videoId);
       await prefs.setStringList('watched_intro_videos', _watchedVideos);
-      setState(() {});
+      if (mounted) setState(() {});
     }
   }
 
@@ -120,7 +175,11 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     return MediaUrlUtils.resolveMediaUrl(rawStr);
   }
 
-  Future<void> _fetchIntroVideos() async {
+  Future<void> _fetchIntroVideos({bool isBackgroundRefresh = false}) async {
+    if (!isBackgroundRefresh && _allVideos.isEmpty) {
+      if (mounted) setState(() => _isLoading = true);
+    }
+
     try {
       List<dynamic> combinedVideos = [];
       final currentUserId = ((await AuthStorage().getUserId()) ?? '').trim();
@@ -215,6 +274,19 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
         }
       } catch (_) {}
 
+      // Cache videos to in-memory and persistent disk
+      if (combinedVideos.isNotEmpty) {
+        _memoryCachedVideos = combinedVideos;
+        _lastFetchTime = DateTime.now();
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(
+            'cached_intro_videos_list_v1',
+            json.encode(combinedVideos),
+          );
+        } catch (_) {}
+      }
+
       if (mounted) {
         setState(() {
           _allVideos = combinedVideos;
@@ -224,7 +296,7 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
         _applyFilter(_selectedFilter);
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && _allVideos.isEmpty) {
         setState(() {
           _errorMessage = 'An error occurred while loading intro videos.';
           _isLoading = false;
@@ -235,6 +307,7 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
 
   void _applyFilter(String filter) async {
     final currentUserId = await AuthStorage().getUserId();
+    if (!mounted) return;
     setState(() {
       _selectedFilter = filter;
       if (filter == 'My Intro') {
@@ -569,45 +642,50 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
   }
 
   Widget _buildGridView(double Function(double) s) {
-    return GridView.builder(
-      padding: EdgeInsets.symmetric(horizontal: s(16), vertical: s(8)),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: s(12),
-        crossAxisSpacing: s(12),
-        childAspectRatio: 0.75,
+    return RefreshIndicator(
+      onRefresh: () => _fetchIntroVideos(isBackgroundRefresh: false),
+      color: AppColor.buttonbackgroundcolor,
+      child: GridView.builder(
+        padding: EdgeInsets.symmetric(horizontal: s(16), vertical: s(8)),
+        physics: const AlwaysScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: s(12),
+          crossAxisSpacing: s(12),
+          childAspectRatio: 0.75,
+        ),
+        itemCount: _filteredVideos.length,
+        itemBuilder: (context, index) {
+          final item = _filteredVideos[index];
+          final displayName = _extractDisplayName(item);
+          final photoUrl = _extractPhotoUrl(item);
+          final videoUrl = _extractVideoUrl(item);
+
+          // Use thumbnail url if available from API
+          String thumbnailUrl =
+              (item['thumbnail_url'] ??
+                      item['intro_video_thumbnail_url'] ??
+                      item['cover_url'] ??
+                      '')
+                  .toString();
+          final userId = _extractUserId(item);
+
+          return _PeerVideoTile(
+            displayName: displayName,
+            photoUrl: photoUrl,
+            thumbnailUrl: thumbnailUrl,
+            videoUrl: videoUrl,
+            userId: userId,
+            scaleFor: s,
+            onPlayTap: () {
+              _markVideoAsWatched(
+                (item['id'] ?? item['_id'] ?? userId).toString(),
+              );
+              _showVideoDialog(videoUrl, userId, displayName, photoUrl, s);
+            },
+          );
+        },
       ),
-      itemCount: _filteredVideos.length,
-      itemBuilder: (context, index) {
-        final item = _filteredVideos[index];
-        final displayName = _extractDisplayName(item);
-        final photoUrl = _extractPhotoUrl(item);
-        final videoUrl = _extractVideoUrl(item);
-
-        // Use thumbnail url if available from API
-        String thumbnailUrl =
-            (item['thumbnail_url'] ??
-                    item['intro_video_thumbnail_url'] ??
-                    item['cover_url'] ??
-                    '')
-                .toString();
-        final userId = _extractUserId(item);
-
-        return _PeerVideoTile(
-          displayName: displayName,
-          photoUrl: photoUrl,
-          thumbnailUrl: thumbnailUrl,
-          videoUrl: videoUrl,
-          userId: userId,
-          scaleFor: s,
-          onPlayTap: () {
-            _markVideoAsWatched(
-              (item['id'] ?? item['_id'] ?? userId).toString(),
-            );
-            _showVideoDialog(videoUrl, userId, displayName, photoUrl, s);
-          },
-        );
-      },
     );
   }
 
@@ -643,7 +721,8 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => MemberProfileScreen(memberId: userId),
+                            builder: (context) =>
+                                MemberProfileScreen(memberId: userId),
                           ),
                         );
                       }
@@ -654,7 +733,9 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
                       width: s(28),
                       height: s(28),
                       decoration: BoxDecoration(
-                        color: photoUrl.isEmpty ? AppColor.secondary : Colors.grey[300],
+                        color: photoUrl.isEmpty
+                            ? AppColor.secondary
+                            : Colors.grey[300],
                         shape: BoxShape.circle,
                         image: photoUrl.isNotEmpty
                             ? DecorationImage(
@@ -812,7 +893,9 @@ class _PeerVideoTile extends StatelessWidget {
                       width: s(28),
                       height: s(28),
                       decoration: BoxDecoration(
-                        color: photoUrl.isEmpty ? AppColor.secondary : Colors.grey[300],
+                        color: photoUrl.isEmpty
+                            ? AppColor.secondary
+                            : Colors.grey[300],
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 1.5),
                         image: photoUrl.isNotEmpty
@@ -1107,7 +1190,9 @@ class _LocalVideoPreviewPlayerState extends State<_LocalVideoPreviewPlayer> {
 String _getInitials(String name) {
   if (name.trim().isEmpty) return '?';
   final parts = name.trim().split(RegExp(r'\s+'));
-  if (parts.length > 1 && parts[0].isNotEmpty && parts[parts.length - 1].isNotEmpty) {
+  if (parts.length > 1 &&
+      parts[0].isNotEmpty &&
+      parts[parts.length - 1].isNotEmpty) {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   } else if (parts.isNotEmpty && parts[0].isNotEmpty) {
     return parts[0][0].toUpperCase();
