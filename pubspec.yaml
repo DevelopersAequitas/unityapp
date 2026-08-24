@@ -126,6 +126,7 @@ dependencies:
   phone_number_hint: ^0.0.6
   shorebird_code_push: ^2.0.7
   connectivity_plus: ^6.0.5
+  upgrader: ^13.7.0
 
 
 dev_dependencies:
@@ -163,7 +164,9 @@ flutter:
     - assets/icon.png
     - assets/qr-logo.png
     - assets/sounds/coin_reward.mp3
+    - assets/animations/
     - assets/animations/confetti_ubii.json
+    - assets/animations/Mobile App Maintenance.json
     - assets/typing.json
     - assets/unity.png
     - assets/greenpreneur_logo.png

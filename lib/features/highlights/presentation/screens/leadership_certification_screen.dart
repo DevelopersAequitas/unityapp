@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/highlights/data/datasources/leadership_certification_remote_datasource.dart';
 import 'package:unity/features/highlights/data/repositories_impl/leadership_certification_repository_impl.dart';
 import 'package:unity/features/highlights/domain/usecases/get_leadership_certification_questions_usecase.dart';
@@ -190,7 +189,7 @@ class _LeadershipCertificationViewState
               titleText: 'Leadership Certificate',
               actions: [
                 IconButton(
-                  icon: const Icon(Iconsax.archive_book),
+                  icon: const Icon(Icons.history_rounded, size: 24),
                   tooltip: 'History',
                   onPressed: () {
                     Navigator.push(

@@ -507,15 +507,19 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     switch (AppEnvironment.product) {
       case Product.peers:
         if (appName != null && (appName.contains('greenpreneur') || appName.contains('fempreneur') || appName.contains('fampreneur'))) {
+          debugPrint('[AppConfig] Rejected because appName "$appName" is not peers');
           return false;
         }
         if (peerLabel != null && (peerLabel.contains('green') || peerLabel.contains('fem'))) {
+          debugPrint('[AppConfig] Rejected because peerLabel "$peerLabel" is not peers');
           return false;
         }
         if (circleLabel != null && (circleLabel.contains('eco') || circleLabel.contains('fem'))) {
+          debugPrint('[AppConfig] Rejected because circleLabel "$circleLabel" is not peers');
           return false;
         }
         if (primaryColor != null && (primaryColor.contains('0f8307') || primaryColor.contains('6a1b9a'))) {
+          debugPrint('[AppConfig] Rejected because primaryColor "$primaryColor" is for another flavor');
           return false;
         }
         return true;
@@ -590,9 +594,10 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
   /// Does not throw/fail app startup if the server is unreachable.
   Future<void> fetchFromServer() async {
     try {
-      debugPrint('[AppConfig] Fetching config from server: ${ApiEndpoints.appConfig}');
+      final endpoint = '${ApiEndpoints.appConfig}?product=${AppEnvironment.product.name}';
+      debugPrint('[AppConfig] Fetching config from server: $endpoint');
       final response = await _apiService.get(
-        ApiEndpoints.appConfig,
+        endpoint,
         requiresAuth: false, // Bootstrapper can be fetched before login
       );
 

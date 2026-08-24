@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/features/highlights/presentation/widgets/certification_history_card.dart';
 import 'package:unity/services/api_service.dart';
@@ -174,7 +173,7 @@ class _LeadershipCertificationHistoryScreenState
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Iconsax.verify, size: 56, color: AppColor.textTertiary),
+            Icon(Icons.verified_outlined, size: 56, color: AppColor.textTertiary),
             const SizedBox(height: 16),
             Text(
               'No Submissions Yet',
@@ -217,7 +216,7 @@ class _LeadershipCertificationHistoryScreenState
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Iconsax.info_circle, size: 48, color: AppColor.error),
+            Icon(Icons.error_outline_rounded, size: 48, color: AppColor.error),
             const SizedBox(height: 12),
             Text(
               _errorMessage ?? 'Something went wrong',

@@ -51,31 +51,58 @@ class _LoginOtpVerificationScreenState
 
   Timer? _timer;
   int _secondsRemaining = 30;
+  int _resendAttempts = 0;
 
-  void _startTimer() {
-    setState(() {
-      _secondsRemaining = 30;
-    });
+  int get _nextTimerDuration => _resendAttempts >= 1 ? 60 : 30;
+
+  String _formatDuration(int totalSeconds) {
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+    if (minutes > 0) {
+      return '$minutes:${seconds.toString().padLeft(2, '0')}';
+    }
+    return '${seconds}s';
+  }
+
+  String get _formattedTarget {
+    if (_isEmail) return widget.emailOrPhone;
+    final raw = widget.emailOrPhone.replaceAll(RegExp(r'[^\d]'), '');
+    if (raw.startsWith('91') && raw.length == 12) {
+      return '+91 ${raw.substring(2, 7)} ${raw.substring(7)}';
+    }
+    if (raw.length == 10) {
+      return '+91 ${raw.substring(0, 5)} ${raw.substring(5)}';
+    }
+    return widget.emailOrPhone.startsWith('+')
+        ? widget.emailOrPhone
+        : '+${widget.emailOrPhone}';
+  }
+
+  void _startTimer([int? seconds]) {
     _timer?.cancel();
+    final duration = seconds ?? (_resendAttempts >= 1 ? 60 : 30);
+    setState(() {
+      _secondsRemaining = duration;
+    });
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        setState(() {
-          if (_secondsRemaining > 0) {
-            _secondsRemaining--;
-          } else {
-            _timer?.cancel();
-          }
-        });
-      } else {
+      if (!mounted) {
         timer.cancel();
+        return;
       }
+      setState(() {
+        if (_secondsRemaining > 0) {
+          _secondsRemaining--;
+        } else {
+          _timer?.cancel();
+        }
+      });
     });
   }
 
   @override
   void initState() {
     super.initState();
-    _startTimer();
+    _startTimer(30);
     // Auto-focus first OTP field
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 300), () {
@@ -168,6 +195,9 @@ class _LoginOtpVerificationScreenState
   /// Handles resend OTP
   void _handleResendOtp() {
     if (_secondsRemaining > 0) return;
+
+    _resendAttempts++;
+    _startTimer(_nextTimerDuration);
 
     // Clear all OTP fields (reset to space placeholder)
     for (int i = 0; i < 4; i++) {
@@ -376,11 +406,14 @@ class _LoginOtpVerificationScreenState
         // Handle state changes
         if (state is OtpSent) {
           // OTP resent successfully using standard AppSnackBar
+          final target = _isEmail ? 'email' : 'WhatsApp';
           AppSnackBar.showSuccess(
             context,
-            'OTP resent to ${widget.emailOrPhone}',
+            'OTP resent to your $target: $_formattedTarget',
           );
-          _startTimer();
+          if (_secondsRemaining == 0) {
+            _startTimer(_nextTimerDuration);
+          }
         } else if (state is LoginSuccess) {
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).clearSnackBars();
@@ -556,14 +589,26 @@ class _LoginOtpVerificationScreenState
                                 width: 68,
                                 height: 68,
                                 decoration: BoxDecoration(
-                                  color: AppColor.secondary,
+                                  color: _isEmail
+                                      ? AppColor.secondary
+                                      : const Color(0xFF25D366),
                                   borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: (_isEmail
+                                              ? AppColor.secondary
+                                              : const Color(0xFF25D366))
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
                                 ),
                                 child: Center(
                                   child: Icon(
                                     _isEmail
                                         ? Icons.email_outlined
-                                        : Icons.phone_outlined,
+                                        : Icons.chat_bubble_outline_rounded,
                                     color: Colors.white,
                                     size: 32,
                                   ),
@@ -572,21 +617,27 @@ class _LoginOtpVerificationScreenState
                               const SizedBox(height: 16),
                               Text(
                                 _isEmail
-                                    ? "Check your email"
-                                    : "Check your phone",
+                                    ? "Check your Email"
+                                    : "Check your WhatsApp",
                                 style: AppTypography.title.copyWith(
                                   color: AppColor.secondary,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(
-                                _isEmail
-                                    ? "Enter the 4-digit code sent to your email to verify your identity"
-                                    : "Enter the 4-digit code we sent to verify your identity",
-                                textAlign: TextAlign.center,
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: Colors.grey.shade500,
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: Text(
+                                  _isEmail
+                                      ? "Enter the 4-digit code sent to\n$_formattedTarget"
+                                      : "Enter the 4-digit code sent to your WhatsApp\n$_formattedTarget",
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: Colors.grey.shade600,
+                                    height: 1.4,
+                                  ),
                                 ),
                               ),
                             ],
@@ -634,15 +685,48 @@ class _LoginOtpVerificationScreenState
                         // Resend Timer Countdown or link
                         Center(
                           child: _secondsRemaining > 0
-                              ? Text(
-                                  "Resend in ${_secondsRemaining}s",
-                                  style: AppTypography.bodySmall.medium
-                                      .copyWith(color: Colors.grey.shade600),
+                              ? Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade100,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: Colors.grey.shade300,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.timer_outlined,
+                                        size: 16,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        "Resend in ${_formatDuration(_secondsRemaining)}",
+                                        style: AppTypography.bodySmall.medium
+                                            .copyWith(
+                                              color: Colors.grey.shade700,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 )
-                              : TextButton(
+                              : TextButton.icon(
                                   onPressed: isLoading
                                       ? null
                                       : _handleResendOtp,
+                                  icon: Icon(
+                                    Icons.refresh_rounded,
+                                    size: 16,
+                                    color: AppColor.buttonbackgroundcolor,
+                                  ),
                                   style: TextButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
@@ -652,8 +736,10 @@ class _LoginOtpVerificationScreenState
                                     tapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,
                                   ),
-                                  child: Text(
-                                    "Resend OTP",
+                                  label: Text(
+                                    _isEmail
+                                        ? "Resend OTP via Email"
+                                        : "Resend OTP via WhatsApp",
                                     style: AppTypography.bodySmall.bold
                                         .copyWith(
                                           color: AppColor.buttonbackgroundcolor,
@@ -716,7 +802,9 @@ class _LoginOtpVerificationScreenState
                               color: Colors.grey.shade600,
                             ),
                             label: Text(
-                              _isEmail ? "Change email" : "Change number",
+                              _isEmail
+                                  ? "Change email"
+                                  : "Change WhatsApp number",
                               style: AppTypography.bodySmall.medium.copyWith(
                                 color: Colors.grey.shade600,
                               ),

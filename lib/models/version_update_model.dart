@@ -1,14 +1,17 @@
+import 'dart:io';
+
 /// Model for version update information
 ///
-/// Matches backend API response from: GET /api/v1/app/version
+/// Matches backend API response from: GET /api/v1/app/version or Admin App Updates Manager
 class VersionUpdateModel {
-  final String? minVersion; // Minimum version required for force update
+  final String? minVersion; // Minimum version required for force update (critical_version)
   final String? latestVersion; // Latest available version
-  final String? updateType; // "force", "optional", etc.
+  final String? updateType; // "force", "optional", "mandatory", etc.
   final String? appStoreUrl; // iOS App Store URL
   final String? playStoreUrl; // Google Play Store URL
-  final String?
-  currentVersion; // Current installed app version (set at runtime)
+  final String? currentVersion; // Current installed app version (set at runtime)
+  final bool isActive; // Whether update checking is enabled in backend admin panel
+  final String? releaseNotes; // Release notes from backend
 
   VersionUpdateModel({
     this.minVersion,
@@ -17,17 +20,95 @@ class VersionUpdateModel {
     this.appStoreUrl,
     this.playStoreUrl,
     this.currentVersion,
+    this.isActive = true,
+    this.releaseNotes,
   });
 
   /// Factory constructor to create from API response JSON
-  /// Expects response format from backend
-  factory VersionUpdateModel.fromJson(Map<String, dynamic> json) {
+  /// Handles both flat JSON and platform-nested configs ({android: {...}, ios: {...}})
+  factory VersionUpdateModel.fromJson(Map<String, dynamic> rawJson) {
+    Map<String, dynamic> json = rawJson;
+
+    // 1. Check if response is wrapped under 'data'
+    if (json['data'] is Map<String, dynamic>) {
+      json = json['data'] as Map<String, dynamic>;
+    }
+
+    // 2. Check for platform-specific nested objects (Android vs iOS)
+    if (Platform.isAndroid) {
+      if (json['android'] is Map<String, dynamic>) {
+        json = json['android'] as Map<String, dynamic>;
+      } else if (json['android_config'] is Map<String, dynamic>) {
+        json = json['android_config'] as Map<String, dynamic>;
+      }
+    } else if (Platform.isIOS) {
+      if (json['ios'] is Map<String, dynamic>) {
+        json = json['ios'] as Map<String, dynamic>;
+      } else if (json['ios_config'] is Map<String, dynamic>) {
+        json = json['ios_config'] as Map<String, dynamic>;
+      }
+    }
+
+    // 3. Extract active flag (if false, update prompt is disabled by admin)
+    bool activeFlag = true;
+    if (json.containsKey('active')) {
+      activeFlag = json['active'] == true || json['active'] == 1 || json['active'] == '1';
+    } else if (json.containsKey('is_active')) {
+      activeFlag = json['is_active'] == true || json['is_active'] == 1 || json['is_active'] == '1';
+    } else if (json.containsKey('status')) {
+      activeFlag = json['status'] == true || json['status'] == 1 || json['status'] == '1' || json['status'] == 'active';
+    }
+
+    // 4. Extract critical/min version
+    final minVer = (json['critical_version'] ??
+            json['critical_version_forced'] ??
+            json['min_version'] ??
+            json['minVersion'] ??
+            json['force_version'])
+        ?.toString();
+
+    // 5. Extract latest version
+    final latestVer = (json['latest_version'] ??
+            json['latestVersion'] ??
+            json['version'] ??
+            json['app_version'])
+        ?.toString();
+
+    // 6. Extract update level / type
+    final updateLvl = (json['update_level'] ??
+            json['update_type'] ??
+            json['type'] ??
+            json['level'])
+        ?.toString();
+
+    // 7. Extract Store URLs
+    final appUrl = (json['app_store_url'] ??
+            json['appstore_url'] ??
+            json['ios_url'] ??
+            json['store_url'])
+        ?.toString();
+
+    final playUrl = (json['play_store_url'] ??
+            json['playstore_url'] ??
+            json['android_url'] ??
+            json['store_url'])
+        ?.toString();
+
+    // 8. Extract Release Notes
+    final notes = (json['release_notes'] ??
+            json['notes'] ??
+            json['description'] ??
+            json['whats_new'])
+        ?.toString();
+
     return VersionUpdateModel(
-      minVersion: json['min_version'] as String?,
-      latestVersion: json['latest_version'] as String?,
-      updateType: json['update_type'] as String?,
-      appStoreUrl: json['appstore_url'] as String?,
-      playStoreUrl: json['playstore_url'] as String?,
+      minVersion: minVer,
+      latestVersion: latestVer,
+      updateType: updateLvl,
+      appStoreUrl: appUrl,
+      playStoreUrl: playUrl,
+      isActive: activeFlag,
+      releaseNotes: notes,
     );
   }
 
@@ -38,31 +119,47 @@ class VersionUpdateModel {
     'update_type': updateType,
     'appstore_url': appStoreUrl,
     'playstore_url': playStoreUrl,
+    'is_active': isActive,
+    'release_notes': releaseNotes,
   };
 
   /// Check if force update is required
-  /// Force update whenever any update is available (current < latest)
+  /// Only true if active, AND (current < critical_version OR (update_type is force AND current < latest))
   bool get isForceUpdateRequired {
-    // 1. If current version is below the minimum required version, it's a force update
-    if (currentVersion != null && minVersion != null) {
-      if (compareVersions(currentVersion!, minVersion!) < 0) return true;
+    if (!isActive) return false;
+    if (currentVersion == null) return false;
+
+    // 1. If current version is below the minimum/critical required version
+    if (minVersion != null && minVersion!.isNotEmpty) {
+      if (compareVersions(currentVersion!, minVersion!) < 0) {
+        return true;
+      }
     }
 
-    // 2. Otherwise, check the update_type flag from backend
-    // Only force if type is 'force' AND there is a newer version
-    if (updateType?.toLowerCase() == 'force') {
-      if (currentVersion != null && latestVersion != null) {
-        return compareVersions(currentVersion!, latestVersion!) < 0;
-      }
-      return true;
+    // 2. Check if update_level is set to Force Update
+    final isForceType = updateType != null &&
+        (updateType!.toLowerCase().contains('force') ||
+            updateType!.toLowerCase().contains('critical') ||
+            updateType!.toLowerCase().contains('mandatory'));
+
+    if (isForceType && latestVersion != null && latestVersion!.isNotEmpty) {
+      return compareVersions(currentVersion!, latestVersion!) < 0;
     }
 
     return false;
   }
 
   /// Check if optional update is available
+  /// Only true if active, NOT already force, AND current version < latest version
   bool get isOptionalUpdateAvailable {
-    return updateType?.toLowerCase() == 'optional';
+    if (!isActive) return false;
+    if (isForceUpdateRequired) return false;
+    if (currentVersion == null || latestVersion == null || latestVersion!.isEmpty) {
+      return false;
+    }
+
+    // Only available if installed version is strictly less than latest version
+    return compareVersions(currentVersion!, latestVersion!) < 0;
   }
 
   /// Compare two version strings (e.g., "1.2.3")
@@ -72,17 +169,15 @@ class VersionUpdateModel {
   ///    1 if version1 > version2
   static int compareVersions(String version1, String version2) {
     final v1Parts = version1.split('.').map((e) {
-      // Handle versions with build numbers like "1.7.10+21"
-      final cleanPart = e.split('+')[0];
+      final cleanPart = e.split('+')[0].replaceAll(RegExp(r'[^0-9]'), '');
       return int.tryParse(cleanPart) ?? 0;
     }).toList();
 
     final v2Parts = version2.split('.').map((e) {
-      final cleanPart = e.split('+')[0];
+      final cleanPart = e.split('+')[0].replaceAll(RegExp(r'[^0-9]'), '');
       return int.tryParse(cleanPart) ?? 0;
     }).toList();
 
-    // Pad with zeros to make same length
     final maxLength = v1Parts.length > v2Parts.length
         ? v1Parts.length
         : v2Parts.length;

@@ -35,13 +35,22 @@ class _CoinMilestonesView extends StatefulWidget {
   State<_CoinMilestonesView> createState() => _CoinMilestonesViewState();
 }
 
-class _CoinMilestonesViewState extends State<_CoinMilestonesView> {
+class _CoinMilestonesViewState extends State<_CoinMilestonesView>
+    with SingleTickerProviderStateMixin {
   String? _resolvedUserId;
+  late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 3, vsync: this);
     _initUserId();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   Future<void> _initUserId() async {
@@ -60,107 +69,105 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        backgroundColor: AppColor.backgroundLight,
-        appBar: const SharedAppBar(
-          titleText: 'My Badges',
-          useRoundedCorners: false,
-        ),
-        body: BlocBuilder<MilestoneBloc, MilestoneState>(
-          builder: (context, state) {
-            if (state.status == MilestoneStatus.loading &&
-                state.latestMilestone == null) {
-              return const _LoadingView();
-            }
+    return Scaffold(
+      backgroundColor: AppColor.backgroundLight,
+      appBar: SharedAppBar(
+        titleText: 'My Badges',
+        useRoundedCorners: false,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: BlocBuilder<MilestoneBloc, MilestoneState>(
+            buildWhen: (previous, current) =>
+                previous.latestMilestone != current.latestMilestone,
+            builder: (context, state) {
+              final latest = state.latestMilestone;
+              final coinsCount = latest?.coinsBadges.length ?? 0;
+              final lifeImpactCount = latest?.lifeImpactBadges.length ?? 0;
+              final memberIntroCount = latest?.memberIntroBadges.length ?? 0;
 
-            if (state.status == MilestoneStatus.failure &&
-                state.latestMilestone == null) {
-              return ErrorStateView(
-                errorMessage: state.errorMessage ?? 'Failed to load badges',
-                screenName: 'My Badges',
-                onRetry: () {
-                  if (_resolvedUserId != null) {
-                    context.read<MilestoneBloc>().add(
-                      FetchMilestonesEvent(userId: _resolvedUserId!),
-                    );
-                  }
-                },
+              return Container(
+                color: Colors.white,
+                child: TabBar(
+                  controller: _tabController,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  labelColor: AppColor.primary,
+                  unselectedLabelColor: AppColor.textSecondary,
+                  indicatorColor: AppColor.primary,
+                  indicatorWeight: 3,
+                  labelStyle: AppTypography.labelSmall.bold,
+                  unselectedLabelStyle: AppTypography.labelSmall,
+                  tabs: [
+                    Tab(text: 'Lives Impacted ($lifeImpactCount)'),
+                    Tab(text: 'Peers Introduced ($memberIntroCount)'),
+                    Tab(text: 'Coins Earned ($coinsCount)'),
+                  ],
+                ),
               );
-            }
+            },
+          ),
+        ),
+      ),
+      body: BlocBuilder<MilestoneBloc, MilestoneState>(
+        builder: (context, state) {
+          if (state.status == MilestoneStatus.loading &&
+              state.latestMilestone == null) {
+            return const _LoadingView();
+          }
 
-            final latest = state.latestMilestone;
-            final coinsBadges = latest?.coinsBadges ?? [];
-            final lifeImpactBadges = latest?.lifeImpactBadges ?? [];
-            final memberIntroBadges = latest?.memberIntroBadges ?? [];
-
-            return RefreshIndicator(
-              onRefresh: () async {
+          if (state.status == MilestoneStatus.failure &&
+              state.latestMilestone == null) {
+            return ErrorStateView(
+              errorMessage: state.errorMessage ?? 'Failed to load badges',
+              screenName: 'My Badges',
+              onRetry: () {
                 if (_resolvedUserId != null) {
                   context.read<MilestoneBloc>().add(
-                    FetchMilestonesEvent(
-                      userId: _resolvedUserId!,
-                      isRefresh: true,
-                    ),
+                    FetchMilestonesEvent(userId: _resolvedUserId!),
                   );
                 }
               },
-              child: Column(
-                children: [
-                  if (latest != null &&
-                      (latest.currentMilestone != null ||
-                          latest.nextMilestone != null ||
-                          latest.currentCoinsBalance > 0))
-                    // MilestoneProgressHeader(latest: latest),
-                    Container(
-                      color: Colors.white,
-                      child: TabBar(
-                        isScrollable: true,
-                        tabAlignment: TabAlignment.start,
-                        labelColor: AppColor.primary,
-                        unselectedLabelColor: AppColor.textSecondary,
-                        indicatorColor: AppColor.primary,
-                        labelStyle: AppTypography.labelSmall.bold,
-                        unselectedLabelStyle: AppTypography.labelSmall,
-                        tabs: [
-                          Tab(
-                            text: 'Lives Impacted (${lifeImpactBadges.length})',
-                          ),
-                          Tab(
-                            text:
-                                'Peers Introduced (${memberIntroBadges.length})',
-                          ),
-                          Tab(text: 'Coins Earned (${coinsBadges.length})'),
-                        ],
-                      ),
-                    ),
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        // 1. Lives Impacted Badges
-                        _buildBadgeList(
-                          badges: lifeImpactBadges,
-                          emptyMsg: 'No Lives Impacted badges earned yet.',
-                        ),
-                        // 2. Peers Introduced Badges
-                        _buildBadgeList(
-                          badges: memberIntroBadges,
-                          emptyMsg: 'No Peers Introduced badges earned yet.',
-                        ),
-                        // 3. Coins Earned Badges
-                        _buildBadgeList(
-                          badges: coinsBadges,
-                          emptyMsg: 'No Coins Earned badges earned yet.',
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
             );
-          },
-        ),
+          }
+
+          final latest = state.latestMilestone;
+          final coinsBadges = latest?.coinsBadges ?? [];
+          final lifeImpactBadges = latest?.lifeImpactBadges ?? [];
+          final memberIntroBadges = latest?.memberIntroBadges ?? [];
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              if (_resolvedUserId != null) {
+                context.read<MilestoneBloc>().add(
+                  FetchMilestonesEvent(
+                    userId: _resolvedUserId!,
+                    isRefresh: true,
+                  ),
+                );
+              }
+            },
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                // 1. Lives Impacted Badges
+                _buildBadgeList(
+                  badges: lifeImpactBadges,
+                  emptyMsg: 'No Lives Impacted badges earned yet.',
+                ),
+                // 2. Peers Introduced Badges
+                _buildBadgeList(
+                  badges: memberIntroBadges,
+                  emptyMsg: 'No Peers Introduced badges earned yet.',
+                ),
+                // 3. Coins Earned Badges
+                _buildBadgeList(
+                  badges: coinsBadges,
+                  emptyMsg: 'No Coins Earned badges earned yet.',
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

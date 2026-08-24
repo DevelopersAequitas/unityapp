@@ -14,6 +14,7 @@ import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/features/home/presentation/widgets/home_app_bar.dart';
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 import 'package:unity/features/home/presentation/widgets/home_membership_banner.dart';
+import 'package:unity/features/maintenance/presentation/widgets/scheduled_maintenance_banner.dart';
 import 'package:unity/core/constants/app_environment.dart';
 
 import 'package:unity/models/post_model.dart';
@@ -350,6 +351,7 @@ listener: (context, state) async {
                     appBar: const HomeAppBar(),
                     body: Column(
                       children: [
+                        const ScheduledMaintenanceBanner(),
                         if (homeState.profile != null)
                           HomeMembershipBanner(profile: homeState.profile!),
                         Expanded(

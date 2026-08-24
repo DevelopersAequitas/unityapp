@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// VersionCheckService - Checks for force updates and new features
 ///
 /// This service:
-/// 1. Fetches the current app version from pubspec.yaml
+/// 1. Fetches the current app version from package metadata
 /// 2. Calls the backend API endpoint: GET /api/v1/app/version
 /// 3. Compares versions to determine update requirements
 /// 4. Caches update check to avoid excessive API calls
@@ -21,11 +21,10 @@ class VersionCheckService {
   static VersionUpdateModel? _cachedUpdateModel;
 
   /// Get current app version from app metadata (Android/iOS)
-  /// Uses package_info_plus to read the actual installed version
   static Future<String> getCurrentVersion() async {
     try {
       final packageInfo = await PackageInfo.fromPlatform();
-      final version = packageInfo.version; // e.g., "1.7.10"
+      final version = packageInfo.version; // e.g., "1.8.7"
 
       debugPrint('✅ Current app version from device: $version');
       return version;
@@ -36,15 +35,9 @@ class VersionCheckService {
   }
 
   /// Check for updates from backend API
-  ///
-  /// Calls backend endpoint: GET /api/v1/app/version
-  /// Response includes:
-  /// - latest_version: Latest available version
-  /// - min_version: Minimum required version
-  /// - update_type: "force" or "optional"
-  /// - playstore_url: Google Play Store link
-  /// - appstore_url: iOS App Store link
-  static Future<VersionUpdateModel?> checkForUpdates({bool forceRefresh = false}) async {
+  static Future<VersionUpdateModel?> checkForUpdates({
+    bool forceRefresh = false,
+  }) async {
     if (!forceRefresh && _cachedUpdateModel != null) {
       return _cachedUpdateModel;
     }
@@ -62,11 +55,18 @@ class VersionCheckService {
 
       if (response.statusCode == 200) {
         try {
+          debugPrint('[VersionCheckService] Raw server response body: ${response.body}');
           final jsonResponse = jsonDecode(response.body);
+          Map<String, dynamic>? data;
+          if (jsonResponse is Map<String, dynamic>) {
+            if (jsonResponse['data'] is Map<String, dynamic>) {
+              data = jsonResponse['data'] as Map<String, dynamic>;
+            } else {
+              data = jsonResponse;
+            }
+          }
 
-          // Backend returns { "status": true, "data": {...} }
-          if (jsonResponse['status'] == true && jsonResponse['data'] != null) {
-            final data = jsonResponse['data'] as Map<String, dynamic>;
+          if (data != null) {
             final updateModel = VersionUpdateModel.fromJson(data);
 
             // Inject current version so the model can compare directly
@@ -77,15 +77,19 @@ class VersionCheckService {
               appStoreUrl: updateModel.appStoreUrl,
               playStoreUrl: updateModel.playStoreUrl,
               currentVersion: currentVersion,
+              isActive: updateModel.isActive,
+              releaseNotes: updateModel.releaseNotes,
             );
 
             // Log version comparison for debugging
             debugPrint('Backend Version Info:');
+            debugPrint('  Active Flag: ${modelWithVersion.isActive}');
             debugPrint('  Latest: ${modelWithVersion.latestVersion}');
             debugPrint('  Minimum Required: ${modelWithVersion.minVersion}');
             debugPrint('  Update Type: ${modelWithVersion.updateType}');
             debugPrint('  Current Installed: $currentVersion');
             debugPrint('  Force Update Required: ${modelWithVersion.isForceUpdateRequired}');
+            debugPrint('  Optional Update Available: ${modelWithVersion.isOptionalUpdateAvailable}');
 
             _cachedUpdateModel = modelWithVersion;
             return modelWithVersion;

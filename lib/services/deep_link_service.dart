@@ -21,6 +21,7 @@ import 'package:unity/models/event_model.dart';
 import 'package:unity/services/event_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/services/app_navigation_service.dart';
+import 'package:unity/services/maintenance_service.dart';
 
 /// DeepLinkService - Manages incoming app links and custom scheme redirection.
 ///
@@ -69,6 +70,14 @@ class DeepLinkService {
   }
 
   void _handleUri(Uri uri) {
+    if (MaintenanceService.instance.maintenanceNotifier.value.isActive ||
+        MaintenanceService.enableMockActive) {
+      debugPrint(
+        '[DeepLink] Maintenance is currently active. Suppressing deep link: $uri',
+      );
+      return;
+    }
+
     debugPrint('[DeepLink] Handling URI: $uri');
     debugPrint(
       '[DeepLink] Scheme: ${uri.scheme}, Host: ${uri.host}, Path: ${uri.path}, Query: ${uri.queryParameters}',

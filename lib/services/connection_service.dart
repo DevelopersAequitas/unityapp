@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
-import 'package:unity/services/database_service.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/models/profile_match_model.dart';
 import 'package:unity/services/members_cache_service.dart';

@@ -34,24 +34,35 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   bool _isVerifying = false;
   Timer? _timer;
   int _secondsRemaining = 30;
+  int _resendAttempts = 0;
 
-  void _startTimer() {
-    setState(() {
-      _secondsRemaining = 30;
-    });
+  String _formatDuration(int totalSeconds) {
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+    if (minutes > 0) {
+      return '$minutes:${seconds.toString().padLeft(2, '0')}';
+    }
+    return '${seconds}s';
+  }
+
+  void _startTimer([int? seconds]) {
     _timer?.cancel();
+    final duration = seconds ?? (_resendAttempts >= 1 ? 60 : 30);
+    setState(() {
+      _secondsRemaining = duration;
+    });
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        setState(() {
-          if (_secondsRemaining > 0) {
-            _secondsRemaining--;
-          } else {
-            _timer?.cancel();
-          }
-        });
-      } else {
+      if (!mounted) {
         timer.cancel();
+        return;
       }
+      setState(() {
+        if (_secondsRemaining > 0) {
+          _secondsRemaining--;
+        } else {
+          _timer?.cancel();
+        }
+      });
     });
   }
 
@@ -189,7 +200,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     // Focus first box
     _otpFocusNodes[0].requestFocus();
 
-    _startTimer();
+    _resendAttempts++;
+    _startTimer(_resendAttempts >= 1 ? 60 : 30);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -578,14 +590,45 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                             // Resend Timer Countdown or link
                             Center(
                               child: _secondsRemaining > 0
-                                  ? Text(
-                                      "Resend in ${_secondsRemaining}s",
-                                      style: AppTypography.bodySmall.medium.copyWith(
-                                        color: Colors.grey.shade600,
+                                  ? Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade100,
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: Colors.grey.shade300,
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.timer_outlined,
+                                            size: 16,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            "Resend in ${_formatDuration(_secondsRemaining)}",
+                                            style: AppTypography.bodySmall.medium.copyWith(
+                                              color: Colors.grey.shade700,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     )
-                                  : TextButton(
+                                  : TextButton.icon(
                                       onPressed: _handleResendOtp,
+                                      icon: Icon(
+                                        Icons.refresh_rounded,
+                                        size: 16,
+                                        color: AppColor.buttonbackgroundcolor,
+                                      ),
                                       style: TextButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 16,
@@ -594,7 +637,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                         minimumSize: Size.zero,
                                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       ),
-                                      child: Text(
+                                      label: Text(
                                         "Resend OTP",
                                         style: AppTypography.bodySmall.bold.copyWith(
                                           color: AppColor.buttonbackgroundcolor,

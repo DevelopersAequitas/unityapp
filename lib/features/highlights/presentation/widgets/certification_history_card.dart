@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/features/highlights/presentation/widgets/certificate_viewer_dialog.dart';
@@ -82,18 +81,23 @@ class CertificationHistoryCard extends StatelessWidget {
           'Check out my official $title from Peers Global!$certNoText\n$certUrl';
 
       final file = await DefaultCacheManager().getSingleFile(certUrl);
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: shareText,
-        subject: title,
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          subject: title,
+          files: [XFile(file.path)],
+        ),
       );
     } catch (e) {
       try {
         final certNoText =
             certNo != null && certNo.isNotEmpty ? '\nCertificate No: $certNo' : '';
-        await Share.share(
-          'Check out my official $title from Peers Global!$certNoText\n$certUrl',
-          subject: title,
+        await SharePlus.instance.share(
+          ShareParams(
+            text:
+                'Check out my official $title from Peers Global!$certNoText\n$certUrl',
+            subject: title,
+          ),
         );
       } catch (err) {
         if (context.mounted) {
@@ -168,7 +172,7 @@ class CertificationHistoryCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Iconsax.user,
+                      Icons.person_outline_rounded,
                       size: 13,
                       color: AppColor.textSecondary,
                     ),
@@ -184,7 +188,7 @@ class CertificationHistoryCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Iconsax.calendar_1,
+                      Icons.calendar_today_outlined,
                       size: 13,
                       color: AppColor.textSecondary,
                     ),
@@ -265,7 +269,7 @@ class CertificationHistoryCard extends StatelessWidget {
                               );
                             },
                             icon: const Icon(
-                              Iconsax.award,
+                              Icons.workspace_premium_rounded,
                               size: 16,
                               color: Colors.white,
                             ),
@@ -296,7 +300,7 @@ class CertificationHistoryCard extends StatelessWidget {
                               certNo,
                             ),
                             icon: Icon(
-                              Iconsax.share,
+                              Icons.share_rounded,
                               size: 16,
                               color: AppColor.primary,
                             ),
@@ -330,7 +334,7 @@ class CertificationHistoryCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Icon(
-                            Iconsax.info_circle,
+                            Icons.info_outline_rounded,
                             color: AppColor.primary,
                             size: 18,
                           ),

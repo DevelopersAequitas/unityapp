@@ -16,19 +16,33 @@ class AppUpdateManager {
     try {
       // 1. Mandatory Check: Always check for Force Updates from backend API first.
       // Force update overrides user preferences as the app cannot continue without it.
-      final forceUpdateModel = await VersionCheckService.checkForUpdates();
-      if (forceUpdateModel != null && forceUpdateModel.isForceUpdateRequired) {
+      final updateModel = await VersionCheckService.checkForUpdates();
+      if (updateModel != null && updateModel.isForceUpdateRequired) {
         debugPrint('[AppUpdateManager] Force update required. Redirecting user...');
         if (context.mounted) {
           await UpdateDialogs.showForceUpdateDialog(
             context,
             title: 'Update Required',
             message: 'A mandatory app update is available. Please update to continue.',
-            appStoreUrl: forceUpdateModel.appStoreUrl,
-            playStoreUrl: forceUpdateModel.playStoreUrl,
+            appStoreUrl: updateModel.appStoreUrl,
+            playStoreUrl: updateModel.playStoreUrl,
+            currentVersion: updateModel.currentVersion,
+            latestVersion: updateModel.latestVersion,
+            releaseNotes: updateModel.releaseNotes,
           );
         }
         return; // Halt process; user is blocked on force update screen
+      } else if (updateModel != null && updateModel.isOptionalUpdateAvailable) {
+        if (context.mounted) {
+          await UpdateDialogs.showNewFeaturesDialog(
+            context,
+            appStoreUrl: updateModel.appStoreUrl,
+            playStoreUrl: updateModel.playStoreUrl,
+            currentVersion: updateModel.currentVersion,
+            latestVersion: updateModel.latestVersion,
+            releaseNotes: updateModel.releaseNotes,
+          );
+        }
       }
 
       // 2. Load User Settings
