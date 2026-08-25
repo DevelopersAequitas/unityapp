@@ -28,6 +28,10 @@ class PostCollaborationInfo extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: InkWell(
         onTap: () {
+          final cleanName = acceptedBy.name.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+          if (cleanName.contains('peersglobal')) {
+            return;
+          }
           if (isMe) {
             Navigator.push(
               context,

@@ -287,8 +287,16 @@ Visibility: $visibility | Connection Status: $status
             List<Widget>? appBarActions;
 
             if (state is ProfileSuccess) {
-              title = state.profile.fullName;
-              appBarActions = [_buildMemberActionMenu(context, state.profile)];
+              final member = state.profile;
+              final cleanName = member.fullName.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+              final isBlocked = cleanName.contains('peersglobal');
+              if (isBlocked) {
+                title = 'Profile Unavailable';
+                appBarActions = null;
+              } else {
+                title = member.fullName;
+                appBarActions = [_buildMemberActionMenu(context, member)];
+              }
             }
 
             return Container(
@@ -365,6 +373,24 @@ Visibility: $visibility | Connection Status: $status
 
     if (state is ProfileSuccess) {
       final member = state.profile;
+      final cleanName = member.fullName.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+      if (cleanName.contains('peersglobal')) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24.0),
+            child: Text(
+              'This profile is not accessible.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey,
+              ),
+            ),
+          ),
+        );
+      }
+
       final mediaPosts = state.posts.where((post) {
         final hasImage = post.imageUrl != null && post.imageUrl!.isNotEmpty;
         final hasVideo = post.videoUrl != null && post.videoUrl!.isNotEmpty;
@@ -1101,6 +1127,10 @@ Visibility: $visibility | Connection Status: $status
   ) {
     if (state is! ProfileSuccess) return const SizedBox.shrink();
     final member = state.profile;
+    final cleanName = member.fullName.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+    if (cleanName.contains('peersglobal')) {
+      return const SizedBox.shrink();
+    }
     final status = member.connectionStatus?.toLowerCase() ?? 'none';
     final isConnected = status == 'connected';
     final showChat = AppConfigService.instance.isFeatureEnabled('chat_messaging');

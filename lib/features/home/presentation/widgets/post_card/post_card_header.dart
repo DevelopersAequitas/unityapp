@@ -259,6 +259,11 @@ class PostCardHeader extends StatelessWidget {
   }
 
   void _navigateToProfile(BuildContext context) {
+    final cleanName = post.userName.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+    if (cleanName.contains('peersglobal')) {
+      return;
+    }
+
     if (currentUserId != null && post.userId == currentUserId) {
       Navigator.push(
         context,

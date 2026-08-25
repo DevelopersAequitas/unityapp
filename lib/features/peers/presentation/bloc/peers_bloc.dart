@@ -357,12 +357,18 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         }
       }
 
-      if (currentUserId != null) {
-        discoverMembers = discoverMembers
-            .where((m) => m.id != currentUserId)
-            .toList();
-        connections = connections.where((c) => c.id != currentUserId).toList();
+      bool isBlocked(String? name) {
+        if (name == null) return false;
+        final clean = name.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+        return clean.contains('peersglobal');
       }
+
+      discoverMembers = discoverMembers
+          .where((m) => (currentUserId == null || m.id != currentUserId) && !isBlocked(m.displayName))
+          .toList();
+      connections = connections
+          .where((c) => (currentUserId == null || c.id != currentUserId) && !isBlocked(c.name))
+          .toList();
 
       final followedIds = results[5] as Set<String>;
       final sentRequests = (results[3] as List).cast<SentRequestModel>();
@@ -470,6 +476,12 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final existingDiscoverIds = currentState.discoverMembers.map((m) => m.id).toSet();
       final Set<String> seenNewIds = {};
 
+      bool isBlocked(String? name) {
+        if (name == null) return false;
+        final clean = name.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+        return clean.contains('peersglobal');
+      }
+
       var filteredNewMembers = newMembers.map((m) {
         return MemberListItem(
           id: m.id,
@@ -487,7 +499,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       }).where((m) {
         return m.id.isNotEmpty &&
             !existingDiscoverIds.contains(m.id) &&
-            seenNewIds.add(m.id);
+            seenNewIds.add(m.id) &&
+            !isBlocked(m.displayName);
       }).toList();
 
       if (currentUserId != null) {
@@ -556,6 +569,10 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final filteredResults = results.where((m) {
         if (currentState.currentUserId != null &&
             m.id == currentState.currentUserId) {
+          return false;
+        }
+        final cleanName = m.displayName.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+        if (cleanName.contains('peersglobal')) {
           return false;
         }
         final q = query.toLowerCase();
