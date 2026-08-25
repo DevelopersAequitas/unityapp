@@ -33,6 +33,12 @@ class _PeersListScreenState extends State<PeersListScreen> {
   late List<dynamic> _filteredItems;
   String? _resolvedCurrentUserId;
 
+  bool _isBlocked(dynamic item) {
+    final name = (_getProp(item, 'displayName') ?? _getProp(item, 'name') ?? '').toString();
+    final clean = name.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+    return clean.contains('peersglobal');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -42,6 +48,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
     _filteredItems = widget.items.where((item) {
       final memberId = _getProp(item, 'id')?.toString();
       if (memberId == null || memberId.isEmpty || memberId == _resolvedCurrentUserId) return false;
+      if (_isBlocked(item)) return false;
       return seenIds.add(memberId);
     }).toList();
     _resolveCurrentUserIdAndFilter();
@@ -67,6 +74,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
               _filteredItems = widget.items.where((item) {
                 final memberId = _getProp(item, 'id')?.toString();
                 if (memberId == null || memberId.isEmpty || memberId == _resolvedCurrentUserId) return false;
+                if (_isBlocked(item)) return false;
                 return seenIds.add(memberId);
               }).toList();
             });
@@ -84,6 +92,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
         _filteredItems = widget.items.where((item) {
           final memberId = _getProp(item, 'id')?.toString();
           if (memberId == null || memberId.isEmpty || memberId == currentUserId) return false;
+          if (_isBlocked(item)) return false;
           return seenIds.add(memberId);
         }).toList();
       } else {
@@ -91,6 +100,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
         _filteredItems = widget.items.where((item) {
           final memberId = _getProp(item, 'id')?.toString();
           if (memberId == null || memberId.isEmpty || memberId == currentUserId) return false;
+          if (_isBlocked(item)) return false;
           if (!seenIds.add(memberId)) return false;
 
           final name =

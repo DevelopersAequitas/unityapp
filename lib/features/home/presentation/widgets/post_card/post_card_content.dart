@@ -92,6 +92,10 @@ class PostCardContent extends StatelessWidget {
     }
     
     if (matchedMember != null) {
+      final name = matchedMember['display_name']?.toString() ?? matchedMember['name']?.toString() ?? '';
+      final cleanName = name.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+      if (cleanName.contains('peersglobal')) return;
+
       final memberId = matchedMember['id']?.toString() ?? '';
       if (memberId.isNotEmpty && context.mounted) {
         String? currentUserId;
