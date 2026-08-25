@@ -429,7 +429,7 @@ class AppTypography {
 
   static TextStyle? get subheading => null;
 
-  static get heading3 => null;
+  static TextStyle? get heading3 => null;
 }
 
 /// Extension methods for TextStyle customization

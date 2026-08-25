@@ -1,6 +1,7 @@
 // tool/create_icon_fampreneur.dart
 // Run with: dart run tool/create_icon_fampreneur.dart
 //
+// ignore_for_file: avoid_print
 // Creates TWO icon images for Fampreneur flavor:
 //
 // 1. assets/fempreneur_foreground.png (1024x1024)

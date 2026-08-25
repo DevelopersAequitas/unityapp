@@ -13,7 +13,6 @@ class MilestoneProgressHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = latest.currentMilestone;
     final next = latest.nextMilestone;
-    final coins = latest.currentCoinsBalance;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),

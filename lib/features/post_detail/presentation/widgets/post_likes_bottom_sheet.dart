@@ -163,7 +163,7 @@ class _PostLikesBottomSheetState extends State<PostLikesBottomSheet> {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
       itemCount: _likes!.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final like = _likes![index];
 

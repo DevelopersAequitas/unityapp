@@ -734,7 +734,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ? null
                             : [
                                 BoxShadow(
-                                  color: AppColor.primary.withOpacity(0.25),
+                                  color: AppColor.primary.withValues(
+                                    alpha: 0.25,
+                                  ),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
                                 ),
@@ -778,7 +780,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
@@ -836,8 +838,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: AppColor.primary.withOpacity(
-                                              0.2,
+                                            color: AppColor.primary.withValues(
+                                              alpha: 0.2,
                                             ),
                                             width: 1.5,
                                           ),
@@ -957,8 +959,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.black.withOpacity(
-                                            0.015,
+                                          color: Colors.black.withValues(
+                                            alpha: 0.015,
                                           ),
                                           blurRadius: 16,
                                           offset: const Offset(0, 8),
@@ -1056,8 +1058,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                             BoxDecoration(
                                                               color: Colors
                                                                   .black
-                                                                  .withOpacity(
-                                                                    0.5,
+                                                                  .withValues(
+                                                                    alpha: 0.5,
                                                                   ),
                                                               shape: BoxShape
                                                                   .circle,
@@ -1109,15 +1111,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                         decoration: BoxDecoration(
                                                           color: AppColor
                                                               .primary
-                                                              .withOpacity(0.9),
+                                                              .withValues(
+                                                                alpha: 0.9,
+                                                              ),
                                                           shape:
                                                               BoxShape.circle,
                                                           boxShadow: [
                                                             BoxShadow(
                                                               color: AppColor
                                                                   .primary
-                                                                  .withOpacity(
-                                                                    0.3,
+                                                                  .withValues(
+                                                                    alpha: 0.3,
                                                                   ),
                                                               blurRadius: 16,
                                                               offset:
@@ -1170,8 +1174,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                             BoxDecoration(
                                                               color: Colors
                                                                   .black
-                                                                  .withOpacity(
-                                                                    0.5,
+                                                                  .withValues(
+                                                                    alpha: 0.5,
                                                                   ),
                                                               shape: BoxShape
                                                                   .circle,
@@ -1407,12 +1411,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       Container(
                         decoration: BoxDecoration(
                           border: Border(
-                            top: BorderSide(color: AppColor.cardBorder.withOpacity(0.5)),
+                            top: BorderSide(color: AppColor.cardBorder.withValues(alpha: 0.5)),
                           ),
                           color: Colors.white,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.01),
+                              color: Colors.black.withValues(alpha: 0.01),
                               blurRadius: 10,
                               offset: const Offset(0, -4),
                             ),
@@ -1466,7 +1470,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             Text(
                               'Auto-uploads on Publish',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColor.textSecondary.withOpacity(0.5),
+                                color: AppColor.textSecondary.withValues(alpha: 0.5),
                                 fontSize: scaleFor(11),
                               ),
                             ),

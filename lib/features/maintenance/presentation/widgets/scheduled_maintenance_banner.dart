@@ -34,7 +34,7 @@ class ScheduledMaintenanceBanner extends StatelessWidget {
 
         String timeWindowText = '';
         if (entity is MaintenanceModel) {
-          timeWindowText = (entity as MaintenanceModel).formattedTimeWindow;
+          timeWindowText = (entity).formattedTimeWindow;
         }
 
         return GestureDetector(

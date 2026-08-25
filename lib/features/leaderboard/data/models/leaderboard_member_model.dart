@@ -125,7 +125,7 @@ class LeaderboardMemberModel extends LeaderboardMember {
           userMap['image']?.toString();
     }
 
-    final String? profilePhotoUrl = MediaUrlUtils.resolveMediaUrl(rawPhoto);
+    final String profilePhotoUrl = MediaUrlUtils.resolveMediaUrl(rawPhoto);
 
     final int rank = int.tryParse(json['rank']?.toString() ?? '0') ?? 0;
     final int coinsBalance = int.tryParse((json['coins_balance'] ?? json['coins'] ?? json['total_coins'] ?? userMap?['coins_balance'])?.toString() ?? '0') ?? 0;
@@ -147,7 +147,7 @@ class LeaderboardMemberModel extends LeaderboardMember {
       lastName: lastName.isNotEmpty ? lastName : null,
       companyName: companyName,
       category: category,
-      profilePhotoUrl: profilePhotoUrl != null && profilePhotoUrl.isNotEmpty ? profilePhotoUrl : null,
+      profilePhotoUrl: profilePhotoUrl.isNotEmpty ? profilePhotoUrl : null,
       coinsBalance: coinsBalance,
       lifeImpactedCount: lifeImpactedCount,
       coinMedalRank: json['coin_medal_rank']?.toString() ?? userMap?['medal_rank']?.toString(),

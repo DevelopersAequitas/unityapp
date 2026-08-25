@@ -229,7 +229,7 @@ class _ContactSearchBottomSheetState extends State<ContactSearchBottomSheet> {
           ),
           child: ListTile(
             leading: CircleAvatar(
-              backgroundColor: AppColor.primary.withOpacity(0.1),
+              backgroundColor: AppColor.primary.withValues(alpha: 0.1),
               child: Text(
                 initials,
                 style: TextStyle(

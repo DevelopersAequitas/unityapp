@@ -285,7 +285,6 @@ class PeersListBody extends StatelessWidget {
       final Map<String, dynamic> mergedMap = {};
 
       for (final item in state.searchResults) {
-        if (item == null) continue;
         final id = _memberId(item);
         if (id.isNotEmpty && id != currentUserId) {
           mergedMap[id] = item;

@@ -23,9 +23,6 @@ import 'package:unity/features/subscription/presentation/screens/subscription_sc
 import 'package:unity/shared_widgets/error_state_view.dart';
 
 // Split widgets
-import 'package:unity/features/peers/presentation/widgets/events/event_loading_skeleton.dart';
-import 'package:unity/features/peers/presentation/widgets/events/event_category_row.dart';
-import 'package:unity/features/peers/presentation/widgets/events/event_card.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_date_selector.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_filter_bar.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_timeline_tile.dart';
@@ -55,11 +52,11 @@ class _EventsScreenState extends State<EventsScreen>
   String _selectedCategory = 'All';
 
   // Drop-down filters
-  String _selectedFormat = 'All';
-  String _selectedOpenTo = 'All';
+  final String _selectedFormat = 'All';
+  final String _selectedOpenTo = 'All';
   String _selectedDateRange = 'All';
   DateTime? _customSelectedDate;
-  String _selectedTopic = 'All';
+  final String _selectedTopic = 'All';
 
   final Set<String> _bookmarkedIds = {};
 

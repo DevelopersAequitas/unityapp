@@ -206,7 +206,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                       Image.asset(
                         AppAssets.unityLogo,
                         height: 38,
-                        errorBuilder: (_, __, ___) => Icon(
+                        errorBuilder: (_, _, _) => Icon(
                           Icons.diversity_1_rounded,
                           color: primaryColor,
                           size: 36,

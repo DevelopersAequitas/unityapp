@@ -19,7 +19,6 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/constants/app_assets.dart';
-import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/services/members_cache_service.dart';
@@ -482,7 +481,7 @@ class _LastMonthActivityScreenState extends State<LastMonthActivityScreen>
               Text(item.companyName!, style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary)),
               const SizedBox(height: 2),
             ],
-            if (bottomContent != null) bottomContent,
+            ?bottomContent,
           ],
         ),
         trailing: action,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
 
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/theme/typography/app_typography.dart';

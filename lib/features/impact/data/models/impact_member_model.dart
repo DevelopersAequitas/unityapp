@@ -121,7 +121,7 @@ class ImpactMemberModel extends ImpactMember {
           userMap['image']?.toString();
     }
 
-    final String? profilePhotoUrl = MediaUrlUtils.resolveMediaUrl(rawPhoto);
+    final String profilePhotoUrl = MediaUrlUtils.resolveMediaUrl(rawPhoto);
 
     final int rank = int.tryParse(json['rank']?.toString() ?? '0') ?? 0;
     final int coinsBalance = int.tryParse((json['coins_balance'] ?? json['coins'] ?? userMap?['coins_balance'])?.toString() ?? '0') ?? 0;
@@ -141,7 +141,7 @@ class ImpactMemberModel extends ImpactMember {
       displayName: displayName,
       companyName: companyName,
       category: category,
-      profilePhotoUrl: profilePhotoUrl != null && profilePhotoUrl.isNotEmpty ? profilePhotoUrl : null,
+      profilePhotoUrl: profilePhotoUrl.isNotEmpty ? profilePhotoUrl : null,
       lifeImpactedCount: lifeImpactedCount,
       coinsBalance: coinsBalance,
       coinMedalRank: json['coin_medal_rank']?.toString() ?? userMap?['medal_rank']?.toString(),

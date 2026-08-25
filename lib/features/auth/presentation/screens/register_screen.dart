@@ -11,10 +11,8 @@ import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/core/constants/app_environment.dart';
-import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/features/auth/presentation/screens/pending_approval_screen.dart';
-import 'package:unity/services/auth_storage.dart';
 
 class RegisterScreen extends StatefulWidget {
   final String? referralCode;

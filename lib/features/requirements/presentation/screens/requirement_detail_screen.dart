@@ -71,6 +71,7 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
 
   Future<void> _refreshAccessAndFetch() async {
     await AccessControlService.refreshFromServerIfPossible();
+    if (!mounted) return;
     final reqId = _localRequirement?.id ?? widget.requirementId;
     final postId = _localRequirement?.postId;
     if (_localRequirement == null && reqId != null) {
@@ -108,6 +109,7 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
     setState(() => _isSubmittingComment = true);
 
     await MembersCacheService.instance.getCurrentUserProfile();
+    if (!mounted) return;
     final currentUserId = MembersCacheService.instance.currentUserId ?? '';
     final currentUserName = MembersCacheService.instance.currentUserDisplayName ?? 'You';
     final currentUserAvatar = MembersCacheService.instance.currentUserAvatarUrl ?? '';

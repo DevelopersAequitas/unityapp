@@ -528,7 +528,7 @@ class DeepLinkService {
 
       await AccessControlService.refreshFromServerIfPossible();
       if (AccessControlService.isFreePeer) {
-        if (navigator.context.mounted) {
+        if (navigator.mounted) {
           await showSubscriptionBottomSheet(navigator.context);
         }
         return;
