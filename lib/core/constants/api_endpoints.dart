@@ -54,6 +54,7 @@ class ApiEndpoints {
   static String typingStop(String chatId) => '/chats/$chatId/typing/stop';
 
   // Members / Online Status
+  static const String membersLimited = '/members/limited';
   static const String updateOnlineStatus = '/members/update-online-status';
   static const String connectionsOnlineStatus =
       '/members/my-connections-online-status';

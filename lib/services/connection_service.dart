@@ -6,26 +6,73 @@ import 'package:unity/models/member_model.dart';
 import 'package:unity/models/profile_match_model.dart';
 import 'package:unity/services/members_cache_service.dart';
 
+class PaginatedMembersResult {
+  final List<MemberListItem> members;
+  final int currentPage;
+  final int lastPage;
+  final int total;
+  final bool hasMore;
+
+  PaginatedMembersResult({
+    required this.members,
+    required this.currentPage,
+    required this.lastPage,
+    required this.total,
+    required this.hasMore,
+  });
+}
+
 class ConnectionService {
   final ApiService _apiService = ApiService();
 
-  /// Get all members
-  Future<List<MemberListItem>> getAllMembers({
+  /// Get members with full pagination metadata support
+  Future<PaginatedMembersResult> getMembersPaginated({
     int page = 1,
     int limit = 15,
+    String? search,
   }) async {
     try {
+      String url = '/members/limited?page=$page&per_page=$limit';
+      if (search != null && search.trim().isNotEmpty) {
+        url += '&search=${Uri.encodeComponent(search.trim())}';
+      }
+
       final response = await _apiService.get(
-        '/members/limited?page=$page&per_page=$limit',
+        url,
         requiresAuth: true,
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        List<dynamic> items = _extractItems(data);
+        final List<dynamic> items = _extractItems(data);
+
+        int currentPage = page;
+        int lastPage = page;
+        int total = items.length;
+        bool hasMore = false;
+
+        if (data is Map) {
+          if (data['meta'] is Map) {
+            final meta = data['meta'] as Map;
+            currentPage = meta['current_page'] is num ? (meta['current_page'] as num).toInt() : page;
+            lastPage = meta['last_page'] is num ? (meta['last_page'] as num).toInt() : page;
+            total = meta['total'] is num ? (meta['total'] as num).toInt() : items.length;
+            hasMore = currentPage < lastPage;
+          } else if (data['links'] is Map) {
+            hasMore = data['links']['next'] != null;
+          } else {
+            hasMore = items.length >= limit;
+          }
+
+          if (data['total'] is num) {
+            total = (data['total'] as num).toInt();
+          } else if (data['total_users'] is num) {
+            total = (data['total_users'] as num).toInt();
+          }
+        }
 
         debugPrint(
-          '\x1B[33m[DEBUG] ConnectionService: Loaded ${items.length} members from API (Page: $page, Limit: $limit)\x1B[0m',
+          '\x1B[33m[DEBUG] ConnectionService: Loaded ${items.length} members from API (Page: $currentPage/$lastPage, Total: $total, HasMore: $hasMore)\x1B[0m',
         );
 
         final members = items.map((item) {
@@ -41,12 +88,12 @@ class ConnectionService {
                     map['display_name']?.toString() ??
                     '${map['first_name'] ?? ''} ${map['last_name'] ?? ''}'
                         .trim(),
-                companyName: map['company_name']?.toString(),
+                companyName: map['company_name']?.toString() ?? map['company']?.toString(),
                 city: map['city'] is Map
                     ? map['city']['name']?.toString()
                     : map['city']?.toString(),
                 profilePhotoUrl: map['profile_photo_image']?.toString() ?? map['profile_photo_url']?.toString(),
-                designation: map['designation']?.toString(),
+                designation: map['designation']?.toString() ?? map['position']?.toString(),
                 category: map['level4_category']?.toString() ?? map['category']?.toString(),
                 lifeImpactedCount: int.tryParse(map['life_impacted_count']?.toString() ?? ''),
                 isVerified: map['is_verified'] == true || map['is_verified_peer'] == true,
@@ -58,10 +105,16 @@ class ConnectionService {
               );
             }
           }
-          throw Exception('Invalid item format: item is not a Map');
-        }).toList();
+          return null;
+        }).whereType<MemberListItem>().toList();
 
-        return members;
+        return PaginatedMembersResult(
+          members: members,
+          currentPage: currentPage,
+          lastPage: lastPage,
+          total: total,
+          hasMore: hasMore,
+        );
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
         throw Exception(
@@ -69,106 +122,62 @@ class ConnectionService {
         );
       }
     } catch (e) {
-      debugPrint('[ConnectionService] getAllMembers error: $e');
-      return [];
+      debugPrint('[ConnectionService] getMembersPaginated error: $e');
+      final cached = await getCachedMembers();
+      return PaginatedMembersResult(
+        members: cached,
+        currentPage: 1,
+        lastPage: 1,
+        total: cached.length,
+        hasMore: false,
+      );
     }
   }
+
+  /// Get all members
+  Future<List<MemberListItem>> getAllMembers({
+    int page = 1,
+    int limit = 15,
+  }) async {
+    final result = await getMembersPaginated(page: page, limit: limit);
+    return result.members;
+  }
                     
-  /// Search members
+  /// Search members directly from API without caching
   Future<List<MemberListItem>> searchMembers(String query) async {
     try {
-      // 1. Search local pre-warmed cache (contains up to 1000 members)
-      final localQuery = query.toLowerCase();
-      final localResults = MembersCacheService.instance.cachedMembers.where((m) {
-        final name = (m['name'] ?? m['display_name'] ?? '').toString().toLowerCase();
-        final company = (m['company_name'] ?? m['company'] ?? '').toString().toLowerCase();
-        final city = (m['city'] is Map 
-            ? m['city']['name']?.toString() ?? '' 
-            : m['city']?.toString() ?? '').toLowerCase();
-        final designation = (m['designation'] ?? '').toString().toLowerCase();
-        final category = (m['level4_category'] ?? m['category'] ?? '').toString().toLowerCase();
-        return name.contains(localQuery) || 
-               company.contains(localQuery) || 
-               city.contains(localQuery) || 
+      final localQuery = query.toLowerCase().trim();
+      if (localQuery.isEmpty) return [];
+
+      final allMembers = <MemberListItem>[];
+      final page1 = await getMembersPaginated(page: 1, limit: 50, search: query.trim());
+      allMembers.addAll(page1.members);
+
+      if (page1.hasMore && page1.lastPage != null && page1.lastPage! > 1) {
+        final remainingFutures = <Future<PaginatedMembersResult>>[];
+        for (int p = 2; p <= page1.lastPage!; p++) {
+          remainingFutures.add(getMembersPaginated(page: p, limit: 100));
+        }
+        final results = await Future.wait(remainingFutures);
+        for (final r in results) {
+          allMembers.addAll(r.members);
+        }
+      }
+
+      final matches = allMembers.where((m) {
+        final name = m.displayName.toLowerCase();
+        final company = (m.companyName ?? '').toLowerCase();
+        final city = (m.city ?? '').toLowerCase();
+        final designation = (m.designation ?? '').toLowerCase();
+        final category = (m.category ?? '').toLowerCase();
+        return name.contains(localQuery) ||
+               company.contains(localQuery) ||
+               city.contains(localQuery) ||
                designation.contains(localQuery) ||
                category.contains(localQuery);
-      }).map((m) {
-        try {
-          return MemberListItem.fromJson(m);
-        } catch (_) {
-          return MemberListItem(
-            id: m['id']?.toString() ?? '',
-            displayName: m['name']?.toString() ?? m['display_name']?.toString() ?? '',
-            companyName: m['company_name']?.toString(),
-            city: m['city'] is Map
-                ? m['city']['name']?.toString()
-                : m['city']?.toString(),
-            profilePhotoUrl: m['profile_photo_image']?.toString() ?? m['profile_photo_url']?.toString(),
-            designation: m['designation']?.toString(),
-            category: m['level4_category']?.toString() ?? m['category']?.toString(),
-            lifeImpactedCount: int.tryParse(m['life_impacted_count']?.toString() ?? ''),
-            isVerified: m['is_verified'] == true,
-            isBookmark: m['is_bookmark'] == true,
-            medalRank: m['medal_rank']?.toString() ?? m['rank']?.toString() ?? m['medalRank']?.toString(),
-          );
-        }
       }).toList();
 
-      // 2. Fetch remote search results from API
-      final encodedQuery = Uri.encodeComponent(query);
-      final response = await _apiService.get(
-        '/members/limited?search=$encodedQuery&per_page=100',
-        requiresAuth: true,
-      );
-
-      List<MemberListItem> remoteResults = [];
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        List<dynamic> items = _extractItems(data);
-
-        remoteResults = items.map((item) {
-          if (item is Map<String, dynamic> || item is Map) {
-            final map = Map<String, dynamic>.from(item as Map);
-            try {
-              return MemberListItem.fromJson(map);
-            } catch (e) {
-              return MemberListItem(
-                id: map['id']?.toString() ?? '',
-                displayName:
-                    map['name']?.toString() ??
-                    map['display_name']?.toString() ??
-                    '${map['first_name'] ?? ''} ${map['last_name'] ?? ''}'
-                        .trim(),
-                companyName: map['company_name']?.toString(),
-                city: map['city'] is Map
-                    ? map['city']['name']?.toString()
-                    : map['city']?.toString(),
-                profilePhotoUrl: map['profile_photo_image']?.toString() ?? map['profile_photo_url']?.toString(),
-                designation: map['designation']?.toString(),
-                category: map['level4_category']?.toString() ?? map['category']?.toString(),
-                lifeImpactedCount: int.tryParse(map['life_impacted_count']?.toString() ?? ''),
-                isVerified: map['is_verified'] == true,
-                isBookmark: map['is_bookmark'] == true,
-                medalRank:
-                    map['medal_rank']?.toString() ??
-                    map['rank']?.toString() ??
-                    map['medalRank']?.toString(),
-              );
-            }
-          }
-          throw Exception('Invalid item format: item is not a Map');
-        }).toList();
-      }
-
-      // Merge local and remote results, avoiding duplicates
-      final Map<String, MemberListItem> merged = {};
-      for (final m in localResults) {
-        merged[m.id] = m;
-      }
-      for (final m in remoteResults) {
-        merged[m.id] = m;
-      }
-      return merged.values.toList();
+      return matches;
     } catch (e) {
       debugPrint('Error searching members: $e');
       return [];
@@ -177,6 +186,18 @@ class ConnectionService {
 
   /// Get cached members
   Future<List<MemberListItem>> getCachedMembers() async {
+    try {
+      final cached = MembersCacheService.instance.cachedMembers;
+      if (cached.isNotEmpty) {
+        return cached.map((m) {
+          try {
+            return MemberListItem.fromJson(m);
+          } catch (_) {
+            return null;
+          }
+        }).whereType<MemberListItem>().toList();
+      }
+    } catch (_) {}
     return [];
   }
 
@@ -574,27 +595,39 @@ class ConnectionService {
 }
 
 List<dynamic> _extractItems(dynamic data) {
-  if (data is Map<String, dynamic>) {
-    if (data.containsKey('data') && data['data'] is Map) {
-      final dataMap = data['data'] as Map<String, dynamic>;
-      if (dataMap.containsKey('items') && dataMap['items'] is List) {
-        return dataMap['items'] as List<dynamic>;
+  if (data is Map) {
+    final map = Map<String, dynamic>.from(data);
+    if (map.containsKey('data')) {
+      final inner = map['data'];
+      if (inner is List) {
+        return inner;
+      } else if (inner is Map) {
+        final innerMap = Map<String, dynamic>.from(inner);
+        if (innerMap.containsKey('items') && innerMap['items'] is List) {
+          return innerMap['items'] as List<dynamic>;
+        }
+        if (innerMap.containsKey('data') && innerMap['data'] is List) {
+          return innerMap['data'] as List<dynamic>;
+        }
+        if (innerMap.containsKey('members') && innerMap['members'] is List) {
+          return innerMap['members'] as List<dynamic>;
+        }
+        if (innerMap.containsKey('users') && innerMap['users'] is List) {
+          return innerMap['users'] as List<dynamic>;
+        }
       }
-      if (dataMap.containsKey('data') && dataMap['data'] is List) {
-        return dataMap['data'] as List<dynamic>;
-      }
     }
-    if (data.containsKey('items') && data['items'] is List) {
-      return data['items'] as List<dynamic>;
+    if (map.containsKey('items') && map['items'] is List) {
+      return map['items'] as List<dynamic>;
     }
-    if (data.containsKey('data') && data['data'] is List) {
-      return data['data'] as List<dynamic>;
+    if (map.containsKey('members') && map['members'] is List) {
+      return map['members'] as List<dynamic>;
     }
-    if (data.containsKey('members') && data['members'] is List) {
-      return data['members'] as List<dynamic>;
+    if (map.containsKey('users') && map['users'] is List) {
+      return map['users'] as List<dynamic>;
     }
-    if (data.containsKey('connections') && data['connections'] is List) {
-      return data['connections'] as List<dynamic>;
+    if (map.containsKey('connections') && map['connections'] is List) {
+      return map['connections'] as List<dynamic>;
     }
   } else if (data is List) {
     return data;

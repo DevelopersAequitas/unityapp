@@ -4,10 +4,12 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/features/circles/presentation/screens/circle_members_screen.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
+import 'package:unity/services/connection_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
@@ -36,7 +38,6 @@ import 'package:unity/features/circle_details/domain/usecases/circle_details_use
 import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
 import 'package:unity/features/circle_details/data/datasources/circle_details_remote_data_source.dart';
 import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
-import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
 import 'package:unity/models/event_model.dart';
@@ -145,18 +146,222 @@ class NotificationNavigationService {
     );
   }
 
+  static void _logGreen(String message) {
+    debugPrint('\x1B[32m[FCM-Nav-TAP] 🔔 $message\x1B[0m');
+  }
+
+  static String? _extractPeerOrUserId(
+    Map<String, dynamic> data, {
+    String? currentUserId,
+  }) {
+    if (data['from_user'] is Map) {
+      final id = data['from_user']['id']?.toString();
+      if (id != null && id.isNotEmpty && id != 'null' && id != currentUserId) {
+        return id;
+      }
+    }
+    if (data['to_user'] is Map) {
+      final id = data['to_user']['id']?.toString();
+      if (id != null && id.isNotEmpty && id != 'null' && id != currentUserId) {
+        return id;
+      }
+    }
+    if (data['user'] is Map) {
+      final id = data['user']['id']?.toString();
+      if (id != null && id.isNotEmpty && id != 'null' && id != currentUserId) {
+        return id;
+      }
+    }
+    if (data['follower'] is Map) {
+      final id = data['follower']['id']?.toString();
+      if (id != null && id.isNotEmpty && id != 'null' && id != currentUserId) {
+        return id;
+      }
+    }
+    if (data['member'] is Map) {
+      final id = data['member']['id']?.toString();
+      if (id != null && id.isNotEmpty && id != 'null' && id != currentUserId) {
+        return id;
+      }
+    }
+    if (data['data'] is Map) {
+      final nested = Map<String, dynamic>.from(data['data'] as Map);
+      final id = _extractPeerOrUserId(nested, currentUserId: currentUserId);
+      if (id != null && id.isNotEmpty && id != 'null') return id;
+    }
+    if (data['payload'] is Map) {
+      final nested = Map<String, dynamic>.from(data['payload'] as Map);
+      final id = _extractPeerOrUserId(nested, currentUserId: currentUserId);
+      if (id != null && id.isNotEmpty && id != 'null') return id;
+    }
+    final candidateKeys = [
+      'from_user_id',
+      'to_user_id',
+      'accepter_id',
+      'target_user_id',
+      'recipient_id',
+      'accepted_by',
+      'user_id',
+      'member_id',
+      'follower_id',
+      'sender_id',
+      'actor_id',
+      'peer_id',
+      'author_id',
+      'requester_id',
+      'connection_user_id',
+    ];
+    for (final k in candidateKeys) {
+      final val = data[k]?.toString();
+      if (val != null &&
+          val.isNotEmpty &&
+          val != 'null' &&
+          val != currentUserId) {
+        return val;
+      }
+    }
+    return null;
+  }
+
+  static Future<String?> _resolvePeerIdAsync(
+    Map<String, dynamic> data, {
+    String? currentUserId,
+  }) async {
+    final directId = _extractPeerOrUserId(data, currentUserId: currentUserId);
+    if (directId != null && directId.isNotEmpty && directId != currentUserId) {
+      return directId;
+    }
+
+    final bodyText = (data['body'] ?? data['message'] ?? '').toString();
+    final titleText = (data['title'] ?? '').toString();
+
+    final match =
+        RegExp(
+          r'([A-Za-z0-9\s]+?)\s+from\s+',
+          caseSensitive: false,
+        ).firstMatch(bodyText) ??
+        RegExp(
+          r'([A-Za-z0-9\s]+?)\s+could be',
+          caseSensitive: false,
+        ).firstMatch(bodyText) ??
+        RegExp(
+          r'New Post from\s+([A-Za-z0-9\s]+?)(?:$|\n|\r)',
+          caseSensitive: false,
+        ).firstMatch(titleText);
+
+    if (match != null) {
+      final peerName = match.group(1)?.trim();
+      if (peerName != null && peerName.isNotEmpty) {
+        try {
+          final results = await ConnectionService().searchMembers(peerName);
+          for (final r in results) {
+            if (r.id.isNotEmpty && r.id != currentUserId) {
+              return r.id;
+            }
+          }
+        } catch (e) {
+          debugPrint('[FCM-Nav] Error resolving peer name $peerName: $e');
+        }
+      }
+    }
+    return null;
+  }
+
+  static String? _extractPostId(Map<String, dynamic> data) {
+    if (data['post'] is Map) {
+      final id = data['post']['id']?.toString();
+      if (id != null && id.isNotEmpty && id != 'null') return id;
+    }
+    if (data['data'] is Map) {
+      final nested = Map<String, dynamic>.from(data['data'] as Map);
+      final id = _extractPostId(nested);
+      if (id != null && id.isNotEmpty && id != 'null') return id;
+    }
+    if (data['payload'] is Map) {
+      final nested = Map<String, dynamic>.from(data['payload'] as Map);
+      final id = _extractPostId(nested);
+      if (id != null && id.isNotEmpty && id != 'null') return id;
+    }
+    final candidateKeys = [
+      'post_id',
+      'target_post_id',
+      'item_id',
+      'model_id',
+      'entity_id',
+    ];
+    for (final k in candidateKeys) {
+      final val = data[k]?.toString();
+      if (val != null && val.isNotEmpty && val != 'null') return val;
+    }
+    if (data['reference_type']?.toString().toLowerCase() == 'post') {
+      final refId = data['reference_id']?.toString();
+      if (refId != null && refId.isNotEmpty && refId != 'null') return refId;
+    }
+    return null;
+  }
+
+  static Future<bool> _navigateToPostDetail(
+    NavigatorState navigator,
+    String postId, {
+    String? fallbackMemberId,
+  }) async {
+    showDialog(
+      context: navigator.context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    try {
+      final result = await PostService().fetchPostById(postId);
+      if (navigator.mounted) {
+        Navigator.pop(navigator.context); // close loader
+      }
+      if (result['success'] == true && result['post'] != null) {
+        final post = result['post'] as PostModel;
+        _logGreen('✅ Navigating to PostDetailScreen for postId: $postId');
+        navigator.push(
+          MaterialPageRoute(builder: (_) => PostDetailScreen(post: post)),
+        );
+        return true;
+      }
+    } catch (e) {
+      debugPrint('[FCM-Nav] Error fetching post $postId: $e');
+      if (navigator.mounted) {
+        Navigator.pop(navigator.context); // close loader
+      }
+    }
+
+    if (fallbackMemberId != null && fallbackMemberId.isNotEmpty) {
+      _logGreen(
+        '✅ Post fetch failed/unavailable, navigating to MemberProfileScreen for memberId: $fallbackMemberId',
+      );
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => MemberProfileScreen(memberId: fallbackMemberId),
+        ),
+      );
+      return true;
+    }
+    return false;
+  }
+
   /// Public method to handle navigation based on a data map.
   /// Useful for in-app notification taps.
   void handleNotificationData(
     Map<String, dynamic> data, {
     bool isFromNotificationScreen = false,
   }) {
+    _logGreen(
+      'IN-APP NOTIFICATION TAPPED => Data: $data (fromNotificationScreen: $isFromNotificationScreen)',
+    );
     _processData(data, isFromNotificationScreen: isFromNotificationScreen);
   }
 
   /// Determines the notification type from the FCM data payload and navigates
   /// to the corresponding screen using the global [rootNavigatorKey].
   void _handleMessage(RemoteMessage message) {
+    _logGreen(
+      'SYSTEM TRAY NOTIFICATION TAPPED => MessageID: ${message.messageId}, Data: ${message.data}',
+    );
     _processData(message.data);
   }
 
@@ -187,18 +392,14 @@ class NotificationNavigationService {
     final payload = mergedPayload;
 
     if (!_isAppReadyForNavigation) {
-      debugPrint(
-        '[FCM-Nav] App not ready yet. Storing notification payload as pending.',
-      );
+      _logGreen('App not ready yet. Storing notification payload as pending.');
       _pendingNotificationData = payload;
       return;
     }
 
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null) {
-      debugPrint(
-        '[FCM-Nav] ⚠️ Navigator not available yet. Retrying in 500ms...',
-      );
+      _logGreen('⚠️ Navigator not available yet. Retrying in 500ms...');
       Future.delayed(const Duration(milliseconds: 500), () {
         final retryNavigator = rootNavigatorKey.currentState;
         if (retryNavigator != null) {
@@ -227,6 +428,7 @@ class NotificationNavigationService {
     bool isFromNotificationScreen = false,
   }) async {
     try {
+      _logGreen('NAVIGATING FOR NOTIFICATION TAP => Payload: $payload');
       // Guard: Ensure user is logged in
       final token = await AuthStorage().getToken();
       final isLoggedIn =
@@ -236,6 +438,44 @@ class NotificationNavigationService {
           '[FCM-Nav] User is not logged in. Aborting notification navigation.',
         );
         return;
+      }
+
+      final typeStr =
+          (payload['type'] ??
+                  payload['notification_type'] ??
+                  payload['activity_type'] ??
+                  '')
+              .toString()
+              .toLowerCase();
+      final categoryStr = (payload['category'] ?? '').toString().toLowerCase();
+      final isPostNotification =
+          typeStr.contains('post') ||
+          categoryStr.contains('post') ||
+          payload['reference_type']?.toString().toLowerCase() == 'post' ||
+          typeStr.contains('like') ||
+          categoryStr.contains('like') ||
+          typeStr.contains('comment') ||
+          categoryStr.contains('comment');
+
+      final extractedPostId = _extractPostId(payload);
+      if (extractedPostId != null &&
+          extractedPostId.isNotEmpty &&
+          (isPostNotification || payload.containsKey('post_id'))) {
+        _logGreen(
+          'Identified Post Notification with postId: $extractedPostId, routing to PostDetailScreen',
+        );
+        final authorId = _extractPeerOrUserId(payload);
+        final success = await _navigateToPostDetail(
+          navigator,
+          extractedPostId,
+          fallbackMemberId: authorId,
+        );
+        if (success) {
+          _logGreen(
+            '✅ Successfully navigated to Post Detail Screen for postId: $extractedPostId',
+          );
+          return;
+        }
       }
 
       final rawScreen =
@@ -255,13 +495,14 @@ class NotificationNavigationService {
         final cleanScreen = rawScreen.startsWith('/')
             ? rawScreen
             : '/$rawScreen';
-        debugPrint('[FCM-Nav] Found navigation_screen path: $cleanScreen');
+        _logGreen('Found navigation_screen path: $cleanScreen');
 
         if (await _handleNavigationScreenRoute(
           navigator,
           cleanScreen,
           payload,
         )) {
+          _logGreen('✅ Successfully navigated to screen: $cleanScreen');
           return;
         }
       }
@@ -271,12 +512,11 @@ class NotificationNavigationService {
         final defScreen = catalogMatch.defaultScreen!.startsWith('/')
             ? catalogMatch.defaultScreen!
             : '/${catalogMatch.defaultScreen!}';
-        debugPrint('[FCM-Nav] Found catalog match #${catalogMatch.id} defaultScreen: $defScreen');
-        if (await _handleNavigationScreenRoute(
-          navigator,
-          defScreen,
-          payload,
-        )) {
+        _logGreen(
+          'Found catalog match #${catalogMatch.id} defaultScreen: $defScreen',
+        );
+        if (await _handleNavigationScreenRoute(navigator, defScreen, payload)) {
+          _logGreen('✅ Successfully navigated via catalog match: $defScreen');
           return;
         }
       }
@@ -304,50 +544,98 @@ class NotificationNavigationService {
       final feature = (payload['feature'] ?? '').toString().toLowerCase();
       if (feature.isNotEmpty) {
         if (feature.contains('activities summary')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const DailySummaryScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const DailySummaryScreen()),
+          );
           return;
         }
         if (feature.contains('leaderboard')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
+          );
           return;
         }
         if (feature.contains('ads')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const BusinessDealsScreen(initialTab: 1)));
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const BusinessDealsScreen(initialTab: 1),
+            ),
+          );
           return;
         }
-        if (feature.contains('peers')) {
-          final peerId = payload['user_id']?.toString() ?? payload['member_id']?.toString();
-          if (peerId != null && peerId.isNotEmpty) {
-            navigator.push(MaterialPageRoute(builder: (_) => MemberProfileScreen(memberId: peerId)));
+        if (feature.contains('peers') || feature.contains('peer')) {
+          final currentUserId = await AuthStorage().getUserId();
+          final peerId = await _resolvePeerIdAsync(
+            payload,
+            currentUserId: currentUserId,
+          );
+
+          if (peerId != null && peerId.isNotEmpty && peerId != currentUserId) {
+            final validPeerId = peerId;
+            _logGreen(
+              '✅ Navigating to MemberProfileScreen for peer: $validPeerId',
+            );
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => MemberProfileScreen(memberId: validPeerId),
+              ),
+            );
           } else {
-            navigator.push(MaterialPageRoute(builder: (_) => const MatchesScreen()));
+            _logGreen('✅ Navigating to Matches / Peer Discovery screen');
+            navigator.push(
+              MaterialPageRoute(builder: (_) => const MatchesScreen()),
+            );
           }
           return;
         }
         if (feature.contains('events management')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const EventsScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const EventsScreen()),
+          );
           return;
         }
         if (feature.contains('industries')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const IndustryInsightsScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const IndustryInsightsScreen()),
+          );
           return;
         }
-        if (feature.contains('circles')) {
+        if (feature.contains('circles') || feature.contains('circle')) {
           final circleId = payload['circle_id']?.toString();
-          if (circleId != null && circleId.isNotEmpty) {
-            _handleNavigationScreenRoute(navigator, '/circle-details', payload);
+          if (circleId != null &&
+              circleId.isNotEmpty &&
+              circleId != payload['notification_id']?.toString()) {
+            _logGreen(
+              '✅ Navigating to CircleMembersScreen for circleId: $circleId',
+            );
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => CircleMembersScreen(
+                  circleId: circleId,
+                  isJoined: false,
+                  title: payload['title']?.toString(),
+                ),
+              ),
+            );
           } else {
+            _logGreen('✅ Navigating to Explore / Trending Circles tab');
             navigator.popUntil((r) => r.isFirst);
             AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
           }
           return;
         }
         if (feature.contains('collaboration')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const CollaborationsHubScreen(initialTabIndex: 0)));
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const CollaborationsHubScreen(initialTabIndex: 0),
+            ),
+          );
           return;
         }
         if (feature.contains('referral')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const ReferralsScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const ReferralsScreen()),
+          );
           return;
         }
         if (feature.contains('circle categories')) {
@@ -369,60 +657,99 @@ class NotificationNavigationService {
           return;
         }
         if (feature.contains('business deals')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const DealFormScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const DealFormScreen()),
+          );
           return;
         }
         if (feature.contains('testimonials')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const TestimonialFormScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const TestimonialFormScreen()),
+          );
           return;
         }
-        if (feature.contains('coins')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const CoinsScreen()));
+        if (feature.contains('coins') ||
+            feature.contains('coin') ||
+            feature.contains('wallet')) {
+          _logGreen('✅ Navigating to ClaimYourCoinScreen');
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const ClaimYourCoinScreen()),
+          );
           return;
         }
-        if (feature.contains('recommend a peer') || feature.contains('recommend')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const RecommendPeerFormScreen()));
+        if (feature.contains('recommend a peer') ||
+            feature.contains('recommend')) {
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const RecommendPeerFormScreen()),
+          );
           return;
         }
-        if (feature.contains('become a leader') || feature.contains('rising leader')) {
-          final leaderId = payload['leader_id']?.toString() ?? payload['member_id']?.toString();
+        if (feature.contains('become a leader') ||
+            feature.contains('rising leader')) {
+          final leaderId =
+              payload['leader_id']?.toString() ??
+              payload['member_id']?.toString();
           if (leaderId != null && leaderId.isNotEmpty) {
-            navigator.push(MaterialPageRoute(builder: (_) => MemberProfileScreen(memberId: leaderId)));
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => MemberProfileScreen(memberId: leaderId),
+              ),
+            );
           } else {
-            navigator.push(MaterialPageRoute(builder: (_) => const LeadershipInterestFormScreen()));
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => const LeadershipInterestFormScreen(),
+              ),
+            );
           }
           return;
         }
         if (feature.contains('life impact')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const AddImpactScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const AddImpactScreen()),
+          );
           return;
         }
         if (feature.contains('leadership')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const LeadershipInterestFormScreen()));
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const LeadershipInterestFormScreen(),
+            ),
+          );
           return;
         }
         if (feature.contains('notifications & email')) {
           if (AppConfigService.instance.isFeatureEnabled('newsletter')) {
-            navigator.push(MaterialPageRoute(builder: (_) => const NewsletterScreen()));
+            navigator.push(
+              MaterialPageRoute(builder: (_) => const NewsletterScreen()),
+            );
             return;
           }
         }
         if (feature.contains('event gallery')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const EventGalleryScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const EventGalleryScreen()),
+          );
           return;
         }
         if (feature.contains('wallet & finance')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const ClaimYourCoinScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const ClaimYourCoinScreen()),
+          );
           return;
         }
         if (feature.contains('streak')) {
-          navigator.push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
+          );
           return;
         }
         if (feature.contains('app-wide')) {
           final activity = (payload['activity'] ?? '').toString().toLowerCase();
           if (activity.contains('streak')) {
-            navigator.push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
+            navigator.push(
+              MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
+            );
           } else {
             navigator.popUntil((r) => r.isFirst);
             AppNavigationService.instance.switchTab(0);
@@ -468,14 +795,35 @@ class NotificationNavigationService {
         return;
       }
 
+      if (anyContains('follow') ||
+          type.contains('follow') ||
+          category.contains('follow') ||
+          action.contains('follow')) {
+        final targetUserId = _extractPeerOrUserId(payload);
+        if (targetUserId != null && targetUserId.isNotEmpty) {
+          _logGreen(
+            '✅ Navigating to MemberProfileScreen for follow notification: $targetUserId',
+          );
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: targetUserId),
+            ),
+          );
+          return;
+        }
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const MyPeersScreen(openConnections: true),
+          ),
+        );
+        return;
+      }
+
       if (anyContains('incoming') ||
           (anyContains('connection') && anyContains('request')) ||
           (anyContains('peer') && anyContains('request')) ||
-          (anyContains('follow') && anyContains('request')) ||
           type.contains('connection_request') ||
-          type.contains('incoming_request') ||
-          type.contains('follow_requested') ||
-          notificationType.contains('request')) {
+          type.contains('incoming_request')) {
         debugPrint(
           '[FCM-Nav] Fast direct navigation to Incoming Requests screen',
         );
@@ -515,27 +863,38 @@ class NotificationNavigationService {
         return;
       }
 
-      if (anyContains('follow_accepted') || anyContains('unfollow')) {
-        final peerId =
-            payload['user_id']?.toString() ??
-            payload['member_id']?.toString() ??
-            payload['sender_id']?.toString();
-        if (peerId != null && peerId.isNotEmpty) {
+      if (anyContains('connection_accepted') ||
+          anyContains('accepted') ||
+          type.contains('connection_accepted') ||
+          category.contains('connection_accepted')) {
+        final currentUserId = await AuthStorage().getUserId();
+        final targetUserId = _extractPeerOrUserId(
+          payload,
+          currentUserId: currentUserId,
+        );
+        if (targetUserId != null && targetUserId.isNotEmpty) {
+          _logGreen(
+            '✅ Navigating to MemberProfileScreen for connection accepted: $targetUserId',
+          );
           navigator.push(
             MaterialPageRoute(
-              builder: (_) => MemberProfileScreen(memberId: peerId),
+              builder: (_) => MemberProfileScreen(memberId: targetUserId),
             ),
           );
           return;
         }
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const MyPeersScreen(openConnections: true),
+          ),
+        );
+        return;
       }
 
       if (anyContains('connection') ||
-          anyContains('follow') ||
           anyContains('peer') ||
           anyContains('recommend')) {
-        final openRequests =
-            anyContains('request') || anyContains('connection');
+        final openRequests = anyContains('request');
         navigator.push(
           MaterialPageRoute(
             builder: (_) => MyPeersScreen(openRequests: openRequests),
@@ -545,10 +904,25 @@ class NotificationNavigationService {
       }
 
       if (anyContains('circle') || anyContains('trending')) {
-        final circleId = payload['circle_id']?.toString() ?? payload['id']?.toString();
-        if (circleId != null && circleId.isNotEmpty) {
-          _handleNavigationScreenRoute(navigator, '/circle-details', payload);
+        final circleId =
+            payload['circle_id']?.toString() ?? payload['id']?.toString();
+        if (circleId != null &&
+            circleId.isNotEmpty &&
+            circleId != payload['notification_id']?.toString()) {
+          _logGreen(
+            '✅ Navigating to CircleMembersScreen for circleId: $circleId',
+          );
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => CircleMembersScreen(
+                circleId: circleId,
+                isJoined: false,
+                title: payload['title']?.toString(),
+              ),
+            ),
+          );
         } else {
+          _logGreen('✅ Navigating to Explore / Trending Circles tab');
           navigator.popUntil((r) => r.isFirst);
           AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
         }
@@ -578,13 +952,20 @@ class NotificationNavigationService {
         return;
       }
 
-      if (anyContains('coin') || anyContains('wallet') || anyContains('reward')) {
-        navigator.push(MaterialPageRoute(builder: (_) => const CoinsScreen()));
+      if (anyContains('coin') ||
+          anyContains('wallet') ||
+          anyContains('reward')) {
+        _logGreen('✅ Navigating to ClaimYourCoinScreen');
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const ClaimYourCoinScreen()),
+        );
         return;
       }
 
       if (anyContains('impact') || anyContains('story')) {
-        navigator.push(MaterialPageRoute(builder: (_) => const LifeImpactHistoryScreen()));
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const LifeImpactHistoryScreen()),
+        );
         return;
       }
 
@@ -654,13 +1035,13 @@ class NotificationNavigationService {
           );
           return;
         }
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const EventsScreen()),
-        );
+        navigator.push(MaterialPageRoute(builder: (_) => const EventsScreen()));
         return;
       }
 
-      if (anyContains('brand') || anyContains('offer') || anyContains('partner')) {
+      if (anyContains('brand') ||
+          anyContains('offer') ||
+          anyContains('partner')) {
         final partnerId =
             payload['partner_id']?.toString() ??
             payload['brand_partner_id']?.toString() ??
@@ -735,6 +1116,38 @@ class NotificationNavigationService {
         }
       }
 
+      if (anyContains('post') ||
+          anyContains('like') ||
+          anyContains('comment')) {
+        final postId = _extractPostId(payload);
+        final memberId = _extractPeerOrUserId(payload);
+
+        if (postId != null && postId.isNotEmpty) {
+          final success = await _navigateToPostDetail(
+            navigator,
+            postId,
+            fallbackMemberId: memberId,
+          );
+          if (success) return;
+        }
+
+        if (memberId != null && memberId.isNotEmpty) {
+          _logGreen(
+            '✅ Navigating to MemberProfileScreen for memberId: $memberId',
+          );
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: memberId),
+            ),
+          );
+          return;
+        }
+
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(0);
+        return;
+      }
+
       debugPrint(
         '[FCM-Nav] Unmapped notification type. type=$type, notification_type=$notificationType, activity_type=$activityType',
       );
@@ -770,9 +1183,170 @@ class NotificationNavigationService {
       case '/feed':
       case '/app-wide':
       case '/app_wide':
+        final feature = (data['feature'] ?? '').toString().toLowerCase();
+        final activity = (data['activity'] ?? '').toString().toLowerCase();
+        final title = (data['title'] ?? '').toString().toLowerCase();
+        final category = (data['category'] ?? '').toString().toLowerCase();
+
+        if (feature.contains('leaderboard') ||
+            activity.contains('leaderboard') ||
+            title.contains('leaderboard') ||
+            category.contains('leaderboard') ||
+            feature.contains('streak') ||
+            activity.contains('streak') ||
+            title.contains('streak')) {
+          _logGreen('✅ Navigating to LeaderboardScreen');
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
+          );
+          return true;
+        }
+
+        if (feature.contains('circle') ||
+            activity.contains('circle') ||
+            category.contains('circle') ||
+            title.contains('circle') ||
+            data['circle_id'] != null) {
+          final circleId =
+              data['circle_id']?.toString() ?? data['id']?.toString();
+          if (circleId != null &&
+              circleId.isNotEmpty &&
+              circleId != data['notification_id']?.toString()) {
+            _logGreen(
+              '✅ Navigating to CircleMembersScreen for circleId: $circleId',
+            );
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => CircleMembersScreen(
+                  circleId: circleId,
+                  isJoined: false,
+                  title: data['title']?.toString(),
+                ),
+              ),
+            );
+            return true;
+          } else {
+            _logGreen('✅ Navigating to Explore / Trending Circles tab');
+            navigator.popUntil((r) => r.isFirst);
+            AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
+            return true;
+          }
+        }
+
+        if (feature.contains('peer') ||
+            activity.contains('peer') ||
+            title.contains('connection') ||
+            title.contains('meet your next big connection') ||
+            title.contains('peer')) {
+          final currentUserId = await AuthStorage().getUserId();
+          final targetPeerId = await _resolvePeerIdAsync(
+            data,
+            currentUserId: currentUserId,
+          );
+
+          if (targetPeerId != null &&
+              targetPeerId.isNotEmpty &&
+              targetPeerId != currentUserId) {
+            final validTargetPeerId = targetPeerId;
+            _logGreen(
+              '✅ Navigating to MemberProfileScreen for peer: $validTargetPeerId',
+            );
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    MemberProfileScreen(memberId: validTargetPeerId),
+              ),
+            );
+            return true;
+          } else {
+            _logGreen('✅ Navigating to Matches / Peer Discovery screen');
+            navigator.push(
+              MaterialPageRoute(builder: (_) => const MatchesScreen()),
+            );
+            return true;
+          }
+        }
+
+        if (feature.contains('ad') ||
+            feature.contains('deal') ||
+            activity.contains('deal')) {
+          _logGreen('✅ Navigating to BusinessDealsScreen');
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const BusinessDealsScreen(initialTab: 1),
+            ),
+          );
+          return true;
+        }
+
+        if (feature.contains('event') || activity.contains('event')) {
+          _logGreen('✅ Navigating to EventsScreen');
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const EventsScreen()),
+          );
+          return true;
+        }
+
+        if (feature.contains('coin') ||
+            feature.contains('wallet') ||
+            activity.contains('coin') ||
+            activity.contains('wallet') ||
+            title.contains('coin') ||
+            category.contains('coin')) {
+          _logGreen('✅ Navigating to ClaimYourCoinScreen');
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const ClaimYourCoinScreen()),
+          );
+          return true;
+        }
+
+        if (feature.contains('impact') || activity.contains('impact')) {
+          _logGreen('✅ Navigating to LifeImpactHistoryScreen');
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const LifeImpactHistoryScreen()),
+          );
+          return true;
+        }
+
+        if (feature.contains('summary') || activity.contains('summary')) {
+          _logGreen('✅ Navigating to DailySummaryScreen');
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const DailySummaryScreen()),
+          );
+          return true;
+        }
+
         navigator.popUntil((r) => r.isFirst);
         AppNavigationService.instance.switchTab(0);
         return true;
+
+      case '/circle_members':
+      case '/circle-members':
+      case '/circle_member':
+      case '/circle-member':
+        final circleId =
+            data['circle_id']?.toString() ?? data['id']?.toString();
+        if (circleId != null &&
+            circleId.isNotEmpty &&
+            circleId != data['notification_id']?.toString()) {
+          _logGreen(
+            '✅ Navigating to CircleMembersScreen for circleId: $circleId',
+          );
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => CircleMembersScreen(
+                circleId: circleId,
+                isJoined: false,
+                title: data['title']?.toString(),
+              ),
+            ),
+          );
+          return true;
+        } else {
+          navigator.popUntil((r) => r.isFirst);
+          AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
+          return true;
+        }
 
       case '/dashboard':
       case '/daily-summary':
@@ -800,8 +1374,6 @@ class NotificationNavigationService {
       case '/requests':
       case '/peer-requests':
       case '/peer_requests':
-      case '/follower_requests':
-      case '/follower-requests':
         PeersBloc? peersBloc;
         try {
           peersBloc = navigator.context.read<PeersBloc>();
@@ -834,6 +1406,81 @@ class NotificationNavigationService {
             ),
           );
         }
+        return true;
+
+      case '/my-connections':
+      case '/my_connections':
+      case '/connections':
+      case '/connection-accepted':
+      case '/connection_accepted':
+      case '/connection_approved':
+      case '/connection-approved':
+        final currentUserId = await AuthStorage().getUserId();
+        final targetUserId = _extractPeerOrUserId(
+          data,
+          currentUserId: currentUserId,
+        );
+        if (targetUserId != null && targetUserId.isNotEmpty) {
+          _logGreen(
+            '✅ Navigating to MemberProfileScreen for connection accepted: $targetUserId',
+          );
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: targetUserId),
+            ),
+          );
+          return true;
+        }
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const MyPeersScreen(openConnections: true),
+          ),
+        );
+        return true;
+
+      case '/follow_requested':
+      case '/follow-requested':
+      case '/follower_requests':
+      case '/follower-requests':
+      case '/new_follower':
+      case '/new-follower':
+      case '/follower':
+      case '/followers':
+      case '/following':
+      case '/my-following':
+      case '/my_following':
+      case '/user-profile':
+      case '/user_profile':
+      case '/member-profile':
+      case '/member_profile':
+        final postId = _extractPostId(data);
+        if (postId != null && postId.isNotEmpty) {
+          final authorId = _extractPeerOrUserId(data);
+          final success = await _navigateToPostDetail(
+            navigator,
+            postId,
+            fallbackMemberId: authorId,
+          );
+          if (success) return true;
+        }
+
+        final targetUserId = _extractPeerOrUserId(data);
+        if (targetUserId != null && targetUserId.isNotEmpty) {
+          _logGreen(
+            '✅ Navigating to MemberProfileScreen for memberId: $targetUserId',
+          );
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: targetUserId),
+            ),
+          );
+          return true;
+        }
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const MyPeersScreen(openConnections: true),
+          ),
+        );
         return true;
 
       case '/trending-circle':
@@ -908,7 +1555,14 @@ class NotificationNavigationService {
       case '/coin_claim':
       case '/claim-coins':
       case '/claim_coins':
-        navigator.push(MaterialPageRoute(builder: (_) => const CoinsScreen()));
+      case '/claim-your-coin':
+      case '/claim_your_coin':
+      case '/claim-your-coins':
+      case '/claim_your_coins':
+        _logGreen('✅ Navigating to ClaimYourCoinScreen');
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const ClaimYourCoinScreen()),
+        );
         return true;
 
       case '/referral':
@@ -955,14 +1609,17 @@ class NotificationNavigationService {
           userRegistration: (registrationId.isNotEmpty || eventId.isNotEmpty)
               ? UserRegistrationInfo(
                   isRegistered: true,
-                  registrationId:
-                      registrationId.isNotEmpty ? registrationId : eventId,
+                  registrationId: registrationId.isNotEmpty
+                      ? registrationId
+                      : eventId,
                   status: 'approved',
                   paymentStatus: 'paid',
                 )
               : null,
         );
-        navigator.push(MaterialPageRoute(builder: (_) => EventPassScreen(event: event)));
+        navigator.push(
+          MaterialPageRoute(builder: (_) => EventPassScreen(event: event)),
+        );
         return true;
 
       case '/add-deal':
@@ -1129,10 +1786,6 @@ class NotificationNavigationService {
       case '/peer-profile':
       case '/leader-profile':
       case '/leader_profile':
-      case '/member-profile':
-      case '/member_profile':
-      case '/user-profile':
-      case '/user_profile':
       case '/leader_spotlight':
       case '/leader-spotlight':
       case '/become_a_leader':
@@ -1330,47 +1983,35 @@ class NotificationNavigationService {
       case '/new_post':
       case '/new-post':
       case '/post':
+      case '/posts':
       case '/post-detail':
+      case '/post_detail':
       case '/post-details':
-        final postId =
-            data['post_id']?.toString() ??
-            (data['reference_type'] == 'post'
-                ? data['reference_id']?.toString()
-                : null) ??
-            data['id']?.toString();
-        final memberId =
-            data['author_id']?.toString() ??
-            data['actor_id']?.toString() ??
-            data['user_id']?.toString() ??
-            data['member_id']?.toString();
+      case '/post_details':
+      case '/post_like':
+      case '/post-like':
+      case '/post_liked':
+      case '/post-liked':
+      case '/post_comment':
+      case '/post-comment':
+      case '/post_comments':
+      case '/post-comments':
+        final postId = _extractPostId(data);
+        final memberId = _extractPeerOrUserId(data);
 
         if (postId != null && postId.isNotEmpty) {
-          showDialog(
-            context: navigator.context,
-            barrierDismissible: false,
-            builder: (_) => const Center(child: CircularProgressIndicator()),
+          final success = await _navigateToPostDetail(
+            navigator,
+            postId,
+            fallbackMemberId: memberId,
           );
-          try {
-            final result = await PostService().fetchPostById(postId);
-            if (navigator.mounted) {
-              Navigator.pop(navigator.context); // close loader
-            }
-            if (result['success'] == true && result['post'] != null) {
-              final post = result['post'] as PostModel;
-              navigator.push(
-                MaterialPageRoute(builder: (_) => PostDetailScreen(post: post)),
-              );
-              return true;
-            }
-          } catch (e) {
-            debugPrint('[FCM-Nav] Error fetching post $postId: $e');
-            if (navigator.mounted) {
-              Navigator.pop(navigator.context); // close loader
-            }
-          }
+          if (success) return true;
         }
 
         if (memberId != null && memberId.isNotEmpty) {
+          _logGreen(
+            '✅ Navigating to MemberProfileScreen for memberId: $memberId',
+          );
           navigator.push(
             MaterialPageRoute(
               builder: (_) => MemberProfileScreen(memberId: memberId),

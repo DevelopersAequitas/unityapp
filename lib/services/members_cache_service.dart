@@ -11,7 +11,8 @@ class MembersCacheService {
   MembersCacheService._();
   static final MembersCacheService instance = MembersCacheService._();
 
-  static const String _prefsKey = 'members_cache_v1';
+  static const String _prefsKey = 'members_cache_v2';
+  static const String _dbKey = 'cached_all_members_v2';
 
   /// In-memory cached members list (raw JSON maps).
   List<Map<String, dynamic>>? _cachedMembers;
@@ -33,7 +34,7 @@ class MembersCacheService {
 
   /// Returns true if members are already available (in-memory or SharedPrefs).
   bool get hasCachedMembers =>
-      _cachedMembers != null && _cachedMembers!.isNotEmpty;
+      _cachedMembers != null && _cachedMembers!.length >= 300;
 
   String? get currentUserId => _currentUserId;
   String? get currentUserDisplayName => _currentUserDisplayName;
@@ -45,15 +46,15 @@ class MembersCacheService {
   Future<List<Map<String, dynamic>>> getMembers({
     bool forceRefresh = false,
   }) async {
-    // 1. Return in-memory cache if available
-    if (!forceRefresh && _cachedMembers != null && _cachedMembers!.isNotEmpty) {
+    // 1. Return in-memory cache if available and complete
+    if (!forceRefresh && _cachedMembers != null && _cachedMembers!.length >= 300) {
       return _cachedMembers!;
     }
 
     // 2. Try SharedPreferences cache (fast, no network)
     if (!forceRefresh) {
       final fromPrefs = await _loadFromPrefs();
-      if (fromPrefs.isNotEmpty) {
+      if (fromPrefs.length >= 300) {
         _cachedMembers = fromPrefs;
         // Refresh from API in background (non-blocking)
         _fetchFromApiInBackground();
@@ -61,9 +62,8 @@ class MembersCacheService {
       }
     }
 
-    // 3. Fetch from API (blocking)
-    await _fetchFromApi();
-    return _cachedMembers ?? [];
+    // 3. Fetch all pages from API (blocking)
+    return await fetchAllMembers();
   }
 
   List<Map<String, dynamic>> get cachedMembers => _cachedMembers ?? [];
@@ -294,11 +294,11 @@ class MembersCacheService {
 
   Future<List<Map<String, dynamic>>> _loadFromPrefs() async {
     try {
-      // 1. Try our own SQLite Database cache first
-      final dbCached = await DatabaseService.instance.get('cached_members');
+      // 1. Try SQLite Database cache first
+      final dbCached = await DatabaseService.instance.get(_dbKey);
       if (dbCached != null && dbCached is List) {
         final list = _normalizeMembers(dbCached);
-        if (list.isNotEmpty) return list;
+        if (list.length >= 300) return list;
       }
 
       // 2. Try SharedPreferences backup
@@ -307,27 +307,8 @@ class MembersCacheService {
       if (cached != null && cached.isNotEmpty) {
         final data = jsonDecode(cached);
         final list = _extractMembersList(data);
-        if (list.isNotEmpty) return _normalizeMembers(list);
-      }
-
-      // 3. Fallback to peers_discovery_cache_v2 (populated by ConnectionService)
-      final fallbackCached = await DatabaseService.instance.get('peers_discovery_cache_v2');
-      if (fallbackCached != null) {
-        final list = _extractMembersList(fallbackCached);
-        if (list.isNotEmpty) {
-          final currentId = prefs.getString('current_user_id') ?? _currentUserId;
-          return _normalizeMembers(list).where((member) {
-            final memberId = member['id']?.toString() ?? '';
-            final displayName = member['display_name']?.toString() ?? '';
-
-            if (currentId != null && currentId.isNotEmpty && memberId == currentId) {
-              return false;
-            }
-            return displayName.isNotEmpty &&
-                !displayName.toLowerCase().contains('overridden') &&
-                !displayName.toLowerCase().contains('overriden');
-          }).toList();
-        }
+        final normalized = _normalizeMembers(list);
+        if (normalized.length >= 300) return normalized;
       }
     } catch (_) {}
     return [];
@@ -336,7 +317,7 @@ class MembersCacheService {
   Future<void> _saveToPrefs(List<Map<String, dynamic>> members) async {
     try {
       // Save to SQLite database cache
-      await DatabaseService.instance.set('cached_members', members);
+      await DatabaseService.instance.set(_dbKey, members);
 
       // Save to SharedPreferences backup
       final prefs = await SharedPreferences.getInstance();
@@ -351,59 +332,96 @@ class MembersCacheService {
 
   void _fetchFromApiInBackground() {
     if (_isFetching) return;
-    _fetchFromApi(); // fire-and-forget
+    fetchAllMembers(); // fire-and-forget
   }
 
-  Future<void> _fetchFromApi() async {
-    if (_isFetching) return;
+  Future<List<Map<String, dynamic>>> fetchAllMembers() async {
+    if (_isFetching) return _cachedMembers ?? [];
     _isFetching = true;
 
     try {
-      // Fetch current user ID in parallel
       final userIdFuture = getCurrentUserId();
-
       final apiService = ApiService();
-      final response = await apiService.get(
-        '/members/limited?per_page=1000',
+
+      final page1Response = await apiService.get(
+        '/members/limited?page=1&per_page=100',
         requiresAuth: true,
       );
 
-      await userIdFuture; // Ensure userId is ready
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final rawMembers = _extractMembersList(data);
-        final members = _normalizeMembers(rawMembers);
-
-        // Filter out current user and invalid members
-        final validMembers = members.where((member) {
-          final memberId = member['id']?.toString() ?? '';
-          final userId = member['user_id']?.toString() ?? '';
-          final nestedId = (member['user'] is Map)
-              ? member['user']['id']?.toString() ?? ''
-              : '';
-          final displayName = member['display_name']?.toString() ?? '';
-
-          // Filter out current user
-          if (_currentUserId != null && _currentUserId!.isNotEmpty) {
-            if (memberId == _currentUserId ||
-                userId == _currentUserId ||
-                nestedId == _currentUserId) {
-              return false;
-            }
-          }
-
-          // Filter out invalid display names
-          return displayName.isNotEmpty &&
-              !displayName.toLowerCase().contains('overridden') &&
-              !displayName.toLowerCase().contains('overriden');
-        }).toList();
-
-        _cachedMembers = validMembers;
-        await _saveToPrefs(validMembers);
+      if (page1Response.statusCode != 200 && page1Response.statusCode != 201) {
+        return _cachedMembers ?? [];
       }
+
+      final page1Data = jsonDecode(page1Response.body);
+      final allRawMembers = <Map<String, dynamic>>[];
+      allRawMembers.addAll(_extractMembersList(page1Data));
+
+      int lastPage = 1;
+      if (page1Data is Map) {
+        final meta = page1Data['meta'] is Map ? page1Data['meta'] as Map : null;
+        final lp = meta?['last_page'] ?? meta?['lastPage'];
+        if (lp != null) {
+          lastPage = int.tryParse(lp.toString()) ?? 1;
+        }
+      }
+
+      if (lastPage > 1) {
+        final pageFutures = <Future>[];
+        for (int p = 2; p <= lastPage; p++) {
+          pageFutures.add(
+            apiService.get(
+              '/members/limited?page=$p&per_page=100',
+              requiresAuth: true,
+            ),
+          );
+        }
+
+        final responses = await Future.wait(pageFutures);
+        for (final r in responses) {
+          if (r.statusCode == 200 || r.statusCode == 201) {
+            final d = jsonDecode(r.body);
+            allRawMembers.addAll(_extractMembersList(d));
+          }
+        }
+      }
+
+      await userIdFuture;
+
+      final members = _normalizeMembers(allRawMembers);
+
+      final validMembers = members.where((member) {
+        final memberId = member['id']?.toString() ?? '';
+        final nestedId = (member['user'] is Map)
+            ? member['user']['id']?.toString() ?? ''
+            : '';
+        final displayName = member['display_name']?.toString() ?? '';
+
+        if (_currentUserId != null && _currentUserId!.isNotEmpty) {
+          if (memberId == _currentUserId ||
+              (nestedId.isNotEmpty && nestedId == _currentUserId)) {
+            return false;
+          }
+        }
+
+        return displayName.isNotEmpty &&
+            !displayName.toLowerCase().contains('overridden') &&
+            !displayName.toLowerCase().contains('overriden');
+      }).toList();
+
+      final Map<String, Map<String, dynamic>> uniqueMembers = {};
+      for (final m in validMembers) {
+        final id = m['id']?.toString() ?? '';
+        if (id.isNotEmpty) {
+          uniqueMembers[id] = m;
+        }
+      }
+
+      final finalList = uniqueMembers.values.toList();
+      _cachedMembers = finalList;
+      await _saveToPrefs(finalList);
+      return finalList;
     } catch (_) {
-      // Silently fail — we'll try again next time
+      return _cachedMembers ?? [];
     } finally {
       _isFetching = false;
     }
@@ -439,19 +457,42 @@ class MembersCacheService {
   }
 
   List<Map<String, dynamic>> _extractMembersList(dynamic data) {
-    if (data is Map<String, dynamic>) {
-      if (data.containsKey('data') && data['data'] is Map) {
-        final dataMap = data['data'] as Map<String, dynamic>;
-        if (dataMap.containsKey('items') && dataMap['items'] is List) {
-          return List<Map<String, dynamic>>.from(dataMap['items']);
+    if (data is Map) {
+      final map = Map<String, dynamic>.from(data);
+      if (map.containsKey('data')) {
+        final d = map['data'];
+        if (d is List) {
+          return d
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        } else if (d is Map) {
+          final dataMap = Map<String, dynamic>.from(d);
+          if (dataMap.containsKey('items') && dataMap['items'] is List) {
+            return (dataMap['items'] as List)
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+          }
+          if (dataMap.containsKey('data') && dataMap['data'] is List) {
+            return (dataMap['data'] as List)
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+          }
         }
-      } else if (data.containsKey('items') && data['items'] is List) {
-        return List<Map<String, dynamic>>.from(data['items']);
-      } else if (data.containsKey('data') && data['data'] is List) {
-        return List<Map<String, dynamic>>.from(data['data']);
+      }
+      if (map.containsKey('items') && map['items'] is List) {
+        return (map['items'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
     } else if (data is List) {
-      return List<Map<String, dynamic>>.from(data);
+      return data
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     }
     return [];
   }

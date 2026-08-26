@@ -8,6 +8,9 @@ import 'package:unity/features/introduced_peers/presentation/bloc/introduced_pee
 import 'package:unity/features/introduced_peers/presentation/bloc/introduced_peers_event.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/services/connection_service.dart';
+import 'package:unity/models/member_model.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 
 class IntroducePeerDialog extends StatefulWidget {
@@ -35,10 +38,12 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
   final AuthStorage _authStorage = AuthStorage();
 
   List<Map<String, dynamic>> _members = [];
+  List<Map<String, dynamic>> _searchResults = [];
   int _currentPage = 1;
   bool _isLoadingInitial = true;
   bool _isFetchingMore = false;
   bool _hasMore = true;
+  bool _isSearching = false;
   Timer? _debounceTimer;
   String? _currentUserId;
 
@@ -68,33 +73,171 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
   }
 
   void _onSearchChanged() {
-    if (mounted) setState(() {});
+    setState(() {});
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-      _fetchPage(refresh: true);
+
+    final query = _searchController.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _isSearching = false;
+        _searchResults = [];
+      });
+      if (_members.isEmpty) {
+        _fetchPage(refresh: true);
+      }
+      return;
+    }
+
+    _filterInstantMatches(query);
+
+    _debounceTimer = Timer(const Duration(milliseconds: 200), () {
+      if (mounted) {
+        _performSearch(query);
+      }
     });
   }
 
+  Map<String, dynamic> _memberModelToMap(MemberListItem m) {
+    return {
+      'id': m.id,
+      'name': m.displayName,
+      'display_name': m.displayName,
+      'company_name': m.companyName,
+      'city': m.city,
+      'profile_photo_image': m.profilePhotoUrl,
+      'profile_photo_url': m.profilePhotoUrl,
+      'designation': m.designation,
+      'level4_category': m.category,
+      'category': m.category,
+      'life_impacted_count': m.lifeImpactedCount,
+      'is_verified': m.isVerified,
+      'is_bookmark': m.isBookmark,
+    };
+  }
+
+  void _filterInstantMatches(String query) {
+    final q = query.toLowerCase();
+    final allKnown = <Map<String, dynamic>>[];
+    allKnown.addAll(MembersCacheService.instance.cachedMembers);
+    allKnown.addAll(_members);
+
+    final matches = <Map<String, dynamic>>[];
+    final seen = <String>{};
+
+    for (final m in allKnown) {
+      final peerId = _getProp(m, 'id');
+      if (_currentUserId != null && _currentUserId!.isNotEmpty && peerId == _currentUserId) continue;
+      if (peerId.isNotEmpty && !seen.add(peerId)) continue;
+      if (_matchesQuery(m, q)) {
+        matches.add(m);
+      }
+    }
+
+    setState(() {
+      _isSearching = true;
+      _searchResults = matches;
+    });
+  }
+
+  bool _matchesQuery(Map<String, dynamic> m, String query) {
+    if (query.isEmpty) return true;
+    final q = query.toLowerCase();
+
+    final name = _getProp(m, 'name').toLowerCase();
+    final firstName = (m['first_name'] ?? (m['user'] is Map ? m['user']['first_name'] : null) ?? '').toString().toLowerCase();
+    final lastName = (m['last_name'] ?? (m['user'] is Map ? m['user']['last_name'] : null) ?? '').toString().toLowerCase();
+    final company = _getProp(m, 'company').toLowerCase();
+    final designation = _getProp(m, 'designation').toLowerCase();
+    final city = _getProp(m, 'city').toLowerCase();
+    final category = _getProp(m, 'category').toLowerCase();
+
+    return name.contains(q) ||
+        firstName.contains(q) ||
+        lastName.contains(q) ||
+        company.contains(q) ||
+        designation.contains(q) ||
+        city.contains(q) ||
+        category.contains(q);
+  }
+
+  Future<void> _performSearch(String query) async {
+    if (query.isEmpty) return;
+
+    _filterInstantMatches(query);
+
+    try {
+      final remoteMembers = await ConnectionService().searchMembers(query);
+      if (!mounted || _searchController.text.trim() != query) return;
+
+      final combined = List<Map<String, dynamic>>.from(_searchResults);
+      final seen = combined.map((m) => _getProp(m, 'id')).where((id) => id.isNotEmpty).toSet();
+
+      for (final m in remoteMembers) {
+        final map = _memberModelToMap(m);
+        final peerId = _getProp(map, 'id');
+        if (_currentUserId != null && _currentUserId!.isNotEmpty && peerId == _currentUserId) continue;
+        if (peerId.isNotEmpty && seen.add(peerId)) {
+          combined.add(map);
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _searchResults = combined;
+        });
+      }
+    } catch (_) {}
+  }
+
   List<Map<String, dynamic>> _extractMembersList(dynamic data) {
-    if (data is Map<String, dynamic>) {
-      if (data.containsKey('data')) {
-        final d = data['data'];
+    if (data is Map) {
+      final map = Map<String, dynamic>.from(data);
+      if (map.containsKey('data')) {
+        final d = map['data'];
         if (d is List) {
-          return List<Map<String, dynamic>>.from(d);
-        } else if (d is Map<String, dynamic>) {
-          if (d.containsKey('items') && d['items'] is List) {
-            return List<Map<String, dynamic>>.from(d['items']);
+          return d
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        } else if (d is Map) {
+          final dMap = Map<String, dynamic>.from(d);
+          if (dMap.containsKey('items') && dMap['items'] is List) {
+            return (dMap['items'] as List)
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
           }
-          if (d.containsKey('data') && d['data'] is List) {
-            return List<Map<String, dynamic>>.from(d['data']);
+          if (dMap.containsKey('data') && dMap['data'] is List) {
+            return (dMap['data'] as List)
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+          }
+          if (dMap.containsKey('members') && dMap['members'] is List) {
+            return (dMap['members'] as List)
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
           }
         }
       }
-      if (data.containsKey('items') && data['items'] is List) {
-        return List<Map<String, dynamic>>.from(data['items']);
+      if (map.containsKey('items') && map['items'] is List) {
+        return (map['items'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      if (map.containsKey('members') && map['members'] is List) {
+        return (map['members'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
     } else if (data is List) {
-      return List<Map<String, dynamic>>.from(data);
+      return data
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     }
     return [];
   }
@@ -119,8 +262,9 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
 
     try {
       final query = _searchController.text.trim();
+      final queryParam = query.isNotEmpty ? '&search=${Uri.encodeComponent(query)}' : '';
       final endpoint =
-          '/members/limited?page=$_currentPage&per_page=15&search=${Uri.encodeComponent(query)}';
+          '/members/limited?page=$_currentPage&per_page=15$queryParam';
       final response = await _apiService.get(endpoint, requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -130,9 +274,9 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
         final data = jsonDecode(response.body);
         final rawItems = _extractMembersList(data);
 
-        bool hasMore = true;
-        if (data is Map<String, dynamic>) {
-          final meta = data['meta'] is Map ? data['meta'] as Map<String, dynamic> : null;
+        bool hasMore = false;
+        if (data is Map) {
+          final meta = data['meta'] is Map ? data['meta'] as Map : null;
           final lastPage = meta?['last_page'] ?? meta?['lastPage'];
           final currentPageVal = meta?['current_page'] ?? meta?['currentPage'];
           if (currentPageVal != null && lastPage != null) {
@@ -140,7 +284,7 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
             final last = int.tryParse(lastPage.toString()) ?? 1;
             hasMore = cur < last;
           } else {
-            final links = data['links'] is Map ? data['links'] as Map<String, dynamic> : null;
+            final links = data['links'] is Map ? data['links'] as Map : null;
             hasMore = links?['next'] != null;
           }
         } else {
@@ -278,7 +422,11 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
   }
 
   List<Map<String, dynamic>> get _displayList {
-    final listWithoutSelf = _members.where((m) {
+    if (_searchController.text.trim().isNotEmpty) {
+      return _searchResults;
+    }
+
+    return _members.where((m) {
       if (_currentUserId == null || _currentUserId!.isEmpty) return true;
       final peerId = _getProp(m, 'id');
       final userMap =
@@ -287,24 +435,6 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
 
       return peerId != _currentUserId && userId != _currentUserId;
     }).toList();
-
-    final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return listWithoutSelf;
-
-    final filtered = listWithoutSelf.where((m) {
-      final name = _getProp(m, 'name').toLowerCase();
-      final company = _getProp(m, 'company').toLowerCase();
-      final designation = _getProp(m, 'designation').toLowerCase();
-      final city = _getProp(m, 'city').toLowerCase();
-      final category = _getProp(m, 'category').toLowerCase();
-      return name.contains(query) ||
-          company.contains(query) ||
-          designation.contains(query) ||
-          city.contains(query) ||
-          category.contains(query);
-    }).toList();
-
-    return filtered;
   }
 
   @override
@@ -425,11 +555,17 @@ class _IntroducePeerDialogState extends State<IntroducePeerDialog> {
                         horizontal: 20.0,
                         vertical: 8.0,
                       ),
-                      itemCount: displayList.length + (_isFetchingMore ? 1 : 0),
+                      itemCount: displayList.length +
+                          (!_isSearching && (_hasMore || _isFetchingMore) ? 1 : 0),
                       separatorBuilder: (context, index) =>
                           const Divider(height: 1),
                       itemBuilder: (context, index) {
                         if (index >= displayList.length) {
+                          if (!_isSearching && _hasMore && !_isFetchingMore) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              _fetchPage();
+                            });
+                          }
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16.0),
                             child: Center(child: CircularProgressIndicator()),

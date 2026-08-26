@@ -144,11 +144,12 @@ class MemberListItem {
           json['medalRank']?.toString(),
       profileMatch: json['profile_match'] != null
           ? ProfileMatchModel.fromJson(
-              json['profile_match'] as Map<String, dynamic>,
+              json['profile_match'],
             )
           : null,
       designation:
           json['designation']?.toString() ??
+          json['position']?.toString() ??
           json['professional_summary']?.toString(),
       category: (() {
         final rawCat = json['level4_category'] ??

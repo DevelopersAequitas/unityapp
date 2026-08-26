@@ -11,15 +11,32 @@ class ProfileMatchModel {
     required this.matchedFields,
   });
 
-  factory ProfileMatchModel.fromJson(Map<String, dynamic> json) {
+  factory ProfileMatchModel.fromJson(dynamic json) {
+    if (json is! Map) {
+      return ProfileMatchModel(
+        score: 0,
+        percentage: 0,
+        level: '',
+        matchedFields: const [],
+      );
+    }
+    int parseScore(dynamic val) {
+      if (val is num) return val.toInt();
+      if (val is String) {
+        return int.tryParse(val) ?? (double.tryParse(val)?.toInt() ?? 0);
+      }
+      return 0;
+    }
+
     return ProfileMatchModel(
-      score: json['score'] as int? ?? 0,
-      percentage: json['percentage'] as int? ?? 0,
+      score: parseScore(json['score']),
+      percentage: parseScore(json['percentage']),
       level: json['level']?.toString() ?? '',
-      matchedFields: (json['matched_fields'] as List?)
+      matchedFields:
+          (json['matched_fields'] as List?)
               ?.map((e) => e.toString())
               .toList() ??
-          [],
+          const [],
     );
   }
 

@@ -70,9 +70,14 @@ class PeersListBody extends StatelessWidget {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           if (index >= items.length) {
+            if (state.hasMoreDiscover && !state.isLoadingMore && searchQuery.isEmpty) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                context.read<PeersBloc>().add(LoadMoreDiscoverPeers());
+              });
+            }
             return state.isLoadingMore
                 ? Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
+                    padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Center(
                       child: CircularProgressIndicator(
                         color: AppColor.primary,

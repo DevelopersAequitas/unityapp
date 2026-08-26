@@ -162,6 +162,7 @@ class AppColor {
   // ============================================
   // BORDER COLORS
   // ============================================
+  static Color get border => borderLight;
   static const borderLight = Color(0xFFE5E7EB); // Light borders
   static const borderMedium = Color(0xFFD1D5DB); // Medium borders
   static const borderDark = Color(0xFF9CA3AF); // Dark borders
