@@ -32,7 +32,18 @@ class PeersRepositoryImpl implements PeersRepository {
   }) async {
     return await connectionService.getAllMembers(
       page: page,
-      limit: limit ?? 15,
+      limit: limit ?? 30,
+    );
+  }
+
+  @override
+  Future<PaginatedMembersResult> getDiscoverPeersPaginated({
+    int page = 1,
+    int? limit,
+  }) async {
+    return await connectionService.getMembersPaginated(
+      page: page,
+      limit: limit ?? 30,
     );
   }
 

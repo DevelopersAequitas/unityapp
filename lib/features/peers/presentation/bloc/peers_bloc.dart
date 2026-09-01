@@ -12,6 +12,7 @@ import 'package:unity/features/peers/domain/usecases/get_current_user_id_usecase
 import 'package:unity/features/peers/domain/usecases/get_following_user_ids_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/unfollow_user_usecase.dart';
+import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/event_bus_service.dart';
 import 'dart:async';
 
@@ -326,7 +327,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
 
     try {
       final results = await Future.wait([
-        repository.getDiscoverPeers(page: 1, limit: 15),
+        repository.getDiscoverPeersPaginated(page: 1, limit: 30),
         repository.getMyConnections(),
         repository.getIncomingRequests(),
         repository.getSentRequests(),
@@ -337,7 +338,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
 
       final currentUserId = await getCurrentUserIdUseCase();
 
-      final rawDiscover = (results[0] as List).cast<MemberListItem>();
+      final paginatedDiscover = results[0] as PaginatedMembersResult;
+      final rawDiscover = paginatedDiscover.members;
       final Set<String> discoverIds = {};
       List<MemberListItem> discoverMembers = [];
       for (final m in rawDiscover) {
@@ -346,7 +348,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         }
       }
 
-      final int newDiscoverPage = 1;
+      final int newDiscoverPage = paginatedDiscover.currentPage;
 
       final rawConnections = (results[1] as List).cast<ConnectionModel>();
       final Set<String> seenConnIds = {};
@@ -433,7 +435,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           blockedUserIds: blocked,
           followedUserIds: mergedFollowedIds,
           discoverPage: newDiscoverPage,
-          hasMoreDiscover: rawDiscover.length >= 15,
+          hasMoreDiscover: paginatedDiscover.hasMore,
           currentUserId: currentUserId,
           nearbyPeersCount: nearbyCount,
           bookmarkedPeers: bookmarkedPeers,
@@ -464,10 +466,11 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     final nextPage = currentState.discoverPage + 1;
 
     try {
-      final newMembers = await repository.getDiscoverPeers(
+      final paginatedResult = await repository.getDiscoverPeersPaginated(
         page: nextPage,
-        limit: 15,
+        limit: 30,
       );
+      final newMembers = paginatedResult.members;
       final currentUserId = await getCurrentUserIdUseCase();
       final bookmarkedIds = currentState.bookmarkedPeers
           .map((m) => m.id)
@@ -526,7 +529,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       }).toList();
 
       debugPrint(
-        '\x1B[33m[DEBUG] PeersBloc: Appending ${filteredNewMembers.length} new members (Total: ${currentState.discoverMembers.length + filteredNewMembers.length})\x1B[0m',
+        '\x1B[33m[DEBUG] PeersBloc: Appending ${filteredNewMembers.length} new members (Total: ${currentState.discoverMembers.length + filteredNewMembers.length}, Page: ${paginatedResult.currentPage}/${paginatedResult.lastPage}, HasMore: ${paginatedResult.hasMore})\x1B[0m',
       );
 
       emit(
@@ -536,8 +539,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
             ...filteredNewMembers,
           ],
           matches: [...currentState.matches, ...newMatches],
-          discoverPage: nextPage,
-          hasMoreDiscover: newMembers.length >= 15,
+          discoverPage: paginatedResult.currentPage,
+          hasMoreDiscover: paginatedResult.hasMore,
           isLoadingMore: false,
         ),
       );

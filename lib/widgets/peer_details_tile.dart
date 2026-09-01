@@ -91,7 +91,8 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   @override
   Widget build(BuildContext context) {
     final m = widget.member;
-    final String name = _getProp(m, 'displayName') ??
+    final String name =
+        _getProp(m, 'displayName') ??
         _getProp(m, 'userName') ??
         _getProp(m, 'name') ??
         _getProp(m, 'fullName') ??
@@ -195,13 +196,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                           ),
                         ),
                       ],
-                      if (AppConfigService.instance.isFeatureEnabled('impact_score')) ...[
+                      if (AppConfigService.instance.isFeatureEnabled(
+                        'impact_score',
+                      )) ...[
                         const SizedBox(width: 6),
-                        Icon(
-                          Icons.person,
-                          size: 13,
-                          color: AppColor.primary,
-                        ),
+                        Icon(Icons.person, size: 13, color: AppColor.primary),
                         const SizedBox(width: 3),
                         Text(
                           '$lifeImpacted',
@@ -344,7 +343,9 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   }
 
   Widget _buildActionButtons(BuildContext context) {
-    final showChat = AppConfigService.instance.isFeatureEnabled('chat_messaging');
+    final showChat = AppConfigService.instance.isFeatureEnabled(
+      'chat_messaging',
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -353,10 +354,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildConnectBtn(context),
-            if (showChat) ...[
-              const SizedBox(width: 8),
-              _buildMsgBtn(context),
-            ],
+            if (showChat) ...[const SizedBox(width: 8), _buildMsgBtn(context)],
           ],
         ),
         if (widget.onFollowTap != null) ...[
@@ -427,7 +425,10 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
       final String name = _getProp(m, 'displayName') ?? 'Unity Member';
       final String peerId = _getProp(m, 'id') ?? '';
       return _pillBtn(
-        label: AppConfigService.instance.translate('p2p_meeting', 'P2P Meeting'),
+        label: AppConfigService.instance.translate(
+          'p2p_meeting',
+          'P2P Meeting',
+        ),
         icon: Icons.calendar_month_outlined,
         onTap: () {
           showDialog(
@@ -556,7 +557,9 @@ dynamic _getProp(dynamic obj, String propName) {
   try {
     if (obj == null) return null;
     if (obj is Map) {
-      final Map root = (obj.containsKey('data') && obj['data'] is Map) ? obj['data'] as Map : obj;
+      final Map root = (obj.containsKey('data') && obj['data'] is Map)
+          ? obj['data'] as Map
+          : obj;
       final user = (root['user'] is Map)
           ? root['user'] as Map<dynamic, dynamic>
           : null;
@@ -564,7 +567,8 @@ dynamic _getProp(dynamic obj, String propName) {
           propName == 'name' ||
           propName == 'userName' ||
           propName == 'fullName') {
-        final val = root['displayName'] ??
+        final val =
+            root['displayName'] ??
             root['display_name'] ??
             root['userName'] ??
             root['user_name'] ??
@@ -582,7 +586,9 @@ dynamic _getProp(dynamic obj, String propName) {
             user?['memberName'] ??
             user?['member_name'] ??
             user?['name'];
-        if (val != null && val.toString().trim().isNotEmpty && val.toString().trim() != 'null') {
+        if (val != null &&
+            val.toString().trim().isNotEmpty &&
+            val.toString().trim() != 'null') {
           return val.toString().trim();
         }
         return null;
@@ -590,7 +596,8 @@ dynamic _getProp(dynamic obj, String propName) {
       if (propName == 'profilePhotoUrl' ||
           propName == 'avatar' ||
           propName == 'profilePhoto') {
-        final val = root['profilePhotoUrl'] ??
+        final val =
+            root['profilePhotoUrl'] ??
             root['profile_photo_url'] ??
             root['profilePhotoImage'] ??
             root['profile_photo_image'] ??
@@ -606,7 +613,9 @@ dynamic _getProp(dynamic obj, String propName) {
             user?['profile_photo'] ??
             user?['avatar'] ??
             user?['image'];
-        if (val != null && val.toString().trim().isNotEmpty && val.toString().trim() != 'null') {
+        if (val != null &&
+            val.toString().trim().isNotEmpty &&
+            val.toString().trim() != 'null') {
           return val.toString().trim();
         }
         return null;
@@ -615,7 +624,8 @@ dynamic _getProp(dynamic obj, String propName) {
           propName == 'company' ||
           propName == 'businessName' ||
           propName == 'business') {
-        final val = root['companyName'] ??
+        final val =
+            root['companyName'] ??
             root['company_name'] ??
             root['businessName'] ??
             root['business_name'] ??
@@ -627,13 +637,16 @@ dynamic _getProp(dynamic obj, String propName) {
             user?['business_name'] ??
             user?['company'] ??
             user?['business'];
-        if (val != null && val.toString().trim().isNotEmpty && val.toString().trim() != 'null') {
+        if (val != null &&
+            val.toString().trim().isNotEmpty &&
+            val.toString().trim() != 'null') {
           return val.toString().trim();
         }
         return null;
       }
       if (propName == 'designation' || propName == 'position') {
-        final val = root['designation'] ??
+        final val =
+            root['designation'] ??
             root['position'] ??
             root['role'] ??
             root['job_title'] ??
@@ -645,13 +658,16 @@ dynamic _getProp(dynamic obj, String propName) {
             user?['job_title'] ??
             user?['jobTitle'] ??
             user?['title'];
-        if (val != null && val.toString().trim().isNotEmpty && val.toString().trim() != 'null') {
+        if (val != null &&
+            val.toString().trim().isNotEmpty &&
+            val.toString().trim() != 'null') {
           return val.toString().trim();
         }
         return null;
       }
       if (propName == 'cityName' || propName == 'city') {
-        final rawCity = root['cityName'] ??
+        final rawCity =
+            root['cityName'] ??
             root['city'] ??
             root['city_name'] ??
             root['city_of_residence'] ??
@@ -679,7 +695,8 @@ dynamic _getProp(dynamic obj, String propName) {
       if (propName == 'country' ||
           propName == 'countryName' ||
           propName == 'countryCode') {
-        final country = root['countryName'] ??
+        final country =
+            root['countryName'] ??
             root['country_name'] ??
             root['country'] ??
             root['countryCode'] ??
@@ -867,7 +884,8 @@ dynamic _getProp(dynamic obj, String propName) {
         }
       } catch (_) {}
       try {
-        final d = (obj as dynamic).user?.displayName ??
+        final d =
+            (obj as dynamic).user?.displayName ??
             (obj as dynamic).user?.userName ??
             (obj as dynamic).user?.name ??
             (obj as dynamic).user?.fullName;
