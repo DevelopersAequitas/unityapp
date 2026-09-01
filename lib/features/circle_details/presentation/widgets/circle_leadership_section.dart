@@ -73,6 +73,28 @@ class _CircleLeadershipSectionState extends State<CircleLeadershipSection> {
     }
   }
 
+  String _formatChairRole(String rawRole) {
+    final trimmed = rawRole.trim();
+    final lower = trimmed.toLowerCase();
+
+    if (lower.contains('business growth') ||
+        (lower.contains('growth') && (lower.contains('chair') || lower.contains('committee')))) {
+      return 'Chair - Business Growth Committee';
+    }
+
+    if (lower.contains('membership') &&
+        (lower.contains('chair') || lower.contains('committee') || lower.contains('lead') || lower.contains('head') || lower == 'membership')) {
+      return 'Chair - Membership Committee';
+    }
+
+    if ((lower.contains('events') || lower.contains('event') || lower.contains('program')) &&
+        (lower.contains('chair') || lower.contains('committee') || lower.contains('lead') || lower.contains('head') || lower.contains('events & programs'))) {
+      return 'Chair - Events & Programs Committee';
+    }
+
+    return trimmed;
+  }
+
   Widget _buildLeaderRow(
     BuildContext context, {
     required String role,
@@ -83,6 +105,11 @@ class _CircleLeadershipSectionState extends State<CircleLeadershipSection> {
     String avatar = '',
   }) {
     if (name.isEmpty) return const SizedBox.shrink();
+
+    final formattedRole = _formatChairRole(role);
+    final displayRole = formattedRole.startsWith('Chair - ')
+        ? formattedRole
+        : formattedRole.toUpperCase();
 
     final isTappable = memberId.isNotEmpty;
     final initials = name.trim().isNotEmpty
@@ -167,7 +194,7 @@ class _CircleLeadershipSectionState extends State<CircleLeadershipSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    role.toUpperCase(),
+                    displayRole,
                     style: AppTypography.labelSmall.copyWith(
                       color: AppColor.primary,
                       fontWeight: FontWeight.w700,

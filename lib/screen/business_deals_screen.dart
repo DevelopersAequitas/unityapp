@@ -33,6 +33,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
 
   int? _businessDealsGivenCount;
   int? _businessDealsReceivedCount;
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -391,7 +392,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
     final comment = deal['comment']?.toString() ?? '';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -622,18 +623,97 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         appBar: SharedAppBar(
           backgroundColor: Colors.white,
           elevation: 0,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Business Deals'),
-              Text('Manage your business deals', style: AppTypography.appBarSubtitle),
-            ],
-          ),
+          automaticallyImplyLeading: !_isSearching,
+          title: _isSearching
+              ? Container(
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFF1F5F9),
+                      width: 1.2,
+                    ),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.search_rounded,
+                        color: AppColor.iconSecondary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          autofocus: true,
+                          style: AppTypography.bodyMedium.withColor(
+                            AppColor.textPrimary,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Search by name, amount, or comment...',
+                            hintStyle: AppTypography.bodyMedium.withColor(
+                              AppColor.textTertiary,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 8,
+                            ),
+                          ),
+                          onChanged: (value) => setState(() {}),
+                        ),
+                      ),
+                      if (_searchController.text.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _searchController.clear();
+                            });
+                          },
+                          child: Icon(
+                            Icons.clear,
+                            color: AppColor.iconSecondary,
+                            size: 18,
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Business Deals'),
+                    Text('Manage your business deals', style: AppTypography.appBarSubtitle),
+                  ],
+                ),
+          actions: [
+            IconButton(
+              icon: Icon(
+                _isSearching ? Icons.close : Icons.search_rounded,
+                color: AppColor.iconSecondary,
+              ),
+              onPressed: () {
+                setState(() {
+                  if (_isSearching) {
+                    _searchController.clear();
+                    _isSearching = false;
+                  } else {
+                    _isSearching = true;
+                  }
+                });
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(60),
+            preferredSize: const Size.fromHeight(48),
             child: Container(
               color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: TabBar(
                 controller: _tabController,
                 indicatorColor: AppColor.buttonbackgroundcolor,
@@ -651,81 +731,21 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             ),
           ),
         ),
-        body: Column(
+        body: TabBarView(
+          controller: _tabController,
           children: [
-            // Search Bar
-            Container(
-              margin: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Search by name, amount, or comment...',
-                  hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    color: AppColor.iconSecondary,
-                    size: 22,
-                  ),
-                  suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _searchController,
-                    builder: (context, value, child) {
-                      return value.text.isNotEmpty
-                          ? IconButton(
-                              icon: Icon(
-                                Icons.clear,
-                                color: AppColor.iconSecondary,
-                                size: 20,
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  _searchController.clear();
-                                });
-                              },
-                            )
-                          : const SizedBox.shrink();
-                    },
-                  ),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 16,
-                  ),
-                ),
-                onChanged: (value) {
-                  setState(() {});
-                },
-              ),
-            ),
-            // Tab Content
-            Expanded(
-              child: TabBarView(
-                      controller: _tabController,
-                children: [
-                  // Received Deals Tab (Tab 0)
-                  Builder(
-                    builder: (context) {
-                      if (_isLoadingReceived) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (_errorReceived != null) {
-                        return _buildErrorState(
-                          _errorReceived!,
-                          _loadReceivedDeals,
-                        );
-                      }
+            // Received Deals Tab (Tab 0)
+            Builder(
+              builder: (context) {
+                if (_isLoadingReceived) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (_errorReceived != null) {
+                  return _buildErrorState(
+                    _errorReceived!,
+                    _loadReceivedDeals,
+                  );
+                }
                       final filtered = _getFilteredReceivedDeals();
                       if (filtered.isEmpty && _receivedDeals.isNotEmpty) {
                         return Center(
@@ -773,7 +793,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                       return RefreshIndicator(
                         onRefresh: _loadReceivedDeals,
                         child: ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
                             return _buildDealCard(filtered[index]);
@@ -838,7 +858,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                       return RefreshIndicator(
                         onRefresh: _loadGivenDeals,
                         child: ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
                             return _buildDealCard(filtered[index]);
@@ -849,9 +869,6 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                   ),
                 ],
               ),
-            ),
-          ],
-        ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () async {
             await Navigator.push(

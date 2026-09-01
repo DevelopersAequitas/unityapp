@@ -30,7 +30,7 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
         return DraggableScrollableSheet(
@@ -42,15 +42,29 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                const SizedBox(height: 8),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text('Select Industry', style: AppTypography.title),
+                        child: Text(
+                          'Select Specific Industry',
+                          style: AppTypography.title.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: Icon(Icons.close, color: Colors.grey.shade600),
                         onPressed: () => Navigator.pop(sheetContext),
                       ),
                     ],
@@ -64,10 +78,19 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
                     itemCount: _selectedParent!.children.length,
                     itemBuilder: (context, index) {
                       final option = _selectedParent!.children[index];
-                      final isSelected = widget.selectedIndustry?.id == option.id;
+                      final isSelected =
+                          widget.selectedIndustry?.id == option.id;
                       return ListTile(
                         title: Text(
                           option.label,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: isSelected
+                                ? AppColor.primary
+                                : AppColor.textPrimary,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                         trailing: isSelected
@@ -94,15 +117,64 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'Industry Sector *',
+          style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+        ),
+        const SizedBox(height: 8),
         DropdownButtonFormField<IndustryParent>(
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Industry Sector'),
           initialValue: _selectedParent,
+          hint: Text(
+            'Select industry sector',
+            style: AppTypography.inputHint.withColor(Colors.grey.shade400),
+          ),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: Color(0xFFE2E8F0),
+                width: 1.5,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColor.primary, width: 2),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 1.5),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 2),
+            ),
+            suffixIcon: Icon(
+              Icons.keyboard_arrow_down,
+              color: Colors.grey.shade600,
+            ),
+          ),
           items: widget.industries
-              .map((parent) => DropdownMenuItem(
-                    value: parent,
-                    child: Text(parent.name, overflow: TextOverflow.ellipsis),
-                  ))
+              .map(
+                (parent) => DropdownMenuItem(
+                  value: parent,
+                  child: Text(
+                    parent.name,
+                    style: AppTypography.bodyMedium.withColor(Colors.black87),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
               .toList(),
           onChanged: (value) {
             setState(() {
@@ -117,31 +189,66 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
               });
             }
           },
-          validator: (value) => value == null ? 'Please select industry sector' : null,
+          validator: (value) =>
+              value == null ? 'Please select industry sector' : null,
         ),
         if (_selectedParent != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          Text(
+            'Specific Industry *',
+            style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+          ),
+          const SizedBox(height: 8),
           FormField<Industry?>(
             key: ValueKey<String>(widget.selectedIndustry?.id ?? ''),
             initialValue: widget.selectedIndustry,
-            validator: (value) => value == null ? 'Please select specific industry' : null,
+            validator: (value) =>
+                value == null ? 'Please select specific industry' : null,
             builder: (formState) {
               return InkWell(
                 onTap: _showChildIndustryPicker,
                 child: InputDecorator(
                   decoration: InputDecoration(
-                    labelText: 'Specific Industry',
                     errorText: formState.errorText,
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: Color(0xFFE2E8F0),
+                        width: 1.5,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: AppColor.primary, width: 2),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.red, width: 1.5),
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.red, width: 2),
+                    ),
                     suffixIcon: Icon(
-                      Icons.arrow_drop_down,
-                      color: AppColor.textPrimary,
+                      Icons.keyboard_arrow_down,
+                      color: Colors.grey.shade600,
                     ),
                   ),
                   child: Text(
-                    widget.selectedIndustry?.label ?? 'Tap to select',
+                    widget.selectedIndustry?.label ?? 'Tap to select specific industry',
                     style: widget.selectedIndustry != null
-                        ? AppTypography.bodyMedium
-                        : AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                        ? AppTypography.bodyMedium.withColor(Colors.black87)
+                        : AppTypography.inputHint.withColor(Colors.grey.shade400),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
                   ),
@@ -154,3 +261,4 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
     );
   }
 }
+

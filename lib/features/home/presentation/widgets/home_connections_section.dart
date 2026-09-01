@@ -26,13 +26,15 @@ class HomeConnectionsSection extends StatelessWidget {
       builder: (context, _) {
         final appConfig = AppConfigService.instance;
         final bool showCircle = appConfig.isWidgetEnabled('circle_directory');
-        final bool showDistrict = appConfig.isWidgetEnabled('district_directory');
+        final bool showDistrict = appConfig.isWidgetEnabled(
+          'district_directory',
+        );
 
         if (!showCircle && !showDistrict) {
           return const SizedBox.shrink();
         }
 
-        final String sectionTitle = appConfig.translate(
+        appConfig.translate(
           'connections_section_title',
           appConfig.translate('my_connections', 'My Connections'),
         );
@@ -78,109 +80,111 @@ class HomeConnectionsSection extends StatelessWidget {
               } catch (_) {}
             }
 
-        Widget circleCard = _buildConnectionCard(
-          context,
-          badgeText: circleBadge,
-          title: circles.isNotEmpty
-              ? circles.first.name
-              : circleFallbackTitle,
-          subtitle: circles.isNotEmpty
-              ? '${circles.first.memberCount} Members'
-              : circleFallbackSubtitle,
-          backgroundColor: AppColor.primary,
-          onTap: () {
-            if (circles.isNotEmpty) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      CircleDetailsScreen(circle: circles.first),
-                ),
-              );
-            } else {
-              AppNavigationService.instance.switchTab(
-                3,
-                circlesSubTab: 1,
-              );
-            }
-          },
-        );
+            Widget circleCard = _buildConnectionCard(
+              context,
+              badgeText: circleBadge,
+              title: circles.isNotEmpty
+                  ? circles.first.name
+                  : circleFallbackTitle,
+              subtitle: circles.isNotEmpty
+                  ? '${circles.first.memberCount} Members'
+                  : circleFallbackSubtitle,
+              backgroundColor: AppColor.primary,
+              onTap: () {
+                if (circles.isNotEmpty) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          CircleDetailsScreen(circle: circles.first),
+                    ),
+                  );
+                } else {
+                  AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
+                }
+              },
+            );
 
-        Widget districtCard = _buildConnectionCard(
-          context,
-          badgeText: districtBadge,
-          title: location.isNotEmpty ? location : districtFallbackTitle,
-          subtitle: districtSubtitle,
-          backgroundColor: const Color(0xFF0FAD91),
-          onTap: () {
-            if (location.isNotEmpty) {
-              final cityOrDistrict = location.split(',').first.trim();
-              AppNavigationService.instance.switchTab(
-                1,
-                searchQuery: cityOrDistrict.isNotEmpty ? cityOrDistrict : location,
-              );
-            } else {
-              _showNoCityDialog(context);
-            }
-          },
-        );
+            Widget districtCard = _buildConnectionCard(
+              context,
+              badgeText: districtBadge,
+              title: location.isNotEmpty ? location : districtFallbackTitle,
+              subtitle: districtSubtitle,
+              backgroundColor: const Color(0xFF0FAD91),
+              onTap: () {
+                if (location.isNotEmpty) {
+                  final cityOrDistrict = location.split(',').first.trim();
+                  AppNavigationService.instance.switchTab(
+                    1,
+                    searchQuery: cityOrDistrict.isNotEmpty
+                        ? cityOrDistrict
+                        : location,
+                  );
+                } else {
+                  _showNoCityDialog(context);
+                }
+              },
+            );
 
-        return Column(
-          children: [
-            const SizedBox(height: 0),
-            // Centered Header with divider lines
-            Row(
+            return Column(
               children: [
-                const Expanded(
-                  child: Divider(
-                    indent: 16,
-                    endIndent: 12,
-                    color: Color(0xFFE2E8F0),
-                    thickness: 1,
+                const SizedBox(height: 0),
+                // Centered Header with divider lines
+                // Row(
+                //   children: [
+                //     const Expanded(
+                //       child: Divider(
+                //         indent: 16,
+                //         endIndent: 12,
+                //         color: Color(0xFFE2E8F0),
+                //         thickness: 1,
+                //       ),
+                //     ),
+                //     Text(
+                //       sectionTitle,
+                //       style: AppTypography.bodyMedium.copyWith(
+                //         color: AppColor.textSecondary,
+                //         fontWeight: FontWeight.w500,
+                //         letterSpacing: 0.5,
+                //       ),
+                //     ),
+                //     const Expanded(
+                //       child: Divider(
+                //         indent: 12,
+                //         endIndent: 16,
+                //         color: Color(0xFFE2E8F0),
+                //         thickness: 1,
+                //       ),
+                //     ),
+                //   ],
+                // ),
+                const SizedBox(height: 12),
+                // Two cards side-by-side or single card if one disabled
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      if (showDistrict) Expanded(child: districtCard),
+                      if (showDistrict && showCircle) const SizedBox(width: 12),
+                      if (showCircle) Expanded(child: circleCard),
+                    ],
                   ),
                 ),
-                Text(
-                  sectionTitle,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColor.textSecondary,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const Expanded(
-                  child: Divider(
-                    indent: 12,
-                    endIndent: 16,
-                    color: Color(0xFFE2E8F0),
-                    thickness: 1,
-                  ),
-                ),
+                const SizedBox(height: 8),
               ],
-            ),
-            const SizedBox(height: 12),
-            // Two cards side-by-side or single card if one disabled
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  if (showDistrict) Expanded(child: districtCard),
-                  if (showDistrict && showCircle) const SizedBox(width: 12),
-                  if (showCircle) Expanded(child: circleCard),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
+            );
+          },
         );
-      },
-    );
       },
     );
   }
 
   void _showNoCityDialog(BuildContext context) {
     final appConfig = AppConfigService.instance;
-    final String noCityTitle = appConfig.translate('no_city_added', 'No City Added');
+    final String noCityTitle = appConfig.translate(
+      'no_city_added',
+      'No City Added',
+    );
     final String noCityPrompt = appConfig.translate(
       'please_add_city_prompt',
       'Please add your city to search and explore peers in your district directory.',

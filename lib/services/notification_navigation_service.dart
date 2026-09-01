@@ -41,6 +41,7 @@ import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
 import 'package:unity/models/event_model.dart';
 import 'package:unity/screen/deal_form_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonial_form_screen.dart';
 import 'package:unity/features/impact/presentation/screens/add_impact_screen.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
@@ -1325,6 +1326,17 @@ class NotificationNavigationService {
             MaterialPageRoute(builder: (_) => const MyRequirementsScreen()),
           );
         }
+        return true;
+
+      case '/create_post':
+      case '/create-post':
+      case '/createpost':
+      case '/add_post':
+      case '/add-post':
+      case '/addpost':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+        );
         return true;
 
       case '/new_post':

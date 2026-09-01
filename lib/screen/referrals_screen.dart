@@ -35,6 +35,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
   int? _referralsGivenCount;
   int? _referralsReceivedCount;
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -556,61 +557,6 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     );
   }
 
-  Widget _buildCustomTab(String label, int count, int index) {
-    return GestureDetector(
-      onTap: () {
-        _tabController.animateTo(index);
-      },
-      child: AnimatedBuilder(
-        animation: _tabController,
-        builder: (context, child) {
-          // Calculate the selection value based on animation
-          // TabController animation value ranges from 0.0 to (length-1)
-          final double value = _tabController.animation!.value;
-          // Calculate how "selected" this tab is (1.0 = fully selected, 0.0 = not selected)
-          final double selectionValue =
-              1.0 - (value - index).abs().clamp(0.0, 1.0);
-          final isSelected = selectionValue > 0.5;
-
-          return Container(
-            padding: EdgeInsets.symmetric(vertical: 10.0),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: Color.lerp(
-                    Colors.transparent,
-                    AppColor.buttonbackgroundcolor,
-                    selectionValue,
-                  )!,
-                  width: 1.0,
-                ),
-              ),
-            ),
-            child: Center(
-              child: Text(
-                '$label ($count)',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    (isSelected
-                            ? AppTypography.tabLabelSelected
-                            : AppTypography.tabLabel)
-                        .copyWith(
-                          color: Color.lerp(
-                            AppColor.textSecondary,
-                            AppColor.buttonbackgroundcolor,
-                            selectionValue,
-                          ),
-                        ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   void _showFullScreenImage(BuildContext context, String imageUrl) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -677,100 +623,116 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: SharedAppBar(title: Text('Referrals')),
-      body: Column(
-        children: [
-          // Header Section with Custom Tabs
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              12.0,
-              horizontalPadding,
-              16.0,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildCustomTab('Given', _getGivenCount(), 0),
-                ),
-                SizedBox(width: 8.0),
-                Expanded(
-                  child: _buildCustomTab(
-                    'Received',
-                    _getReceivedCount(),
-                    1,
+      appBar: SharedAppBar(
+        automaticallyImplyLeading: !_isSearching,
+        title: _isSearching
+            ? Container(
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFFF1F5F9),
+                    width: 1.2,
                   ),
                 ),
-              ],
-            ),
-          ),
-          // Search Bar
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search by name or location...',
-                hintStyle: AppTypography.bodyMedium.withColor(
-                  AppColor.textTertiary,
-                ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: AppColor.iconSecondary,
-                  size: 24.0,
-                ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.clear,
-                          color: AppColor.iconSecondary,
-                          size: 22.0,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      color: AppColor.iconSecondary,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        style: AppTypography.bodyMedium.withColor(
+                          AppColor.textPrimary,
                         ),
-                        onPressed: () {
+                        decoration: InputDecoration(
+                          hintText: 'Search referrals by name or location...',
+                          hintStyle: AppTypography.bodyMedium.withColor(
+                            AppColor.textTertiary,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                          ),
+                        ),
+                        onChanged: (value) => setState(() {}),
+                      ),
+                    ),
+                    if (_searchController.text.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
                           setState(() {
                             _searchController.clear();
                           });
                         },
-                      )
-                    : null,
-                filled: true,
-                fillColor: AppColor.backgroundLight,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.0),
-                  borderSide: BorderSide.none,
+                        child: Icon(
+                          Icons.clear,
+                          color: AppColor.iconSecondary,
+                          size: 18,
+                        ),
+                      ),
+                  ],
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.0),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.0),
-                  borderSide: BorderSide(
-                    color: AppColor.buttonbackgroundcolor,
-                    width: 1.0,
-                  ),
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 12.0,
-                ),
-              ),
-              onChanged: (value) {
-                setState(() {});
-              },
+              )
+            : const Text('Referrals'),
+        actions: [
+          IconButton(
+            icon: Icon(
+              _isSearching ? Icons.close : Icons.search_rounded,
+              color: AppColor.iconSecondary,
             ),
+            onPressed: () {
+              setState(() {
+                if (_isSearching) {
+                  _searchController.clear();
+                  _isSearching = false;
+                } else {
+                  _isSearching = true;
+                }
+              });
+            },
           ),
-          SizedBox(height: 16.0),
-          // Tab Content
-          Expanded(
-            child: TabBarView(
+          const SizedBox(width: 8),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: TabBar(
               controller: _tabController,
-              children: [
-                _buildGivenTab(horizontalPadding),
-                _buildReceivedTab(horizontalPadding),
+              indicatorColor: AppColor.buttonbackgroundcolor,
+              indicatorWeight: 3,
+              indicatorSize: TabBarIndicatorSize.label,
+              labelColor: AppColor.buttonbackgroundcolor,
+              unselectedLabelColor: AppColor.textSecondary,
+              labelStyle: AppTypography.tabLabelSelected,
+              unselectedLabelStyle: AppTypography.tabLabel.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+              tabs: [
+                Tab(text: 'Given (${_getGivenCount()})'),
+                Tab(text: 'Received (${_getReceivedCount()})'),
               ],
             ),
           ),
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildGivenTab(horizontalPadding),
+          _buildReceivedTab(horizontalPadding),
         ],
       ),
       floatingActionButton: Padding(
@@ -883,7 +845,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       child: ListView.builder(
         padding: EdgeInsets.fromLTRB(
           horizontalPadding,
-          16.0,
+          12.0,
           horizontalPadding,
           80.0,
         ),
@@ -919,7 +881,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       child: ListView.builder(
         padding: EdgeInsets.fromLTRB(
           horizontalPadding,
-          16.0,
+          12.0,
           horizontalPadding,
           80.0,
         ),
@@ -937,7 +899,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     double horizontalPadding,
   ) {
     return Container(
-      margin: EdgeInsets.only(bottom: 16.0),
+      margin: const EdgeInsets.only(bottom: 10.0),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.0),

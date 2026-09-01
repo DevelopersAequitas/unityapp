@@ -5,7 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import '../../domain/entities/testimonial.dart';
 
-class TestimonialCard extends StatelessWidget {
+class TestimonialCard extends StatefulWidget {
   final Testimonial testimonial;
   final int index;
   final VoidCallback? onTap;
@@ -20,12 +20,19 @@ class TestimonialCard extends StatelessWidget {
   });
 
   @override
+  State<TestimonialCard> createState() => _TestimonialCardState();
+}
+
+class _TestimonialCardState extends State<TestimonialCard> {
+  bool _isExpanded = false;
+
+  @override
   Widget build(BuildContext context) {
-    final photoUrl = testimonial.otherUserProfilePhotoUrl;
+    final photoUrl = widget.testimonial.otherUserProfilePhotoUrl;
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: 300 + (index * 40)),
+      duration: Duration(milliseconds: 300 + (widget.index * 40)),
       curve: Curves.easeOutCubic,
       builder: (context, value, child) {
         return Transform.translate(
@@ -34,7 +41,7 @@ class TestimonialCard extends StatelessWidget {
         );
       },
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
+        margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -50,7 +57,7 @@ class TestimonialCard extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
+            onTap: widget.onTap,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -62,7 +69,7 @@ class TestimonialCard extends StatelessWidget {
                       GestureDetector(
                         onTap: () {
                           if (photoUrl != null && photoUrl.isNotEmpty) {
-                            onImageTap(photoUrl);
+                            widget.onImageTap(photoUrl);
                           }
                         },
                         child: CircleAvatar(
@@ -92,7 +99,7 @@ class TestimonialCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              testimonial.otherUserName,
+                              widget.testimonial.otherUserName,
                               style: AppTypography.cardTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -107,7 +114,7 @@ class TestimonialCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  testimonial.formattedDate,
+                                  widget.testimonial.formattedDate,
                                   style: AppTypography.caption,
                                 ),
                               ],
@@ -123,7 +130,7 @@ class TestimonialCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: testimonial.isGiven
+                            color: widget.testimonial.isGiven
                                 ? AppColor.buttonbackgroundcolor
                                 : AppColor.buttonbackgroundcolor.withValues(
                                     alpha: 0.3,
@@ -135,7 +142,7 @@ class TestimonialCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              testimonial.isGiven
+                              widget.testimonial.isGiven
                                   ? Icons.north_east_rounded
                                   : Icons.south_west_rounded,
                               size: 12,
@@ -143,7 +150,7 @@ class TestimonialCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              testimonial.isGiven ? 'Given' : 'Received',
+                              widget.testimonial.isGiven ? 'Given' : 'Received',
                               style: AppTypography.labelSmall.semiBold
                                   .withColor(AppColor.buttonbackgroundcolor),
                             ),
@@ -153,14 +160,56 @@ class TestimonialCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(testimonial.content, style: AppTypography.body),
-                  if (testimonial.mediaItems.isNotEmpty) ...[
+                  Builder(
+                    builder: (context) {
+                      final content = widget.testimonial.content;
+                      const int maxLength = 130;
+                      final isLongText = content.length > maxLength;
+
+                      if (!isLongText) {
+                        return Text(content, style: AppTypography.body);
+                      }
+
+                      final displayText = _isExpanded
+                          ? content
+                          : '${content.substring(0, maxLength).trim()}...';
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayText,
+                            style: AppTypography.body,
+                          ),
+                          const SizedBox(height: 4),
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _isExpanded = !_isExpanded;
+                              });
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Text(
+                                _isExpanded ? 'See Less' : 'See More',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColor.buttonbackgroundcolor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  if (widget.testimonial.mediaItems.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     GestureDetector(
                       onTap: () {
                         final mediaUrl =
-                            '${ApiEndpoints.baseUrl}/files/${testimonial.mediaItems.first['id']}';
-                        onImageTap(mediaUrl);
+                            '${ApiEndpoints.baseUrl}/files/${widget.testimonial.mediaItems.first['id']}';
+                        widget.onImageTap(mediaUrl);
                       },
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
@@ -170,7 +219,7 @@ class TestimonialCard extends StatelessWidget {
                             fit: StackFit.expand,
                             children: [
                               Image.network(
-                                '${ApiEndpoints.baseUrl}/files/${testimonial.mediaItems.first['id']}',
+                                '${ApiEndpoints.baseUrl}/files/${widget.testimonial.mediaItems.first['id']}',
                                 fit: BoxFit.cover,
                                 loadingBuilder:
                                     (context, child, loadingProgress) {

@@ -29,6 +29,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
 
   int? _testimonialsGivenCount;
   int? _testimonialsReceivedCount;
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -167,18 +168,93 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           appBar: SharedAppBar(
             backgroundColor: Colors.white,
             elevation: 0,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Testimonials'),
-                Text('Manage your testimonials', style: AppTypography.appBarSubtitle),
-              ],
-            ),
+            automaticallyImplyLeading: !_isSearching,
+            title: _isSearching
+                ? Container(
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFF1F5F9),
+                        width: 1.2,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.search_rounded,
+                          color: AppColor.iconSecondary,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            style: AppTypography.bodyMedium.withColor(
+                              AppColor.textPrimary,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Search by name or content...',
+                              hintStyle: AppTypography.bodyMedium.withColor(
+                                AppColor.textTertiary,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        if (_searchController.text.isNotEmpty)
+                          GestureDetector(
+                            onTap: () => setState(() => _searchController.clear()),
+                            child: Icon(
+                              Icons.clear_rounded,
+                              color: AppColor.iconSecondary,
+                              size: 18,
+                            ),
+                          ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Testimonials'),
+                      Text('Manage your testimonials', style: AppTypography.appBarSubtitle),
+                    ],
+                  ),
+            actions: [
+              IconButton(
+                icon: Icon(
+                  _isSearching ? Icons.close : Icons.search_rounded,
+                  color: AppColor.iconSecondary,
+                ),
+                onPressed: () {
+                  setState(() {
+                    if (_isSearching) {
+                      _searchController.clear();
+                      _isSearching = false;
+                    } else {
+                      _isSearching = true;
+                    }
+                  });
+                },
+              ),
+              const SizedBox(width: 8),
+            ],
             bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(60),
+              preferredSize: const Size.fromHeight(48),
               child: Container(
                 color: Colors.white,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: TabBar(
                   controller: _tabController,
                   indicatorColor: AppColor.buttonbackgroundcolor,
@@ -196,53 +272,11 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
               ),
             ),
           ),
-          body: Column(
+          body: TabBarView(
+            controller: _tabController,
             children: [
-              Container(
-                margin: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search by name or content...',
-                    hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
-                    prefixIcon: Icon(Icons.search_rounded, color: AppColor.iconSecondary, size: 22),
-                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _searchController,
-                      builder: (context, value, child) => value.text.isNotEmpty
-                          ? IconButton(
-                              icon: Icon(Icons.clear_rounded, color: AppColor.iconSecondary, size: 20),
-                              onPressed: () => setState(() => _searchController.clear()),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildTestimonialsList(isGiven: true, horizontalPadding: horizontalPadding),
-                    _buildTestimonialsList(isGiven: false, horizontalPadding: horizontalPadding),
-                  ],
-                ),
-              ),
+              _buildTestimonialsList(isGiven: true, horizontalPadding: horizontalPadding),
+              _buildTestimonialsList(isGiven: false, horizontalPadding: horizontalPadding),
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(
@@ -300,7 +334,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           onRefresh: () async => _loadTabData(isGiven ? 0 : 1),
           color: AppColor.buttonbackgroundcolor,
           child: ListView.builder(
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 20),
+            padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 80),
             itemCount: filtered.length,
             itemBuilder: (context, index) => TestimonialCard(
               testimonial: filtered[index],

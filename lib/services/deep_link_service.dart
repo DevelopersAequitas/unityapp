@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/features/auth/presentation/screens/register_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/features/referrals/presentation/screens/referrals_screen.dart';
 import 'package:unity/main.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -90,9 +92,29 @@ class DeepLinkService {
     if (uri.path.contains('/share') || uri.host == 'share') {
       final type = uri.queryParameters['type'];
       final id = uri.queryParameters['id'];
+      if (type == 'create_post' ||
+          type == 'createpost' ||
+          type == 'create-post' ||
+          type == 'add_post' ||
+          type == 'add-post' ||
+          type == 'addpost') {
+        _navigateToCreatePost();
+        return;
+      }
       if (type == 'edit_profile' || type == 'editprofile') {
         final section = int.tryParse(uri.queryParameters['section'] ?? '');
         _navigateToEditProfile(initialSection: section);
+        return;
+      }
+      if (type == 'referral' ||
+          type == 'referrals' ||
+          type == 'give_referral' ||
+          type == 'givereferral' ||
+          type == 'give-referral' ||
+          type == 'submit_referral' ||
+          type == 'submitreferral' ||
+          type == 'submit-referral') {
+        _navigateToReferrals();
         return;
       }
       if (type == 'join_circle' ||
@@ -161,6 +183,42 @@ class DeepLinkService {
     if (uri.scheme == currentScheme) {
       String? profileId;
       String? refCode;
+
+      // Handle create post: scheme://create_post or scheme://create-post or scheme://add_post
+      if (uri.host == 'create_post' ||
+          uri.host == 'createpost' ||
+          uri.host == 'create-post' ||
+          uri.host == 'add_post' ||
+          uri.host == 'add-post' ||
+          uri.host == 'addpost' ||
+          (uri.pathSegments.isNotEmpty &&
+              (uri.pathSegments.first == 'create_post' ||
+                  uri.pathSegments.first == 'createpost' ||
+                  uri.pathSegments.first == 'create-post' ||
+                  uri.pathSegments.first == 'add_post' ||
+                  uri.pathSegments.first == 'add-post' ||
+                  uri.pathSegments.first == 'addpost'))) {
+        _navigateToCreatePost();
+        return;
+      }
+
+      // Handle referrals: scheme://referrals or scheme://referral or scheme://give_referral
+      if (uri.host == 'referral' ||
+          uri.host == 'referrals' ||
+          uri.host == 'give_referral' ||
+          uri.host == 'givereferral' ||
+          uri.host == 'give-referral' ||
+          uri.host == 'submit_referral' ||
+          (uri.pathSegments.isNotEmpty &&
+              (uri.pathSegments.first == 'referral' ||
+                  uri.pathSegments.first == 'referrals' ||
+                  uri.pathSegments.first == 'give_referral' ||
+                  uri.pathSegments.first == 'givereferral' ||
+                  uri.pathSegments.first == 'give-referral' ||
+                  uri.pathSegments.first == 'submit_referral'))) {
+        _navigateToReferrals();
+        return;
+      }
 
       // Handle join circle: scheme://join_circle or scheme://join-circle or scheme://join_chapter
       if (uri.host == 'join_circle' ||
@@ -312,6 +370,34 @@ class DeepLinkService {
     }
     // 2. Universal Link: https://peersunity.com/ or https://greenpreneur.in/
     else if (uri.host.contains(currentDomain)) {
+      // Create Post: https://domain/create_post or https://domain/create-post
+      if (uri.path.contains('create_post') ||
+          uri.path.contains('createpost') ||
+          uri.path.contains('create-post') ||
+          uri.path.contains('add_post') ||
+          uri.path.contains('add-post') ||
+          uri.path.contains('addpost') ||
+          uri.queryParameters['type'] == 'create_post' ||
+          uri.queryParameters['type'] == 'createpost' ||
+          uri.queryParameters['type'] == 'create-post' ||
+          uri.queryParameters['type'] == 'add_post' ||
+          uri.queryParameters['type'] == 'add-post' ||
+          uri.queryParameters['type'] == 'addpost') {
+        _navigateToCreatePost();
+        return;
+      }
+
+      // Referrals Screen: https://domain/referrals or https://domain/referral
+      if (uri.path.contains('referrals') ||
+          uri.path.contains('referral') ||
+          uri.queryParameters['type'] == 'referral' ||
+          uri.queryParameters['type'] == 'referrals' ||
+          uri.queryParameters['type'] == 'give_referral' ||
+          uri.queryParameters['type'] == 'submit_referral') {
+        _navigateToReferrals();
+        return;
+      }
+
       // Join Circle: https://domain/join_circle or https://domain/join-circle
       if (uri.path.contains('join_circle') ||
           uri.path.contains('joincircle') ||
@@ -460,6 +546,48 @@ class DeepLinkService {
         }
       }
     }
+  }
+
+  void _navigateToCreatePost() {
+    debugPrint('[DeepLink] Navigating to create post screen');
+
+    _waitForNavigatorAndNavigate((navigator) async {
+      final authStorage = AuthStorage();
+      final token = await authStorage.getToken();
+
+      if (token == null || token.isEmpty) {
+        debugPrint('[DeepLink] User is not logged in, cannot navigate to create post');
+        return;
+      }
+
+      navigator.push(
+        MaterialPageRoute(
+          builder: (context) => const CreatePostScreen(),
+        ),
+      );
+    });
+  }
+
+  void _navigateToReferrals() {
+    debugPrint('[DeepLink] Navigating to referrals screen');
+
+    _waitForNavigatorAndNavigate((navigator) async {
+      final authStorage = AuthStorage();
+      final token = await authStorage.getToken();
+
+      if (token == null || token.isEmpty) {
+        debugPrint(
+          '[DeepLink] User is not logged in, cannot navigate to referrals',
+        );
+        return;
+      }
+
+      navigator.push(
+        MaterialPageRoute(
+          builder: (context) => const ReferralsScreen(),
+        ),
+      );
+    });
   }
 
   void _navigateToRegistration(String refCode) {
