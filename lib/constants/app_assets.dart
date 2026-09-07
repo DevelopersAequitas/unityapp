@@ -27,7 +27,7 @@ class AppAssets {
     }
     return AppEnvironment.product == Product.greenpreneur
         ? 'assets/greenpreneur unity.png'
-        : 'assets/unity.png';
+        : 'assets/icon.png';
   }
 
   /// Central collaboration floating action button image.
@@ -173,7 +173,7 @@ class AppAssets {
     }
 
     return Image.asset(
-      peersGlobalLogo,
+      peersGlobalLogo, 
       width: width,
       height: height,
       fit: fit,

@@ -14,8 +14,6 @@ import '../bloc/referral_bloc.dart';
 import '../bloc/referral_event.dart';
 import '../bloc/referral_state.dart';
 import '../widgets/referral_card.dart';
-import '../widgets/referral_custom_tabs.dart';
-import '../widgets/referral_search_bar.dart';
 import '../widgets/referral_status_bottom_sheet.dart';
 
 class ReferralsScreen extends StatefulWidget {
@@ -29,6 +27,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -175,54 +174,145 @@ class _ReferralsScreenState extends State<ReferralsScreen>
           AppSnackBar.showError(context, state.error!);
         }
       },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: const SharedAppBar(titleText: 'Referrals'),
-        body: BlocBuilder<ReferralBloc, ReferralState>(
-          builder: (context, state) {
-            return Column(
-              children: [
-                ReferralCustomTabs(
-                  tabController: _tabController,
-                  givenCount: state.givenCount,
-                  receivedCount: state.receivedCount,
+      child: BlocBuilder<ReferralBloc, ReferralState>(
+        builder: (context, state) {
+          return Scaffold(
+            backgroundColor: AppColor.backgroundLight,
+            appBar: SharedAppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              automaticallyImplyLeading: !_isSearching,
+              title: _isSearching
+                  ? Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFFF1F5F9),
+                          width: 1.2,
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            color: AppColor.iconSecondary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              autofocus: true,
+                              style: AppTypography.bodyMedium.withColor(
+                                AppColor.textPrimary,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Search referrals...',
+                                hintStyle: AppTypography.bodyMedium.withColor(
+                                  AppColor.textTertiary,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
+                          if (_searchController.text.isNotEmpty)
+                            GestureDetector(
+                              onTap: () => setState(() => _searchController.clear()),
+                              child: Icon(
+                                Icons.clear_rounded,
+                                color: AppColor.iconSecondary,
+                                size: 18,
+                              ),
+                            ),
+                        ],
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Referrals'),
+                        Text('Manage your referrals', style: AppTypography.appBarSubtitle),
+                      ],
+                    ),
+              actions: [
+                IconButton(
+                  icon: Icon(
+                    _isSearching ? Icons.close : Icons.search_rounded,
+                    color: AppColor.iconSecondary,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      if (_isSearching) {
+                        _searchController.clear();
+                        _isSearching = false;
+                      } else {
+                        _isSearching = true;
+                      }
+                    });
+                  },
                 ),
-                ReferralSearchBar(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  onClear: () => setState(() => _searchController.clear()),
-                ),
-                const SizedBox(height: 16.0),
-                Expanded(
-                  child: TabBarView(
+                const SizedBox(width: 8),
+              ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(48),
+                child: Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: TabBar(
                     controller: _tabController,
-                    children: [
-                      _buildTabList(
-                        items: _filterReferrals(state.givenReferrals),
-                        isLoading: state.isLoadingGiven,
-                        emptyTitle: 'No Referrals Given Yet',
-                        emptyMsg: 'Start sharing referrals with others!',
-                        onRefresh: () async => context
-                            .read<ReferralBloc>()
-                            .add(const FetchGivenReferralsEvent()),
-                      ),
-                      _buildTabList(
-                        items: _filterReferrals(state.receivedReferrals),
-                        isLoading: state.isLoadingReceived,
-                        emptyTitle: 'No Referrals Received Yet',
-                        emptyMsg: 'Referrals you receive will appear here',
-                        onRefresh: () async => context
-                            .read<ReferralBloc>()
-                            .add(const FetchReceivedReferralsEvent()),
-                      ),
+                    indicatorColor: AppColor.buttonbackgroundcolor,
+                    indicatorWeight: 3,
+                    indicatorSize: TabBarIndicatorSize.label,
+                    labelColor: AppColor.buttonbackgroundcolor,
+                    unselectedLabelColor: AppColor.textSecondary,
+                    labelStyle: AppTypography.tabLabelSelected,
+                    unselectedLabelStyle: AppTypography.tabLabel.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                    tabs: [
+                      Tab(text: 'Given (${state.givenCount})'),
+                      Tab(text: 'Received (${state.receivedCount})'),
                     ],
                   ),
                 ),
+              ),
+            ),
+            body: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildTabList(
+                  items: _filterReferrals(state.givenReferrals),
+                  isLoading: state.isLoadingGiven,
+                  emptyTitle: 'No Referrals Given Yet',
+                  emptyMsg: 'Start sharing referrals with others!',
+                  onRefresh: () async => context
+                      .read<ReferralBloc>()
+                      .add(const FetchGivenReferralsEvent()),
+                ),
+                _buildTabList(
+                  items: _filterReferrals(state.receivedReferrals),
+                  isLoading: state.isLoadingReceived,
+                  emptyTitle: 'No Referrals Received Yet',
+                  emptyMsg: 'Referrals you receive will appear here',
+                  onRefresh: () async => context
+                      .read<ReferralBloc>()
+                      .add(const FetchReceivedReferralsEvent()),
+                ),
               ],
-            );
-          },
-        ),
-        floatingActionButton: _buildFab(),
+            ),
+            floatingActionButton: _buildFab(),
+          );
+        },
       ),
     );
   }
@@ -286,7 +376,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       onRefresh: onRefresh,
       color: AppColor.buttonbackgroundcolor,
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 80.0),
+        padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 80.0),
         itemCount: items.length,
         itemBuilder: (context, index) {
           final referral = items[index];
@@ -302,10 +392,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
   Widget _buildShimmerList() {
     return ListView.builder(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 80.0),
       itemCount: 4,
       itemBuilder: (context, index) => Container(
-        margin: const EdgeInsets.only(bottom: 16.0),
+        margin: const EdgeInsets.only(bottom: 10.0),
         height: 180.0,
         decoration: BoxDecoration(
           color: Colors.white,

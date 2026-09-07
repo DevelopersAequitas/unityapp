@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 class OpportunityDetailsSection extends StatelessWidget {
   final TextEditingController titleController;
@@ -13,13 +15,48 @@ class OpportunityDetailsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'Opportunity Title *',
+          style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+        ),
+        const SizedBox(height: 8),
         TextFormField(
           controller: titleController,
           maxLength: 80,
-          decoration: const InputDecoration(
-            labelText: 'Opportunity Title',
-            hintText: 'Looking an export partner required for UAE market',
+          decoration: InputDecoration(
+            hintText: 'e.g. Looking for export partner required for UAE market',
+            hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: Color(0xFFE2E8F0),
+                width: 1.5,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColor.primary, width: 2),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 1.5),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 2),
+            ),
           ),
           validator: (val) {
             final text = val?.trim() ?? '';
@@ -29,17 +66,53 @@ class OpportunityDetailsSection extends StatelessWidget {
           },
         ),
         const SizedBox(height: 16),
+        Text(
+          'Describe Your Opportunity *',
+          style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+        ),
+        const SizedBox(height: 8),
         TextFormField(
           controller: descriptionController,
-          maxLines: 8,
-          decoration: const InputDecoration(
-            labelText: 'Describe Your Opportunity',
-            alignLabelWithHint: true,
-            helperText: 'Explain your business, current stage, what you expect from the collaborator, and proposed model.',
+          maxLines: 6,
+          decoration: InputDecoration(
+            hintText:
+                'Explain your business, current stage, what you expect from the collaborator, and proposed model.',
+            hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: Color(0xFFE2E8F0),
+                width: 1.5,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColor.primary, width: 2),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 1.5),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 2),
+            ),
           ),
-          validator: (val) => (val?.trim() ?? '').isEmpty ? 'Please describe your opportunity' : null,
+          validator: (val) =>
+              (val?.trim() ?? '').isEmpty ? 'Please describe your opportunity' : null,
         ),
       ],
     );
   }
 }
+

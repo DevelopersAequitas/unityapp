@@ -200,6 +200,28 @@ class CircleDetailsModel extends CircleDetailsEntity {
       return MediaUrlUtils.resolveMediaUrl(raw);
     }
 
+    String formatChairRole(String rawRole) {
+      final trimmed = rawRole.trim();
+      final lower = trimmed.toLowerCase();
+
+      if (lower.contains('business growth') ||
+          (lower.contains('growth') && (lower.contains('chair') || lower.contains('committee')))) {
+        return 'Chair - Business Growth Committee';
+      }
+
+      if (lower.contains('membership') &&
+          (lower.contains('chair') || lower.contains('committee') || lower.contains('lead') || lower.contains('head') || lower == 'membership')) {
+        return 'Chair - Membership Committee';
+      }
+
+      if ((lower.contains('events') || lower.contains('event') || lower.contains('program')) &&
+          (lower.contains('chair') || lower.contains('committee') || lower.contains('lead') || lower.contains('head') || lower.contains('events & programs'))) {
+        return 'Chair - Events & Programs Committee';
+      }
+
+      return trimmed;
+    }
+
     List<CircleLeaderEntity> parseLeaderData(dynamic rawData) {
       final List<CircleLeaderEntity> result = [];
 
@@ -215,13 +237,14 @@ class CircleDetailsModel extends CircleDetailsEntity {
 
         if (name.isNotEmpty && name.toLowerCase() != 'null') {
           final id = (item['id'] ?? item['user_id'] ?? '').toString();
-          final role =
+          final rawRole =
               (item['role'] ??
                       item['designation'] ??
                       item['title'] ??
                       fallbackRole ??
                       'Leader')
                   .toString();
+          final role = formatChairRole(rawRole);
           final company =
               (item['company'] ??
                       item['company_name'] ??

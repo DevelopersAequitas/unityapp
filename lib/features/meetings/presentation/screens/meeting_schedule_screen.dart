@@ -324,7 +324,12 @@ class _MeetingListState extends State<_MeetingList> {
           },
           child: ListView.builder(
             controller: _scrollController,
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(context).padding.bottom + 88,
+            ),
             itemCount: meetings.length + (isLoading ? 1 : 0),
             itemBuilder: (context, index) {
               if (index == meetings.length) {
@@ -675,6 +680,7 @@ Future<void> _showRescheduleDialog(
   await showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -682,209 +688,216 @@ Future<void> _showRescheduleDialog(
     builder: (sheetCtx) {
       return StatefulBuilder(
         builder: (context, setSheetState) {
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 24,
-              right: 24,
-              top: 24,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Handle bar
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Propose a New Time',
-                  style: AppTypography.h3,
-                ),
-                Text(
-                  'Suggest a different date, time or place for this meeting.',
-                  style: AppTypography.bodySmall,
-                ),
-                const SizedBox(height: 20),
-
-                // Date picker
-                Text('Date', style: AppTypography.label),
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: () async {
-                    final now = DateTime.now();
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: selectedDate ?? now,
-                      firstDate: now,
-                      lastDate: now.add(const Duration(days: 730)),
-                      builder: (context, child) => Theme(
-                        data: Theme.of(context).copyWith(
-                          colorScheme: ColorScheme.light(
-                            primary: AppColor.buttonbackgroundcolor,
-                          ),
+          final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+          final bottomSafeArea = MediaQuery.of(context).padding.bottom;
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: bottomInset + (bottomInset > 0 ? 16 : (bottomSafeArea > 0 ? 16 : 24)),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Handle bar
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                        child: child!,
                       ),
-                    );
-                    if (picked != null) {
-                      setSheetState(() => selectedDate = picked);
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 14),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColor.borderLight),
-                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.calendar_today,
-                            size: 18, color: AppColor.buttonbackgroundcolor),
-                        const SizedBox(width: 10),
-                        Text(
-                          selectedDate == null
-                              ? 'Select date'
-                              : DateFormat('dd MMM yyyy')
-                                  .format(selectedDate!),
-                          style: AppTypography.input,
-                        ),
-                      ],
+                    const SizedBox(height: 16),
+                    Text(
+                      'Propose a New Time',
+                      style: AppTypography.h3,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 12),
+                    Text(
+                      'Suggest a different date, time or place for this meeting.',
+                      style: AppTypography.bodySmall,
+                    ),
+                    const SizedBox(height: 20),
 
-                // Time picker
-                Text('Time', style: AppTypography.label),
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime: selectedTime ?? TimeOfDay.now(),
-                      builder: (context, child) => Theme(
-                        data: Theme.of(context).copyWith(
-                          colorScheme: ColorScheme.light(
-                            primary: AppColor.buttonbackgroundcolor,
+                    // Date picker
+                    Text('Date', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: () async {
+                        final now = DateTime.now();
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: selectedDate ?? now,
+                          firstDate: now,
+                          lastDate: now.add(const Duration(days: 730)),
+                          builder: (context, child) => Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: ColorScheme.light(
+                                primary: AppColor.buttonbackgroundcolor,
+                              ),
+                            ),
+                            child: child!,
                           ),
+                        );
+                        if (picked != null) {
+                          setSheetState(() => selectedDate = picked);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 14),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppColor.borderLight),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: child!,
+                        child: Row(
+                          children: [
+                            Icon(Icons.calendar_today,
+                                size: 18, color: AppColor.buttonbackgroundcolor),
+                            const SizedBox(width: 10),
+                            Text(
+                              selectedDate == null
+                                  ? 'Select date'
+                                  : DateFormat('dd MMM yyyy')
+                                      .format(selectedDate!),
+                              style: AppTypography.input,
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                    if (picked != null) {
-                      setSheetState(() => selectedTime = picked);
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 14),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColor.borderLight),
-                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.access_time,
-                            size: 18, color: AppColor.buttonbackgroundcolor),
-                        const SizedBox(width: 10),
-                        Text(
-                          selectedTime == null
-                              ? 'Select time'
-                              : selectedTime!.format(context),
-                          style: AppTypography.input,
+                    const SizedBox(height: 12),
+
+                    // Time picker
+                    Text('Time', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: selectedTime ?? TimeOfDay.now(),
+                          builder: (context, child) => Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: ColorScheme.light(
+                                primary: AppColor.buttonbackgroundcolor,
+                              ),
+                            ),
+                            child: child!,
+                          ),
+                        );
+                        if (picked != null) {
+                          setSheetState(() => selectedTime = picked);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 14),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppColor.borderLight),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      ],
+                        child: Row(
+                          children: [
+                            Icon(Icons.access_time,
+                                size: 18, color: AppColor.buttonbackgroundcolor),
+                            const SizedBox(width: 10),
+                            Text(
+                              selectedTime == null
+                                  ? 'Select time'
+                                  : selectedTime!.format(context),
+                              style: AppTypography.input,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                // Place
-                Text('Place', style: AppTypography.label),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: placeController,
-                  decoration: InputDecoration(
-                    hintText: 'Enter meeting location',
-                    prefixIcon: const Icon(Icons.location_on_outlined),
-                    filled: true,
-                    fillColor: AppColor.backgroundLight,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColor.borderLight),
+                    // Place
+                    Text('Place', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: placeController,
+                      decoration: InputDecoration(
+                        hintText: 'Enter meeting location',
+                        prefixIcon: const Icon(Icons.location_on_outlined),
+                        filled: true,
+                        fillColor: AppColor.backgroundLight,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: AppColor.borderLight),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: AppColor.borderLight),
+                        ),
+                      ),
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColor.borderLight),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                // Reason
-                Text('Reason for Rescheduling', style: AppTypography.label),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: reasonController,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    hintText: 'e.g. I am not available at the old time.',
-                    filled: true,
-                    fillColor: AppColor.backgroundLight,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColor.borderLight),
+                    // Reason
+                    Text('Reason for Rescheduling', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: reasonController,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: 'e.g. I am not available at the old time.',
+                        filled: true,
+                        fillColor: AppColor.backgroundLight,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: AppColor.borderLight),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: AppColor.borderLight),
+                        ),
+                      ),
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColor.borderLight),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
+                    const SizedBox(height: 24),
 
-                // Submit
-                SizedBox(
-                  width: double.infinity,
-                  child: PrimaryPillButton(
-                    label: 'Send Reschedule Proposal',
-                    backgroundColor: AppColor.buttonbackgroundcolor,
-                    onPressed: () {
-                      if (selectedDate == null || selectedTime == null) return;
-                      final newDateTime = DateTime(
-                        selectedDate!.year,
-                        selectedDate!.month,
-                        selectedDate!.day,
-                        selectedTime!.hour,
-                        selectedTime!.minute,
-                      );
-                      bloc.add(RescheduleMeetingEvent(
-                        meetingId: meeting.id,
-                        newScheduledAt: newDateTime,
-                        newPlace: placeController.text.trim().isEmpty
-                            ? meeting.place
-                            : placeController.text.trim(),
-                        reason: reasonController.text.trim().isEmpty
-                            ? 'No reason provided'
-                            : reasonController.text.trim(),
-                      ));
-                      Navigator.pop(sheetCtx);
-                    },
-                  ),
+                    // Submit
+                    SizedBox(
+                      width: double.infinity,
+                      child: PrimaryPillButton(
+                        label: 'Send Reschedule Proposal',
+                        backgroundColor: AppColor.buttonbackgroundcolor,
+                        onPressed: () {
+                          if (selectedDate == null || selectedTime == null) return;
+                          final newDateTime = DateTime(
+                            selectedDate!.year,
+                            selectedDate!.month,
+                            selectedDate!.day,
+                            selectedTime!.hour,
+                            selectedTime!.minute,
+                          );
+                          bloc.add(RescheduleMeetingEvent(
+                            meetingId: meeting.id,
+                            newScheduledAt: newDateTime,
+                            newPlace: placeController.text.trim().isEmpty
+                                ? meeting.place
+                                : placeController.text.trim(),
+                            reason: reasonController.text.trim().isEmpty
+                                ? 'No reason provided'
+                                : reasonController.text.trim(),
+                          ));
+                          Navigator.pop(sheetCtx);
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          );
+            );
         },
       );
     },

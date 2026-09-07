@@ -65,7 +65,7 @@ class LeadershipNavigationBar extends StatelessWidget {
                   ? ElevatedButton(
                       onPressed: isSubmitting ? null : onSubmit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColor.primary,
+                        backgroundColor: AppColor.buttonbackgroundcolor,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -99,10 +99,19 @@ class LeadershipNavigationBar extends StatelessWidget {
                     )
                   : ElevatedButton.icon(
                       onPressed: onNext,
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: Text('Next', style: AppTypography.body.semiBold),
+                      icon: const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                      label: Text(
+                        'Next',
+                        style: AppTypography.body.semiBold.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColor.primary,
+                        backgroundColor: AppColor.buttonbackgroundcolor,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),

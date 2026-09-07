@@ -158,6 +158,7 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                   const SizedBox(height: 16),
                                   _buildSectionCard(
                                     title: 'What Are You Looking For?',
+                                    icon: Icons.search_rounded,
                                     child: CollaborationTypeSelector(
                                       options: state.collaborationTypes,
                                       selectedType: _selectedType,
@@ -168,6 +169,7 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                   const SizedBox(height: 16),
                                   _buildSectionCard(
                                     title: 'Opportunity Details',
+                                    icon: Icons.description_outlined,
                                     child: OpportunityDetailsSection(
                                       titleController: _titleController,
                                       descriptionController:
@@ -177,6 +179,7 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                   const SizedBox(height: 16),
                                   _buildSectionCard(
                                     title: 'Scope & Geography',
+                                    icon: Icons.public_outlined,
                                     child: ScopeGeographySection(
                                       selectedScope: _selectedScope,
                                       selectedPreferredModel:
@@ -192,6 +195,7 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                   const SizedBox(height: 16),
                                   _buildSectionCard(
                                     title: 'Industry Sector',
+                                    icon: Icons.business_outlined,
                                     child: IndustryPickerField(
                                       industries: state.industries,
                                       selectedIndustry: _selectedIndustry,
@@ -203,6 +207,7 @@ class _CollaborationFormState extends State<CollaborationForm> {
                                   const SizedBox(height: 16),
                                   _buildSectionCard(
                                     title: 'Business Status',
+                                    icon: Icons.trending_up_outlined,
                                     child: BusinessStatusSection(
                                       selectedBusinessStage:
                                           _selectedBusinessStage,
@@ -262,22 +267,42 @@ class _CollaborationFormState extends State<CollaborationForm> {
           ),
         ],
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Partner Search',
-            style: AppTypography.headingMedium.copyWith(
-              color: AppColor.textHeading,
-              fontWeight: FontWeight.w700,
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColor.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.handshake_outlined,
+              color: AppColor.primary,
+              size: 24,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Find serious partners and build meaningful business collaborations.',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColor.textSecondary,
-              height: 1.4,
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Partner Search',
+                  style: AppTypography.headingMedium.copyWith(
+                    color: AppColor.textHeading,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Find serious partners and build meaningful business collaborations.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -288,6 +313,7 @@ class _CollaborationFormState extends State<CollaborationForm> {
   Widget _buildSectionCard({
     required String title,
     required Widget child,
+    IconData? icon,
   }) {
     return Container(
       width: double.infinity,
@@ -310,12 +336,26 @@ class _CollaborationFormState extends State<CollaborationForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: AppTypography.cardTitle.copyWith(
-              color: AppColor.textHeading,
-              fontWeight: FontWeight.w600,
-            ),
+          Row(
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 20,
+                  color: AppColor.primary,
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTypography.cardTitle.copyWith(
+                    color: AppColor.textHeading,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           child,

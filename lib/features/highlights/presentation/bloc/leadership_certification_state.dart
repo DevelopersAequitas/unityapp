@@ -18,6 +18,8 @@ class LeadershipCertificationState extends Equatable {
   final int currentPage;
   final LeadershipCertificationResultEntity? result;
   final String? errorMessage;
+  final bool isEligible;
+  final String? ineligibilityReason;
 
   const LeadershipCertificationState({
     this.status = LeadershipCertificationStatus.initial,
@@ -26,6 +28,8 @@ class LeadershipCertificationState extends Equatable {
     this.currentPage = 0,
     this.result,
     this.errorMessage,
+    this.isEligible = true,
+    this.ineligibilityReason,
   });
 
   int get answeredCount => answers.values.where((v) => v.isNotEmpty).length;
@@ -43,6 +47,8 @@ class LeadershipCertificationState extends Equatable {
     int? currentPage,
     LeadershipCertificationResultEntity? result,
     String? errorMessage,
+    bool? isEligible,
+    String? ineligibilityReason,
   }) {
     return LeadershipCertificationState(
       status: status ?? this.status,
@@ -51,6 +57,8 @@ class LeadershipCertificationState extends Equatable {
       currentPage: currentPage ?? this.currentPage,
       result: result ?? this.result,
       errorMessage: errorMessage,
+      isEligible: isEligible ?? this.isEligible,
+      ineligibilityReason: ineligibilityReason ?? this.ineligibilityReason,
     );
   }
 
@@ -62,5 +70,7 @@ class LeadershipCertificationState extends Equatable {
         currentPage,
         result,
         errorMessage,
+        isEligible,
+        ineligibilityReason,
       ];
 }

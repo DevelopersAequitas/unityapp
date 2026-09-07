@@ -252,11 +252,17 @@ class _ScheduleMeetingFormScreenState
           appBar: SharedAppBar(
             title: const Text('Schedule a Meeting'),
           ),
-          body: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
+          body: SafeArea(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  left: 16,
+                  right: 16,
+                  top: 16,
+                  bottom: MediaQuery.of(context).padding.bottom + 24,
+                ),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── Member Picker ────────────────────────────────────────
@@ -335,6 +341,7 @@ class _ScheduleMeetingFormScreenState
             ),
           ),
         ),
+      ),
       ),
     );
   }
