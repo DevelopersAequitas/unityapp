@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:pusher_reverb_flutter/pusher_reverb_flutter.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:flutter/foundation.dart';
 
@@ -44,9 +45,9 @@ class RealtimeService {
 
   /// Lazily initializes and connects the Reverb client.
   ///
-  /// Configuration matches your backend description:
+  /// Configuration matches backend Reverb setup:
   /// - Reverb speaks Pusher protocol
-  /// - Auth endpoint: https://peersunity.com/api/broadcasting/auth
+  /// - Auth endpoint: https://<domain>/api/broadcasting/auth
   /// - Uses Authorization: Bearer for private channels
   Future<ReverbClient?> _ensureConnected() async {
     if (_client != null) return _client;
@@ -54,11 +55,15 @@ class RealtimeService {
 
     _isConnecting = true;
 
+    final primaryDomain = AppEnvironment.appDomain;
+    final authUrl = '${AppEnvironment.baseUrl.replaceAll(RegExp(r'/v1$'), '')}/broadcasting/auth';
+    const reverbKey = 'usng6vzqesxebdilitip';
+
     final configs = [
-      {'host': 'peersunity.com', 'port': 443, 'useTLS': true},
-      {'host': 'peersunity.com', 'port': 8080, 'useTLS': false},
+      {'host': primaryDomain, 'port': 443, 'useTLS': true},
+      {'host': primaryDomain, 'port': 8080, 'useTLS': false},
       {'host': '10.0.2.2', 'port': 8080, 'useTLS': false},
-      {'host': 'localhost', 'port': 8080, 'useTLS': false},
+      {'host': '127.0.0.1', 'port': 8080, 'useTLS': false},
     ];
 
     for (final config in configs) {
@@ -78,9 +83,9 @@ class RealtimeService {
           final client = ReverbClient.instance(
             host: host,
             port: port,
-            appKey: 'z8hlmhiqxac2alirbdtx',
+            appKey: reverbKey,
             useTLS: useTLS,
-            authEndpoint: 'https://peersunity.com/api/broadcasting/auth',
+            authEndpoint: authUrl,
             authorizer: _authorizer,
             onError: (error) {
               debugPrint('[RealtimeService] Error on $host:$port: $error');
