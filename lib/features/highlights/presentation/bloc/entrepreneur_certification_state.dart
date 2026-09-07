@@ -11,6 +11,8 @@ class EntrepreneurCertificationState extends Equatable {
   final int currentPage;
   final EntrepreneurCertificationResultEntity? result;
   final String? errorMessage;
+  final bool isEligible;
+  final String? ineligibilityReason;
 
   const EntrepreneurCertificationState({
     this.status = CertificationStatus.initial,
@@ -19,6 +21,8 @@ class EntrepreneurCertificationState extends Equatable {
     this.currentPage = 0,
     this.result,
     this.errorMessage,
+    this.isEligible = true,
+    this.ineligibilityReason,
   });
 
   int get answeredCount => answers.values.where((v) => v.isNotEmpty).length;
@@ -34,6 +38,8 @@ class EntrepreneurCertificationState extends Equatable {
     int? currentPage,
     EntrepreneurCertificationResultEntity? result,
     String? errorMessage,
+    bool? isEligible,
+    String? ineligibilityReason,
   }) {
     return EntrepreneurCertificationState(
       status: status ?? this.status,
@@ -42,6 +48,8 @@ class EntrepreneurCertificationState extends Equatable {
       currentPage: currentPage ?? this.currentPage,
       result: result ?? this.result,
       errorMessage: errorMessage,
+      isEligible: isEligible ?? this.isEligible,
+      ineligibilityReason: ineligibilityReason ?? this.ineligibilityReason,
     );
   }
 
@@ -53,5 +61,7 @@ class EntrepreneurCertificationState extends Equatable {
         currentPage,
         result,
         errorMessage,
+        isEligible,
+        ineligibilityReason,
       ];
 }

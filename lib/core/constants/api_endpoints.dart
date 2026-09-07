@@ -179,7 +179,7 @@ class ApiEndpoints {
       return 'https://greenpreneur.in/api/ads';
     }
     if (AppEnvironment.flavor == Flavor.dev) {
-      return 'https://peersunity.com/api/ads';
+      return 'https://dev.peersunity.com/api/ads';
     }
     return 'https://peersunity.com/api/ads';
   }

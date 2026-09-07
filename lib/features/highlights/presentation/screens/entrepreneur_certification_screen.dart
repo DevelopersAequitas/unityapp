@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/highlights/data/datasources/entrepreneur_certification_remote_datasource.dart';
 import 'package:unity/features/highlights/data/repositories_impl/entrepreneur_certification_repository_impl.dart';
 import 'package:unity/features/highlights/domain/usecases/get_entrepreneur_certification_questions_usecase.dart';
@@ -156,6 +157,46 @@ class _EntrepreneurCertificationViewState
     );
   }
 
+  Widget _buildIneligibilityView(String reason) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.block_rounded, size: 64, color: AppColor.error),
+            const SizedBox(height: 16),
+            Text(
+              'Application Unavailable',
+              style: AppTypography.h3.withColor(AppColor.textPrimary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              reason,
+              style: AppTypography.body.withColor(AppColor.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: AppColor.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                'Go Back',
+                style: AppTypography.button.withColor(AppColor.primary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<
@@ -181,7 +222,7 @@ class _EntrepreneurCertificationViewState
         final totalPages = 1 + state.questions.length;
 
         return FormDiscardBarrier(
-          hasUnsavedChanges: () => _hasUnsavedChanges(state),
+          hasUnsavedChanges: () => state.isEligible ? _hasUnsavedChanges(state) : false,
           child: Scaffold(
             backgroundColor: AppColor.background,
             appBar: SharedAppBar(
@@ -202,7 +243,7 @@ class _EntrepreneurCertificationViewState
                 ),
               ],
             ),
-            bottomNavigationBar: EntrepreneurNavigationBar(
+            bottomNavigationBar: (!state.isEligible || state.isLoadingQuestions) ? null : EntrepreneurNavigationBar(
               currentPage: state.currentPage,
               totalPages: totalPages,
               isSubmitting: state.isSubmitting,
@@ -226,7 +267,9 @@ class _EntrepreneurCertificationViewState
                 ? Center(
                     child: CircularProgressIndicator(color: AppColor.primary),
                   )
-                : Form(
+                : !state.isEligible
+                    ? _buildIneligibilityView(state.ineligibilityReason ?? 'You are not eligible to apply.')
+                    : Form(
                     key: _formKey,
                     child: Column(
                       children: [
