@@ -28,6 +28,32 @@ class HowToEarnImpactScreen extends StatelessWidget {
         'Trust & Visibility',
       ),
       (
+        'Guided someone with a clear solution to their problem',
+        '+1 Life',
+        'Guidance & Mentorship',
+      ),
+      (
+        'Helped someone gain clarity on a challenge',
+        '+1 Life',
+        'Guidance & Mentorship',
+      ),
+      ('Mentored a struggling entrepreneur', '+1 Life', 'Guidance & Mentorship'),
+      (
+        'Supported someone through an important decision',
+        '+1 Life',
+        'Guidance & Mentorship',
+      ),
+      (
+        'Motivated someone through a difficult period',
+        '+1 Life',
+        'Guidance & Mentorship',
+      ),
+      (
+        'Helped someone overcome fear or self-doubt',
+        '+1 Life',
+        'Guidance & Mentorship',
+      ),
+      (
         'Brought a quality visitor to a circle meeting',
         '+1 Life',
         'Network & Community',
@@ -46,6 +72,33 @@ class HowToEarnImpactScreen extends StatelessWidget {
         'Actively contributed to circle growth',
         '+1 Life',
         'Network & Community',
+      ),
+      (
+        'Hosted or actively supported a meeting or event',
+        '+1 Life',
+        'Network & Community',
+      ),
+      (
+        'Helped someone get a vendor or service they needed',
+        '+1 Life',
+        'Opportunity Creation',
+      ),
+      ('Helped someone hire or get hired', '+1 Life', 'Opportunity Creation'),
+      ('Helped someone access funding', '+1 Life', 'Opportunity Creation'),
+      (
+        'Helped someone scale faster through your introduction',
+        '+1 Life',
+        'Opportunity Creation',
+      ),
+      (
+        'Supported a social or community initiative',
+        '+1 Life',
+        'Social & Purpose',
+      ),
+      (
+        'Helped create a job or business opportunity',
+        '+1 Life',
+        'Social & Purpose',
       ),
     ];
 

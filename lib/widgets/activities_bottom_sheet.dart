@@ -261,6 +261,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                         const SizedBox(height: 8),
                         impactGrid,
                       ],
+                      SizedBox(height: bottomInset + 16),
                     ],
                   ),
                 ),
@@ -570,7 +571,12 @@ class ActivitiesBottomSheet extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Container(
         color: Colors.white,
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          MediaQuery.of(context).padding.bottom + 16,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

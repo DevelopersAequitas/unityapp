@@ -158,16 +158,37 @@ class _EntrepreneurCertificationViewState
   }
 
   Widget _buildIneligibilityView(String reason) {
+    final isPending = reason.toLowerCase().contains('pending');
+    final isApproved = reason.toLowerCase().contains('approved');
+    
+    IconData icon = Icons.info_outline_rounded;
+    Color iconColor = AppColor.primary;
+    String titleText = 'Application Status';
+    
+    if (isPending) {
+      icon = Icons.pending_actions_rounded;
+      iconColor = AppColor.warning;
+      titleText = 'Application Pending';
+    } else if (isApproved) {
+      icon = Icons.check_circle_outline_rounded;
+      iconColor = AppColor.success;
+      titleText = 'Application Approved';
+    } else {
+      icon = Icons.block_rounded;
+      iconColor = AppColor.error;
+      titleText = 'Not Eligible';
+    }
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.block_rounded, size: 64, color: AppColor.error),
+            Icon(icon, size: 64, color: iconColor),
             const SizedBox(height: 16),
             Text(
-              'Application Unavailable',
+              titleText,
               style: AppTypography.h3.withColor(AppColor.textPrimary),
               textAlign: TextAlign.center,
             ),

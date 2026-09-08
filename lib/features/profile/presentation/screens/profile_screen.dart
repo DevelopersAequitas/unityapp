@@ -540,6 +540,11 @@ DOB: ${p.dob} | Gender: ${p.gender}
               fullName: profile.fullName,
               designation: profile.designation,
               companyName: profile.companyName,
+              category: (profile.businessSubCategory != null && profile.businessSubCategory!.trim().isNotEmpty)
+                  ? profile.businessSubCategory!.trim()
+                  : (profile.businessType != null && profile.businessType!.trim().isNotEmpty)
+                      ? profile.businessType!.trim()
+                      : profile.businessCategoryId,
               completionPercentage: profile.completionPercentage,
               medalRank: profile.medalRank,
               isVerifiedPeer: profile.isVerifiedPeer,

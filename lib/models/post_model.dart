@@ -2,12 +2,49 @@ import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/utils/date_time_utils.dart';
 import 'package:unity/services/members_cache_service.dart';
 
+String? _cleanStringValue(dynamic v) {
+  if (v == null) return null;
+  if (v is Map) {
+    final m = Map<String, dynamic>.from(v);
+    // Recursively pick a clean string from common map keys
+    for (final k in [
+      'name',
+      'formatted_location',
+      'formattedLocation',
+      'cityName',
+      'city_name',
+      'title',
+      'label',
+      'value',
+      'category_name',
+      'company_name',
+      'companyName',
+      'level4_category',
+      'level3_category',
+    ]) {
+      final subVal = m[k];
+      if (subVal is String && subVal.trim().isNotEmpty && subVal.trim() != 'null') {
+        return subVal.trim();
+      }
+    }
+    return null;
+  }
+  if (v is List) {
+    if (v.isNotEmpty) return _cleanStringValue(v.first);
+    return null;
+  }
+  final s = v.toString().trim();
+  if (s.isEmpty || s == 'null') return null;
+  if (s.startsWith('{') && s.endsWith('}')) return null;
+  if (s.startsWith('Instance of ')) return null;
+  return s;
+}
+
 String? _pickNonEmptyString(Map<String, dynamic> m, List<String> keys) {
   for (final k in keys) {
     final v = m[k];
-    if (v == null) continue;
-    final s = v.toString().trim();
-    if (s.isNotEmpty) return s;
+    final cleaned = _cleanStringValue(v);
+    if (cleaned != null && cleaned.isNotEmpty) return cleaned;
   }
   return null;
 }
@@ -494,11 +531,39 @@ class LinkPreview {
   });
 }
 
+Map<String, dynamic>? _getMemberFromCache(String userId) {
+  if (userId.isEmpty) return null;
+  final currentUserId = MembersCacheService.instance.currentUserId;
+  if (currentUserId != null && userId == currentUserId && MembersCacheService.instance.currentUserProfile != null) {
+    final prof = MembersCacheService.instance.currentUserProfile!;
+    if (prof['user'] is Map) {
+      final userMap = Map<String, dynamic>.from(prof['user']);
+      userMap.addAll(prof);
+      return userMap;
+    }
+    return prof;
+  }
+  for (final m in MembersCacheService.instance.cachedMembers) {
+    final mId = m['id']?.toString() ??
+        m['user_id']?.toString() ??
+        m['member_id']?.toString() ??
+        '';
+    if (mId == userId) return m;
+    if (m['user'] is Map && m['user']['id']?.toString() == userId) return m;
+  }
+  return null;
+}
+
 class CommentModel {
   final String id;
   final String userId;
   final String userName;
   final String userAvatar;
+  final String? designation;
+  final String? companyName;
+  final String? category;
+  final String? city;
+  final int impactScore;
   final String content;
   final DateTime timestamp;
   final int likes;
@@ -509,6 +574,11 @@ class CommentModel {
     required this.userId,
     required this.userName,
     required this.userAvatar,
+    this.designation,
+    this.companyName,
+    this.category,
+    this.city,
+    this.impactScore = 0,
     required this.content,
     required this.timestamp,
     this.likes = 0,
@@ -537,6 +607,51 @@ class CommentModel {
         json['userAvatar']?.toString() ??
         json['avatar']?.toString();
 
+    final designation = _pickNonEmptyString(userLike, [
+      'designation',
+      'designation_name',
+      'role',
+      'title',
+      'job_title',
+      'position',
+    ]);
+
+    final companyName = _pickNonEmptyString(userLike, [
+      'company_name',
+      'companyName',
+      'company',
+      'business_name',
+      'businessName',
+      'business',
+      'organization',
+    ]);
+
+    final category = _pickNonEmptyString(userLike, [
+      'category',
+      'category_name',
+      'level4_category',
+      'level4Category',
+      'level_4_category',
+      'business_category',
+      'business_type',
+      'industry',
+    ]);
+
+    final city = _pickNonEmptyString(userLike, [
+      'city_name',
+      'cityName',
+      'city',
+      'location',
+      'city_title',
+    ]);
+
+    final rawImpact = userLike['impact_score'] ??
+        userLike['total_life_impact'] ??
+        userLike['life_impacted_count'] ??
+        userLike['lives_impacted'] ??
+        userLike['lives_impacted_count'];
+    final impactScore = rawImpact != null ? (int.tryParse(rawImpact.toString()) ?? 0) : 0;
+
     // Parse timestamp
     DateTime timestamp;
     try {
@@ -557,6 +672,11 @@ class CommentModel {
       userId: userId,
       userName: displayName,
       userAvatar: profilePhotoUrl ?? '',
+      designation: designation,
+      companyName: companyName,
+      category: category,
+      city: city,
+      impactScore: impactScore,
       content: contentText,
       timestamp: timestamp,
       likes: json['likes'] is int ? json['likes'] as int : 0,
@@ -564,11 +684,98 @@ class CommentModel {
     );
   }
 
+  String? get resolvedDesignation {
+    if (designation != null && designation!.trim().isNotEmpty) return designation;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      return _pickNonEmptyString(cached, [
+        'designation',
+        'designation_name',
+        'role',
+        'title',
+        'job_title',
+        'position',
+      ]);
+    }
+    return null;
+  }
+
+  String? get resolvedCompanyName {
+    if (companyName != null && companyName!.trim().isNotEmpty) return companyName;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      return _pickNonEmptyString(cached, [
+        'company_name',
+        'companyName',
+        'company',
+        'business_name',
+        'businessName',
+        'business',
+        'organization',
+      ]);
+    }
+    return null;
+  }
+
+  String? get resolvedCategory {
+    if (category != null && category!.trim().isNotEmpty) return category;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      return _pickNonEmptyString(cached, [
+        'category',
+        'category_name',
+        'level4_category',
+        'level4Category',
+        'level_4_category',
+        'business_category',
+        'business_type',
+        'industry',
+      ]);
+    }
+    return null;
+  }
+
+  String? get resolvedCity {
+    if (city != null && city!.trim().isNotEmpty) return city;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      return _pickNonEmptyString(cached, [
+        'city_name',
+        'cityName',
+        'city',
+        'location',
+        'city_title',
+      ]);
+    }
+    return null;
+  }
+
+  int get resolvedImpactScore {
+    if (impactScore > 0) return impactScore;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      final raw = cached['impact_score'] ??
+          cached['total_life_impact'] ??
+          cached['life_impacted_count'] ??
+          cached['lives_impacted'] ??
+          cached['lives_impacted_count'];
+      if (raw != null) {
+        return int.tryParse(raw.toString()) ?? 0;
+      }
+    }
+    return 0;
+  }
+
   CommentModel copyWith({
     String? id,
     String? userId,
     String? userName,
     String? userAvatar,
+    String? designation,
+    String? companyName,
+    String? category,
+    String? city,
+    int? impactScore,
     String? content,
     DateTime? timestamp,
     int? likes,
@@ -579,6 +786,11 @@ class CommentModel {
       userId: userId ?? this.userId,
       userName: userName ?? this.userName,
       userAvatar: userAvatar ?? this.userAvatar,
+      designation: designation ?? this.designation,
+      companyName: companyName ?? this.companyName,
+      category: category ?? this.category,
+      city: city ?? this.city,
+      impactScore: impactScore ?? this.impactScore,
       content: content ?? this.content,
       timestamp: timestamp ?? this.timestamp,
       likes: likes ?? this.likes,
@@ -592,6 +804,11 @@ class CommentModel {
       'user_id': userId,
       'display_name': userName,
       'profile_photo_url': userAvatar,
+      'designation': designation,
+      'company_name': companyName,
+      'category': category,
+      'city': city,
+      'impact_score': impactScore,
       'content': content,
       'created_at': timestamp.toIso8601String(),
       'likes': likes,
@@ -620,6 +837,11 @@ class LikeModel {
   final String userId;
   final String userName;
   final String userAvatar;
+  final String? designation;
+  final String? companyName;
+  final String? category;
+  final String? city;
+  final int impactScore;
   final DateTime timestamp;
 
   LikeModel({
@@ -627,6 +849,11 @@ class LikeModel {
     required this.userId,
     required this.userName,
     required this.userAvatar,
+    this.designation,
+    this.companyName,
+    this.category,
+    this.city,
+    this.impactScore = 0,
     required this.timestamp,
   });
 
@@ -681,6 +908,51 @@ class LikeModel {
       profilePhotoUrl = MembersCacheService.instance.currentUserAvatarUrl;
     }
 
+    final designation = _pickNonEmptyString(userLike, [
+      'designation',
+      'designation_name',
+      'role',
+      'title',
+      'job_title',
+      'position',
+    ]);
+
+    final companyName = _pickNonEmptyString(userLike, [
+      'company_name',
+      'companyName',
+      'company',
+      'business_name',
+      'businessName',
+      'business',
+      'organization',
+    ]);
+
+    final category = _pickNonEmptyString(userLike, [
+      'category',
+      'category_name',
+      'level4_category',
+      'level4Category',
+      'level_4_category',
+      'business_category',
+      'business_type',
+      'industry',
+    ]);
+
+    final city = _pickNonEmptyString(userLike, [
+      'city_name',
+      'cityName',
+      'city',
+      'location',
+      'city_title',
+    ]);
+
+    final rawImpact = userLike['impact_score'] ??
+        userLike['total_life_impact'] ??
+        userLike['life_impacted_count'] ??
+        userLike['lives_impacted'] ??
+        userLike['lives_impacted_count'];
+    final impactScore = rawImpact != null ? (int.tryParse(rawImpact.toString()) ?? 0) : 0;
+
     // Parse timestamp
     final createdAtStr = _pickNonEmptyString(userLike, [
           'created_at',
@@ -716,8 +988,95 @@ class LikeModel {
       userId: userId,
       userName: displayName,
       userAvatar: profilePhotoUrl ?? '',
+      designation: designation,
+      companyName: companyName,
+      category: category,
+      city: city,
+      impactScore: impactScore,
       timestamp: timestamp,
     );
+  }
+
+  String? get resolvedDesignation {
+    if (designation != null && designation!.trim().isNotEmpty) return designation;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      return _pickNonEmptyString(cached, [
+        'designation',
+        'designation_name',
+        'role',
+        'title',
+        'job_title',
+        'position',
+      ]);
+    }
+    return null;
+  }
+
+  String? get resolvedCompanyName {
+    if (companyName != null && companyName!.trim().isNotEmpty) return companyName;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      return _pickNonEmptyString(cached, [
+        'company_name',
+        'companyName',
+        'company',
+        'business_name',
+        'businessName',
+        'business',
+        'organization',
+      ]);
+    }
+    return null;
+  }
+
+  String? get resolvedCategory {
+    if (category != null && category!.trim().isNotEmpty) return category;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      return _pickNonEmptyString(cached, [
+        'category',
+        'category_name',
+        'level4_category',
+        'level4Category',
+        'level_4_category',
+        'business_category',
+        'business_type',
+        'industry',
+      ]);
+    }
+    return null;
+  }
+
+  String? get resolvedCity {
+    if (city != null && city!.trim().isNotEmpty) return city;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      return _pickNonEmptyString(cached, [
+        'city_name',
+        'cityName',
+        'city',
+        'location',
+        'city_title',
+      ]);
+    }
+    return null;
+  }
+
+  int get resolvedImpactScore {
+    if (impactScore > 0) return impactScore;
+    final cached = _getMemberFromCache(userId);
+    if (cached != null) {
+      final raw = cached['impact_score'] ??
+          cached['total_life_impact'] ??
+          cached['life_impacted_count'] ??
+          cached['lives_impacted'] ??
+          cached['lives_impacted_count'];
+      if (raw != null) {
+        return int.tryParse(raw.toString()) ?? 0;
+      }
+    }
+    return 0;
   }
 
   LikeModel copyWith({
@@ -725,6 +1084,11 @@ class LikeModel {
     String? userId,
     String? userName,
     String? userAvatar,
+    String? designation,
+    String? companyName,
+    String? category,
+    String? city,
+    int? impactScore,
     DateTime? timestamp,
   }) {
     return LikeModel(
@@ -732,6 +1096,11 @@ class LikeModel {
       userId: userId ?? this.userId,
       userName: userName ?? this.userName,
       userAvatar: userAvatar ?? this.userAvatar,
+      designation: designation ?? this.designation,
+      companyName: companyName ?? this.companyName,
+      category: category ?? this.category,
+      city: city ?? this.city,
+      impactScore: impactScore ?? this.impactScore,
       timestamp: timestamp ?? this.timestamp,
     );
   }

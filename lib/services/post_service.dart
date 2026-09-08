@@ -494,9 +494,10 @@ class PostService {
                   (responseData?['data'] is List ? responseData!['data'] as List<dynamic> : []);
               if (items.isNotEmpty) {
                 remoteItems.addAll(items);
-              }
-              if (pagination.isEmpty && responseData?['pagination'] != null) {
-                pagination = responseData!['pagination'] as Map<String, dynamic>;
+                if (pagination.isEmpty && responseData?['pagination'] != null) {
+                  pagination = responseData!['pagination'] as Map<String, dynamic>;
+                }
+                break; // Stop querying additional endpoints if primary endpoint returned items
               }
             }
           }
@@ -504,20 +505,28 @@ class PostService {
       }
 
       final Map<String, dynamic> mergedMap = {};
-      for (var item in remoteItems) {
-        if (item is Map<String, dynamic>) {
-          final id = item['id']?.toString() ?? item.toString();
-          mergedMap[id] = item;
-        }
-      }
-      for (var item in cachedItems) {
+      final Set<String> contentUserKeys = {};
+      
+      final allCandidateItems = [...remoteItems, ...cachedItems];
+      final finalItems = <dynamic>[];
+
+      for (var item in allCandidateItems) {
         if (item is Map<String, dynamic>) {
           final id = item['id']?.toString();
-          if (id != null) mergedMap.putIfAbsent(id, () => item);
+          final content = item['content']?.toString().trim() ?? '';
+          final userId = item['user_id']?.toString() ?? item['userId']?.toString() ?? '';
+          final key = '${userId}_$content';
+
+          if (id != null && id.isNotEmpty) {
+            if (mergedMap.containsKey(id)) continue;
+            mergedMap[id] = item;
+          }
+          if (content.isNotEmpty && contentUserKeys.contains(key)) continue;
+          if (content.isNotEmpty) contentUserKeys.add(key);
+
+          finalItems.add(item);
         }
       }
-
-      final finalItems = mergedMap.values.toList();
       if (finalItems.isNotEmpty) {
         try {
           for (final key in cacheKeys) {
@@ -733,8 +742,9 @@ class PostService {
 
           if (response.statusCode == 200 || response.statusCode == 201) {
             final data = jsonDecode(response.body);
-            successMessage ??= data['message'];
-            createdCommentData ??= data['data'] is Map<String, dynamic> ? data['data'] : data;
+            successMessage = data['message']?.toString();
+            createdCommentData = data['data'] is Map<String, dynamic> ? data['data'] as Map<String, dynamic> : data as Map<String, dynamic>;
+            break; // Stop after first successful creation to prevent duplicate comments
           }
         } catch (_) {}
       }

@@ -6,6 +6,9 @@ import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/utils/label_extension.dart';
 import 'package:unity/features/p2p_meetings/presentation/widgets/member_selection_bottom_sheet.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import '../bloc/my_impacts_bloc.dart';
 import '../bloc/my_impacts_event.dart';
 import '../bloc/my_impacts_state.dart';
@@ -227,12 +230,33 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
           prev.submitError != curr.submitError,
       listener: (context, state) {
         if (state.submitSuccess) {
+          final actionSubmitted = _selectedAction ?? 'Impact Action';
+          final isHighImpact = actionSubmitted.toLowerCase().contains('deal') ||
+              actionSubmitted.toLowerCase().contains('testimonial') ||
+              actionSubmitted.toLowerCase().contains('joins peers global');
+          final impactPoints = isHighImpact ? 5 : 1;
+
+          try {
+            context.read<ProfileBloc>().add(const LoadProfileEvent(isOwnProfile: true));
+          } catch (_) {}
+
           AppSnackBar.showSuccess(
             context,
             state.submitMessage ??
                 'impact_submitted_successfully'
                     .trWithFallback('Impact submitted successfully'),
           );
+
+          CoinNotificationDialog.show(
+            context,
+            coinsEarned: isHighImpact ? 5000 : 1000,
+            message: 'Life Impact Earned',
+            activityName: actionSubmitted,
+            impactEarned: impactPoints,
+            transactionId: 'impact_${DateTime.now().millisecondsSinceEpoch}',
+            isManual: true,
+          );
+
           _resetForm();
           widget.onSubmitSuccess();
         } else if (state.submitError != null) {
@@ -367,12 +391,28 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                                   final actionsList = state.actions.isNotEmpty
                                       ? state.actions
                                       : const [
-                                          'Mentorship / Guidance',
-                                          'Business Referral / Lead',
-                                          'Knowledge Sharing / Training',
-                                          'Strategic Collaboration',
-                                          'Community Support',
-                                          'Other Contribution',
+                                          'Closed a business deal through Peers Global',
+                                          'Gave a qualified business referral',
+                                          'Created a collaboration opportunity',
+                                          'Connected two members for collaboration',
+                                          'Received a testimonial or review from a peer',
+                                          'Guided someone with a clear solution to their problem',
+                                          'Helped someone gain clarity on a challenge',
+                                          'Mentored a struggling entrepreneur',
+                                          'Supported someone through an important decision',
+                                          'Motivated someone through a difficult period',
+                                          'Helped someone overcome fear or self-doubt',
+                                          'Brought a quality visitor to a circle meeting',
+                                          'Referred a new member who joins Peers Global',
+                                          'Actively helped onboard a new member',
+                                          'Actively contributed to circle growth',
+                                          'Hosted or actively supported a meeting or event',
+                                          'Helped someone get a vendor or service they needed',
+                                          'Helped someone hire or get hired',
+                                          'Helped someone access funding',
+                                          'Helped someone scale faster through your introduction',
+                                          'Supported a social or community initiative',
+                                          'Helped create a job or business opportunity',
                                         ];
 
                                   return DropdownButtonFormField<String>(

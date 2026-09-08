@@ -63,33 +63,12 @@ class HomeFeed extends StatefulWidget {
 
 class HomeFeedState extends State<HomeFeed> {
   final ScrollController _scrollController = ScrollController();
-  bool _showChecklist = false;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _checkChecklistVisibility();
     AppConfigService.instance.fetchFromServer();
-  }
-
-  Future<void> _checkChecklistVisibility() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-      final lastShownStr = prefs.getString('last_checklist_shown_date');
-
-      if (lastShownStr != todayStr) {
-        if (mounted) {
-          setState(() {
-            _showChecklist = true;
-          });
-        }
-        await prefs.setString('last_checklist_shown_date', todayStr);
-      }
-    } catch (e) {
-      debugPrint('Error checking checklist visibility: $e');
-    }
   }
 
   @override
@@ -142,9 +121,7 @@ class HomeFeedState extends State<HomeFeed> {
                   items.add(
                     'stats_cards',
                   ); // Placeholder for HomeStatsCards at index 0
-                  if (_showChecklist) {
-                    items.add('get_started_checklist');
-                  }
+                  items.add('get_started_checklist');
                   items.add('activity_shortcuts');
                   items.add('connections_section');
                   if (AppConfigService.instance.isFeatureEnabled(

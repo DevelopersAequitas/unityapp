@@ -690,15 +690,13 @@ Future<void> _showRescheduleDialog(
         builder: (context, setSheetState) {
           final bottomInset = MediaQuery.of(context).viewInsets.bottom;
           final bottomSafeArea = MediaQuery.of(context).padding.bottom;
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 24,
-                bottom: bottomInset + (bottomInset > 0 ? 16 : (bottomSafeArea > 0 ? 16 : 24)),
-              ),
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 24,
+              right: 24,
+              top: 24,
+              bottom: bottomInset + bottomSafeArea + 24,
+            ),
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -896,7 +894,6 @@ Future<void> _showRescheduleDialog(
                   ],
                 ),
               ),
-            ),
             );
         },
       );
