@@ -165,11 +165,6 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   void _handleSubmit() {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_selectedDate == null) {
-      AppSnackBar.showError(context, 'Please select referral date');
-      return;
-    }
-
     if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
       AppSnackBar.showError(context, 'Please select a peer for Thank You To');
       return;
@@ -185,7 +180,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       return;
     }
 
-    final formattedDate = DateFormat('yyyy-MM-dd').format(_selectedDate!);
+    final formattedDate = DateFormat('yyyy-MM-dd').format(_selectedDate ?? DateTime.now());
 
     context.read<ReferralBloc>().add(
       SubmitReferralFormEvent(

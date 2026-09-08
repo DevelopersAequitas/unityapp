@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/models/event_model.dart';
@@ -27,6 +28,17 @@ class EventService {
         '${ApiEndpoints.events}?page=$page&per_page=$perPage',
         requiresAuth: true,
       );
+
+      // Print pretty-formatted response to Debug Console
+      try {
+        final prettyJson = const JsonEncoder.withIndent('  ').convert(jsonDecode(response.body));
+        developer.log(
+          'STATUS: ${response.statusCode}\n$prettyJson',
+          name: 'EVENTS_API',
+        );
+      } catch (_) {
+        developer.log('STATUS: ${response.statusCode}\nBODY: ${response.body}', name: 'EVENTS_API');
+      }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final Map<String, dynamic> decoded = jsonDecode(response.body);

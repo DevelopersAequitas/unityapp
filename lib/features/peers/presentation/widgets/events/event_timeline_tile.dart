@@ -43,8 +43,15 @@ class EventTimelineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final startLocal = event.startAt.toLocal();
-    final timeStr = DateFormat('h:mm a').format(startLocal);
+    String timeStr;
+    if (event.displayTime.isNotEmpty) {
+      final parts = event.displayTime.split(RegExp(r'\s*-\s*|\s*to\s*'));
+      timeStr = parts.first.trim();
+    } else {
+      final startLocal = event.startAt.toLocal();
+      timeStr = DateFormat('h:mm a').format(startLocal);
+    }
+
     final now = DateTime.now();
     final isLive = now.isAfter(event.startAt) && now.isBefore(event.endAt);
     final isRegistered = event.userRegistration?.isRegistered == true;
