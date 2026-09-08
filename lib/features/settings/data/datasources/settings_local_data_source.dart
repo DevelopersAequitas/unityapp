@@ -6,15 +6,6 @@ class SettingsLocalDataSource {
   Future<AppSettings> getSettings() async {
     final notificationSound =
         await SettingsPreferencesService.getNotificationSound();
-    final requirementAlerts =
-        await SettingsPreferencesService.getRequirementAlerts();
-    final timelineAlerts =
-        await SettingsPreferencesService.getTimelineAlerts();
-    final chatAlerts = await SettingsPreferencesService.getChatAlerts();
-    final mobileNumberPrivacy =
-        await SettingsPreferencesService.getMobileNumberPrivacy();
-    final emailIdPrivacy =
-        await SettingsPreferencesService.getEmailIdPrivacy();
     final autoUpdateApp =
         await SettingsPreferencesService.getAutoUpdateApp();
     final allowUpdatesOverAnyNetwork =
@@ -24,11 +15,6 @@ class SettingsLocalDataSource {
 
     return AppSettings(
       notificationSound: notificationSound,
-      requirementAlerts: requirementAlerts,
-      timelineAlerts: timelineAlerts,
-      chatAlerts: chatAlerts,
-      mobileNumberPrivacy: mobileNumberPrivacy,
-      emailIdPrivacy: emailIdPrivacy,
       autoUpdateApp: autoUpdateApp,
       allowUpdatesOverAnyNetwork: allowUpdatesOverAnyNetwork,
       notifyUpdateAvailable: notifyUpdateAvailable,
@@ -37,21 +23,6 @@ class SettingsLocalDataSource {
 
   Future<void> setNotificationSound(bool val) =>
       SettingsPreferencesService.setNotificationSound(val);
-
-  Future<void> setRequirementAlerts(bool val) =>
-      SettingsPreferencesService.setRequirementAlerts(val);
-
-  Future<void> setTimelineAlerts(bool val) =>
-      SettingsPreferencesService.setTimelineAlerts(val);
-
-  Future<void> setChatAlerts(bool val) =>
-      SettingsPreferencesService.setChatAlerts(val);
-
-  Future<void> setMobileNumberPrivacy(bool val) =>
-      SettingsPreferencesService.setMobileNumberPrivacy(val);
-
-  Future<void> setEmailIdPrivacy(bool val) =>
-      SettingsPreferencesService.setEmailIdPrivacy(val);
 
   Future<void> setAutoUpdateApp(bool val) =>
       SettingsPreferencesService.setAutoUpdateApp(val);

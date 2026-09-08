@@ -98,18 +98,13 @@ class _CustomToggleSwitch extends StatelessWidget {
   final bool value;
   final bool isEnabled;
 
-  const _CustomToggleSwitch({
-    required this.value,
-    required this.isEnabled,
-  });
+  const _CustomToggleSwitch({required this.value, required this.isEnabled});
 
   @override
   Widget build(BuildContext context) {
     final Color trackColor = !isEnabled
         ? AppColor.textSecondary.withValues(alpha: 0.15)
-        : (value
-            ? AppColor.primary
-            : AppColor.dividerLight.withValues(alpha: 0.9));
+        : (value ? AppColor.primary : AppColor.dividerLight.withValues(alpha: 0.9));
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
@@ -130,9 +125,7 @@ class _CustomToggleSwitch extends StatelessWidget {
           height: 22.0,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isEnabled
-                ? Colors.white
-                : Colors.white.withValues(alpha: 0.7),
+            color: isEnabled ? Colors.white : Colors.white.withValues(alpha: 0.7),
             boxShadow: isEnabled
                 ? [
                     BoxShadow(
@@ -148,3 +141,4 @@ class _CustomToggleSwitch extends StatelessWidget {
     );
   }
 }
+

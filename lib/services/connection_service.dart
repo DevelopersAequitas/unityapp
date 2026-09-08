@@ -153,9 +153,9 @@ class ConnectionService {
       final page1 = await getMembersPaginated(page: 1, limit: 50, search: query.trim());
       allMembers.addAll(page1.members);
 
-      if (page1.hasMore && page1.lastPage != null && page1.lastPage! > 1) {
+      if (page1.hasMore && page1.lastPage > 1) {
         final remainingFutures = <Future<PaginatedMembersResult>>[];
-        for (int p = 2; p <= page1.lastPage!; p++) {
+        for (int p = 2; p <= page1.lastPage; p++) {
           remainingFutures.add(getMembersPaginated(page: p, limit: 100));
         }
         final results = await Future.wait(remainingFutures);

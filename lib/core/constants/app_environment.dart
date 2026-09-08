@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 enum Flavor { dev, prod }
@@ -21,7 +22,7 @@ class AppEnvironment {
     return Product.peers;
   }
 
-  static Flavor flavor = Flavor.prod;
+  static Flavor flavor = kDebugMode ? Flavor.dev : Flavor.prod;
 
   static const List<String> devEmails = [
     'usera125@gmail.com',

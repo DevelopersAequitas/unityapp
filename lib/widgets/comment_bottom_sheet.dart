@@ -47,13 +47,24 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         if (result['success'] == true) {
           final data = result['data'];
           final items = data['items'] as List<dynamic>? ?? [];
+          final Set<String> seen = {};
+          final List<CommentModel> uniqueComments = [];
+
+          for (final item in items) {
+            if (item is Map<String, dynamic>) {
+              final model = CommentModel.fromJson(item);
+              final key = model.id.isNotEmpty
+                  ? model.id
+                  : '${model.userId}_${model.content}_${model.timestamp.millisecondsSinceEpoch}';
+              if (seen.add(key)) {
+                uniqueComments.add(model);
+              }
+            }
+          }
 
           setState(() {
-            _comments = items
-                .map(
-                  (item) => CommentModel.fromJson(item as Map<String, dynamic>),
-                )
-                .toList();
+            _comments = uniqueComments;
+            _commentCount = uniqueComments.length;
             _isLoadingComments = false;
           });
         } else {

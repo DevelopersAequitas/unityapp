@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/settings/domain/entities/app_settings.dart';
 import 'package:unity/features/settings/domain/usecases/get_settings_usecase.dart';
+import 'package:unity/features/settings/domain/usecases/update_quiet_hours_usecase.dart';
 import 'package:unity/features/settings/domain/usecases/update_setting_usecase.dart';
 import 'package:unity/features/settings/presentation/bloc/settings_event.dart';
 import 'package:unity/features/settings/presentation/bloc/settings_state.dart';
@@ -7,13 +9,16 @@ import 'package:unity/features/settings/presentation/bloc/settings_state.dart';
 class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final GetSettingsUseCase getSettingsUseCase;
   final UpdateSettingUseCase updateSettingUseCase;
+  final UpdateQuietHoursUseCase updateQuietHoursUseCase;
 
   SettingsBloc({
     required this.getSettingsUseCase,
     required this.updateSettingUseCase,
+    required this.updateQuietHoursUseCase,
   }) : super(const SettingsInitialState()) {
     on<LoadSettingsEvent>(_onLoadSettings);
     on<UpdateSettingEvent>(_onUpdateSetting);
+    on<UpdateQuietHoursEvent>(_onUpdateQuietHours);
   }
 
   Future<void> _onLoadSettings(
@@ -35,7 +40,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   ) async {
     final currentState = state;
     if (currentState is SettingsLoadedState) {
-      // Optimistic update
+      // 1. Optimistic UI update
       final updatedSettings = _applyOptimisticUpdate(
         currentState.settings,
         event.key,
@@ -44,45 +49,80 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       emit(SettingsLoadedState(updatedSettings));
 
       try {
-        await updateSettingUseCase(event.key, event.value);
-        // Refresh settings from storage to guarantee sync
-        final freshSettings = await getSettingsUseCase();
-        emit(SettingsLoadedState(freshSettings));
+        // 2. Persist to API / Local storage
+        await updateSettingUseCase(
+          key: event.key,
+          value: event.value,
+          currentSettings: currentState.settings,
+        );
       } catch (e) {
-        // Rollback on error
+        // 3. Rollback on error
         emit(SettingsLoadedState(currentState.settings));
         emit(SettingsErrorState('Failed to update setting: $e'));
       }
     }
   }
 
-  dynamic _applyOptimisticUpdate(
-    dynamic settings,
+  Future<void> _onUpdateQuietHours(
+    UpdateQuietHoursEvent event,
+    Emitter<SettingsState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is SettingsLoadedState) {
+      // 1. Optimistic UI update
+      final updatedSettings = currentState.settings.copyWith(
+        quietHoursStart: event.startTime,
+        quietHoursEnd: event.endTime,
+        clearQuietHours: event.startTime == null && event.endTime == null,
+      );
+      emit(SettingsLoadedState(updatedSettings));
+
+      try {
+        // 2. Persist to API
+        await updateQuietHoursUseCase(
+          startTime: event.startTime,
+          endTime: event.endTime,
+          currentSettings: currentState.settings,
+        );
+      } catch (e) {
+        // 3. Rollback on error
+        emit(SettingsLoadedState(currentState.settings));
+        emit(SettingsErrorState('Failed to update quiet hours: $e'));
+      }
+    }
+  }
+
+  AppSettings _applyOptimisticUpdate(
+    AppSettings s,
     SettingKey key,
     bool value,
   ) {
     switch (key) {
+      case SettingKey.pushEnabled:
+        return s.copyWith(pushEnabled: value);
+      case SettingKey.emailEnabled:
+        return s.copyWith(emailEnabled: value);
+      case SettingKey.chatEnabled:
+        return s.copyWith(chatEnabled: value);
+      case SettingKey.eventEnabled:
+        return s.copyWith(eventEnabled: value);
+      case SettingKey.circleEnabled:
+        return s.copyWith(circleEnabled: value);
+      case SettingKey.businessEnabled:
+        return s.copyWith(businessEnabled: value);
+      case SettingKey.campaignEnabled:
+        return s.copyWith(campaignEnabled: value);
       case SettingKey.notificationSound:
-        return settings.copyWith(notificationSound: value);
-      case SettingKey.requirementAlerts:
-        return settings.copyWith(requirementAlerts: value);
-      case SettingKey.timelineAlerts:
-        return settings.copyWith(timelineAlerts: value);
-      case SettingKey.chatAlerts:
-        return settings.copyWith(chatAlerts: value);
-      case SettingKey.mobileNumberPrivacy:
-        return settings.copyWith(mobileNumberPrivacy: value);
-      case SettingKey.emailIdPrivacy:
-        return settings.copyWith(emailIdPrivacy: value);
+        return s.copyWith(notificationSound: value);
       case SettingKey.autoUpdateApp:
-        return settings.copyWith(
+        return s.copyWith(
           autoUpdateApp: value,
-          allowUpdatesOverAnyNetwork: value ? settings.allowUpdatesOverAnyNetwork : false,
+          allowUpdatesOverAnyNetwork: value ? s.allowUpdatesOverAnyNetwork : false,
         );
       case SettingKey.allowUpdatesOverAnyNetwork:
-        return settings.copyWith(allowUpdatesOverAnyNetwork: value);
+        return s.copyWith(allowUpdatesOverAnyNetwork: value);
       case SettingKey.notifyUpdateAvailable:
-        return settings.copyWith(notifyUpdateAvailable: value);
+        return s.copyWith(notifyUpdateAvailable: value);
     }
   }
 }

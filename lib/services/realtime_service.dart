@@ -47,7 +47,7 @@ class RealtimeService {
   ///
   /// Configuration matches backend Reverb setup:
   /// - Reverb speaks Pusher protocol
-  /// - Auth endpoint: https://<domain>/api/broadcasting/auth
+  /// - Auth endpoint: `https://<domain>/api/broadcasting/auth`
   /// - Uses Authorization: Bearer for private channels
   Future<ReverbClient?> _ensureConnected() async {
     if (_client != null) return _client;
@@ -80,7 +80,8 @@ class RealtimeService {
           // ignore: invalid_use_of_visible_for_testing_member
           ReverbClient.resetInstance();
           
-          final client = ReverbClient.instance(
+          ReverbClient? client;
+          client = ReverbClient.instance(
             host: host,
             port: port,
             appKey: reverbKey,
@@ -88,23 +89,14 @@ class RealtimeService {
             authEndpoint: authUrl,
             authorizer: _authorizer,
             onError: (error) {
-              debugPrint('[RealtimeService] Error on $host:$port: $error');
-              if (error.toString().contains('Authentication forbidden') ||
-                  error.toString().contains('403') ||
-                  error.toString().contains('404')) {
-                return;
-              }
+              debugPrint('[RealtimeService] WebSocket error on $host:$port: $error');
               try {
-                final c = _client;
                 _client = null;
                 _chatChannels.clear();
-                if (c != null) {
-                  runZonedGuarded(() {
-                    c.disconnect();
-                  }, (e, s) {
-                    debugPrint('[RealtimeService] Suppressed async error during disconnect: $e');
-                  });
-                }
+                _eventsChannel = null;
+                runZonedGuarded(() {
+                  client?.disconnect();
+                }, (e, s) {});
               } catch (_) {}
             },
           );

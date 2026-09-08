@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:unity/core/constants/app_environment.dart';
@@ -97,9 +98,11 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     // Switch environment dynamically based on email or phone
-    final targetFlavor = (isDevEmail || isDemoPhone)
+    final targetFlavor = kDebugMode
         ? Flavor.dev
-        : (_originalFlavor ?? Flavor.prod);
+        : ((isDevEmail || isDemoPhone)
+            ? Flavor.dev
+            : (_originalFlavor ?? Flavor.prod));
     if (AppEnvironment.flavor != targetFlavor) {
       AppEnvironment.flavor = targetFlavor;
       debugPrint(
