@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/database_service.dart';
@@ -105,6 +106,7 @@ class AuthStorage {
         (fromPrefs == null || fromPrefs.isEmpty)) {
       throw Exception('Token verification failed: could not verify save');
     }
+    debugPrint('🔑 [AuthStorage] Saved Bearer Token: $trimmedToken');
   }
 
   /// Retrieves token - tries secure storage first, then SharedPreferences

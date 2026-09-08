@@ -442,88 +442,109 @@ class PostService {
     int page = 1,
   }) async {
     try {
-      final Set<String> cacheKeys = {'post_comments_$postId', 'req_comments_$postId'};
-      if (requirementId != null && requirementId.isNotEmpty) {
-        cacheKeys.add('post_comments_$requirementId');
+      final Set<String> cacheKeys = {'post_comments_$postId'};
+      if (requirementId != null && requirementId.isNotEmpty && requirementId != postId) {
         cacheKeys.add('req_comments_$requirementId');
-      }
-      List<dynamic> cachedItems = [];
-      for (final key in cacheKeys) {
-        try {
-          final cached = await DatabaseService.instance.get(key);
-          if (cached != null) {
-            if (cached is List) {
-              cachedItems.addAll(cached);
-            } else if (cached is String && cached.isNotEmpty) {
-              final decoded = jsonDecode(cached);
-              if (decoded is List) cachedItems.addAll(decoded);
-            }
-          }
-        } catch (_) {}
       }
 
       List<dynamic> remoteItems = [];
       Map<String, dynamic> pagination = {};
+      bool apiSucceeded = false;
 
-      final endpoints = <String>{'/posts/$postId/comments?page=$page'};
-      if (requirementId != null && requirementId.isNotEmpty) {
-        endpoints.add('/requirements/$requirementId/comments');
-        endpoints.add('/posts/$requirementId/comments');
-      }
+      // Primary endpoint is the post comments endpoint
+      final primaryEndpoint = '/posts/$postId/comments?page=$page';
+      try {
+        final response = await _apiService.get(
+          primaryEndpoint,
+          requiresAuth: true,
+        );
 
-      for (final endpoint in endpoints) {
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          apiSucceeded = true;
+          final responseBody = response.body;
+          if (responseBody.isNotEmpty) {
+            final data = jsonDecode(responseBody);
+            Map<String, dynamic>? responseData;
+            if (data is Map<String, dynamic>) {
+              if (data.containsKey('data') && data['data'] is Map) {
+                responseData = data['data'] as Map<String, dynamic>;
+              } else {
+                responseData = data;
+              }
+            }
+            final items = responseData?['items'] as List<dynamic>? ??
+                (responseData?['data'] is List ? responseData!['data'] as List<dynamic> : []);
+            if (items.isNotEmpty) {
+              remoteItems.addAll(items);
+            }
+            if (pagination.isEmpty && responseData?['pagination'] != null) {
+              pagination = responseData!['pagination'] as Map<String, dynamic>;
+            }
+          }
+        }
+      } catch (_) {}
+
+      // Fallback endpoint only if primary failed and requirementId is provided
+      if (!apiSucceeded && requirementId != null && requirementId.isNotEmpty && requirementId != postId) {
         try {
           final response = await _apiService.get(
-            endpoint,
+            '/requirements/$requirementId/comments',
             requiresAuth: true,
           );
-
           if (response.statusCode == 200 || response.statusCode == 201) {
-            final responseBody = response.body;
-            if (responseBody.isNotEmpty) {
-              final data = jsonDecode(responseBody);
-              Map<String, dynamic>? responseData;
-              if (data is Map<String, dynamic>) {
-                if (data.containsKey('data') && data['data'] is Map) {
-                  responseData = data['data'] as Map<String, dynamic>;
-                } else {
-                  responseData = data;
-                }
-              }
-              final items = responseData?['items'] as List<dynamic>? ??
-                  (responseData?['data'] is List ? responseData!['data'] as List<dynamic> : []);
-              if (items.isNotEmpty) {
-                remoteItems.addAll(items);
-              }
-              if (pagination.isEmpty && responseData?['pagination'] != null) {
-                pagination = responseData!['pagination'] as Map<String, dynamic>;
-              }
+            apiSucceeded = true;
+            final data = jsonDecode(response.body);
+            final items = data['data']?['items'] as List<dynamic>? ??
+                (data['data'] is List ? data['data'] as List<dynamic> : []);
+            if (items.isNotEmpty) {
+              remoteItems.addAll(items);
             }
           }
         } catch (_) {}
       }
 
-      final Map<String, dynamic> mergedMap = {};
-      for (var item in remoteItems) {
-        if (item is Map<String, dynamic>) {
-          final id = item['id']?.toString() ?? item.toString();
-          mergedMap[id] = item;
-        }
-      }
-      for (var item in cachedItems) {
-        if (item is Map<String, dynamic>) {
-          final id = item['id']?.toString();
-          if (id != null) mergedMap.putIfAbsent(id, () => item);
-        }
-      }
+      List<dynamic> finalItems = [];
 
-      final finalItems = mergedMap.values.toList();
-      if (finalItems.isNotEmpty) {
+      if (apiSucceeded) {
+        // Authoritative server data: deduplicate by id
+        final Set<String> seenIds = {};
+        for (var item in remoteItems) {
+          if (item is Map<String, dynamic>) {
+            final id = item['id']?.toString() ?? '';
+            final dedupeKey = id.isNotEmpty ? id : '${item['user_id']}_${item['content']}';
+            if (seenIds.add(dedupeKey)) {
+              finalItems.add(item);
+            }
+          }
+        }
+        // Update local cache with fresh deduplicated list
         try {
           for (final key in cacheKeys) {
             await DatabaseService.instance.set(key, finalItems);
           }
         } catch (_) {}
+      } else {
+        // Fallback to cache ONLY if network request failed
+        final Set<String> seenIds = {};
+        for (final key in cacheKeys) {
+          try {
+            final cached = await DatabaseService.instance.get(key);
+            if (cached != null) {
+              List list = cached is List
+                  ? cached
+                  : (cached is String && cached.isNotEmpty ? jsonDecode(cached) : []);
+              for (var item in list) {
+                if (item is Map<String, dynamic>) {
+                  final id = item['id']?.toString() ?? '';
+                  final dedupeKey = id.isNotEmpty ? id : '${item['user_id']}_${item['content']}';
+                  if (seenIds.add(dedupeKey)) {
+                    finalItems.add(item);
+                  }
+                }
+              }
+            }
+          } catch (_) {}
+        }
       }
 
       return {
@@ -718,23 +739,36 @@ class PostService {
       Map<String, dynamic>? createdCommentData;
       String? successMessage;
 
-      final endpoints = <String>{'/posts/$postId/comments'};
-      if (requirementId != null && requirementId.isNotEmpty) {
-        endpoints.add('/requirements/$requirementId/comments');
-      }
+      final targetEndpoint = (postId.isNotEmpty)
+          ? '/posts/$postId/comments'
+          : '/requirements/$requirementId/comments';
 
-      for (final endpoint in endpoints) {
+      try {
+        final response = await _apiService.post(
+          targetEndpoint,
+          body: {'content': content.trim()},
+          requiresAuth: true,
+        );
+
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          final data = jsonDecode(response.body);
+          successMessage = data['message'];
+          createdCommentData = data['data'] is Map<String, dynamic> ? data['data'] : data;
+        }
+      } catch (_) {}
+
+      // Fallback if primary endpoint failed
+      if (createdCommentData == null && requirementId != null && requirementId.isNotEmpty && requirementId != postId) {
         try {
           final response = await _apiService.post(
-            endpoint,
+            '/requirements/$requirementId/comments',
             body: {'content': content.trim()},
             requiresAuth: true,
           );
-
           if (response.statusCode == 200 || response.statusCode == 201) {
             final data = jsonDecode(response.body);
-            successMessage ??= data['message'];
-            createdCommentData ??= data['data'] is Map<String, dynamic> ? data['data'] : data;
+            successMessage = data['message'];
+            createdCommentData = data['data'] is Map<String, dynamic> ? data['data'] : data;
           }
         } catch (_) {}
       }
@@ -742,9 +776,8 @@ class PostService {
       if (createdCommentData != null) {
         try {
           final newCommentObj = CommentModel.fromJson(createdCommentData).toJson();
-          final keys = {'post_comments_$postId', 'req_comments_$postId'};
-          if (requirementId != null && requirementId.isNotEmpty) {
-            keys.add('post_comments_$requirementId');
+          final keys = {'post_comments_$postId'};
+          if (requirementId != null && requirementId.isNotEmpty && requirementId != postId) {
             keys.add('req_comments_$requirementId');
           }
           for (final key in keys) {
@@ -755,8 +788,18 @@ class PostService {
             } else if (cached is String && cached.isNotEmpty) {
               currentList = jsonDecode(cached);
             }
-            currentList.add(newCommentObj);
-            await DatabaseService.instance.set(key, currentList);
+            final map = <String, dynamic>{};
+            for (var item in currentList) {
+              if (item is Map) {
+                final id = item['id']?.toString() ?? '';
+                if (id.isNotEmpty) map[id] = item;
+              }
+            }
+            final newId = newCommentObj['id']?.toString() ?? '';
+            if (newId.isNotEmpty) {
+              map[newId] = newCommentObj;
+            }
+            await DatabaseService.instance.set(key, map.values.toList());
           }
         } catch (_) {}
 

@@ -33,6 +33,7 @@ import 'package:unity/features/requirements/presentation/screens/my_requirements
 import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
 import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
     as migrated_circle;
+import 'package:unity/features/circle_details/presentation/screens/circle_join_requests_screen.dart';
 import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
 import 'package:unity/features/circle_details/domain/usecases/circle_details_usecases.dart';
 import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
@@ -56,8 +57,6 @@ import 'package:unity/features/profile/presentation/screens/profile_views_histor
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/api_service.dart';
-
-import 'package:unity/screen/daily_summary_screen.dart';
 import 'package:unity/screen/industry_insights_screen.dart';
 import 'package:unity/screen/newsletter_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
@@ -185,6 +184,12 @@ class NotificationNavigationService {
         return id;
       }
     }
+    if (data['viewer'] is Map) {
+      final id = data['viewer']['id']?.toString();
+      if (id != null && id.isNotEmpty && id != 'null' && id != currentUserId) {
+        return id;
+      }
+    }
     if (data['data'] is Map) {
       final nested = Map<String, dynamic>.from(data['data'] as Map);
       final id = _extractPeerOrUserId(nested, currentUserId: currentUserId);
@@ -198,6 +203,7 @@ class NotificationNavigationService {
     final candidateKeys = [
       'from_user_id',
       'to_user_id',
+      'viewer_id',
       'accepter_id',
       'target_user_id',
       'recipient_id',
@@ -305,6 +311,7 @@ class NotificationNavigationService {
     NavigatorState navigator,
     String postId, {
     String? fallbackMemberId,
+    bool allowProfileFallback = false,
   }) async {
     showDialog(
       context: navigator.context,
@@ -331,7 +338,9 @@ class NotificationNavigationService {
       }
     }
 
-    if (fallbackMemberId != null && fallbackMemberId.isNotEmpty) {
+    if (allowProfileFallback &&
+        fallbackMemberId != null &&
+        fallbackMemberId.isNotEmpty) {
       _logGreen(
         '✅ Post fetch failed/unavailable, navigating to MemberProfileScreen for memberId: $fallbackMemberId',
       );
@@ -429,6 +438,13 @@ class NotificationNavigationService {
     bool isFromNotificationScreen = false,
   }) async {
     try {
+      debugPrint('\x1B[32m[NOTIFICATION-DATA-DUMP] ========================================\x1B[0m');
+      debugPrint('\x1B[32m[NOTIFICATION-DATA-DUMP] 🔔 Title: ${payload['title']}\x1B[0m');
+      debugPrint('\x1B[32m[NOTIFICATION-DATA-DUMP] 🏷️  Category: ${payload['category']}\x1B[0m');
+      debugPrint('\x1B[32m[NOTIFICATION-DATA-DUMP] 📌 Type: ${payload['type'] ?? payload['notification_type'] ?? payload['activity_type']}\x1B[0m');
+      debugPrint('\x1B[32m[NOTIFICATION-DATA-DUMP] 📱 Screen: ${payload['screen'] ?? payload['navigation_screen']}\x1B[0m');
+      debugPrint('\x1B[32m[NOTIFICATION-DATA-DUMP] 📦 Payload JSON: ${jsonEncode(payload)}\x1B[0m');
+      debugPrint('\x1B[32m[NOTIFICATION-DATA-DUMP] ========================================\x1B[0m');
       _logGreen('NAVIGATING FOR NOTIFICATION TAP => Payload: $payload');
       // Guard: Ensure user is logged in
       final token = await AuthStorage().getToken();
@@ -449,6 +465,42 @@ class NotificationNavigationService {
               .toString()
               .toLowerCase();
       final categoryStr = (payload['category'] ?? '').toString().toLowerCase();
+
+      final isRequirementNotification =
+          typeStr.contains('requirement') ||
+          categoryStr.contains('requirement') ||
+          payload.containsKey('requirement_id') ||
+          (payload['notifiable_type']?.toString().toLowerCase().contains('requirement') ?? false);
+
+      if (isRequirementNotification) {
+        final reqId =
+            payload['requirement_id']?.toString() ??
+            payload['entity_id']?.toString() ??
+            payload['target_id']?.toString() ??
+            payload['item_id']?.toString() ??
+            payload['model_id']?.toString() ??
+            payload['id']?.toString();
+
+        _logGreen('✅ Identified Requirement Notification, navigating for reqId: $reqId');
+        if (reqId != null && reqId.isNotEmpty) {
+          if (!navigator.mounted) return;
+          if (AccessControlService.isFreePeer) {
+            showSubscriptionBottomSheet(navigator.context);
+            return;
+          }
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => RequirementDetailScreen(requirementId: reqId),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const MyRequirementsScreen()),
+          );
+        }
+        return;
+      }
+
       final isPostNotification =
           typeStr.contains('post') ||
           categoryStr.contains('post') ||
@@ -461,7 +513,7 @@ class NotificationNavigationService {
       final extractedPostId = _extractPostId(payload);
       if (extractedPostId != null &&
           extractedPostId.isNotEmpty &&
-          (isPostNotification || payload.containsKey('post_id'))) {
+          isPostNotification) {
         _logGreen(
           'Identified Post Notification with postId: $extractedPostId, routing to PostDetailScreen',
         );
@@ -545,9 +597,8 @@ class NotificationNavigationService {
       final feature = (payload['feature'] ?? '').toString().toLowerCase();
       if (feature.isNotEmpty) {
         if (feature.contains('activities summary')) {
-          navigator.push(
-            MaterialPageRoute(builder: (_) => const DailySummaryScreen()),
-          );
+          navigator.popUntil((r) => r.isFirst);
+          AppNavigationService.instance.switchTab(0);
           return;
         }
         if (feature.contains('leaderboard')) {
@@ -953,6 +1004,26 @@ class NotificationNavigationService {
         return;
       }
 
+      if (anyContains('meeting') ||
+          anyContains('p2p') ||
+          anyContains('1to1') ||
+          anyContains('one_to_one')) {
+        _logGreen('✅ Navigating to MeetingScheduleScreen for meeting/p2p');
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const MeetingScheduleScreen()),
+        );
+        return;
+      }
+
+      if (anyContains('circle_join') ||
+          (anyContains('circle') && anyContains('request'))) {
+        _logGreen('✅ Navigating to CircleJoinRequestsScreen for circle join request');
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const CircleJoinRequestsScreen()),
+        );
+        return;
+      }
+
       if (anyContains('coin') ||
           anyContains('wallet') ||
           anyContains('reward')) {
@@ -1310,10 +1381,8 @@ class NotificationNavigationService {
         }
 
         if (feature.contains('summary') || activity.contains('summary')) {
-          _logGreen('✅ Navigating to DailySummaryScreen');
-          navigator.push(
-            MaterialPageRoute(builder: (_) => const DailySummaryScreen()),
-          );
+          navigator.popUntil((r) => r.isFirst);
+          AppNavigationService.instance.switchTab(0);
           return true;
         }
 
@@ -1354,9 +1423,111 @@ class NotificationNavigationService {
       case '/daily_summary':
       case '/activities-summary':
       case '/activities_summary':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const DailySummaryScreen()),
-        );
+        final cat = (data['category'] ?? data['notification_type'] ?? data['activity_type'] ?? '').toString().toLowerCase();
+        final type = (data['type'] ?? '').toString().toLowerCase();
+        final notifiableType = (data['notifiable_type'] ?? '').toString().toLowerCase();
+        final combined = '$cat $type $notifiableType ${(data['title'] ?? '')}'.toLowerCase();
+
+        if (combined.contains('connection_accepted') || (combined.contains('connection') && combined.contains('accept'))) {
+          final currentUserId = await AuthStorage().getUserId();
+          final targetUserId = _extractPeerOrUserId(data, currentUserId: currentUserId);
+          if (targetUserId != null && targetUserId.isNotEmpty) {
+            _logGreen('✅ Navigating to MemberProfileScreen for connection accepted: $targetUserId');
+            navigator.push(
+              MaterialPageRoute(builder: (_) => MemberProfileScreen(memberId: targetUserId)),
+            );
+            return true;
+          }
+          navigator.push(MaterialPageRoute(builder: (_) => const MyPeersScreen(openConnections: true)));
+          return true;
+        }
+
+        if (combined.contains('connection_request') || (combined.contains('connection') && combined.contains('request'))) {
+          navigator.push(MaterialPageRoute(builder: (_) => const MyPeersScreen(openRequests: true)));
+          return true;
+        }
+
+        if (combined.contains('circle_join') || (combined.contains('circle') && combined.contains('request'))) {
+          _logGreen('✅ Navigating to CircleJoinRequestsScreen for circle join request');
+          navigator.push(MaterialPageRoute(builder: (_) => const CircleJoinRequestsScreen()));
+          return true;
+        }
+
+        if (combined.contains('profile_view') || combined.contains('viewed your profile')) {
+          final viewerId = _extractPeerOrUserId(data);
+          if (viewerId != null && viewerId.isNotEmpty) {
+            _logGreen('✅ Navigating to MemberProfileScreen for profile viewer: $viewerId');
+            navigator.push(
+              MaterialPageRoute(builder: (_) => MemberProfileScreen(memberId: viewerId)),
+            );
+            return true;
+          }
+          navigator.push(MaterialPageRoute(builder: (_) => const ProfileViewsHistoryScreen()));
+          return true;
+        }
+
+        if (combined.contains('follow_requested') || combined.contains('new_follower') || combined.contains('follower') || combined.contains('following')) {
+          final targetUserId = _extractPeerOrUserId(data);
+          if (targetUserId != null && targetUserId.isNotEmpty) {
+            _logGreen('✅ Navigating to MemberProfileScreen for follower: $targetUserId');
+            navigator.push(
+              MaterialPageRoute(builder: (_) => MemberProfileScreen(memberId: targetUserId)),
+            );
+            return true;
+          }
+          navigator.push(MaterialPageRoute(builder: (_) => const MyPeersScreen(openConnections: true)));
+          return true;
+        }
+
+        if (combined.contains('referral')) {
+          _logGreen('✅ Navigating to ReferralsScreen for activity_referral');
+          navigator.push(MaterialPageRoute(builder: (_) => const ReferralsScreen()));
+          return true;
+        }
+
+        if (combined.contains('deal') || combined.contains('business_deal')) {
+          _logGreen('✅ Navigating to BusinessDealsScreen for activity_deal');
+          navigator.push(MaterialPageRoute(builder: (_) => const BusinessDealsScreen(initialTab: 1)));
+          return true;
+        }
+
+        if (combined.contains('testimonial')) {
+          _logGreen('✅ Navigating to TestimonialsScreen for activity_testimonial');
+          navigator.push(MaterialPageRoute(builder: (_) => const TestimonialsScreen()));
+          return true;
+        }
+
+        if (combined.contains('meeting') || combined.contains('p2p') || combined.contains('1to1') || combined.contains('one_to_one')) {
+          _logGreen('✅ Navigating to MeetingScheduleScreen for activity_meeting');
+          navigator.push(MaterialPageRoute(builder: (_) => const MeetingScheduleScreen()));
+          return true;
+        }
+
+        if (combined.contains('life_impact') || combined.contains('impact_received') || combined.contains('impact')) {
+          _logGreen('✅ Navigating to LifeImpactHistoryScreen for impact notification');
+          navigator.push(MaterialPageRoute(builder: (_) => const LifeImpactHistoryScreen()));
+          return true;
+        }
+
+        if (combined.contains('requirement')) {
+          final reqId = data['requirement_id']?.toString() ?? data['id']?.toString();
+          if (reqId != null && reqId.isNotEmpty) {
+            navigator.push(MaterialPageRoute(builder: (_) => RequirementDetailScreen(requirementId: reqId)));
+            return true;
+          }
+          navigator.push(MaterialPageRoute(builder: (_) => const MyRequirementsScreen()));
+          return true;
+        }
+
+        final postId = _extractPostId(data);
+        if (postId != null && postId.isNotEmpty) {
+          final authorId = _extractPeerOrUserId(data);
+          final success = await _navigateToPostDetail(navigator, postId, fallbackMemberId: authorId);
+          if (success) return true;
+        }
+
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(0);
         return true;
 
       case '/peer-discovery':
@@ -1484,6 +1655,22 @@ class NotificationNavigationService {
         );
         return true;
 
+      case '/circle_join_request_submitted':
+      case '/circle-join-request-submitted':
+      case '/circle_join_requests':
+      case '/circle-join-requests':
+      case '/circle_join_request':
+      case '/circle-join-request':
+      case '/circle_requests':
+      case '/circle-requests':
+      case '/circle_request':
+      case '/circle-request':
+        _logGreen('✅ Navigating to CircleJoinRequestsScreen');
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const CircleJoinRequestsScreen()),
+        );
+        return true;
+
       case '/trending-circle':
       case '/trending_circle':
       case '/join-circle':
@@ -1566,6 +1753,10 @@ class NotificationNavigationService {
         );
         return true;
 
+      case '/activity_referral':
+      case '/activity-referral':
+      case '/activity_referrals':
+      case '/activity-referrals':
       case '/referral':
       case '/referrals':
       case '/referral_report':
@@ -1632,8 +1823,17 @@ class NotificationNavigationService {
         );
         return true;
 
+      case '/activity_testimonial':
+      case '/activity-testimonial':
+      case '/activity_testimonials':
+      case '/activity-testimonials':
       case '/testimonials':
       case '/testimonial':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const TestimonialsScreen()),
+        );
+        return true;
+
       case '/give-testimonial':
       case '/give_testimonial':
         navigator.push(
@@ -1835,6 +2035,7 @@ class NotificationNavigationService {
       case '/profile-analytics':
         final viewerId =
             data['viewer_id']?.toString() ??
+            (data['viewer'] is Map ? data['viewer']['id']?.toString() : null) ??
             data['user_id']?.toString() ??
             data['member_id']?.toString();
         if (viewerId != null && viewerId.isNotEmpty) {
@@ -1902,6 +2103,17 @@ class NotificationNavigationService {
         }
         return true;
 
+      case '/activity_p2p_meeting':
+      case '/activity-p2p-meeting':
+      case '/activity_meeting':
+      case '/activity-meeting':
+      case '/p2p_meetings':
+      case '/p2p-meetings':
+      case '/p2p_meeting_requests':
+      case '/p2p-meeting-requests':
+      case '/p2p_meeting_request':
+      case '/p2p-meeting-request':
+      case '/p2p':
       case '/meeting_detail':
       case '/meeting-detail':
       case '/meeting_schedule':
@@ -1939,6 +2151,15 @@ class NotificationNavigationService {
         if (navigator.mounted) {
           AppUpdateManager.checkAndProcessUpdates(navigator.context);
         }
+        return true;
+
+      case '/notifications':
+      case '/notification':
+      case '/all-notifications':
+      case '/all_notifications':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const NotificationScreen()),
+        );
         return true;
 
       case '/support':
@@ -2006,6 +2227,31 @@ class NotificationNavigationService {
       case '/post-comment':
       case '/post_comments':
       case '/post-comments':
+        if (data.containsKey('requirement_id') ||
+            (data['category']?.toString().toLowerCase().contains('requirement') ?? false) ||
+            (data['type']?.toString().toLowerCase().contains('requirement') ?? false) ||
+            (data['activity_type']?.toString().toLowerCase().contains('requirement') ?? false) ||
+            (data['notifiable_type']?.toString().toLowerCase().contains('requirement') ?? false)) {
+          final reqId =
+              data['requirement_id']?.toString() ??
+              data['entity_id']?.toString() ??
+              data['target_id']?.toString() ??
+              data['item_id']?.toString() ??
+              data['id']?.toString();
+          if (reqId != null && reqId.isNotEmpty) {
+            if (AccessControlService.isFreePeer) {
+              showSubscriptionBottomSheet(navigator.context);
+              return true;
+            }
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => RequirementDetailScreen(requirementId: reqId),
+              ),
+            );
+            return true;
+          }
+        }
+
         final postId = _extractPostId(data);
         final memberId = _extractPeerOrUserId(data);
 

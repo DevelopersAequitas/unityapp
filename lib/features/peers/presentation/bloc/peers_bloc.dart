@@ -328,12 +328,30 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     try {
       final results = await Future.wait([
         repository.getDiscoverPeersPaginated(page: 1, limit: 30),
-        repository.getMyConnections(),
-        repository.getIncomingRequests(),
-        repository.getSentRequests(),
-        repository.getBlockedUserIds(),
-        getFollowingUserIdsUseCase(),
-        repository.getNearbyPeersCount(),
+        repository.getMyConnections().catchError((e) {
+          debugPrint('[PeersBloc] getMyConnections error: $e');
+          return <ConnectionModel>[];
+        }),
+        repository.getIncomingRequests().catchError((e) {
+          debugPrint('[PeersBloc] getIncomingRequests error: $e');
+          return <ConnectionRequestModel>[];
+        }),
+        repository.getSentRequests().catchError((e) {
+          debugPrint('[PeersBloc] getSentRequests error: $e');
+          return <SentRequestModel>[];
+        }),
+        repository.getBlockedUserIds().catchError((e) {
+          debugPrint('[PeersBloc] getBlockedUserIds error: $e');
+          return <String>{};
+        }),
+        getFollowingUserIdsUseCase().catchError((e) {
+          debugPrint('[PeersBloc] getFollowingUserIdsUseCase error: $e');
+          return <String>{};
+        }),
+        repository.getNearbyPeersCount().catchError((e) {
+          debugPrint('[PeersBloc] getNearbyPeersCount error: $e');
+          return null;
+        }),
       ]);
 
       final currentUserId = await getCurrentUserIdUseCase();
@@ -348,7 +366,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         }
       }
 
-      final int newDiscoverPage = paginatedDiscover.currentPage;
+      int newDiscoverPage = paginatedDiscover.currentPage;
+      bool hasMoreDiscover = paginatedDiscover.hasMore;
 
       final rawConnections = (results[1] as List).cast<ConnectionModel>();
       final Set<String> seenConnIds = {};
@@ -398,6 +417,22 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         ...blocked,
       };
 
+      // If page 1 members are largely filtered out because they are already connections,
+      // prefetch page 2 immediately so the user always has suggested peers to see.
+      final visibleDiscoverCount = discoverMembers.where((m) => !excludedIds.contains(m.id)).length;
+      if (visibleDiscoverCount < 10 && hasMoreDiscover) {
+        try {
+          final page2Result = await repository.getDiscoverPeersPaginated(page: 2, limit: 30);
+          newDiscoverPage = page2Result.currentPage;
+          hasMoreDiscover = page2Result.hasMore;
+          for (final m in page2Result.members) {
+            if (m.id.isNotEmpty && discoverIds.add(m.id) && (currentUserId == null || m.id != currentUserId) && !isBlocked(m.displayName)) {
+              discoverMembers.add(m);
+            }
+          }
+        } catch (_) {}
+      }
+
       final bookmarkedPeers = await _loadLocallyBookmarkedPeers();
       final bookmarkedIds = bookmarkedPeers.map((m) => m.id).toSet();
 
@@ -435,7 +470,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           blockedUserIds: blocked,
           followedUserIds: mergedFollowedIds,
           discoverPage: newDiscoverPage,
-          hasMoreDiscover: paginatedDiscover.hasMore,
+          hasMoreDiscover: hasMoreDiscover,
           currentUserId: currentUserId,
           nearbyPeersCount: nearbyCount,
           bookmarkedPeers: bookmarkedPeers,

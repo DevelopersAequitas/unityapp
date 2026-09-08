@@ -21,3 +21,17 @@ class UpdateSettingEvent extends SettingsEvent {
   @override
   List<Object?> get props => [key, value];
 }
+
+class UpdateQuietHoursEvent extends SettingsEvent {
+  final String? startTime;
+  final String? endTime;
+
+  const UpdateQuietHoursEvent({
+    required this.startTime,
+    required this.endTime,
+  });
+
+  @override
+  List<Object?> get props => [startTime, endTime];
+}
+
