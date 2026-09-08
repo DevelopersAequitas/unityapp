@@ -1710,8 +1710,6 @@ class NotificationNavigationService {
       case '/store':
       case '/rewards-store':
       case '/rewards_store':
-      case '/claim_your_coin':
-      case '/claim-your-coin':
       case '/wallet-finance':
       case '/wallet_finance':
         navigator.push(

@@ -2,16 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:pusher_reverb_flutter/pusher_reverb_flutter.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:flutter/foundation.dart';
-import 'package:unity/core/constants/app_environment.dart';
 
-typedef TypingEventCallback =
-    void Function({
-      required String chatId,
-      required String userId,
-      required bool isTyping,
-    });
+typedef TypingEventCallback = void Function({
+  required String chatId,
+  required String userId,
+  required bool isTyping,
+});
 
 /// RealtimeService
 ///
@@ -46,9 +45,9 @@ class RealtimeService {
 
   /// Lazily initializes and connects the Reverb client.
   ///
-  /// Configuration matches your backend description:
+  /// Configuration matches backend Reverb setup:
   /// - Reverb speaks Pusher protocol
-  /// - Auth endpoint: https://peersunity.com/api/broadcasting/auth
+  /// - Auth endpoint: https://<domain>/api/broadcasting/auth
   /// - Uses Authorization: Bearer for private channels
   Future<ReverbClient?> _ensureConnected() async {
     if (_client != null) return _client;
@@ -56,13 +55,15 @@ class RealtimeService {
 
     _isConnecting = true;
 
-    final domain = AppEnvironment.appDomain;
+    final primaryDomain = AppEnvironment.appDomain;
+    final authUrl = '${AppEnvironment.baseUrl.replaceAll(RegExp(r'/v1$'), '')}/broadcasting/auth';
+    const reverbKey = 'usng6vzqesxebdilitip';
 
     final configs = [
-      {'host': domain, 'port': 443, 'useTLS': true},
-      {'host': domain, 'port': 8080, 'useTLS': false},
+      {'host': primaryDomain, 'port': 443, 'useTLS': true},
+      {'host': primaryDomain, 'port': 8080, 'useTLS': false},
       {'host': '10.0.2.2', 'port': 8080, 'useTLS': false},
-      {'host': 'localhost', 'port': 8080, 'useTLS': false},
+      {'host': '127.0.0.1', 'port': 8080, 'useTLS': false},
     ];
 
     for (final config in configs) {
@@ -70,86 +71,61 @@ class RealtimeService {
       final port = config['port'] as int;
       final useTLS = config['useTLS'] as bool;
 
-      debugPrint(
-        '[RealtimeService] Attempting connection to $host:$port (useTLS: $useTLS)...',
-      );
-
+      debugPrint('[RealtimeService] Attempting connection to $host:$port (useTLS: $useTLS)...');
+      
       final completer = Completer<ReverbClient?>();
-
-      runZonedGuarded(
-        () async {
-          ReverbClient? client;
-          try {
-            // ignore: invalid_use_of_visible_for_testing_member
-            ReverbClient.resetInstance();
-
-            client = ReverbClient.instance(
-              host: host,
-              port: port,
-              appKey: 'z8hlmhiqxac2alirbdtx',
-              useTLS: useTLS,
-              authEndpoint: 'https://$domain/api/broadcasting/auth',
-              authorizer: _authorizer,
-              onError: (error) {
-                debugPrint('[RealtimeService] Error on $host:$port: $error');
-
-                // For Auth forbidden, we might just want to ignore it without disconnecting
-                // but for 404 (websocket endpoint missing), we MUST disconnect to prevent spam.
-                if (error.toString().contains('Authentication forbidden') ||
-                    error.toString().contains('403')) {
-                  return;
+      
+      runZonedGuarded(() async {
+        try {
+          // ignore: invalid_use_of_visible_for_testing_member
+          ReverbClient.resetInstance();
+          
+          final client = ReverbClient.instance(
+            host: host,
+            port: port,
+            appKey: reverbKey,
+            useTLS: useTLS,
+            authEndpoint: authUrl,
+            authorizer: _authorizer,
+            onError: (error) {
+              debugPrint('[RealtimeService] Error on $host:$port: $error');
+              if (error.toString().contains('Authentication forbidden') ||
+                  error.toString().contains('403') ||
+                  error.toString().contains('404')) {
+                return;
+              }
+              try {
+                final c = _client;
+                _client = null;
+                _chatChannels.clear();
+                if (c != null) {
+                  runZonedGuarded(() {
+                    c.disconnect();
+                  }, (e, s) {
+                    debugPrint('[RealtimeService] Suppressed async error during disconnect: $e');
+                  });
                 }
-
-                try {
-                  final c = _client ?? client;
-                  _client = null;
-                  _chatChannels.clear();
-                  if (c != null) {
-                    runZonedGuarded(
-                      () {
-                        c.disconnect();
-                      },
-                      (e, s) {
-                        debugPrint(
-                          '[RealtimeService] Suppressed async error during disconnect: $e',
-                        );
-                      },
-                    );
-                  }
-
-                  if (!completer.isCompleted) {
-                    completer.complete(null);
-                  }
-                } catch (_) {}
-              },
-            );
-
-            await client.connect().timeout(const Duration(seconds: 4));
-
-            if (!completer.isCompleted) {
-              completer.complete(client);
-            }
-          } catch (e) {
-            debugPrint(
-              '[RealtimeService] Connection failed on $host:$port: $e',
-            );
-            try {
-              client?.disconnect();
-            } catch (_) {}
-            if (!completer.isCompleted) {
-              completer.complete(null);
-            }
-          }
-        },
-        (error, stack) {
-          debugPrint(
-            '[RealtimeService] Caught zone connection error for $host:$port: $error',
+              } catch (_) {}
+            },
           );
+
+          await client.connect().timeout(const Duration(seconds: 4));
+          
+          if (!completer.isCompleted) {
+            completer.complete(client);
+          }
+        } catch (e) {
+          debugPrint('[RealtimeService] Connection failed on $host:$port: $e');
           if (!completer.isCompleted) {
             completer.complete(null);
           }
-        },
-      );
+        }
+      }, (error, stack) {
+        debugPrint('[RealtimeService] Caught zone connection error for $host:$port: $error');
+        if (!completer.isCompleted) {
+          completer.complete(null);
+        }
+      });
 
       final client = await completer.future;
       if (client != null) {
@@ -222,7 +198,10 @@ class RealtimeService {
     if (token == null || token.isEmpty) {
       return {};
     }
-    return {'Authorization': 'Bearer $token', 'Accept': 'application/json'};
+    return {
+      'Authorization': 'Bearer $token',
+      'Accept': 'application/json',
+    };
   }
 
   /// Subscribes to the private chat channel for typing events.
@@ -258,17 +237,18 @@ class RealtimeService {
           }
           if (payload is! Map<String, dynamic>) return;
 
-          final chatIdValue =
-              (payload['chat_id'] ?? payload['chatId'])?.toString() ?? '';
-          final userIdValue =
-              (payload['user_id'] ?? payload['userId'])?.toString() ?? '';
-          final rawTyping =
-              payload['is_typing'] ?? payload['isTyping'] ?? payload['typing'];
+          final chatIdValue = (payload['chat_id'] ?? payload['chatId'])?.toString() ?? '';
+          final userIdValue = (payload['user_id'] ?? payload['userId'])?.toString() ?? '';
+          final rawTyping = payload['is_typing'] ?? payload['isTyping'] ?? payload['typing'];
           final isTyping = rawTyping is bool
               ? rawTyping
               : rawTyping is int
-              ? rawTyping != 0
-              : rawTyping?.toString().toLowerCase().contains('true') ?? false;
+                  ? rawTyping != 0
+                  : rawTyping
+                          ?.toString()
+                          .toLowerCase()
+                          .contains('true') ??
+                      false;
 
           if (chatIdValue.isEmpty || userIdValue.isEmpty) return;
 
