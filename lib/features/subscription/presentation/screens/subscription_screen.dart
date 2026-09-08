@@ -1,6 +1,8 @@
 // ignore_for_file: use_null_aware_elements
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:iconsax/iconsax.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:unity/core/constants/app_environment.dart';
@@ -21,6 +23,8 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/razorpay_payment_service.dart';
 import 'package:unity/services/app_config_service.dart';
+import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/utils/membership_api_dates.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   final void Function(String planCode)? onPurchased;
@@ -64,6 +68,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _selectedPlanCodeNotifier = ValueNotifier<String?>(null);
+    _refreshProfileData();
+  }
+
+  Future<void> _refreshProfileData() async {
+    await AccessControlService.refreshFromServerIfPossible();
+    await MembersCacheService.instance.getCurrentUserProfile(forceRefresh: true);
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -121,35 +134,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 state is PaymentVerifyingState;
 
             final history = _cachedHistory;
+            final profileMap =
+                MembersCacheService.instance.currentUserProfile;
 
-            SubscriptionHistory? activeSubscription;
-            if (history != null && history.isNotEmpty) {
-              final activeHistory = history
-                  .where(
-                    (h) =>
-                        h.status.toLowerCase() == 'active' ||
-                        h.status.toLowerCase() == 'paid' ||
-                        h.paymentStatus.toLowerCase() == 'success',
-                  )
-                  .toList();
-              if (activeHistory.isNotEmpty) {
-                activeSubscription = activeHistory.first;
-              }
-            }
+            // Resolve active subscription and active plan
+            final activeSubscription = _findActiveHistory(history);
+            final activePlan = _resolveActivePlan(
+              plans: plans,
+              activeSub: activeSubscription,
+              profileMap: profileMap,
+            );
 
             if (plans.isNotEmpty && _selectedPlanCodeNotifier.value == null) {
-              final activeSub = activeSubscription;
-              if (activeSub != null) {
-                final matchingPlan = plans.firstWhere(
-                  (p) =>
-                      p.name.toLowerCase() ==
-                          activeSub.planName.toLowerCase() ||
-                      p.id == activeSub.id ||
-                      p.code == activeSub.id,
-                  orElse: () => plans.first,
-                );
+              if (activePlan != null) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  _selectedPlanCodeNotifier.value = matchingPlan.code;
+                  _selectedPlanCodeNotifier.value = activePlan.code;
                 });
               } else {
                 final initialCode = _getMiddlePlanCode(plans);
@@ -163,7 +162,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               children: [
                 Stack(
                   children: [
-                    _buildUpgradePlansTab(plans, activeSubscription, isLoading),
+                    _buildUpgradePlansTab(
+                      plans: plans,
+                      activePlan: activePlan,
+                      activeSubscription: activeSubscription,
+                      profileMap: profileMap,
+                      isLoading: isLoading,
+                    ),
                     if (isCheckingOut)
                       Container(
                         color: AppColor.overlayLight,
@@ -190,6 +195,211 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         ),
       ),
     );
+  }
+
+  SubscriptionHistory? _findActiveHistory(List<SubscriptionHistory>? history) {
+    if (history == null || history.isEmpty) return null;
+    final activeList = history.where((h) {
+      final s = h.status.toLowerCase();
+      final p = h.paymentStatus.toLowerCase();
+      final isPaid = s == 'active' || s == 'paid' || p == 'success' || p == 'paid';
+      if (!isPaid) return false;
+      if (h.endsAt != null && h.endsAt!.isBefore(DateTime.now())) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    return activeList.isNotEmpty ? activeList.first : null;
+  }
+
+  SubscriptionPlan? _resolveActivePlan({
+    required List<SubscriptionPlan> plans,
+    required SubscriptionHistory? activeSub,
+    required Map<String, dynamic>? profileMap,
+  }) {
+    if (plans.isEmpty) return null;
+
+    // 1. Check if user is Free
+    if (AccessControlService.isFreePeer) {
+      for (final p in plans) {
+        if (p.isFree || p.price == 0 || p.name.toLowerCase().contains('free') || p.name.toLowerCase().contains('lifetime')) {
+          return p;
+        }
+      }
+      return null;
+    }
+
+    // 2. Extract live profile membership data (Source of Truth for Admin Panel changes)
+    DateTime? liveEndsAt = AccessControlService.membershipEndsAt;
+    DateTime? liveStartsAt = AccessControlService.membershipStartsAt;
+    String? livePlanId;
+    String? livePlanCode;
+    String? livePlanSlug;
+    String? livePlanName;
+
+    if (profileMap != null) {
+      liveEndsAt ??= membershipDateFromProfileMap(profileMap, isEnd: true);
+      liveStartsAt ??= membershipDateFromProfileMap(profileMap, isEnd: false);
+
+      livePlanId = (profileMap['membership_plan_id'] ??
+              profileMap['plan_id'] ??
+              profileMap['current_plan_id'] ??
+              profileMap['membership_plan']?['id'])
+          ?.toString();
+
+      livePlanCode = (profileMap['plan_code'] ??
+              profileMap['current_plan_code'] ??
+              profileMap['membership_plan']?['plan_code'] ??
+              profileMap['membership_plan']?['code'])
+          ?.toString();
+
+      livePlanSlug = (profileMap['slug'] ??
+              profileMap['plan_slug'] ??
+              profileMap['membership_plan']?['slug'])
+          ?.toString();
+
+      livePlanName = (profileMap['membership_plan_name'] ??
+              profileMap['plan_name'] ??
+              profileMap['membership_plan']?['name'] ??
+              profileMap['membership_status_label'])
+          ?.toString();
+    }
+
+    // 2a. Match by live profile explicit plan ID, Code, Slug, or Name
+    if (livePlanId != null && livePlanId.isNotEmpty) {
+      for (final p in plans) {
+        if (p.id.isNotEmpty && p.id == livePlanId) return p;
+      }
+    }
+    if (livePlanCode != null && livePlanCode.isNotEmpty) {
+      for (final p in plans) {
+        if (p.code.isNotEmpty && p.code == livePlanCode) return p;
+      }
+    }
+    if (livePlanSlug != null && livePlanSlug.isNotEmpty) {
+      for (final p in plans) {
+        if (p.slug.isNotEmpty && p.slug == livePlanSlug) return p;
+      }
+    }
+    if (livePlanName != null && livePlanName.trim().isNotEmpty) {
+      final normName = livePlanName.trim().toLowerCase();
+      for (final p in plans) {
+        if (p.name.trim().toLowerCase() == normName) return p;
+      }
+    }
+
+    // 2b. Match by live profile dates (Admin panel updates change membership_ends_at)
+    if (liveEndsAt != null) {
+      final now = DateTime.now();
+      final remainingDays = liveEndsAt.difference(now).inDays;
+      final totalDays = liveStartsAt != null
+          ? liveEndsAt.difference(liveStartsAt).inDays
+          : remainingDays;
+
+      if (totalDays >= 500 || remainingDays > 400) {
+        for (final p in plans) {
+          if (p.durationMonths >= 24 || p.name.toLowerCase().contains('2 year')) return p;
+        }
+      } else if (totalDays >= 60 || remainingDays > 35) {
+        // User has 1-Year (or > 1 month) active duration!
+        for (final p in plans) {
+          if ((p.durationMonths >= 12 && p.durationMonths < 24) ||
+              p.name.toLowerCase().contains('1 year') ||
+              p.name.toLowerCase().contains('annual') ||
+              p.name.toLowerCase().contains('yearly')) {
+            return p;
+          }
+        }
+      } else if (totalDays > 0 || (remainingDays <= 35 && remainingDays >= -30)) {
+        // User has 1-Month duration!
+        for (final p in plans) {
+          if (p.durationMonths == 1 ||
+              p.name.toLowerCase().contains('1 month') ||
+              p.name.toLowerCase().contains('monthly') ||
+              p.code.toLowerCase().contains('month')) {
+            return p;
+          }
+        }
+      }
+    }
+
+    // 2c. Match by membership_status string keyword
+    final statusLabel = (AccessControlService.membershipStatus ?? '').toLowerCase();
+    if (statusLabel.contains('2 year') || statusLabel.contains('24')) {
+      for (final p in plans) {
+        if (p.durationMonths >= 24 || p.name.toLowerCase().contains('2 year')) return p;
+      }
+    }
+    if (statusLabel.contains('1 year') || statusLabel.contains('12') || statusLabel.contains('annual')) {
+      for (final p in plans) {
+        if (p.durationMonths == 12 || p.name.toLowerCase().contains('1 year') || p.name.toLowerCase().contains('annual')) return p;
+      }
+    }
+    if (statusLabel.contains('1 month') || statusLabel.contains('monthly') || statusLabel.contains('30')) {
+      for (final p in plans) {
+        if (p.durationMonths == 1 || p.name.toLowerCase().contains('month') || p.code.toLowerCase().contains('month')) return p;
+      }
+    }
+
+    // 3. Match from active subscription history entry (as fallback if profile dates not found)
+    if (activeSub != null) {
+      for (final p in plans) {
+        if (p.id.isNotEmpty && activeSub.planId != null && activeSub.planId!.isNotEmpty && p.id == activeSub.planId) {
+          return p;
+        }
+        if (p.code.isNotEmpty && activeSub.planCode != null && activeSub.planCode!.isNotEmpty && p.code == activeSub.planCode) {
+          return p;
+        }
+        if (p.slug.isNotEmpty && activeSub.planSlug != null && activeSub.planSlug!.isNotEmpty && p.slug == activeSub.planSlug) {
+          return p;
+        }
+      }
+
+      final subName = activeSub.planName.toLowerCase().trim();
+      if (subName.isNotEmpty && subName != 'membership plan' && subName != 'fempreneur membership') {
+        for (final p in plans) {
+          final pName = p.name.toLowerCase().trim();
+          if (pName == subName) return p;
+          if (pName.contains(subName) || subName.contains(pName)) return p;
+        }
+      }
+
+      if (activeSub.startsAt != null && activeSub.endsAt != null) {
+        final days = activeSub.endsAt!.difference(activeSub.startsAt!).inDays;
+        if (days >= 500) {
+          for (final p in plans) {
+            if (p.durationMonths >= 24 || p.name.toLowerCase().contains('2 year')) return p;
+          }
+        } else if (days >= 60) {
+          for (final p in plans) {
+            if ((p.durationMonths >= 12 && p.durationMonths < 24) ||
+                p.name.toLowerCase().contains('1 year') ||
+                p.name.toLowerCase().contains('annual')) {
+              return p;
+            }
+          }
+        } else if (days > 0) {
+          for (final p in plans) {
+            if (p.durationMonths == 1 || p.name.toLowerCase().contains('month') || p.code.toLowerCase().contains('month')) {
+              return p;
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Default Pro to 1 Year plan if exists
+    if (AccessControlService.isPro) {
+      for (final p in plans) {
+        if (p.durationMonths == 12 || p.name.toLowerCase().contains('1 year') || p.name.toLowerCase().contains('annual')) {
+          return p;
+        }
+      }
+      return plans.first;
+    }
+
+    return null;
   }
 
   void _handleStateListener(
@@ -356,164 +566,76 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     }
   }
 
-  Widget _buildUpgradePlansTab(
-    List<SubscriptionPlan> plans,
-    SubscriptionHistory? activeSubscription,
-    bool isLoading,
-  ) {
+  Widget _buildUpgradePlansTab({
+    required List<SubscriptionPlan> plans,
+    required SubscriptionPlan? activePlan,
+    required SubscriptionHistory? activeSubscription,
+    required Map<String, dynamic>? profileMap,
+    required bool isLoading,
+  }) {
     if (isLoading && plans.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
     final bool isFampreneur = AppEnvironment.product == Product.fampreneur;
 
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            const PremiumFeaturesList(),
-            const SizedBox(height: 12),
-            ...plans.map((plan) {
-              final bool isPlanActive =
-                  activeSubscription != null &&
-                  (plan.name.toLowerCase() ==
-                          activeSubscription.planName.toLowerCase() ||
-                      plan.id == activeSubscription.id ||
-                      plan.code == activeSubscription.id);
+    return RefreshIndicator(
+      onRefresh: () async {
+        SubscriptionBloc.clearCache();
+        await AccessControlService.refreshFromServerIfPossible();
+        await MembersCacheService.instance.getCurrentUserProfile(forceRefresh: true);
+        if (mounted) {
+          setState(() {});
+          context.read<SubscriptionBloc>().add(const FetchSubscriptionPlansEvent());
+        }
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 8),
+              const PremiumFeaturesList(),
+              const SizedBox(height: 14),
 
-              return PostpaidPlanCard(
-                plan: plan,
-                isActive: isPlanActive,
-                onViewDetailsTap: () => _showPlanDetailsDialog(plan),
-                onPayTap: () {
-                  _selectedPlanCodeNotifier.value = plan.code;
-                  if (isFampreneur) {
-                    context.read<SubscriptionBloc>().add(
-                      CreatePaymentOrderEvent(
-                        plan.id.isNotEmpty ? plan.id : plan.code,
-                      ),
-                    );
-                  } else {
-                    context.read<SubscriptionBloc>().add(
-                      StartCheckoutEvent(plan.code),
-                    );
-                  }
-                },
-              );
-            }),
-            const SizedBox(height: 16),
-          ],
+              // Plans List
+              ...plans.map((plan) {
+                final bool isPlanActive = activePlan != null &&
+                    ((plan.id.isNotEmpty && activePlan.id.isNotEmpty && plan.id == activePlan.id) ||
+                     (plan.code.isNotEmpty && activePlan.code.isNotEmpty && plan.code == activePlan.code) ||
+                     (plan.slug.isNotEmpty && activePlan.slug.isNotEmpty && plan.slug == activePlan.slug) ||
+                     (plan.name.trim().isNotEmpty && plan.name.toLowerCase().trim() == activePlan.name.toLowerCase().trim()));
+
+                return PostpaidPlanCard(
+                  plan: plan,
+                  isActive: isPlanActive,
+                  onPayTap: () {
+                    _selectedPlanCodeNotifier.value = plan.code;
+                    if (isFampreneur) {
+                      context.read<SubscriptionBloc>().add(
+                        CreatePaymentOrderEvent(
+                          plan.id.isNotEmpty ? plan.id : plan.code,
+                        ),
+                      );
+                    } else {
+                      context.read<SubscriptionBloc>().add(
+                        StartCheckoutEvent(plan.code),
+                      );
+                    }
+                  },
+                );
+              }),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _showPlanDetailsDialog(SubscriptionPlan plan) {
-    final double showPrice = plan.totalAmount > 0
-        ? plan.totalAmount
-        : plan.price;
-    final String pText = showPrice == showPrice.roundToDouble()
-        ? '₹${showPrice.toInt()}'
-        : '₹${showPrice.toStringAsFixed(2)}';
 
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            plan.name.replaceAll('Unity Peer', 'Global Peer'),
-            style: AppTypography.h3.copyWith(
-              color: AppColor.textHeading,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Price: $pText ${plan.gstPercent > 0 ? '(incl. ${plan.gstPercent.toInt()}% GST)' : ''}',
-                style: AppTypography.bodyLarge.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColor.postpaidRed,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Features included:',
-                style: AppTypography.bodyMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColor.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _buildBulletDetail(
-                'All Activities Unlocked: Events, chat request & deal flow',
-              ),
-              _buildBulletDetail(
-                'Scan & Connect Profiles: Instantly sync connections',
-              ),
-              if (AppConfigService.instance.isFeatureEnabled('geo_nearby'))
-                _buildBulletDetail(
-                  'Nearby Collaborations: Search peers location-wise',
-                ),
-              _buildBulletDetail('Premium Badge: Highlights your credibility'),
-              if (plan.coins > 0)
-                _buildBulletDetail('Earn ${plan.coins} Reward Coins'),
-              const SizedBox(height: 12),
-              Text(
-                plan.description,
-                style: AppTypography.caption.copyWith(
-                  color: AppColor.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                'Close',
-                style: AppTypography.button.copyWith(
-                  color: AppColor.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildBulletDetail(String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '• ',
-            style: AppTypography.bodyMedium.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Expanded(
-            child: Text(
-              text,
-              style: AppTypography.caption.copyWith(
-                color: AppColor.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   List<SubscriptionPlan> _getPlansFromState(SubscriptionState state) {
     List<SubscriptionPlan> plans = const [];

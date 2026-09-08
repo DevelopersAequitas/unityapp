@@ -97,7 +97,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         onSelect: (selectedMember) {
           setState(() {
             _selectedToUserId = selectedMember['id']?.toString();
-            final name = selectedMember['display_name']?.toString() ??
+            final name =
+                selectedMember['display_name']?.toString() ??
                 selectedMember['name']?.toString() ??
                 '';
             _thankYouToController.text = name;
@@ -146,7 +147,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
       );
     } catch (e) {
-      if (mounted) AppSnackBar.showError(context, 'Could not load contacts: $e');
+      if (mounted)
+        AppSnackBar.showError(context, 'Could not load contacts: $e');
     }
   }
 
@@ -186,18 +188,24 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     final formattedDate = DateFormat('yyyy-MM-dd').format(_selectedDate!);
 
     context.read<ReferralBloc>().add(
-          SubmitReferralFormEvent(
-            toUserId: _selectedToUserId!,
-            referralType: _selectedReferralType!,
-            referralDate: formattedDate,
-            referralOf: _referralOfController.text.trim(),
-            phone: _phoneController.text.trim(),
-            email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
-            address: _addressController.text.trim().isNotEmpty ? _addressController.text.trim() : null,
-            hotValue: _hotValue!,
-            remarks: _remarksController.text.trim().isNotEmpty ? _remarksController.text.trim() : null,
-          ),
-        );
+      SubmitReferralFormEvent(
+        toUserId: _selectedToUserId!,
+        referralType: _selectedReferralType!,
+        referralDate: formattedDate,
+        referralOf: _referralOfController.text.trim(),
+        phone: _phoneController.text.trim(),
+        email: _emailController.text.trim().isNotEmpty
+            ? _emailController.text.trim()
+            : null,
+        address: _addressController.text.trim().isNotEmpty
+            ? _addressController.text.trim()
+            : null,
+        hotValue: _hotValue!,
+        remarks: _remarksController.text.trim().isNotEmpty
+            ? _remarksController.text.trim()
+            : null,
+      ),
+    );
   }
 
   @override
@@ -210,8 +218,12 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       listener: (context, state) {
         if (state.submissionSuccess) {
           try {
-            context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
-            context.read<ProfileBloc>().add(const LoadProfileEvent(isOwnProfile: true));
+            context.read<CoinBloc>().add(
+              const RefreshCoinsEvent(isSilent: true),
+            );
+            context.read<ProfileBloc>().add(
+              const LoadProfileEvent(isOwnProfile: true),
+            );
           } catch (_) {}
 
           AppSnackBar.showSuccess(context, 'Referral submitted successfully!');
@@ -222,11 +234,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
             message: AppEnvironment.product == Product.fampreneur
                 ? 'Fem Coins for Referral Passed'
                 : (AppEnvironment.product == Product.greenpreneur
-                    ? 'Greenpreneur Coins for Referral Passed'
-                    : 'Peers Global Coins for Referral Passed'),
+                      ? 'Greenpreneur Coins for Referral Passed'
+                      : 'Peers Global Coins for Referral Passed'),
             activityName: 'Referral Passed',
             impactEarned: 1,
-            transactionId: state.submissionActivityId ?? 'referral_${DateTime.now().millisecondsSinceEpoch}',
+            transactionId:
+                state.submissionActivityId ??
+                'referral_${DateTime.now().millisecondsSinceEpoch}',
             isManual: true,
           ).then((_) {
             if (context.mounted) Navigator.pop(context, true);
@@ -261,17 +275,20 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                   const SizedBox(height: 12),
                   _buildThankYouToField(),
                   const SizedBox(height: 14),
-                  _buildDatePickerField(),
-                  const SizedBox(height: 14),
                   _buildReferralTypeDropdown(),
                   const SizedBox(height: 20),
-                  _buildSectionHeader('Client / Contact Info', onPickContact: _pickFromContacts),
+                  _buildSectionHeader(
+                    'Client / Contact Info',
+                    onPickContact: _pickFromContacts,
+                  ),
                   const SizedBox(height: 12),
                   _buildTextField(
                     controller: _referralOfController,
                     label: 'Referral Of (Client Name) *',
                     hint: 'Enter client name',
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter client name' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Enter client name'
+                        : null,
                   ),
                   const SizedBox(height: 14),
                   _buildTextField(
@@ -279,7 +296,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                     label: 'Phone Number *',
                     hint: 'Enter phone number',
                     keyboardType: TextInputType.phone,
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter phone number' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Enter phone number'
+                        : null,
                   ),
                   const SizedBox(height: 14),
                   _buildTextField(
@@ -330,12 +349,25 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: AppTypography.headingMedium.withColor(AppColor.textPrimary)),
+        Text(
+          title,
+          style: AppTypography.headingMedium.withColor(AppColor.textPrimary),
+        ),
         if (onPickContact != null)
           TextButton.icon(
             onPressed: onPickContact,
-            icon: Icon(Icons.contacts, size: 18, color: AppColor.buttonbackgroundcolor),
-            label: Text('From Contacts', style: TextStyle(color: AppColor.buttonbackgroundcolor, fontWeight: FontWeight.w600)),
+            icon: Icon(
+              Icons.contacts,
+              size: 18,
+              color: AppColor.buttonbackgroundcolor,
+            ),
+            label: Text(
+              'From Contacts',
+              style: TextStyle(
+                color: AppColor.buttonbackgroundcolor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
       ],
     );
@@ -349,45 +381,63 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           controller: _thankYouToController,
           label: 'Thank You To (Recipient Peer) *',
           hint: 'Select peer from circle',
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Please select recipient peer' : null,
-          suffixIcon: Icon(Icons.arrow_drop_down, color: AppColor.iconSecondary),
+          validator: (v) => (v == null || v.trim().isEmpty)
+              ? 'Please select recipient peer'
+              : null,
+          suffixIcon: Icon(
+            Icons.arrow_drop_down,
+            color: AppColor.iconSecondary,
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildDatePickerField() {
-    final text = _selectedDate == null ? '' : DateFormat('dd/MM/yyyy').format(_selectedDate!);
-    final controller = TextEditingController(text: text);
+  // Widget _buildDatePickerField() {
+  //   final text = _selectedDate == null ? '' : DateFormat('dd/MM/yyyy').format(_selectedDate!);
+  //   final controller = TextEditingController(text: text);
 
-    return InkWell(
-      onTap: _selectDate,
-      child: IgnorePointer(
-        child: _buildTextField(
-          controller: controller,
-          label: 'Referral Date *',
-          hint: 'Select date',
-          validator: (_) => _selectedDate == null ? 'Please select referral date' : null,
-          suffixIcon: Icon(Icons.calendar_today, size: 20, color: AppColor.iconSecondary),
-        ),
-      ),
-    );
-  }
+  //   return InkWell(
+  //     onTap: _selectDate,
+  //     child: IgnorePointer(
+  //       child: _buildTextField(
+  //         controller: controller,
+  //         label: 'Referral Date *',
+  //         hint: 'Select date',
+  //         validator: (_) => _selectedDate == null ? 'Please select referral date' : null,
+  //         suffixIcon: Icon(Icons.calendar_today, size: 20, color: AppColor.iconSecondary),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _buildReferralTypeDropdown() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Referral Type *', style: AppTypography.bodySmall.bold.withColor(AppColor.textPrimary)),
+        Text(
+          'Referral Type *',
+          style: AppTypography.bodySmall.bold.withColor(AppColor.textPrimary),
+        ),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
           initialValue: _selectedReferralType,
           items: _referralTypes.map((type) {
-            final label = type.replaceAll('_', ' ').split(' ').map((w) => w.isEmpty ? '' : w[0].toUpperCase() + w.substring(1)).join(' ');
-            return DropdownMenuItem(value: type, child: Text(label, style: AppTypography.body));
+            final label = type
+                .replaceAll('_', ' ')
+                .split(' ')
+                .map(
+                  (w) => w.isEmpty ? '' : w[0].toUpperCase() + w.substring(1),
+                )
+                .join(' ');
+            return DropdownMenuItem(
+              value: type,
+              child: Text(label, style: AppTypography.body),
+            );
           }).toList(),
           onChanged: (val) => setState(() => _selectedReferralType = val),
-          validator: (val) => val == null ? 'Please select referral type' : null,
+          validator: (val) =>
+              val == null ? 'Please select referral type' : null,
           decoration: _inputDecoration('Select Referral Type'),
         ),
       ],
@@ -398,7 +448,10 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Hot Value (Rating 1-5) *', style: AppTypography.bodySmall.bold.withColor(AppColor.textPrimary)),
+        Text(
+          'Hot Value (Rating 1-5) *',
+          style: AppTypography.bodySmall.bold.withColor(AppColor.textPrimary),
+        ),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -410,10 +463,14 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                 width: 50,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColor.buttonbackgroundcolor : Colors.white,
+                  color: isSelected
+                      ? AppColor.buttonbackgroundcolor
+                      : Colors.white,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: isSelected ? AppColor.buttonbackgroundcolor : Colors.grey.shade300,
+                    color: isSelected
+                        ? AppColor.buttonbackgroundcolor
+                        : Colors.grey.shade300,
                   ),
                 ),
                 alignment: Alignment.center,
@@ -445,7 +502,10 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppTypography.bodySmall.bold.withColor(AppColor.textPrimary)),
+        Text(
+          label,
+          style: AppTypography.bodySmall.bold.withColor(AppColor.textPrimary),
+        ),
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
@@ -461,15 +521,32 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   InputDecoration _inputDecoration(String hint, {Widget? suffixIcon}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: AppTypography.body.withColor(AppColor.textSecondary.withValues(alpha: 0.6)),
+      hintStyle: AppTypography.body.withColor(
+        AppColor.textSecondary.withValues(alpha: 0.6),
+      ),
       filled: true,
       fillColor: Colors.white,
       suffixIcon: suffixIcon,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColor.buttonbackgroundcolor, width: 1.5)),
-      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColor.error)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(
+          color: AppColor.buttonbackgroundcolor,
+          width: 1.5,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColor.error),
+      ),
     );
   }
 }

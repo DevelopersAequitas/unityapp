@@ -50,13 +50,25 @@ class SubscriptionPlanModel extends SubscriptionPlan {
         ? totalVal.toDouble()
         : double.tryParse(totalVal.toString()) ?? 0.0;
 
+    final nameLower = nameStr.toLowerCase();
+    final slugLower = slugStr.toLowerCase();
+    final isMonthByName = nameLower.contains('month') ||
+        nameLower.contains('30 day') ||
+        nameLower.contains('30day') ||
+        slugLower.contains('month') ||
+        slugLower.contains('30d') ||
+        slugLower.contains('30_day');
+
+    final defaultMonths = isMonthByName ? 1 : 12;
+    final defaultDays = isMonthByName ? 30 : 365;
+
     final durDays = (json['duration_days'] is num)
         ? (json['duration_days'] as num).toInt()
-        : int.tryParse(json['duration_days']?.toString() ?? '') ?? 365;
+        : int.tryParse(json['duration_days']?.toString() ?? '') ?? defaultDays;
 
     final durMonths = (json['duration_months'] is num)
         ? (json['duration_months'] as num).toInt()
-        : int.tryParse(json['duration_months']?.toString() ?? '') ?? 12;
+        : int.tryParse(json['duration_months']?.toString() ?? '') ?? defaultMonths;
 
     final isFreeBool = json['is_free'] == true || json['is_free'] == 1;
     final sortOrd = (json['sort_order'] is num)

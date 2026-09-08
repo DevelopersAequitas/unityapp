@@ -17,16 +17,24 @@ class AccessControlService {
   /// Sentinel that means "not yet loaded from API or storage".
   static const String _unknownStatus = '_unknown_';
 
+  static const _membershipStartsAtKey = 'membership_starts_at';
   static const _membershipEndsAtKey = 'membership_ends_at';
 
   /// Starts as _unknownStatus so isFreePeer is true until we hear otherwise.
   static String _membershipStatus = _unknownStatus;
+  static DateTime? _membershipStartsAt;
   static DateTime? _membershipEndsAt;
 
   /// Returns the cached membership status string (e.g. "free_peer", "member", etc.).
   /// Returns null when status has not been loaded yet.
   static String? get membershipStatus =>
       _membershipStatus == _unknownStatus ? null : _membershipStatus;
+
+  /// Returns the cached membership expiry date (if any).
+  static DateTime? get membershipEndsAt => _membershipEndsAt;
+
+  /// Returns the cached membership start date (if any).
+  static DateTime? get membershipStartsAt => _membershipStartsAt;
 
   /// Returns true if user has an active, unexpired Pro membership.
   static bool get isPro {
@@ -69,7 +77,26 @@ class AccessControlService {
       await prefs.setString(_membershipStatusKey, status);
     }
 
+    final rawStartsAt = map['membership_starts_at'] ??
+        map['membership_start_at'] ??
+        map['membership_start_date'] ??
+        map['membershipStartsAt'] ??
+        map['membershipStartAt'];
+    if (rawStartsAt != null) {
+      final parsed = DateTime.tryParse(rawStartsAt.toString());
+      if (parsed != null) {
+        _membershipStartsAt = parsed.toUtc();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _membershipStartsAtKey,
+          _membershipStartsAt!.toIso8601String(),
+        );
+      }
+    }
+
     final rawEndsAt = map['membership_ends_at'] ??
+        map['membership_end_at'] ??
+        map['membership_end_date'] ??
         map['membership_expiry'] ??
         map['membership_expiry_date'] ??
         map['membershipEndsAt'] ??
@@ -94,6 +121,10 @@ class AccessControlService {
     if (status != null && status.trim().isNotEmpty) {
       _membershipStatus = status.trim();
     }
+    final rawStartsAt = prefs.getString(_membershipStartsAtKey);
+    if (rawStartsAt != null && rawStartsAt.trim().isNotEmpty) {
+      _membershipStartsAt = DateTime.tryParse(rawStartsAt.trim())?.toUtc();
+    }
     final rawEndsAt = prefs.getString(_membershipEndsAtKey);
     if (rawEndsAt != null && rawEndsAt.trim().isNotEmpty) {
       _membershipEndsAt = DateTime.tryParse(rawEndsAt.trim())?.toUtc();
@@ -103,9 +134,11 @@ class AccessControlService {
   /// Clear cached / stored membership status (on logout).
   static Future<void> clear() async {
     _membershipStatus = _unknownStatus;
+    _membershipStartsAt = null;
     _membershipEndsAt = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_membershipStatusKey);
+    await prefs.remove(_membershipStartsAtKey);
     await prefs.remove(_membershipEndsAtKey);
   }
 

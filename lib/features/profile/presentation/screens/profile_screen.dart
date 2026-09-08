@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
@@ -89,6 +90,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   final bool _isDownloading = false;
   bool _isExiting = false;
   bool _isNavigatingAway = false;
+  bool _isPushingMenu = false;
+  double _horizontalDragDistance = 0.0;
 
   List<dynamic> _creatives = [];
   bool _isLoadingCreatives = false;
@@ -104,6 +107,41 @@ class _ProfileScreenState extends State<ProfileScreen>
     if (w >= 600) return val * 1.25;
     if (w >= 400) return val;
     return val * 0.85;
+  }
+
+  void _openMenuScreen() async {
+    if (!widget.isOwnProfile ||
+        !AppConfigService.instance.isFeatureEnabled('menu')) {
+      return;
+    }
+    if (_isPushingMenu || !mounted) return;
+    _isPushingMenu = true;
+    HapticFeedback.lightImpact();
+    await Navigator.push(
+      context,
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 300),
+        reverseTransitionDuration: const Duration(milliseconds: 250),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const MenuScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeOutCubic;
+
+          var tween = Tween(
+            begin: begin,
+            end: end,
+          ).chain(CurveTween(curve: curve));
+
+          return SlideTransition(
+            position: animation.drive(tween),
+            child: child,
+          );
+        },
+      ),
+    );
+    _isPushingMenu = false;
   }
 
   Future<void> _fetchCreatives() async {
@@ -336,165 +374,177 @@ DOB: ${p.dob} | Gender: ${p.gender}
           },
           child: Container(
             decoration: BoxDecoration(gradient: AppColor.screenGradient),
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              appBar: SharedAppBar(
-                titleText: 'Profile',
-                // isTransparent: true,
-                useRoundedCorners: false,
-                leading: IconButton(
-                  tooltip: "Back",
-                  icon: const Icon(Iconsax.arrow_left_2),
-                  onPressed: () => Navigator.maybePop(context),
-                ),
-                actions: [
-                  if (widget.isOwnProfile &&
-                      AppConfigService.instance.isFeatureEnabled(
-                        'all_activities',
-                      ))
-                    BlocBuilder<ProfileBloc, ProfileState>(
-                      builder: (context, profileState) {
-                        return IconButton(
-                          tooltip: "Activities Summary",
-                          icon: Icon(
-                            Iconsax.status_up, // Modern stats/activity icon
-                            color: AppColor.textPrimary,
-                            size: 24,
-                          ),
-                          onPressed: () {
-                            if (profileState is ProfileSuccess &&
-                                profileState.activitySummary != null) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => ActivitySummaryScreen(
-                                    summary: profileState.activitySummary!,
-                                    displayName: profileState.profile.fullName,
-                                  ),
-                                ),
-                              );
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Activity summary loading...'),
-                                ),
-                              );
-                            }
-                          },
-                        );
-                      },
-                    ),
-                  if (widget.isOwnProfile &&
-                      AppConfigService.instance.isFeatureEnabled('menu'))
-                    BlocBuilder<HomeBloc, HomeState>(
-                      builder: (context, homeState) {
-                        final count = homeState.meetingRequestsCount;
-                        return Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            IconButton(
-                              tooltip: AppConfigService.instance.translate(
-                                'menu',
-                                'Menu',
-                              ),
-                              icon: Icon(
-                                Iconsax.menu_1,
-                                color: AppColor.textPrimary,
-                                size: 24,
-                              ),
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const MenuScreen(),
-                                ),
-                              ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragUpdate: (details) {
+                _horizontalDragDistance += details.primaryDelta ?? 0;
+              },
+              onHorizontalDragEnd: (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                // Left swipe (right-to-left) has negative velocity / delta
+                if (velocity < -250 || _horizontalDragDistance < -60) {
+                  _openMenuScreen();
+                }
+                _horizontalDragDistance = 0.0;
+              },
+              onHorizontalDragCancel: () {
+                _horizontalDragDistance = 0.0;
+              },
+              child: Scaffold(
+                backgroundColor: Colors.transparent,
+                appBar: SharedAppBar(
+                  titleText: 'Profile',
+                  // isTransparent: true,
+                  useRoundedCorners: false,
+                  leading: IconButton(
+                    tooltip: "Back",
+                    icon: const Icon(Iconsax.arrow_left_2),
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                  actions: [
+                    if (widget.isOwnProfile &&
+                        AppConfigService.instance.isFeatureEnabled(
+                          'all_activities',
+                        ))
+                      BlocBuilder<ProfileBloc, ProfileState>(
+                        builder: (context, profileState) {
+                          return IconButton(
+                            tooltip: "Activities Summary",
+                            icon: Icon(
+                              Iconsax.status_up, // Modern stats/activity icon
+                              color: AppColor.textPrimary,
+                              size: 24,
                             ),
-                            if (count > 0)
-                              Positioned(
-                                right: 8,
-                                top: 8,
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.red,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  constraints: const BoxConstraints(
-                                    minWidth: 16,
-                                    minHeight: 16,
-                                  ),
-                                  child: Text(
-                                    count > 9 ? '9+' : count.toString(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                            onPressed: () {
+                              if (profileState is ProfileSuccess &&
+                                  profileState.activitySummary != null) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => ActivitySummaryScreen(
+                                      summary: profileState.activitySummary!,
+                                      displayName: profileState.profile.fullName,
                                     ),
-                                    textAlign: TextAlign.center,
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Activity summary loading...'),
+                                  ),
+                                );
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    if (widget.isOwnProfile &&
+                        AppConfigService.instance.isFeatureEnabled('menu'))
+                      BlocBuilder<HomeBloc, HomeState>(
+                        builder: (context, homeState) {
+                          final count = homeState.meetingRequestsCount;
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: AppConfigService.instance.translate(
+                                  'menu',
+                                  'Menu',
+                                ),
+                                icon: Icon(
+                                  Iconsax.menu_1,
+                                  color: AppColor.textPrimary,
+                                  size: 24,
+                                ),
+                                onPressed: _openMenuScreen,
+                              ),
+                              if (count > 0)
+                                Positioned(
+                                  right: 8,
+                                  top: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    child: Text(
+                                      count > 9 ? '9+' : count.toString(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                body: BlocConsumer<ProfileBloc, ProfileState>(
+                  listener: (context, state) {
+                    if (state is ProfileError) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(state.message)));
+                    }
+                  },
+                  builder: (context, state) {
+                    if (state is ProfileLoading) {
+                      return ProfileShimmer(scaleFor: _scaleFor);
+                    }
+
+                    if (state is ProfileSuccess) {
+                      return Stack(
+                        children: [
+                          if (state.isDownloadingImage || _isDownloading)
+                            Positioned(
+                              left: -9999, // Off-screen
+                              child: RepaintBoundary(
+                                key: _shareKey,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(
+                                    40.0,
+                                  ), // Prevent shadow cutoff
+                                  child: ProfileShareCard(
+                                    profile: state.profile,
+                                    connectionsOverride: state.totalConnections,
+                                    isSimplified: true,
                                   ),
                                 ),
                               ),
-                          ],
-                        );
-                      },
-                    ),
-                ],
-              ),
-              body: BlocConsumer<ProfileBloc, ProfileState>(
-                listener: (context, state) {
-                  if (state is ProfileError) {
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text(state.message)));
-                  }
-                },
-                builder: (context, state) {
-                  if (state is ProfileLoading) {
-                    return ProfileShimmer(scaleFor: _scaleFor);
-                  }
-
-                  if (state is ProfileSuccess) {
-                    return Stack(
-                      children: [
-                        if (state.isDownloadingImage || _isDownloading)
-                          Positioned(
-                            left: -9999, // Off-screen
-                            child: RepaintBoundary(
-                              key: _shareKey,
-                              child: Padding(
-                                padding: const EdgeInsets.all(
-                                  40.0,
-                                ), // Prevent shadow cutoff
-                                child: ProfileShareCard(
-                                  profile: state.profile,
-                                  connectionsOverride: state.totalConnections,
-                                  isSimplified: true,
+                            ),
+                          _buildProfileContent(context, state),
+                          if (state.isDownloadingImage || _isDownloading)
+                            Container(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
-                          ),
-                        _buildProfileContent(context, state),
-                        if (state.isDownloadingImage || _isDownloading)
-                          Container(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  }
-
-                  return ErrorStateView(
-                    onRetry: () {
-                      context.read<ProfileBloc>().add(
-                        LoadProfileEvent(isOwnProfile: widget.userId == null),
+                        ],
                       );
-                    },
-                  );
-                },
+                    }
+
+                    return ErrorStateView(
+                      onRetry: () {
+                        context.read<ProfileBloc>().add(
+                          LoadProfileEvent(isOwnProfile: widget.userId == null),
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
             ),
           ),

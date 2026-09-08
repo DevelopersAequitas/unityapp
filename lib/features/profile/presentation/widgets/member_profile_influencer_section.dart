@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/features/introduced_peers/data/datasources/introduced_peers_remote_data_source.dart';
 import 'package:unity/features/introduced_peers/domain/entities/introduced_peer_entity.dart';
-import 'package:unity/features/introduced_peers/presentation/screens/introduced_peers_screen.dart';
+import 'package:unity/features/introduced_peers/presentation/screens/member_introduced_peers_screen.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -129,7 +129,11 @@ class _MemberProfileInfluencerSectionState
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (ctx) => const IntroducedPeersScreen(),
+                          builder: (ctx) => MemberIntroducedPeersScreen(
+                            memberId: widget.member.id,
+                            memberName: widget.member.fullName,
+                            initialPeers: _introducedPeers,
+                          ),
                         ),
                       );
                     },

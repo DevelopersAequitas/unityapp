@@ -25,17 +25,27 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
 
   @override
   Future<List<SubscriptionPlanModel>> getSubscriptionPlans() async {
-    http.Response response;
+    http.Response? response;
     if (AppEnvironment.product == Product.fampreneur) {
       try {
-        response = await apiService.get('/membership-plans', requiresAuth: false);
-      } catch (_) {
+        final r1 = await apiService.get('/membership-plans', requiresAuth: false);
+        if (r1.statusCode == 200) {
+          response = r1;
+        }
+      } catch (_) {}
+
+      if (response == null) {
         response = await apiService.get('/zoho/plans', requiresAuth: true);
       }
     } else {
       try {
-        response = await apiService.get('/zoho/plans', requiresAuth: true);
-      } catch (_) {
+        final r1 = await apiService.get('/zoho/plans', requiresAuth: true);
+        if (r1.statusCode == 200) {
+          response = r1;
+        }
+      } catch (_) {}
+
+      if (response == null) {
         response = await apiService.get('/membership-plans', requiresAuth: false);
       }
     }
@@ -109,17 +119,27 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
 
   @override
   Future<List<SubscriptionHistory>> getSubscriptionHistory() async {
-    http.Response response;
+    http.Response? response;
     if (AppEnvironment.product == Product.fampreneur) {
       try {
-        response = await apiService.get('/my/invoices', requiresAuth: true);
-      } catch (_) {
+        final r1 = await apiService.get('/my/invoices', requiresAuth: true);
+        if (r1.statusCode == 200) {
+          response = r1;
+        }
+      } catch (_) {}
+
+      if (response == null) {
         response = await apiService.get('/billing/subscriptions-history', requiresAuth: true);
       }
     } else {
       try {
-        response = await apiService.get('/billing/subscriptions-history', requiresAuth: true);
-      } catch (_) {
+        final r1 = await apiService.get('/billing/subscriptions-history', requiresAuth: true);
+        if (r1.statusCode == 200) {
+          response = r1;
+        }
+      } catch (_) {}
+
+      if (response == null) {
         response = await apiService.get('/my/invoices', requiresAuth: true);
       }
     }

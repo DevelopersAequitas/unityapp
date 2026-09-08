@@ -65,26 +65,50 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
     return const <SubscriptionPlan>[];
   }
 
+  static List<SubscriptionPlan>? _cachedPlans;
+  static List<SubscriptionHistory>? _cachedHistory;
+
+  static void clearCache() {
+    _cachedPlans = null;
+    _cachedHistory = null;
+  }
+
   Future<void> _onFetchSubscriptionPlans(
     FetchSubscriptionPlansEvent event,
     Emitter<SubscriptionState> emit,
   ) async {
-    emit(const SubscriptionLoading());
+    // 1. Instant render if cached plans exist
+    if (_cachedPlans != null && _cachedPlans!.isNotEmpty) {
+      emit(SubscriptionPlansLoaded(_cachedPlans!, history: _cachedHistory));
+    } else {
+      emit(const SubscriptionLoading());
+    }
+
     try {
-      final results = await Future.wait([
-        getSubscriptionPlansUseCase(),
-        getSubscriptionHistoryUseCase().catchError((_) => <SubscriptionHistory>[]),
-      ]);
-      
-      final plans = results[0] as List<SubscriptionPlan>;
-      final history = results[1] as List<SubscriptionHistory>;
-      
+      // 2. Fetch plans & history concurrently without blocking plans on history
+      final historyFuture = getSubscriptionHistoryUseCase()
+          .timeout(const Duration(seconds: 4))
+          .catchError((_) => _cachedHistory ?? <SubscriptionHistory>[]);
+
+      final plans = await getSubscriptionPlansUseCase();
+      _cachedPlans = plans;
+
+      if (isClosed) return;
+      // Emit immediately so plans are shown with zero delay
+      emit(SubscriptionPlansLoaded(plans, history: _cachedHistory));
+
+      // 3. Receive history and update state seamlessly
+      final history = await historyFuture;
+      _cachedHistory = history;
+
       if (isClosed) return;
       emit(SubscriptionPlansLoaded(plans, history: history));
     } catch (e) {
       if (isClosed) return;
-      final message = e.toString().replaceAll('Exception: ', '').trim();
-      emit(SubscriptionError(message));
+      if (_cachedPlans == null || _cachedPlans!.isEmpty) {
+        final message = e.toString().replaceAll('Exception: ', '').trim();
+        emit(SubscriptionError(message));
+      }
     }
   }
 
@@ -92,15 +116,16 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
     FetchSubscriptionHistoryEvent event,
     Emitter<SubscriptionState> emit,
   ) async {
-    final currentPlans = _getCurrentPlans();
+    final currentPlans = _getCurrentPlans().isNotEmpty ? _getCurrentPlans() : (_cachedPlans ?? const <SubscriptionPlan>[]);
     try {
-      final history = await getSubscriptionHistoryUseCase();
+      final history = await getSubscriptionHistoryUseCase().timeout(const Duration(seconds: 4));
+      _cachedHistory = history;
       if (isClosed) return;
       emit(SubscriptionPlansLoaded(currentPlans, history: history));
     } catch (e) {
       if (isClosed) return;
       // Keep plans loaded
-      emit(SubscriptionPlansLoaded(currentPlans));
+      emit(SubscriptionPlansLoaded(currentPlans, history: _cachedHistory));
     }
   }
 
