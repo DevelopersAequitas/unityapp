@@ -34,35 +34,69 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
       _error = null;
     });
 
-    try {
-      final response = await _apiService.get(
-        '/life-impact/history',
-        requiresAuth: true,
-      );
-      if (response.statusCode != 200 && response.statusCode != 201) {
-        throw Exception(_apiService.extractErrorMessage(response));
+    final endpoints = [
+      '/life-impact/history',
+      '/life-impact/my',
+      '/life-impacts/my',
+      '/impacts/my',
+      '/life-impacts/history',
+    ];
+
+    List<Map<String, dynamic>> items = [];
+    String? lastError;
+
+    for (final ep in endpoints) {
+      try {
+        final response = await _apiService.get(ep, requiresAuth: true);
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          final decoded = jsonDecode(response.body);
+          List<dynamic>? rawList;
+
+          if (decoded is Map<String, dynamic>) {
+            if (decoded['data'] is Map<String, dynamic>) {
+              final dataMap = decoded['data'] as Map<String, dynamic>;
+              if (dataMap['items'] is List) {
+                rawList = dataMap['items'] as List;
+              } else if (dataMap['activities'] is List) {
+                rawList = dataMap['activities'] as List;
+              } else if (dataMap['history'] is List) {
+                rawList = dataMap['history'] as List;
+              }
+            } else if (decoded['data'] is List) {
+              rawList = decoded['data'] as List;
+            } else if (decoded['items'] is List) {
+              rawList = decoded['items'] as List;
+            } else if (decoded['life_impact_history'] is Map<String, dynamic> &&
+                decoded['life_impact_history']['items'] is List) {
+              rawList = decoded['life_impact_history']['items'] as List;
+            }
+          } else if (decoded is List) {
+            rawList = decoded;
+          }
+
+          if (rawList != null) {
+            items = rawList.whereType<Map<String, dynamic>>().toList();
+            break;
+          }
+        } else if (response.statusCode != 404) {
+          lastError = _apiService.extractErrorMessage(response);
+        }
+      } catch (e) {
+        lastError = e.toString();
       }
-
-      final decoded = jsonDecode(response.body);
-      final data = (decoded is Map<String, dynamic>) ? decoded['data'] : null;
-      final itemsRaw = (data is Map<String, dynamic>) ? data['items'] : null;
-
-      final items = (itemsRaw is List)
-          ? itemsRaw.whereType<Map<String, dynamic>>().toList()
-          : const <Map<String, dynamic>>[];
-
-      if (!mounted) return;
-      setState(() {
-        _items = items;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _loading = false;
-      });
     }
+
+    if (!mounted) return;
+    setState(() {
+      _items = items;
+      _error = items.isEmpty &&
+              lastError != null &&
+              !lastError.contains('404') &&
+              !lastError.contains('not found')
+          ? lastError
+          : null;
+      _loading = false;
+    });
   }
 
   String _formatDate(String? iso) {
@@ -90,22 +124,55 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
   }
 
   Widget _itemCard(Map<String, dynamic> item) {
-    final titleRaw = item['title']?.toString().trim() ?? '';
-    final descriptionRaw = item['description']?.toString().trim() ?? '';
-    final activityTypeRaw = item['activity_type']?.toString().trim() ?? '';
+    final titleRaw = item['title']?.toString().trim() ??
+        item['action']?.toString().trim() ??
+        item['action_label']?.toString().trim() ??
+        item['activity_name']?.toString().trim() ??
+        item['activity']?.toString().trim() ??
+        '';
+    final descriptionRaw = item['description']?.toString().trim() ??
+        item['story_to_share']?.toString().trim() ??
+        item['remarks']?.toString().trim() ??
+        item['additional_remarks']?.toString().trim() ??
+        '';
+    final activityTypeRaw = item['category']?.toString().trim() ??
+        item['activity_type']?.toString().trim() ??
+        item['type']?.toString().trim() ??
+        '';
 
-    final title = titleRaw.isEmpty ? '' : _capitalizeWords(titleRaw);
+    final title = titleRaw.isEmpty ? 'Life Impact' : _capitalizeWords(titleRaw);
     final description = descriptionRaw.isEmpty
         ? ''
         : _capitalizeWords(descriptionRaw);
     final activityType = activityTypeRaw.isEmpty
         ? ''
         : _capitalizeWords(activityTypeRaw.replaceAll('_', ' '));
-    final impactValueRaw = item['impact_value'];
-    final impactValue = (impactValueRaw is num)
-        ? impactValueRaw.toInt()
-        : int.tryParse(impactValueRaw?.toString() ?? '') ?? 0;
-    final createdAt = item['created_at']?.toString();
+
+    final impactValueRaw = item['impact_value'] ??
+        item['impact'] ??
+        item['lives_impacted'] ??
+        item['impact_count'] ??
+        item['points'] ??
+        item['lives'] ??
+        item['value'];
+
+    int impactValue = 1;
+    if (impactValueRaw is num) {
+      impactValue = impactValueRaw.toInt();
+    } else if (impactValueRaw != null) {
+      impactValue = int.tryParse(impactValueRaw.toString()) ?? 1;
+    } else {
+      final lowerTitle = title.toLowerCase();
+      if (lowerTitle.contains('deal') ||
+          lowerTitle.contains('testimonial') ||
+          (lowerTitle.contains('referral') && lowerTitle.contains('joins'))) {
+        impactValue = 5;
+      }
+    }
+
+    final createdAt = item['created_at']?.toString() ??
+        item['date']?.toString() ??
+        item['timestamp']?.toString();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

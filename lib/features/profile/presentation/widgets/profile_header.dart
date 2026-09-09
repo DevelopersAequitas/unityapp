@@ -47,6 +47,7 @@ class ProfileHeader extends StatelessWidget {
   final String? state;
   final String? country;
   final String? timezone;
+  final String? category;
   final String? membershipStatus;
   final bool isVerifiedPeer;
 
@@ -58,6 +59,7 @@ class ProfileHeader extends StatelessWidget {
     required this.fullName,
     this.designation,
     this.companyName,
+    this.category,
     this.location,
     this.city,
     this.state,
@@ -105,7 +107,10 @@ class ProfileHeader extends StatelessWidget {
     if (AppConfigService.instance.isFeatureEnabled('impact_score')) {
       row1Items.add(
         _buildStatItem(
-          AppConfigService.instance.translate('lives_impact', 'Lives Impact'),
+          AppConfigService.instance.translate(
+            'lives_impacted',
+            lifeImpactedCount == 1 ? 'Life Impacted' : 'Lives Impacted',
+          ),
           NumberFormat.compact().format(lifeImpactedCount),
           onLivesImpactTap,
         ),
@@ -295,7 +300,7 @@ class ProfileHeader extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Name
+                        // 1. Name
                         Row(
                           children: [
                             Flexible(
@@ -352,19 +357,76 @@ class ProfileHeader extends StatelessWidget {
                             ],
                           ],
                         ),
-                        // Role at Company
+
+                        // 2. Business Name / Designation
                         if (designation != null || companyName != null)
                           Padding(
-                            padding: EdgeInsets.only(top: scaleFor(2)),
+                            padding: EdgeInsets.only(top: scaleFor(3)),
                             child: Text(
                               _buildDesignationText(),
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColor.textSecondary,
-                                fontWeight: FontWeight.w500,
-                                fontSize: scaleFor(13),
+                                color: AppColor.primary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: scaleFor(13.5),
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+
+                        // 3. Category
+                        if (category != null && category!.trim().isNotEmpty)
+                          Padding(
+                            padding: EdgeInsets.only(top: scaleFor(3)),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Iconsax.category,
+                                  size: scaleFor(12),
+                                  color: AppColor.textSecondary,
+                                ),
+                                SizedBox(width: scaleFor(4)),
+                                Flexible(
+                                  child: Text(
+                                    category!.trim(),
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: AppColor.textSecondary,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: scaleFor(12.5),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                        // 4. City, Country
+                        if (_buildLocationLabel() != null)
+                          Padding(
+                            padding: EdgeInsets.only(top: scaleFor(3)),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Iconsax.location,
+                                  size: scaleFor(12),
+                                  color: AppColor.textSecondary,
+                                ),
+                                SizedBox(width: scaleFor(4)),
+                                Flexible(
+                                  child: Text(
+                                    _buildLocationLabel()!,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: AppColor.textSecondary,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: scaleFor(12.5),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                       ],

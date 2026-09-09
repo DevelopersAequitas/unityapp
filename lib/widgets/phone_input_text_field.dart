@@ -457,6 +457,9 @@ class _CountryCodePickerBottomSheetState
           const SizedBox(height: 8),
           Expanded(
             child: ListView.builder(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).padding.bottom + 16,
+              ),
               itemCount: _filteredCountries.length,
               itemBuilder: (context, index) {
                 final country = _filteredCountries[index];

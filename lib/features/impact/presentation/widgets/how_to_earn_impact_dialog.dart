@@ -8,12 +8,28 @@ class HowToEarnImpactDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final impacts = [
-      ('Business Deal', '5'),
-      ('Referral', '1'),
-      ('Testimonial', '5'),
-      ('P2P Meetings', '1'),
-      ('Joint Venture', '1'),
-      ('Knowledge Sharing', '1'),
+      ('Closed a business deal through Peers Global', '+5 Lives', 'Business & Growth'),
+      ('Gave a qualified business referral', '+1 Life', 'Business & Growth'),
+      ('Created a collaboration opportunity', '+1 Life', 'Business & Growth'),
+      ('Connected two members for collaboration', '+1 Life', 'Business & Growth'),
+      ('Received a testimonial or review from a peer', '+5 Lives', 'Trust & Visibility'),
+      ('Guided someone with a clear solution to their problem', '+1 Life', 'Guidance & Mentorship'),
+      ('Helped someone gain clarity on a challenge', '+1 Life', 'Guidance & Mentorship'),
+      ('Mentored a struggling entrepreneur', '+1 Life', 'Guidance & Mentorship'),
+      ('Supported someone through an important decision', '+1 Life', 'Guidance & Mentorship'),
+      ('Motivated someone through a difficult period', '+1 Life', 'Guidance & Mentorship'),
+      ('Helped someone overcome fear or self-doubt', '+1 Life', 'Guidance & Mentorship'),
+      ('Brought a quality visitor to a circle meeting', '+1 Life', 'Network & Community'),
+      ('Referred a new member who joins Peers Global', '+5 Lives', 'Network & Community'),
+      ('Actively helped onboard a new member', '+1 Life', 'Network & Community'),
+      ('Actively contributed to circle growth', '+1 Life', 'Network & Community'),
+      ('Hosted or actively supported a meeting or event', '+1 Life', 'Network & Community'),
+      ('Helped someone get a vendor or service they needed', '+1 Life', 'Opportunity Creation'),
+      ('Helped someone hire or get hired', '+1 Life', 'Opportunity Creation'),
+      ('Helped someone access funding', '+1 Life', 'Opportunity Creation'),
+      ('Helped someone scale faster through your introduction', '+1 Life', 'Opportunity Creation'),
+      ('Supported a social or community initiative', '+1 Life', 'Social & Purpose'),
+      ('Helped create a job or business opportunity', '+1 Life', 'Social & Purpose'),
     ];
 
     return Container(
@@ -75,19 +91,44 @@ class HowToEarnImpactDialog extends StatelessWidget {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            impact.$1,
-                            style: AppTypography.body.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                impact.$1,
+                                style: AppTypography.body.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                impact.$3,
+                                style: AppTypography.caption.copyWith(
+                                  color: Colors.grey[600],
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Text(
-                          impact.$2,
-                          style: TextStyle(
-                            color: AppColor.primary,
-                            fontWeight: FontWeight.bold,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColor.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            impact.$2,
+                            style: TextStyle(
+                              color: AppColor.primary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],
