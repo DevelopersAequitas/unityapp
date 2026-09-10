@@ -21,6 +21,22 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<Map<String, dynamic>>> validatePersonalInfo({
+    required String email,
+    required String phone,
+  }) async {
+    try {
+      final result = await remoteDataSource.validatePersonalInfo(
+        email: email,
+        phone: phone,
+      );
+      return Success(result);
+    } catch (e) {
+      return Error(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
   Future<Result<List<CategoryModel>>> getMainCategories() async {
     try {
       final categories = await remoteDataSource.getMainCategories();

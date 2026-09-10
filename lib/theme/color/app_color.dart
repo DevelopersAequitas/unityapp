@@ -18,19 +18,19 @@ class AppColorUtils {
 
     if (AppEnvironment.product == Product.fampreneur) {
       switch (configKey) {
-        case 'primary_color': return const Color(0xFF6A1B9A);
-        case 'primary_dark_color': return const Color(0xFF5700AD);
-        case 'primary_light_color': return const Color(0xFF9C27B0);
+        case 'primary_color': return const Color(0xFF9C44A2);
+        case 'primary_dark_color': return const Color(0xFFA955B4);
+        case 'primary_light_color': return const Color(0xFFB866BE);
         case 'primary_ultra_light_color': return const Color(0xFFE8F5E9);
-        case 'secondary_color': return const Color(0xFF454545);
-        case 'secondary_light_color': return const Color(0xFF616161);
+        case 'secondary_color': return const Color(0xFF0F172A);
+        case 'secondary_light_color': return const Color(0xFF475569);
         case 'background_color': return const Color(0xFFF5F7FA);
         case 'background_light_color': return const Color(0xFFF8F9FA);
         case 'background_secondary_color': return const Color(0xFFF5F7FA);
         case 'background_dark_color': return const Color(0xFFF0F2F5);
         case 'card_background_color': return const Color(0xFFFFFFFF);
         case 'card_border_color': return const Color(0xFFE5E7EB);
-        case 'text_primary_color': return const Color(0xFF272527);
+        case 'text_primary_color': return const Color(0xFF466186);
         case 'text_secondary_color': return const Color(0xFF6B7280);
       }
     } else if (AppEnvironment.product == Product.greenpreneur) {
@@ -76,17 +76,17 @@ class AppColor {
   AppColor._();
 
   static int get _defaultPrimaryInt {
-    if (AppEnvironment.product == Product.fampreneur) return 0xFF6A1B9A;
+    if (AppEnvironment.product == Product.fampreneur) return 0xFF9C44A2;
     if (AppEnvironment.product == Product.greenpreneur) return 0xFF0F8307;
     return 0xFF0047AB;
   }
   static int get _defaultPrimaryDarkInt {
-    if (AppEnvironment.product == Product.fampreneur) return 0xFF5700AD;
+    if (AppEnvironment.product == Product.fampreneur) return 0xFFA955B4;
     if (AppEnvironment.product == Product.greenpreneur) return 0xFF1B5E20;
     return 0xFF003380;
   }
   static int get _defaultPrimaryLightInt {
-    if (AppEnvironment.product == Product.fampreneur) return 0xFF9C27B0;
+    if (AppEnvironment.product == Product.fampreneur) return 0xFFB866BE;
     if (AppEnvironment.product == Product.greenpreneur) return 0xFF81C784;
     return 0xFF1E6BC7;
   }

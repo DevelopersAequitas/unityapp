@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/auth/domain/usecases/register_usecase.dart';
 import 'package:unity/features/auth/domain/usecases/get_main_categories_use_case.dart';
 import 'package:unity/features/auth/domain/usecases/get_sub_categories_use_case.dart';
+import 'package:unity/features/auth/domain/usecases/validate_personal_info_use_case.dart';
 import 'package:unity/features/auth/presentation/bloc/register_event.dart';
 import 'package:unity/features/auth/presentation/bloc/register_state.dart';
 import 'package:unity/services/profile_service.dart';
@@ -13,13 +14,17 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
   final RegisterUseCase registerUseCase;
   final GetMainCategoriesUseCase getMainCategoriesUseCase;
   final GetSubCategoriesUseCase getSubCategoriesUseCase;
+  final ValidatePersonalInfoUseCase validatePersonalInfoUseCase;
 
   RegisterBloc({
     required this.registerUseCase,
     required this.getMainCategoriesUseCase,
     required this.getSubCategoriesUseCase,
+    required this.validatePersonalInfoUseCase,
   }) : super(RegisterState.initial()) {
     on<UpdatePersonalInfo>(_onUpdatePersonalInfo);
+    on<ValidateAndProceedPersonalInfo>(_onValidateAndProceedPersonalInfo);
+    on<ClearIdentifierErrors>(_onClearIdentifierErrors);
     on<UpdateBusinessInfo>(_onUpdateBusinessInfo);
     on<InitializeReferralCode>(_onInitializeReferralCode);
     on<NextStep>(_onNextStep);
@@ -27,6 +32,11 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     on<SubmitRegistration>(_onSubmitRegistration);
     on<FetchMainCategories>(_onFetchMainCategories);
     on<FetchSubCategories>(_onFetchSubCategories);
+    on<ResetRegister>(_onResetRegister);
+  }
+
+  void _onResetRegister(ResetRegister event, Emitter<RegisterState> emit) {
+    emit(RegisterState.initial());
   }
 
   void _onInitializeReferralCode(InitializeReferralCode event, Emitter<RegisterState> emit) {
@@ -49,6 +59,80 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       params: updatedParams,
       status: RegisterStatus.initial,
       profileImageFile: event.profileImageFile,
+    ));
+  }
+
+  Future<void> _onValidateAndProceedPersonalInfo(
+    ValidateAndProceedPersonalInfo event,
+    Emitter<RegisterState> emit,
+  ) async {
+    emit(state.copyWith(
+      isCheckingPersonalInfo: true,
+      clearEmailError: true,
+      clearPhoneError: true,
+      status: RegisterStatus.initial,
+    ));
+
+    final result = await validatePersonalInfoUseCase(
+      email: event.email,
+      phone: event.phone,
+    );
+
+    if (result.isSuccess) {
+      final data = result.successData!;
+      final bool emailAvailable = data['emailAvailable'] ?? true;
+      final bool phoneAvailable = data['phoneAvailable'] ?? true;
+
+      if (!emailAvailable || !phoneAvailable) {
+        emit(state.copyWith(
+          isCheckingPersonalInfo: false,
+          emailError: !emailAvailable ? data['emailMessage'] : null,
+          clearEmailError: emailAvailable,
+          phoneError: !phoneAvailable ? data['phoneMessage'] : null,
+          clearPhoneError: phoneAvailable,
+          status: RegisterStatus.initial,
+        ));
+        return;
+      }
+
+      // Both email and phone are available! Update params and advance to Step 1 (Business Info)
+      final updatedParams = state.params.copyWith(
+        firstName: event.firstName,
+        lastName: event.lastName,
+        displayName: '${event.firstName} ${event.lastName}'.trim(),
+        email: event.email,
+        phone: event.phone,
+        cityOfResidence: event.cityOfResidence,
+        state: event.state,
+        country: event.country,
+      );
+
+      emit(state.copyWith(
+        params: updatedParams,
+        profileImageFile: event.profileImageFile,
+        isCheckingPersonalInfo: false,
+        clearEmailError: true,
+        clearPhoneError: true,
+        currentStep: 1,
+        status: RegisterStatus.initial,
+      ));
+    } else {
+      emit(state.copyWith(
+        isCheckingPersonalInfo: false,
+        status: RegisterStatus.error,
+        errorMessage: result.errorFailure?.message ??
+            'Failed to verify details. Please try again.',
+      ));
+    }
+  }
+
+  void _onClearIdentifierErrors(
+    ClearIdentifierErrors event,
+    Emitter<RegisterState> emit,
+  ) {
+    emit(state.copyWith(
+      clearEmailError: event.clearEmail,
+      clearPhoneError: event.clearPhone,
     ));
   }
 

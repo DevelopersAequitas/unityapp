@@ -25,6 +25,7 @@ import 'package:unity/features/auth/data/repositories_impl/auth_repository_impl.
 import 'package:unity/features/auth/domain/usecases/register_usecase.dart';
 import 'package:unity/features/auth/domain/usecases/get_main_categories_use_case.dart';
 import 'package:unity/features/auth/domain/usecases/get_sub_categories_use_case.dart';
+import 'package:unity/features/auth/domain/usecases/validate_personal_info_use_case.dart';
 import 'package:unity/features/auth/presentation/bloc/register_bloc.dart'
     as new_auth;
 import 'package:unity/features/profile/domain/usecases/get_activity_summary_usecase.dart';
@@ -266,6 +267,7 @@ List<BlocProvider> get appBlocProviders => [
         registerUseCase: RegisterUseCase(repository),
         getMainCategoriesUseCase: GetMainCategoriesUseCase(repository),
         getSubCategoriesUseCase: GetSubCategoriesUseCase(repository),
+        validatePersonalInfoUseCase: ValidatePersonalInfoUseCase(repository),
       );
     },
   ),

@@ -13,6 +13,9 @@ class RegisterState extends Equatable {
   final List<CategoryModel> mainCategories;
   final List<CategoryModel> subCategories;
   final File? profileImageFile;
+  final bool isCheckingPersonalInfo;
+  final String? emailError;
+  final String? phoneError;
 
   const RegisterState({
     this.currentStep = 0,
@@ -22,6 +25,9 @@ class RegisterState extends Equatable {
     this.mainCategories = const [],
     this.subCategories = const [],
     this.profileImageFile,
+    this.isCheckingPersonalInfo = false,
+    this.emailError,
+    this.phoneError,
   });
 
   factory RegisterState.initial() {
@@ -38,6 +44,11 @@ class RegisterState extends Equatable {
     List<CategoryModel>? mainCategories,
     List<CategoryModel>? subCategories,
     File? profileImageFile,
+    bool? isCheckingPersonalInfo,
+    String? emailError,
+    bool clearEmailError = false,
+    String? phoneError,
+    bool clearPhoneError = false,
   }) {
     return RegisterState(
       currentStep: currentStep ?? this.currentStep,
@@ -47,6 +58,10 @@ class RegisterState extends Equatable {
       mainCategories: mainCategories ?? this.mainCategories,
       subCategories: subCategories ?? this.subCategories,
       profileImageFile: profileImageFile ?? this.profileImageFile,
+      isCheckingPersonalInfo:
+          isCheckingPersonalInfo ?? this.isCheckingPersonalInfo,
+      emailError: clearEmailError ? null : (emailError ?? this.emailError),
+      phoneError: clearPhoneError ? null : (phoneError ?? this.phoneError),
     );
   }
 
@@ -59,5 +74,8 @@ class RegisterState extends Equatable {
         mainCategories,
         subCategories,
         profileImageFile,
+        isCheckingPersonalInfo,
+        emailError,
+        phoneError,
       ];
 }

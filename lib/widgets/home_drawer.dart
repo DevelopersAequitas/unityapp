@@ -603,55 +603,58 @@ class _HomeDrawerState extends State<HomeDrawer> {
       }
     ];
 
-    final List<Map<String, dynamic>> rawDrawerMenu = AppConfigService.instance.getNavigationMenu('drawer');
-    final List<Map<String, dynamic>> finalItems = [];
+    return ListenableBuilder(
+      listenable: AppConfigService.instance,
+      builder: (context, _) {
+        final List<Map<String, dynamic>> rawDrawerMenu = AppConfigService.instance.getNavigationMenu('drawer');
+        final List<Map<String, dynamic>> finalItems = [];
 
-    if (rawDrawerMenu.isNotEmpty) {
-      final sortedRaw = List<Map<String, dynamic>>.from(rawDrawerMenu);
-      sortedRaw.sort((a, b) => (a['sort_order'] ?? a['order'] ?? 0).compareTo(b['sort_order'] ?? b['order'] ?? 0));
+        if (rawDrawerMenu.isNotEmpty) {
+          final sortedRaw = List<Map<String, dynamic>>.from(rawDrawerMenu);
+          sortedRaw.sort((a, b) => (a['sort_order'] ?? a['order'] ?? 0).compareTo(b['sort_order'] ?? b['order'] ?? 0));
 
-      for (final rawItem in sortedRaw) {
-        final key = rawItem['menu_key'] ?? rawItem['item_key'] ?? rawItem['key'] ?? '';
-        
-        final dynamic isEnabledRaw = rawItem['is_enabled'] ?? rawItem['is_active'];
-        bool isEnabled = true;
-        if (isEnabledRaw is bool) {
-          isEnabled = isEnabledRaw;
-        } else if (isEnabledRaw is String) {
-          isEnabled = isEnabledRaw.toLowerCase() == 'true' || isEnabledRaw == '1';
-        } else if (isEnabledRaw is num) {
-          isEnabled = isEnabledRaw == 1;
-        }
-        if (!isEnabled) continue;
+          for (final rawItem in sortedRaw) {
+            final key = rawItem['menu_key'] ?? rawItem['item_key'] ?? rawItem['key'] ?? '';
+            
+            final dynamic isEnabledRaw = rawItem['is_enabled'] ?? rawItem['is_active'];
+            bool isEnabled = true;
+            if (isEnabledRaw is bool) {
+              isEnabled = isEnabledRaw;
+            } else if (isEnabledRaw is String) {
+              isEnabled = isEnabledRaw.toLowerCase() == 'true' || isEnabledRaw == '1';
+            } else if (isEnabledRaw is num) {
+              isEnabled = isEnabledRaw == 1;
+            }
+            if (!isEnabled) continue;
 
-        final matchIndex = defaultDrawerItems.indexWhere((element) => element['key'] == key);
-        if (matchIndex != -1) {
-          final item = Map<String, dynamic>.from(defaultDrawerItems[matchIndex]);
-          final fKey = item['feature_key']?.toString() ?? rawItem['feature_key']?.toString() ?? '';
-          if (fKey.isNotEmpty && !AppConfigService.instance.isFeatureEnabled(fKey)) {
-            continue;
+            final matchIndex = defaultDrawerItems.indexWhere((element) => element['key'] == key);
+            if (matchIndex != -1) {
+              final item = Map<String, dynamic>.from(defaultDrawerItems[matchIndex]);
+              final fKey = item['feature_key']?.toString() ?? rawItem['feature_key']?.toString() ?? '';
+              if (fKey.isNotEmpty && !AppConfigService.instance.isFeatureEnabled(fKey)) {
+                continue;
+              }
+              final defaultTitle = rawItem['icon_name']?.toString() ?? rawItem['display_label']?.toString() ?? rawItem['label']?.toString() ?? item['label']?.toString() ?? key;
+              item['label'] = AppConfigService.instance.translate(key, defaultTitle);
+              finalItems.add(item);
+            }
           }
-          final defaultTitle = rawItem['display_label']?.toString() ?? rawItem['label']?.toString() ?? item['label']?.toString() ?? key;
-          item['label'] = AppConfigService.instance.translate(key, defaultTitle);
-          finalItems.add(item);
+        } else {
+          for (final item in defaultDrawerItems) {
+            final fKey = item['feature_key'] as String;
+            if (fKey.isEmpty || AppConfigService.instance.isFeatureEnabled(fKey)) {
+              final key = item['key'] as String;
+              final updatedItem = Map<String, dynamic>.from(item);
+              updatedItem['label'] = AppConfigService.instance.translate(key, item['label'] as String);
+              finalItems.add(updatedItem);
+            }
+          }
         }
-      }
-    } else {
-      for (final item in defaultDrawerItems) {
-        final fKey = item['feature_key'] as String;
-        if (fKey.isEmpty || AppConfigService.instance.isFeatureEnabled(fKey)) {
-          final key = item['key'] as String;
-          final updatedItem = Map<String, dynamic>.from(item);
-          updatedItem['label'] = AppConfigService.instance.translate(key, item['label'] as String);
-          finalItems.add(updatedItem);
-        }
-      }
-    }
 
-    return Drawer(
-      backgroundColor: AppColor.background,
-      width: drawerWidth,
-      child: Column(
+        return Drawer(
+          backgroundColor: AppColor.background,
+          width: drawerWidth,
+          child: Column(
         children: [
           Expanded(
             child: ListView(
@@ -829,21 +832,21 @@ class _HomeDrawerState extends State<HomeDrawer> {
                         _buildSocialLogo(
                           icon: FontAwesomeIcons.linkedin,
                           type: 'linkedin',
-                          url: AppConfigService.instance.getSocialLink('linkedin', 'https://www.linkedin.com/company/peersglobal'),
+                          url: AppConfigService.instance.getSocialLink('linkedin', AppEnvironment.product == Product.fampreneur ? 'https://linkedin.com/company/fempreneur' : 'https://www.linkedin.com/company/peersglobal'),
                           isSmallScreen: isSmallScreen,
                         ),
                         const SizedBox(width: 16),
                         _buildSocialLogo(
                           icon: FontAwesomeIcons.instagram,
                           type: 'instagram',
-                          url: AppConfigService.instance.getSocialLink('instagram', 'https://www.instagram.com/peersglobal/?hl=en'),
+                          url: AppConfigService.instance.getSocialLink('instagram', AppEnvironment.product == Product.fampreneur ? 'https://instagram.com/fempreneur' : 'https://www.instagram.com/peersglobal/?hl=en'),
                           isSmallScreen: isSmallScreen,
                         ),
                         const SizedBox(width: 16),
                         _buildSocialLogo(
                           icon: FontAwesomeIcons.facebook,
                           type: 'facebook',
-                          url: AppConfigService.instance.getSocialLink('facebook', 'https://www.facebook.com/PeersGlobalCommunity/'),
+                          url: AppConfigService.instance.getSocialLink('facebook', AppEnvironment.product == Product.fampreneur ? 'https://facebook.com/fempreneur' : 'https://www.facebook.com/PeersGlobalCommunity/'),
                           isSmallScreen: isSmallScreen,
                         ),
                       ],
@@ -860,7 +863,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
               child: InkWell(
                 onTap: () async {
                   try {
-                    final websiteUrl = AppConfigService.instance.getAppInfo('website_url') ?? 'www.peersglobal.com';
+                    final websiteUrl = AppConfigService.instance.getSocialLink('website', AppConfigService.instance.getAppInfo('website_url') ?? (AppEnvironment.product == Product.fampreneur ? 'https://fempreneur.club' : 'www.peersglobal.com'));
                     String urlString = websiteUrl.trim();
                     if (!urlString.startsWith('http')) urlString = 'https://$urlString';
                     final uri = Uri.parse(urlString);
@@ -877,7 +880,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   } catch (_) {}
                 },
                 child: Text(
-                  AppConfigService.instance.getAppInfo('website_url') ?? 'www.peersglobal.com',
+                  AppConfigService.instance.getSocialLink('website', AppConfigService.instance.getAppInfo('website_url') ?? (AppEnvironment.product == Product.fampreneur ? 'https://fempreneur.club' : 'www.peersglobal.com')),
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w500,
                     color: AppColor.buttonbackgroundcolor,
@@ -888,6 +891,8 @@ class _HomeDrawerState extends State<HomeDrawer> {
           ),
         ],
       ),
+    );
+      },
     );
   }
 }

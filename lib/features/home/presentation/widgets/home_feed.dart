@@ -146,10 +146,12 @@ class HomeFeedState extends State<HomeFeed> {
                     items.add('get_started_checklist');
                   }
                   items.add('activity_shortcuts');
-                  items.add('connections_section');
+                  if (AppConfigService.instance.isWidgetEnabled('connections_section')) {
+                    items.add('connections_section');
+                  }
                   if (AppConfigService.instance.isFeatureEnabled(
                     'brand_partners',
-                  )) {
+                  ) || AppConfigService.instance.isWidgetEnabled('brand_partners')) {
                     items.add('brand_partners');
                   }
 

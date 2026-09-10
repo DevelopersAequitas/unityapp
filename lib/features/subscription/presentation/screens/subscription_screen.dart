@@ -1,8 +1,7 @@
 // ignore_for_file: use_null_aware_elements
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:iconsax/iconsax.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:unity/core/constants/app_environment.dart';
@@ -22,23 +21,26 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/razorpay_payment_service.dart';
-import 'package:unity/services/app_config_service.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/utils/membership_api_dates.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   final void Function(String planCode)? onPurchased;
   final bool hideMonthlyPlans;
+  final bool isPostApproval;
 
   const SubscriptionScreen({
     super.key,
     this.onPurchased,
     this.hideMonthlyPlans = false,
+    this.isPostApproval = false,
   });
 
   static Route<void> route({
     void Function(String planCode)? onPurchased,
     bool hideMonthlyPlans = false,
+    bool isPostApproval = false,
   }) {
     return MaterialPageRoute(
       builder: (_) => BlocProvider(
@@ -47,6 +49,7 @@ class SubscriptionScreen extends StatefulWidget {
         child: SubscriptionScreen(
           onPurchased: onPurchased,
           hideMonthlyPlans: hideMonthlyPlans,
+          isPostApproval: isPostApproval,
         ),
       ),
     );
@@ -87,9 +90,201 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     super.dispose();
   }
 
+  void _handleBackOrSkipPress() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColor.cardBackground,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.help_outline_rounded, color: AppColor.primary, size: 24),
+            const SizedBox(width: 8),
+            Text(
+              'Start Free Trial?',
+              style: AppTypography.h3.copyWith(
+                color: AppColor.textPrimary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'You can explore all features of ${AppEnvironment.appName} free for 3 days without making any payment right now.',
+          style: AppTypography.bodySmall.copyWith(
+            color: AppColor.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'Stay on Plans',
+              style: AppTypography.button.copyWith(
+                color: AppColor.textSecondary,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.primary,
+              foregroundColor: AppColor.textOnPrimary,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _startFreeTrialAndProceed();
+            },
+            child: Text(
+              'Start Free Trial',
+              style: AppTypography.button.copyWith(
+                color: AppColor.textOnPrimary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _startFreeTrialAndProceed() async {
+    final authStorage = AuthStorage();
+    await AccessControlService.startFreeTrial(days: 3);
+    await authStorage.setCompletedPostApprovalOffer(true);
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    AppSnackBar.showSuccess(
+      context,
+      'Your 3-day free trial is active! Welcome to ${AppEnvironment.appName}.',
+    );
+    Navigator.of(context).pushAndRemoveUntil(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const MainLayoutScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 600),
+      ),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isFampreneur = AppEnvironment.product == Product.fampreneur;
+
+    if (widget.isPostApproval) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          _handleBackOrSkipPress();
+        },
+        child: Scaffold(
+          backgroundColor: AppColor.postpaidBg,
+          appBar: AppBar(
+            backgroundColor: AppColor.background,
+            elevation: 0.5,
+            automaticallyImplyLeading: false,
+            title: Text(
+              'Choose Your Plan',
+              style: AppTypography.h3.copyWith(
+                color: AppColor.textPrimary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: _startFreeTrialAndProceed,
+                child: Text(
+                  'Skip (3-Day Trial)',
+                  style: TextStyle(
+                    color: AppColor.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: BlocConsumer<SubscriptionBloc, SubscriptionState>(
+            listener: _handleStateListener,
+            builder: (context, state) {
+              if (state is SubscriptionPlansLoaded) {
+                _cachedHistory = state.history;
+              }
+
+              final plans = _getPlansFromState(state);
+              final isLoading = state is SubscriptionLoading;
+              final isCheckingOut =
+                  state is SubscriptionCheckoutLoading ||
+                  state is PaymentVerifyingState;
+
+              final history = _cachedHistory;
+              final profileMap =
+                  MembersCacheService.instance.currentUserProfile;
+
+              final activeSubscription = _findActiveHistory(history);
+              final activePlan = _resolveActivePlan(
+                plans: plans,
+                activeSub: activeSubscription,
+                profileMap: profileMap,
+              );
+
+              if (plans.isNotEmpty && _selectedPlanCodeNotifier.value == null) {
+                if (activePlan != null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _selectedPlanCodeNotifier.value = activePlan.code;
+                  });
+                } else {
+                  final initialCode = _getMiddlePlanCode(plans);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _selectedPlanCodeNotifier.value = initialCode;
+                  });
+                }
+              }
+
+              return Stack(
+                children: [
+                  _buildUpgradePlansTab(
+                    plans: plans,
+                    activePlan: activePlan,
+                    activeSubscription: activeSubscription,
+                    profileMap: profileMap,
+                    isLoading: isLoading,
+                  ),
+                  if (isCheckingOut)
+                    Container(
+                      color: AppColor.overlayLight,
+                      child: const Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(),
+                            SizedBox(height: 16),
+                            Text(
+                              'Processing Membership...',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+    }
 
     return DefaultTabController(
       length: 2,
@@ -219,6 +414,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     required Map<String, dynamic>? profileMap,
   }) {
     if (plans.isEmpty) return null;
+
+    // In post-approval mode, user has just been approved and has NOT purchased any plan yet.
+    if (widget.isPostApproval) {
+      return null;
+    }
 
     // 1. Check if user is Free
     if (AccessControlService.isFreePeer) {
@@ -389,14 +589,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       }
     }
 
-    // 4. Default Pro to 1 Year plan if exists
-    if (AccessControlService.isPro) {
+    // 4. Default Pro to 1 Year plan if verified active subscription or future end date exists
+    if (AccessControlService.isPro && (activeSub != null || AccessControlService.membershipEndsAt != null)) {
       for (final p in plans) {
         if (p.durationMonths == 12 || p.name.toLowerCase().contains('1 year') || p.name.toLowerCase().contains('annual')) {
           return p;
         }
       }
-      return plans.first;
     }
 
     return null;
@@ -445,6 +644,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
       await AccessControlService.initFromProfile(state.responseData);
       await AccessControlService.refreshFromServerIfPossible();
+      if (widget.isPostApproval) {
+        final authStorage = AuthStorage();
+        await authStorage.setCompletedPostApprovalOffer(true);
+      }
       if (!mounted) return;
       widget.onPurchased?.call(_selectedPlanCodeNotifier.value ?? '');
 
@@ -480,7 +683,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              onPressed: () => Navigator.pop(ctx),
+              onPressed: () {
+                Navigator.pop(ctx);
+                if (widget.isPostApproval && mounted) {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    PageRouteBuilder(
+                      pageBuilder: (context, animation, secondaryAnimation) =>
+                          const MainLayoutScreen(),
+                      transitionsBuilder:
+                          (context, animation, secondaryAnimation, child) {
+                            return FadeTransition(opacity: animation, child: child);
+                          },
+                      transitionDuration: const Duration(milliseconds: 600),
+                    ),
+                    (route) => false,
+                  );
+                }
+              },
               child: const Text('OK'),
             ),
           ],
@@ -566,6 +785,166 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     }
   }
 
+  Widget _buildPostApprovalHeader() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColor.primary.withValues(alpha: 0.12),
+            AppColor.primary.withValues(alpha: 0.04),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColor.primary.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColor.primary.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.verified_rounded,
+              color: AppColor.primary,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Application Approved! 🎉',
+                  style: AppTypography.h3.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColor.textPrimary,
+                    fontSize: 18,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Welcome to ${AppEnvironment.appName}! Select a membership plan to unlock all features, or start your 3-Day Free Trial below.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPostApprovalTrialSection() {
+    return Container(
+      margin: const EdgeInsets.only(top: 8, bottom: 24),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColor.cardBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColor.primary.withValues(alpha: 0.25),
+          width: 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.primary.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColor.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.bolt_rounded,
+                  color: AppColor.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Not ready to purchase right now?',
+                      style: AppTypography.bodyMedium.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColor.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Start your 3-day free trial right now',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColor.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Enjoy full, unrestricted access to all features for 3 days. No upfront payment required.',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.textSecondary,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: AppColor.primary, width: 1.0),
+              foregroundColor: AppColor.primary,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: _startFreeTrialAndProceed,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.play_circle_outline_rounded, size: 20, color: AppColor.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'Start 3-Day Free Trial',
+                  style: AppTypography.button.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColor.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildUpgradePlansTab({
     required List<SubscriptionPlan> plans,
     required SubscriptionPlan? activePlan,
@@ -596,13 +975,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.isPostApproval) _buildPostApprovalHeader(),
               const SizedBox(height: 8),
               const PremiumFeaturesList(),
               const SizedBox(height: 14),
 
               // Plans List
               ...plans.map((plan) {
-                final bool isPlanActive = activePlan != null &&
+                final bool isPlanActive = !widget.isPostApproval && activePlan != null &&
                     ((plan.id.isNotEmpty && activePlan.id.isNotEmpty && plan.id == activePlan.id) ||
                      (plan.code.isNotEmpty && activePlan.code.isNotEmpty && plan.code == activePlan.code) ||
                      (plan.slug.isNotEmpty && activePlan.slug.isNotEmpty && plan.slug == activePlan.slug) ||
@@ -627,6 +1007,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   },
                 );
               }),
+              if (widget.isPostApproval) _buildPostApprovalTrialSection(),
               const SizedBox(height: 20),
             ],
           ),

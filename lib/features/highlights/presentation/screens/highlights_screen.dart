@@ -4,6 +4,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/collaborations/presentation/bloc/collaborations_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -91,22 +92,25 @@ class _HighlightsScreenState extends State<HighlightsScreen> with AutomaticKeepA
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final profileState = context.watch<ProfileBloc>().state;
-    final profile = profileState is ProfileSuccess
-        ? profileState.profile
-        : null;
+    return ListenableBuilder(
+      listenable: AppConfigService.instance,
+      builder: (context, _) {
+        final profileState = context.watch<ProfileBloc>().state;
+        final profile = profileState is ProfileSuccess
+            ? profileState.profile
+            : null;
 
-    final homeState = context.watch<HomeBloc>().state;
+        final homeState = context.watch<HomeBloc>().state;
 
-    final allSections = HighlightHelper.getSections(
-      context,
-      launchUrl: _launchExternalUrl,
-      profile: profile,
-      meetingRequestsCount: homeState.meetingRequestsCount,
-      includeLogout: false,
-    );
+        final allSections = HighlightHelper.getSections(
+          context,
+          launchUrl: _launchExternalUrl,
+          profile: profile,
+          meetingRequestsCount: homeState.meetingRequestsCount,
+          includeLogout: false,
+        );
 
-    final query = _searchQuery.trim().toLowerCase();
+        final query = _searchQuery.trim().toLowerCase();
     final filteredSections = query.isEmpty
         ? allSections
         : allSections
@@ -284,6 +288,8 @@ class _HighlightsScreenState extends State<HighlightsScreen> with AutomaticKeepA
           ),
         ),
       ),
+    );
+      },
     );
   }
 

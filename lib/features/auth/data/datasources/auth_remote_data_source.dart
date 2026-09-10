@@ -9,6 +9,10 @@ import 'package:unity/core/constants/api_endpoints.dart';
 
 abstract class AuthRemoteDataSource {
   Future<bool> register(RegisterParams params);
+  Future<Map<String, dynamic>> validatePersonalInfo({
+    required String email,
+    required String phone,
+  });
   Future<List<CategoryModel>> getMainCategories();
   Future<List<CategoryModel>> getSubCategories(int mainCategoryId);
 }
@@ -18,6 +22,77 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final AuthStorage authStorage = AuthStorage();
 
   AuthRemoteDataSourceImpl(this.apiService);
+
+  @override
+  Future<Map<String, dynamic>> validatePersonalInfo({
+    required String email,
+    required String phone,
+  }) async {
+    final trimmedEmail = email.trim();
+    final trimmedPhone = phone.trim();
+
+    bool emailAvailable = true;
+    bool phoneAvailable = true;
+    String? emailMessage;
+    String? phoneMessage;
+
+    // Send validation probe to registration endpoint.
+    // Omitting first_name forces Laravel to validate uniqueness rules without creating an account.
+    final response = await apiService.post(
+      ApiEndpoints.register,
+      body: {
+        'email': trimmedEmail,
+        'phone': trimmedPhone,
+      },
+      requiresAuth: false,
+    );
+
+    if (response.statusCode == 422) {
+      try {
+        final data = jsonDecode(response.body);
+        if (data is Map<String, dynamic> && data['errors'] is Map) {
+          final errors = data['errors'] as Map<String, dynamic>;
+
+          if (errors.containsKey('email')) {
+            final errList = errors['email'];
+            final errStr =
+                (errList is List ? errList.first : errList).toString();
+            final lower = errStr.toLowerCase();
+            if (lower.contains('taken') ||
+                lower.contains('already') ||
+                lower.contains('registered') ||
+                lower.contains('exists')) {
+              emailAvailable = false;
+              emailMessage = errStr;
+            }
+          }
+
+          if (errors.containsKey('phone')) {
+            final errList = errors['phone'];
+            final errStr =
+                (errList is List ? errList.first : errList).toString();
+            final lower = errStr.toLowerCase();
+            if (lower.contains('taken') ||
+                lower.contains('already') ||
+                lower.contains('registered') ||
+                lower.contains('exists')) {
+              phoneAvailable = false;
+              phoneMessage = errStr;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    return {
+      'emailAvailable': emailAvailable,
+      'phoneAvailable': phoneAvailable,
+      'emailMessage': emailMessage ??
+          (emailAvailable ? null : 'This email is already registered.'),
+      'phoneMessage': phoneMessage ??
+          (phoneAvailable ? null : 'This phone number is already registered.'),
+    };
+  }
 
   @override
   Future<bool> register(RegisterParams params) async {

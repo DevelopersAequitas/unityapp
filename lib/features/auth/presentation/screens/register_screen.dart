@@ -26,10 +26,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
-    // Retain existing flavor or dev environment during registration in debug builds
-    if (kDebugMode && AppEnvironment.flavor != Flavor.dev) {
-      // In debug mode, preserve current flavor or allow dev testing
-    }
+    // Always reset registration state cleanly when entering RegisterScreen
+    context.read<RegisterBloc>().add(const ResetRegister());
+
     debugPrint(
       '[RegisterScreen] AppEnvironment.flavor is ${AppEnvironment.flavor.name} (${AppEnvironment.baseUrl})',
     );
@@ -48,6 +47,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocListener<RegisterBloc, RegisterState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          (current.status == RegisterStatus.success ||
+              current.status == RegisterStatus.error),
       listener: (context, state) {
         if (state.status == RegisterStatus.success) {
           final isReviewRequiredApp =

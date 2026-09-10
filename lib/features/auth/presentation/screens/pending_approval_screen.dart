@@ -10,7 +10,12 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/screen/login_screen.dart';
+import 'package:unity/screen/welcomescreen.dart';
+import 'package:unity/features/auth/presentation/screens/register_screen.dart';
+import 'package:unity/features/auth/presentation/bloc/register_bloc.dart';
+import 'package:unity/features/auth/presentation/bloc/register_event.dart';
 import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
@@ -33,6 +38,8 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
   Timer? _pollingTimer;
   bool _isCheckingStatus = false;
   bool _isApproved = false;
+  bool _isRejected = false;
+  String? _rejectionReason;
 
   @override
   void initState() {
@@ -50,7 +57,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
   void _startPeriodicApprovalCheck() {
     _pollingTimer?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (!_isCheckingStatus && !_isApproved) {
+      if (!_isCheckingStatus && !_isApproved && !_isRejected) {
         _checkStatus(isAutoPoll: true);
       }
     });
@@ -70,7 +77,10 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
       if (token == null || token.isEmpty) {
         if (!isAutoPoll && mounted) {
           setState(() => _isCheckingStatus = false);
-          _navigateToLogin();
+          AppSnackBar.showInfo(
+            context,
+            'Your account is under review by the community team. We will notify you once approved!',
+          );
         }
         return;
       }
@@ -96,6 +106,28 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
         final isApprovedFlag = data['is_approved'];
         final isActiveFlag = data['is_active'];
 
+        // 1. Check if application was rejected/declined
+        final isRejected = status == 'rejected' ||
+            status == 'declined' ||
+            status == 'disapproved' ||
+            status == 'cancelled';
+
+        if (isRejected) {
+          _isRejected = true;
+          _pollingTimer?.cancel();
+          await _authStorage.clearPendingApproval();
+          await _authStorage.clearToken();
+          if (mounted) {
+            setState(() {
+              _rejectionReason = data['rejection_reason']?.toString() ??
+                  data['reason']?.toString() ??
+                  data['remarks']?.toString();
+              _isCheckingStatus = false;
+            });
+          }
+          return;
+        }
+
         final isStillPending = status == 'pending' ||
             status == 'under_review' ||
             status == 'review' ||
@@ -117,6 +149,19 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
             HapticFeedback.mediumImpact();
             context.read<AuthBloc>().add(AuthLoggedIn(token));
             AppSnackBar.showSuccess(context, 'Account approved! Welcome to ${AppEnvironment.appName}!');
+
+            final bool isFampreneur = AppEnvironment.product == Product.fampreneur;
+            final bool hasCompletedOffer = await _authStorage.hasCompletedPostApprovalOffer();
+            if (!mounted) return;
+
+            if (isFampreneur && !hasCompletedOffer) {
+              Navigator.of(context).pushAndRemoveUntil(
+                SubscriptionScreen.route(isPostApproval: true),
+                (route) => false,
+              );
+              return;
+            }
+
             Navigator.of(context).pushAndRemoveUntil(
               PageRouteBuilder(
                 pageBuilder: (context, animation, secondaryAnimation) =>
@@ -132,6 +177,28 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
           }
           return;
         }
+      } else if (response.statusCode == 403) {
+        // HTTP 403 Forbidden indicates application rejected or account deactivated
+        _isRejected = true;
+        _pollingTimer?.cancel();
+        await _authStorage.clearPendingApproval();
+        await _authStorage.clearToken();
+
+        String? reason;
+        try {
+          final body = jsonDecode(response.body);
+          if (body is Map<String, dynamic>) {
+            reason = body['message']?.toString() ?? body['reason']?.toString();
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          setState(() {
+            _rejectionReason = reason;
+            _isCheckingStatus = false;
+          });
+        }
+        return;
       }
 
       if (!isAutoPoll && mounted) {
@@ -149,8 +216,35 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
     }
   }
 
+  void _navigateToWelcome() async {
+    _pollingTimer?.cancel();
+    await _authStorage.clearPendingApproval();
+    await _authStorage.clearToken();
+    if (mounted) {
+      context.read<RegisterBloc>().add(const ResetRegister());
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+        (route) => false,
+      );
+    }
+  }
+
+  void _navigateToRegister() async {
+    _pollingTimer?.cancel();
+    await _authStorage.clearPendingApproval();
+    await _authStorage.clearToken();
+    if (mounted) {
+      context.read<RegisterBloc>().add(const ResetRegister());
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const RegisterScreen()),
+        (route) => false,
+      );
+    }
+  }
+
   void _navigateToLogin() async {
     _pollingTimer?.cancel();
+    await _authStorage.clearPendingApproval();
     await _authStorage.clearToken();
     if (mounted) {
       Navigator.of(context).pushAndRemoveUntil(
@@ -177,7 +271,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
               height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: primaryColor.withValues(alpha: 0.08),
+                color: (_isRejected ? const Color(0xFFEF4444) : primaryColor).withValues(alpha: 0.08),
               ),
             ).animate().fadeIn(duration: 800.ms),
           ),
@@ -189,7 +283,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
               height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF0FAD91).withValues(alpha: 0.06),
+                color: (_isRejected ? const Color(0xFFF97316) : const Color(0xFF0FAD91)).withValues(alpha: 0.06),
               ),
             ).animate().fadeIn(duration: 800.ms),
           ),
@@ -241,7 +335,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                         ),
                       ],
                       border: Border.all(
-                        color: const Color(0xFFF1F5F9),
+                        color: _isRejected ? const Color(0xFFFEE2E2) : const Color(0xFFF1F5F9),
                         width: 1.5,
                       ),
                     ),
@@ -257,34 +351,41 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                               height: 90,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: primaryColor.withValues(alpha: 0.08),
+                                color: (_isRejected
+                                        ? const Color(0xFFEF4444)
+                                        : primaryColor)
+                                    .withValues(alpha: 0.08),
                               ),
                             )
                                 .animate(onPlay: (c) => c.repeat(reverse: true))
-                                .scale(begin: const Offset(1, 1), end: const Offset(1.18, 1.18), duration: 1800.ms),
+                                .scale(
+                                  begin: const Offset(1, 1),
+                                  end: const Offset(1.18, 1.18),
+                                  duration: 1800.ms,
+                                ),
                             Container(
                               width: 72,
                               height: 72,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: LinearGradient(
-                                  colors: [
-                                    primaryColor,
-                                    primaryColor.withValues(alpha: 0.85),
-                                  ],
+                                  colors: _isRejected
+                                      ? [const Color(0xFFEF4444), const Color(0xFFDC2626)]
+                                      : [primaryColor, primaryColor.withValues(alpha: 0.85)],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: primaryColor.withValues(alpha: 0.3),
+                                    color: (_isRejected ? const Color(0xFFEF4444) : primaryColor)
+                                        .withValues(alpha: 0.3),
                                     blurRadius: 16,
                                     offset: const Offset(0, 6),
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Iconsax.shield_tick,
+                              child: Icon(
+                                _isRejected ? Iconsax.close_circle : Iconsax.shield_tick,
                                 color: Colors.white,
                                 size: 34,
                               ),
@@ -298,9 +399,11 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
+                            color: _isRejected ? const Color(0xFFFEE2E2) : const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFFDE68A)),
+                            border: Border.all(
+                              color: _isRejected ? const Color(0xFFFECACA) : const Color(0xFFFDE68A),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -308,20 +411,20 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                               Container(
                                 width: 7,
                                 height: 7,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFD97706),
+                                decoration: BoxDecoration(
+                                  color: _isRejected ? const Color(0xFFDC2626) : const Color(0xFFD97706),
                                   shape: BoxShape.circle,
                                 ),
                               )
                                   .animate(onPlay: (c) => c.repeat(reverse: true))
                                   .scale(begin: const Offset(0.8, 0.8), end: const Offset(1.3, 1.3), duration: 800.ms),
                               const SizedBox(width: 7),
-                              const Text(
-                                'UNDER REVIEW',
+                              Text(
+                                _isRejected ? 'APPLICATION DECLINED' : 'UNDER REVIEW',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF92400E),
+                                  color: _isRejected ? const Color(0xFF991B1B) : const Color(0xFF92400E),
                                   letterSpacing: 0.8,
                                 ),
                               ),
@@ -333,7 +436,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
                         // Heading
                         Text(
-                          'Application Submitted',
+                          _isRejected ? 'Application Not Approved' : 'Application Submitted',
                           style: AppTypography.headingMedium.copyWith(
                             fontWeight: FontWeight.bold,
                             fontSize: 21,
@@ -346,7 +449,9 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
                         // Subtitle Explanation
                         Text(
-                          'Your profile details have been submitted and are being reviewed by the community team. Once approved, the app will log you in automatically.',
+                          _isRejected
+                              ? 'Thank you for your interest in ${AppEnvironment.appName}. After reviewing your details, the community administrators were unable to approve your application at this time.'
+                              : 'Your profile details have been submitted and are being reviewed by the community team. Once approved, the app will log you in automatically.',
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColor.textSecondary,
                             height: 1.5,
@@ -355,26 +460,95 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                           textAlign: TextAlign.center,
                         ),
 
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 20),
 
-                        // Steps Progress Indicator
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                        // When rejected: show note / support message
+                        if (_isRejected) ...[
+                          if (_rejectionReason != null && _rejectionReason!.trim().isNotEmpty) ...[
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFFEE2E2)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: const [
+                                      Icon(Iconsax.info_circle, size: 16, color: Color(0xFFB91C1C)),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'Reason:',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFFB91C1C),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    _rejectionReason!,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF7F1D1D),
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ] else ...[
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Iconsax.message_question, size: 18, color: Color(0xFF64748B)),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'If you believe this is a mistake or have questions, please reach out to our team.',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: AppColor.textSecondary,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ] else ...[
+                          // Steps Progress Indicator
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: Row(
+                              children: [
+                                _buildStepDot(Icons.check_rounded, 'Registered', true),
+                                _buildStepConnector(true),
+                                _buildStepDot(Icons.hourglass_top_rounded, 'Review', true, isCurrent: true),
+                                _buildStepConnector(false),
+                                _buildStepDot(Icons.lock_open_rounded, 'Access', false),
+                              ],
+                            ),
                           ),
-                          child: Row(
-                            children: [
-                              _buildStepDot(Icons.check_rounded, 'Registered', true),
-                              _buildStepConnector(true),
-                              _buildStepDot(Icons.hourglass_top_rounded, 'Review', true, isCurrent: true),
-                              _buildStepConnector(false),
-                              _buildStepDot(Icons.lock_open_rounded, 'Access', false),
-                            ],
-                          ),
-                        ),
+                        ],
                       ],
                     ),
                   ).animate().fadeIn(duration: 600.ms).scale(begin: const Offset(0.95, 0.95), end: const Offset(1, 1)),
@@ -395,23 +569,17 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                         elevation: 2,
                         shadowColor: primaryColor.withValues(alpha: 0.4),
                       ),
-                      onPressed: _isCheckingStatus ? null : () => _checkStatus(isAutoPoll: false),
-                      child: _isCheckingStatus
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Row(
+                      onPressed: _isRejected
+                          ? _navigateToWelcome
+                          : (_isCheckingStatus ? null : () => _checkStatus(isAutoPoll: false)),
+                      child: _isRejected
+                          ? Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: const [
-                                Icon(Iconsax.refresh, size: 18),
+                                Icon(Icons.home_rounded, size: 18),
                                 SizedBox(width: 8),
                                 Text(
-                                  'Check Approval Status',
+                                  'Back to Home',
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
@@ -419,26 +587,52 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                                   ),
                                 ),
                               ],
-                            ),
+                            )
+                          : _isCheckingStatus
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: const [
+                                    Icon(Iconsax.refresh, size: 18),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'Check Approval Status',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                     ),
                   ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.2, end: 0),
 
-                  const SizedBox(height: 12),
+                  if (!_isRejected) ...[
+                    const SizedBox(height: 12),
 
-                  // 4. Secondary Action (Sign out)
-                  TextButton(
-                    onPressed: _navigateToLogin,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColor.textSecondary,
-                    ),
-                    child: Text(
-                      'Sign In with Another Account',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColor.textSecondary,
-                        fontWeight: FontWeight.w600,
+                    // 4. Secondary Action
+                    TextButton(
+                      onPressed: _navigateToLogin,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColor.textSecondary,
                       ),
-                    ),
-                  ).animate().fadeIn(delay: 400.ms),
+                      child: Text(
+                        'Sign In with Another Account',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColor.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ).animate().fadeIn(delay: 400.ms),
+                  ],
 
                   const SizedBox(height: 6),
                 ],

@@ -69,6 +69,33 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
         .join(' ');
   }
 
+  static List<csc.City>? _cachedCscCities;
+
+  Future<List<Map<String, dynamic>>> _getLocalCities(String query) async {
+    try {
+      _cachedCscCities ??= await csc.getCountryCities('IN');
+      final q = query.trim().toLowerCase();
+      final filtered = q.isEmpty
+          ? _cachedCscCities!.take(50)
+          : _cachedCscCities!
+              .where((c) => c.name.toLowerCase().contains(q))
+              .take(50);
+
+      return filtered.map((c) {
+        return {
+          'id': c.name,
+          'name': c.name,
+          'state': c.stateCode,
+          'country': 'India',
+          'formatted_location': '${c.name}, ${c.stateCode}, India',
+        };
+      }).toList();
+    } catch (e) {
+      debugPrint('[CitySearch] Error loading local cities: $e');
+      return [];
+    }
+  }
+
   Future<void> _fetchCities(String query) async {
     if (!mounted) return;
     setState(() {
@@ -78,67 +105,65 @@ class _CitySearchBottomSheetState extends State<CitySearchBottomSheet> {
 
     try {
       final titleCasedQuery = _toTitleCase(query.trim());
+      List<dynamic> items = [];
 
-      final response = await _apiService.get(
-        '/cities?search=${Uri.encodeComponent(titleCasedQuery)}',
-        requiresAuth: true,
-      );
-
-      if (!mounted) return;
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final Map<String, dynamic> data = jsonDecode(response.body);
-        if (data['success'] == true && data['data'] != null) {
-          final items = data['data']['items'] as List? ?? [];
-
-          if (items.isNotEmpty || query.trim().isEmpty) {
-            setState(() {
-              _cities = items;
-              _isLoading = false;
-            });
-            return;
+      // 1. Try active flavor backend /cities endpoint
+      try {
+        final response = await _apiService.get(
+          '/cities?search=${Uri.encodeComponent(titleCasedQuery)}',
+          requiresAuth: false,
+        );
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          final Map<String, dynamic> data = jsonDecode(response.body);
+          if (data['success'] == true && data['data'] != null) {
+            items = data['data']['items'] as List? ?? [];
           }
+        }
+      } catch (e) {
+        debugPrint('[CitySearch] Active flavor API error: $e');
+      }
 
-          if (titleCasedQuery != query.trim()) {
-            final fallbackResponse = await _apiService.get(
-              '/cities?search=${Uri.encodeComponent(query.trim())}',
-              requiresAuth: true,
-            );
-            if (!mounted) return;
-            if (fallbackResponse.statusCode == 200 ||
-                fallbackResponse.statusCode == 201) {
-              final fallbackData =
-                  jsonDecode(fallbackResponse.body) as Map<String, dynamic>;
-              if (fallbackData['success'] == true &&
-                  fallbackData['data'] != null) {
-                final fallbackItems =
-                    fallbackData['data']['items'] as List? ?? [];
-                setState(() {
-                  _cities = fallbackItems;
-                  _isLoading = false;
-                });
-                return;
-              }
+      // 2. If flavor database is unseeded (total: 0), fallback to central API with 4,200 cities
+      if (items.isEmpty) {
+        try {
+          final fallbackResponse = await _apiService.get(
+            'https://peersunity.com/api/v1/cities?search=${Uri.encodeComponent(titleCasedQuery)}',
+            requiresAuth: false,
+          );
+          if (fallbackResponse.statusCode == 200 ||
+              fallbackResponse.statusCode == 201) {
+            final Map<String, dynamic> fallbackData =
+                jsonDecode(fallbackResponse.body);
+            if (fallbackData['success'] == true &&
+                fallbackData['data'] != null) {
+              items = fallbackData['data']['items'] as List? ?? [];
             }
           }
-
-          setState(() {
-            _cities = items;
-            _isLoading = false;
-          });
-          return;
+        } catch (e) {
+          debugPrint('[CitySearch] Fallback central API error: $e');
         }
       }
 
+      // 3. If still empty (e.g. offline), fallback to local country_state_city package
+      if (items.isEmpty) {
+        items = await _getLocalCities(query);
+      }
+
+      if (!mounted) return;
+
       setState(() {
-        _errorMessage = 'Failed to load cities';
+        _cities = items;
         _isLoading = false;
+        _errorMessage = null;
       });
     } catch (e) {
+      if (!mounted) return;
+      final local = await _getLocalCities(query);
       if (mounted) {
         setState(() {
-          _errorMessage = 'Error: ${e.toString()}';
+          _cities = local;
           _isLoading = false;
+          _errorMessage = local.isEmpty ? 'Failed to load cities' : null;
         });
       }
     }

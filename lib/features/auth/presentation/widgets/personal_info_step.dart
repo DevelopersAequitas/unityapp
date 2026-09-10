@@ -6,12 +6,14 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:unity/features/auth/presentation/bloc/register_bloc.dart';
 import 'package:unity/features/auth/presentation/bloc/register_event.dart';
+import 'package:unity/features/auth/presentation/bloc/register_state.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:unity/widgets/phone_input_text_field.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 
 class PersonalInfoStep extends StatefulWidget {
   const PersonalInfoStep({super.key});
@@ -140,11 +142,9 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error picking image: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
+        AppSnackBar.showError(
+          context,
+          'Error picking image: ${e.toString()}',
         );
       }
     }
@@ -206,221 +206,299 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
       });
     }
 
-    if (isFormValid) {
-      final combinedPhone =
-          '$_selectedCountryCode${_phoneController.text.trim()}';
-      context.read<RegisterBloc>().add(
-        UpdatePersonalInfo(
-          firstName: _firstNameController.text.trim(),
-          lastName: _lastNameController.text.trim(),
-          email: _emailController.text.trim(),
-          phone: combinedPhone,
-          cityOfResidence: _selectedCityName.isNotEmpty
-              ? _selectedCityName
-              : _cityController.text.trim(),
-          state: _selectedState,
-          country: _selectedCountry,
-          profileImageFile: _selectedImage,
-        ),
-      );
-      context.read<RegisterBloc>().add(const NextStep());
-    }
+    if (!isFormValid) return;
+
+    final email = _emailController.text.trim();
+    final phoneDigits = _phoneController.text.trim();
+    final combinedPhone = '$_selectedCountryCode$phoneDigits';
+
+    context.read<RegisterBloc>().add(
+          ValidateAndProceedPersonalInfo(
+            firstName: _firstNameController.text.trim(),
+            lastName: _lastNameController.text.trim(),
+            email: email,
+            phone: combinedPhone,
+            cityOfResidence: _selectedCityName.isNotEmpty
+                ? _selectedCityName
+                : _cityController.text.trim(),
+            state: _selectedState,
+            country: _selectedCountry,
+            profileImageFile: _selectedImage,
+          ),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
-    return AutofillGroup(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+    return BlocConsumer<RegisterBloc, RegisterState>(
+      listener: (context, state) {
+        if (state.emailError != null || state.phoneError != null) {
+          _formKey.currentState?.validate();
+          if (state.emailError != null && state.phoneError != null) {
+            AppSnackBar.showError(
+              context,
+              'Email and phone number are already registered. Please login or use different details.',
+            );
+          } else if (state.emailError != null) {
+            AppSnackBar.showError(
+              context,
+              state.emailError!,
+            );
+          } else if (state.phoneError != null) {
+            AppSnackBar.showError(
+              context,
+              state.phoneError!,
+            );
+          }
+        }
+      },
+      builder: (context, state) {
+        return AutofillGroup(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Stack(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    GestureDetector(
-                      onTap: _showImageSourceDialog,
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.grey.shade100,
-                          border: Border.all(
-                            color: _showImageError
-                                ? Colors.red.shade700
-                                : AppColor.buttonbackgroundcolor,
-                            width: 2,
+                    Stack(
+                      children: [
+                        GestureDetector(
+                          onTap: _showImageSourceDialog,
+                          child: Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.grey.shade100,
+                              border: Border.all(
+                                color: _showImageError
+                                    ? Theme.of(context).colorScheme.error
+                                    : AppColor.buttonbackgroundcolor,
+                                width: 2,
+                              ),
+                            ),
+                            child: ClipOval(
+                              child: _selectedImage != null
+                                  ? Image.file(_selectedImage!, fit: BoxFit.cover)
+                                  : Icon(
+                                      Icons.person,
+                                      size: 40,
+                                      color: Colors.grey.shade400,
+                                    ),
+                            ),
                           ),
                         ),
-                        child: ClipOval(
-                          child: _selectedImage != null
-                              ? Image.file(_selectedImage!, fit: BoxFit.cover)
-                              : Icon(
-                                  Icons.person,
-                                  size: 40,
-                                  color: Colors.grey.shade400,
-                                ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: GestureDetector(
+                            onTap: _showImageSourceDialog,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: AppColor.buttonbackgroundcolor,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 1.5),
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt,
+                                size: 12,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: GestureDetector(
-                        onTap: _showImageSourceDialog,
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: AppColor.buttonbackgroundcolor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.5),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Profile Picture *',
+                            style: AppTypography.inputLabel.withColor(
+                              Colors.grey.shade700,
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.camera_alt,
-                            size: 12,
-                            color: Colors.white,
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(
+                            onPressed: _showImageSourceDialog,
+                            icon: const Icon(
+                              Icons.add_a_photo,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                            label: Text(
+                              _selectedImage != null
+                                  ? 'Change Picture'
+                                  : 'Select Picture',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColor.buttonbackgroundcolor,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Profile Picture *',
-                        style: AppTypography.inputLabel.withColor(
-                          Colors.grey.shade700,
-                        ),
+                if (_showImageError) ...[
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4.0),
+                    child: Text(
+                      'Profile picture is required',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 12,
                       ),
-                      const SizedBox(height: 8),
-                      ElevatedButton.icon(
-                        onPressed: _showImageSourceDialog,
-                        icon: const Icon(
-                          Icons.add_a_photo,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                        label: Text(
-                          _selectedImage != null
-                              ? 'Change Picture'
-                              : 'Select Picture',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.buttonbackgroundcolor,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
+                ],
+                const SizedBox(height: 24),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: CustomTextField(
+                        controller: _firstNameController,
+                        label: 'First Name',
+                        hint: 'First name',
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.givenName],
+                        validator: (value) => value?.isEmpty ?? true
+                            ? 'First name is required'
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: CustomTextField(
+                        controller: _lastNameController,
+                        label: 'Last Name',
+                        hint: 'Last name',
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.familyName],
+                        validator: (value) =>
+                            value?.isEmpty ?? true ? 'Last name is required' : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  controller: _emailController,
+                  label: 'Email',
+                  hint: 'Enter your email address',
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (val) {
+                    if (state.emailError != null) {
+                      context.read<RegisterBloc>().add(
+                            const ClearIdentifierErrors(
+                              clearEmail: true,
+                              clearPhone: false,
+                            ),
+                          );
+                      _formKey.currentState?.validate();
+                    }
+                  },
+                  validator: (value) {
+                    if (value?.isEmpty ?? true) return 'Email is required';
+                    if (!RegExp(
+                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                    ).hasMatch(value!)) {
+                      return 'Enter a valid email';
+                    }
+                    if (state.emailError != null) {
+                      return state.emailError;
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                PhoneInputTextField(
+                  controller: _phoneController,
+                  label: 'Phone Number',
+                  hint: 'Enter your phone number',
+                  initialCountryCode: _selectedCountryCode,
+                  onCountryCodeChanged: (code) {
+                    setState(() {
+                      _selectedCountryCode = code;
+                    });
+                    if (state.phoneError != null) {
+                      context.read<RegisterBloc>().add(
+                            const ClearIdentifierErrors(
+                              clearEmail: false,
+                              clearPhone: true,
+                            ),
+                          );
+                      _formKey.currentState?.validate();
+                    }
+                  },
+                  onChanged: (val) {
+                    if (state.phoneError != null) {
+                      context.read<RegisterBloc>().add(
+                            const ClearIdentifierErrors(
+                              clearEmail: false,
+                              clearPhone: true,
+                            ),
+                          );
+                      _formKey.currentState?.validate();
+                    }
+                  },
+                  validator: (value) {
+                    if (value?.isEmpty ?? true) return 'Phone number is required';
+                    if (value!.length < 8 || value.length > 15) {
+                      return 'Enter a valid phone number';
+                    }
+                    if (state.phoneError != null) {
+                      return state.phoneError;
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  controller: _cityController,
+                  label: 'City of Residence',
+                  hint: 'Select city',
+                  readOnly: true,
+                  onTap: _handleCityTap,
+                  prefixIcon: Icon(
+                    Icons.location_on_outlined,
+                    size: 20,
+                    color: AppColor.buttonbackgroundcolor,
+                  ),
+                  validator: (value) =>
+                      value?.isEmpty ?? true ? 'City is required' : null,
+                ),
+                const SizedBox(height: 32),
+                PrimaryPillButton(
+                  label: 'Next',
+                  isLoading: state.isCheckingPersonalInfo,
+                  onPressed: state.isCheckingPersonalInfo ? null : _onNext,
                 ),
               ],
             ),
-            if (_showImageError) ...[
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.only(left: 4.0),
-                child: Text(
-                  'Profile picture is required',
-                  style: TextStyle(color: Colors.red.shade700, fontSize: 12),
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: CustomTextField(
-                    controller: _firstNameController,
-                    label: 'First Name',
-                    hint: 'First name',
-                    textCapitalization: TextCapitalization.words,
-                    autofillHints: const [AutofillHints.givenName],
-                    validator: (value) => value?.isEmpty ?? true
-                        ? 'First name is required'
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: CustomTextField(
-                    controller: _lastNameController,
-                    label: 'Last Name',
-                    hint: 'Last name',
-                    textCapitalization: TextCapitalization.words,
-                    autofillHints: const [AutofillHints.familyName],
-                    validator: (value) =>
-                        value?.isEmpty ?? true ? 'Last name is required' : null,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              controller: _emailController,
-              label: 'Email',
-              hint: 'Enter your email address',
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              validator: (value) {
-                if (value?.isEmpty ?? true) return 'Email is required';
-                if (!RegExp(
-                  r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                ).hasMatch(value!)) {
-                  return 'Enter a valid email';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            PhoneInputTextField(
-              controller: _phoneController,
-              label: 'Phone Number',
-              hint: 'Enter your phone number',
-              initialCountryCode: _selectedCountryCode,
-              onCountryCodeChanged: (code) {
-                setState(() {
-                  _selectedCountryCode = code;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              controller: _cityController,
-              label: 'City of Residence',
-              hint: 'Select city',
-              readOnly: true,
-              onTap: _handleCityTap,
-              prefixIcon: Icon(
-                Icons.location_on_outlined,
-                size: 20,
-                color: AppColor.buttonbackgroundcolor,
-              ),
-              validator: (value) =>
-                  value?.isEmpty ?? true ? 'City is required' : null,
-            ),
-            const SizedBox(height: 32),
-            PrimaryPillButton(label: 'Next', onPressed: _onNext),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
+

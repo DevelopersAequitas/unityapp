@@ -68,23 +68,24 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   static final Map<String, String> _defaultLabelsFampreneur = {
-    'app_name': 'Fempreneur Unity',
-    'peer': 'Fem Member',
-    'peers': 'Fem Network',
+    'app_name': 'Fempreneur',
+    'peer': 'Fempreneur Member',
+    'peers': 'Fempreneur Network',
+    'my_peers': 'My Network',
     'peer_request': 'Connection Request',
     'community': 'Fempreneur Forum',
-    'circle': 'Fem-Circle',
-    'circles': 'Fem-Circles',
-    'event': 'Fem Event',
-    'events': 'Fem Events',
-    'coin': 'Fem Coin',
-    'coins': 'Fem Coins',
-    'impact': 'Fem Impact',
+    'circle': 'Circle',
+    'circles': 'Circles',
+    'event': 'Event',
+    'events': 'Events',
+    'coin': 'Fempreneur Coin',
+    'coins': 'Fempreneur Coins',
+    'impact': 'Impact',
     'lives_impacted': 'Impact Score',
-    'coins_earned': 'Fem Coins',
-    'referral': 'Fem Referral',
-    'referrals': 'Fem Referrals',
-    'business_deal': 'Fem Deal',
+    'coins_earned': 'Fempreneur Coins',
+    'referral': 'Referral',
+    'referrals': 'Referrals',
+    'business_deal': 'Fempreneur Deal',
     'p2p_meeting': 'Peer Meeting',
     'testimonial': 'Testimonial',
     'requirement': 'Need',
@@ -96,23 +97,26 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'circulars': 'Announcements',
     'highlights': 'Highlights',
     'chat': 'Messages',
-    'badge': 'Fem Badge',
-    'leaderboard': 'Fem Leaderboard',
+    'badge': 'Fempreneur Badge',
+    'leaderboard': 'Fempreneur Leaderboard',
     'welcome_title': 'Welcome to the Fempreneur Ecosystem',
-    'welcome_subtitle': "Empowering female entrepreneurs network",
-    'join_now': 'Register Now',
-    'share_message': "I am part of Fempreneur, empowering female entrepreneurs network...",
-    'activities_section_title': 'FEM ACTIONS',
-    'impact_section_title': 'FEM IMPACT DASHBOARD',
+    'welcome_subtitle': 'Empowering women entrepreneurs in business and life',
+    'register_button': 'Join Now',
+    'login_button': 'Login',
+    'join_now': 'Join Now',
+    'share_message': 'I am part of Fempreneur, empowering women entrepreneurs in business and life. Join now!',
+    'activities_section_title': 'FEMPRENEUR ACTIONS',
+    'impact_section_title': 'IMPACT DASHBOARD',
     'tier_free': 'Free Member',
-    'tier_basic': 'Fem Member',
-    'tier_premium': 'Premium Fem Member',
-    'tier_investor': 'Fem Investor',
+    'tier_basic': 'Fempreneur Member',
+    'tier_premium': 'Premium Fempreneur Member',
+    'tier_investor': 'Fempreneur Investor',
     'follow_us': 'Follow Us On',
+    'follow_us_on': 'Follow Us On',
     'my_peers_tab': 'My Network',
-    'my_circle_tab': 'Fem-Circle',
+    'my_circle_tab': 'My Circle',
     'home_tab': 'Feed',
-    'post_prompt': 'Share a update...',
+    'post_prompt': 'Share an update...',
     'add_impact': 'Add Impact',
     'activities': 'Activities',
     'peers_impacted': 'Peers Impacted',
@@ -121,7 +125,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'impact_details': 'Impact Details',
     'connections_section_title': 'FEM CONNECTIONS',
     'my_connections': 'My Connections',
-    'circle_directory': 'Circle Directory',
+    'circle_directory': 'Fem-Circle Directory',
     'district_directory': 'District Directory',
     'explore_circles': 'Explore Circles',
     'tap_to_join_circle': 'Tap to join a circle',
@@ -384,7 +388,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'testimonials': true,
     'requirements': true,
     'collaborations': true,
-    'collaboration_ask': false,
+    'collaboration_ask': true,
     'visitor_registration': true,
     'add_impact': true,
     'claim_coins': true,
@@ -393,10 +397,10 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'impact_score': true,
     'badges': true,
     'gratitude_score': false,
-    'circles': false,
+    'circles': true,
     'chat_messaging': true,
     'geo_nearby': false,
-    'circulars': false,
+    'circulars': true,
     'gallery': true,
     'videos': true,
     'meeting_schedule': true,
@@ -408,28 +412,52 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'community_feed': true,
     'leadership_form': true,
     'recommend_peer': true,
+    'peers': true,
+    'invite_friends': false,
+    'last_month_activity': false,
+    'introduced_peers': false,
+    'birthday_anniversary': false,
+    'business_profile': false,
+    'collab_preferences': false,
+    'all_activities': false,
+    'user_posts': false,
+    'subscriptions': false,
+    'menu': true,
+    'help_support': true,
+    'rate_app': true,
+    'share_app': true,
+    'settings': true,
+    'logout': true,
+    'share_profile': true,
+    'qr_code_modal': true,
+    'intro_videos': false,
+    'bookmarks': false,
+    'circle_directory': true,
+    'district_directory': true,
+    'notifications': true,
+    'coins_badge': false,
     'leadership_certificate': false,
     'entrepreneur_certificate': true,
   };
 
   static final Map<String, dynamic> _defaultAppInfoFampreneur = {
     'app_name': 'Fempreneur',
-    'primary_color': '#6a1b9a',
-    'primary_dark_color': '#5700ad',
-    'primary_light_color': '#9c27b0',
-    'primary_ultra_light_color': '#e8f5e9',
-    'secondary_color': '#454545',
-    'secondary_light_color': '#616161',
-    'background_color': '#f5f7fa',
+    'primary_color': '#9c44a2',
+    'primary_dark_color': '#a955b4',
+    'primary_light_color': '#b866be',
+    'primary_ultra_light_color': '#E8F5E9',
+    'secondary_color': '#0F172A',
+    'secondary_light_color': '#475569',
+    'background_color': '#F5F7FA',
     'background_light_color': '#F8F9FA',
     'background_secondary_color': '#F5F7FA',
     'background_dark_color': '#F0F2F5',
     'card_background_color': '#FFFFFF',
     'card_border_color': '#E5E7EB',
-    'text_primary_color': '#272527',
-    'text_secondary_color': '#6b7280',
+    'text_primary_color': '#466186',
+    'text_secondary_color': '#6B7280',
     'splash_bg_color': '#F3E5F5',
-    'playstore_url': 'https://play.google.com/store/apps/details?id=com.greenpreneur.greenpreneur',
+    'playstore_url': 'https://play.google.com/store/apps/details?id=com.fempreneur.fempreneur',
     'appstore_url': 'https://apps.apple.com/app/id1234567890',
   };
 
@@ -522,7 +550,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
           debugPrint('[AppConfig] Rejected because circleLabel "$circleLabel" is not peers');
           return false;
         }
-        if (primaryColor != null && (primaryColor.contains('0f8307') || primaryColor.contains('6a1b9a'))) {
+        if (primaryColor != null && (primaryColor.contains('0f8307') || primaryColor.contains('6a1b9a') || primaryColor.contains('9c44a2'))) {
           debugPrint('[AppConfig] Rejected because primaryColor "$primaryColor" is for another flavor');
           return false;
         }
@@ -538,7 +566,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
         if (circleLabel != null && (circleLabel == 'circle' || circleLabel.contains('fem'))) {
           return false;
         }
-        if (primaryColor != null && (primaryColor.contains('0047ab') || primaryColor.contains('6a1b9a'))) {
+        if (primaryColor != null && (primaryColor.contains('0047ab') || primaryColor.contains('6a1b9a') || primaryColor.contains('9c44a2'))) {
           return false;
         }
         return true;
@@ -547,10 +575,10 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
         if (appName != null && (appName.contains('peers') || appName.contains('greenpreneur'))) {
           return false;
         }
-        if (peerLabel != null && (peerLabel.contains('green') || peerLabel == 'peer')) {
+        if (peerLabel != null && (peerLabel.contains('green') || peerLabel.contains('peers global'))) {
           return false;
         }
-        if (circleLabel != null && (circleLabel.contains('eco') || circleLabel == 'circle')) {
+        if (circleLabel != null && (circleLabel.contains('eco') || circleLabel.contains('green'))) {
           return false;
         }
         if (primaryColor != null && (primaryColor.contains('0047ab') || primaryColor.contains('0f8307'))) {
@@ -707,11 +735,39 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
         }
       }
 
-      // Check icons list for matching icon_name if label not in labels map
+      // 1b. Check membership labels map
+      if (foundVal == null || foundVal.isEmpty) {
+        final memLabels = _configData['membership_labels'];
+        if (memLabels is Map) {
+          if (memLabels.containsKey(key)) {
+            foundVal = memLabels[key]?.toString();
+          } else if (key == 'tier_basic' && memLabels.containsKey('unity_peer')) {
+            foundVal = memLabels['unity_peer']?.toString();
+          } else if (key == 'tier_free' && memLabels.containsKey('free_peer')) {
+            foundVal = memLabels['free_peer']?.toString();
+          } else if (key == 'tier_premium' && memLabels.containsKey('chartered_peer')) {
+            foundVal = memLabels['chartered_peer']?.toString();
+          } else if (key == 'tier_investor' && memLabels.containsKey('charter_investor')) {
+            foundVal = memLabels['charter_investor']?.toString();
+          }
+        }
+      }
+
+      // 1c. Check icons list for matching icon_name if label not in labels map
       if (foundVal == null || foundVal.isEmpty) {
         final iconConfig = getIconConfig('bottom_navigation', key) ??
             getIconConfig('bottom_navigation', 'bottom_nav_${key.replaceAll('_tab', '')}') ??
-            getIconConfig('bottom_navigation', key.replaceAll('_tab', ''));
+            getIconConfig('bottom_navigation', key.replaceAll('_tab', '')) ??
+            getIconConfig('plus_menu', key) ??
+            getIconConfig('plus_menu', 'plus_$key') ??
+            getIconConfig('highlights_grid', key) ??
+            getIconConfig('highlights_grid', 'highlights_$key') ??
+            getIconConfig('impact_dashboard', key) ??
+            getIconConfig('impact_dashboard', 'impact_$key') ??
+            getIconConfig('drawer_menu', key) ??
+            getIconConfig('drawer_menu', 'drawer_$key') ??
+            getIconConfig('menu_screen', key) ??
+            getIconConfig('menu_screen', 'menu_$key');
         if (iconConfig != null && iconConfig['icon_name'] != null) {
           foundVal = iconConfig['icon_name']?.toString();
         }
@@ -721,15 +777,15 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
         // Enforce brand safety on server labels to avoid cross-tenant contamination
         final lower = foundVal.toLowerCase();
         if (AppEnvironment.product == Product.peers) {
-          if (lower.contains('green') || lower.contains('eco-') || lower.contains('fem')) {
+          if (lower.contains('greenpreneur') || lower.contains('fempreneur')) {
             foundVal = null;
           }
         } else if (AppEnvironment.product == Product.greenpreneur) {
-          if (lower.contains('fem')) {
+          if (lower.contains('fempreneur') || lower.contains('peers global') || lower.contains('peers unity')) {
             foundVal = null;
           }
         } else if (AppEnvironment.product == Product.fampreneur) {
-          if (lower.contains('green') || lower.contains('eco-')) {
+          if (lower.contains('greenpreneur') || lower.contains('peers global') || lower.contains('peers unity')) {
             foundVal = null;
           }
         }
@@ -998,6 +1054,16 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     
+    if (infoKey == 'website_url' || infoKey == 'website') {
+      final links = _configData['social_links'];
+      if (links is Map) {
+        final web = links['website'] ?? links['website_url'];
+        if (web != null && web.toString().isNotEmpty) {
+          return web.toString();
+        }
+      }
+    }
+
     if (AppEnvironment.product == Product.fampreneur) {
       return _defaultAppInfoFampreneur[infoKey];
     }
@@ -1016,13 +1082,20 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
       resolvedKey = 'bottom_navigation';
     }
 
-    // Special case: Drawer menu toggles are managed under icons.drawer_menu in the admin panel
-    if (menuType == 'drawer') {
+    // Special case: Drawer menu toggles are managed under icons.drawer_menu or top-level drawer_menu
+    if (resolvedKey == 'drawer_menu') {
       final icons = _configData['icons'];
       if (icons is Map) {
         final list = icons['drawer_menu'];
         if (list is List && list.isNotEmpty) {
           debugPrint('[AppConfig] Found drawer menu in icons.drawer_menu, items: ${list.length}');
+          return list.map((item) => Map<String, dynamic>.from(item)).toList();
+        }
+      }
+      if (_configData['drawer_menu'] is List) {
+        final list = _configData['drawer_menu'] as List;
+        if (list.isNotEmpty) {
+          debugPrint('[AppConfig] Found drawer menu in top-level drawer_menu, items: ${list.length}');
           return list.map((item) => Map<String, dynamic>.from(item)).toList();
         }
       }

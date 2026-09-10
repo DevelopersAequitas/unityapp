@@ -441,10 +441,12 @@ class _LoginOtpVerificationScreenState
             (Route<dynamic> route) => false,
           );
         } else if (state is LoginFailure) {
-          // Show error message - check if it's OTP related
+          // Show error message - check if it's explicitly about an incorrect code
           String errorMessage = state.message;
-          if (errorMessage.toLowerCase().contains('otp') ||
-              errorMessage.toLowerCase().contains('incorrect')) {
+          if (errorMessage.toLowerCase().contains('incorrect') ||
+              errorMessage.toLowerCase().contains('invalid code') ||
+              errorMessage.toLowerCase().contains('wrong') ||
+              errorMessage.toLowerCase().contains('does not match')) {
             errorMessage = 'The entered OTP is incorrect. Please try again';
           }
 

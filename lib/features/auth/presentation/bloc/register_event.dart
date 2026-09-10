@@ -42,6 +42,53 @@ class UpdatePersonalInfo extends RegisterEvent {
       ];
 }
 
+class ValidateAndProceedPersonalInfo extends RegisterEvent {
+  final String firstName;
+  final String lastName;
+  final String email;
+  final String phone;
+  final String cityOfResidence;
+  final String state;
+  final String country;
+  final File? profileImageFile;
+
+  const ValidateAndProceedPersonalInfo({
+    required this.firstName,
+    required this.lastName,
+    required this.email,
+    required this.phone,
+    required this.cityOfResidence,
+    this.state = '',
+    this.country = '',
+    this.profileImageFile,
+  });
+
+  @override
+  List<Object?> get props => [
+        firstName,
+        lastName,
+        email,
+        phone,
+        cityOfResidence,
+        state,
+        country,
+        profileImageFile,
+      ];
+}
+
+class ClearIdentifierErrors extends RegisterEvent {
+  final bool clearEmail;
+  final bool clearPhone;
+
+  const ClearIdentifierErrors({
+    this.clearEmail = true,
+    this.clearPhone = true,
+  });
+
+  @override
+  List<Object?> get props => [clearEmail, clearPhone];
+}
+
 class UpdateBusinessInfo extends RegisterEvent {
   final String businessName;
   final String mainBusinessCategoryId;
@@ -100,4 +147,8 @@ class InitializeReferralCode extends RegisterEvent {
 
   @override
   List<Object?> get props => [referralCode];
+}
+
+class ResetRegister extends RegisterEvent {
+  const ResetRegister();
 }

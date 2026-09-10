@@ -19,11 +19,15 @@ class AccessControlService {
 
   static const _membershipStartsAtKey = 'membership_starts_at';
   static const _membershipEndsAtKey = 'membership_ends_at';
+  static const _trialStartsAtKey = 'trial_starts_at';
+  static const _trialEndsAtKey = 'trial_ends_at';
 
   /// Starts as _unknownStatus so isFreePeer is true until we hear otherwise.
   static String _membershipStatus = _unknownStatus;
   static DateTime? _membershipStartsAt;
   static DateTime? _membershipEndsAt;
+  static DateTime? _trialStartsAt;
+  static DateTime? _trialEndsAt;
 
   /// Returns the cached membership status string (e.g. "free_peer", "member", etc.).
   /// Returns null when status has not been loaded yet.
@@ -36,10 +40,43 @@ class AccessControlService {
   /// Returns the cached membership start date (if any).
   static DateTime? get membershipStartsAt => _membershipStartsAt;
 
-  /// Returns true if user has an active, unexpired Pro membership.
+  /// Returns true if user has an active, unexpired free trial.
+  static bool get isTrialActive {
+    if (_trialEndsAt == null) return false;
+    return _trialEndsAt!.isAfter(DateTime.now().toUtc());
+  }
+
+  /// Remaining days of trial (1..3, or 0 if expired/not active).
+  static int get trialDaysRemaining {
+    if (!isTrialActive || _trialEndsAt == null) return 0;
+    final diff = _trialEndsAt!.difference(DateTime.now().toUtc());
+    final inDays = diff.inDays;
+    return inDays >= 0 ? inDays + 1 : 0;
+  }
+
+  static DateTime? get trialEndsAt => _trialEndsAt;
+  static DateTime? get trialStartsAt => _trialStartsAt;
+
+  /// Starts a free trial for [days] (default 3).
+  static Future<void> startFreeTrial({int days = 3}) async {
+    final now = DateTime.now().toUtc();
+    _trialStartsAt = now;
+    _trialEndsAt = now.add(Duration(days: days));
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_trialStartsAtKey, _trialStartsAt!.toIso8601String());
+    await prefs.setString(_trialEndsAtKey, _trialEndsAt!.toIso8601String());
+  }
+
+  /// Returns true if user has an active, unexpired Pro membership or active free trial.
   static bool get isPro {
     // If subscriptions / paywalls are disabled from backend app-config, unlock all features for free
     if (!AppConfigService.instance.isFeatureEnabled('subscriptions')) {
+      return true;
+    }
+
+    // Active 3-day free trial grants Pro access
+    if (isTrialActive) {
       return true;
     }
 
@@ -52,7 +89,9 @@ class AccessControlService {
     if (_membershipStatus == _unknownStatus ||
         _membershipStatus == freePeerStatus ||
         _membershipStatus.toLowerCase() == 'free_peer' ||
-        _membershipStatus.toLowerCase() == 'free') {
+        _membershipStatus.toLowerCase() == 'free' ||
+        _membershipStatus.toLowerCase() == 'visitor' ||
+        _membershipStatus.toLowerCase() == 'active') { // Account active status is not paid membership status
       return false;
     }
     return true;
@@ -70,11 +109,15 @@ class AccessControlService {
         ? Map<String, dynamic>.from(profileData['data'] as Map)
         : profileData;
 
-    final status = (map['membership_status'] ?? map['membershipStatus'] ?? map['status'])?.toString().trim();
+    final status = (map['membership_status'] ?? map['membershipStatus'])?.toString().trim();
     if (status != null && status.isNotEmpty) {
       _membershipStatus = status;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_membershipStatusKey, status);
+    } else {
+      if (_membershipEndsAt == null || _membershipEndsAt!.isBefore(DateTime.now().toUtc())) {
+        _membershipStatus = freePeerStatus;
+      }
     }
 
     final rawStartsAt = map['membership_starts_at'] ??
@@ -129,6 +172,14 @@ class AccessControlService {
     if (rawEndsAt != null && rawEndsAt.trim().isNotEmpty) {
       _membershipEndsAt = DateTime.tryParse(rawEndsAt.trim())?.toUtc();
     }
+    final rawTrialStarts = prefs.getString(_trialStartsAtKey);
+    if (rawTrialStarts != null && rawTrialStarts.trim().isNotEmpty) {
+      _trialStartsAt = DateTime.tryParse(rawTrialStarts.trim())?.toUtc();
+    }
+    final rawTrialEnds = prefs.getString(_trialEndsAtKey);
+    if (rawTrialEnds != null && rawTrialEnds.trim().isNotEmpty) {
+      _trialEndsAt = DateTime.tryParse(rawTrialEnds.trim())?.toUtc();
+    }
   }
 
   /// Clear cached / stored membership status (on logout).
@@ -136,10 +187,14 @@ class AccessControlService {
     _membershipStatus = _unknownStatus;
     _membershipStartsAt = null;
     _membershipEndsAt = null;
+    _trialStartsAt = null;
+    _trialEndsAt = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_membershipStatusKey);
     await prefs.remove(_membershipStartsAtKey);
     await prefs.remove(_membershipEndsAtKey);
+    await prefs.remove(_trialStartsAtKey);
+    await prefs.remove(_trialEndsAtKey);
   }
 
   /// Refresh membership status from `/profile` just-in-time before

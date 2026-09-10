@@ -23,9 +23,11 @@ class HomeStatsCards extends StatefulWidget {
 class _HomeStatsCardsState extends State<HomeStatsCards> {
   @override
   Widget build(BuildContext context) {
-    final showImpact = AppConfigService.instance.isFeatureEnabled('impact_score');
+    final showImpact = AppConfigService.instance.isFeatureEnabled('impact_score') &&
+        AppConfigService.instance.isWidgetEnabled('impact_tracker');
     final showCoins = AppConfigService.instance.isFeatureEnabled('coins_wallet') &&
-        AppConfigService.instance.isFeatureEnabled('leaderboard');
+        AppConfigService.instance.isFeatureEnabled('leaderboard') &&
+        AppConfigService.instance.isWidgetEnabled('leaderboard_preview');
 
     if (!showImpact && !showCoins) {
       return const SizedBox.shrink();

@@ -165,6 +165,7 @@ class AuthStorage {
     await prefs.remove('current_user_avatar_url');
     await prefs.remove('current_user_profile');
     await prefs.remove('locally_bookmarked_peers_data');
+    await prefs.remove(_completedPostApprovalOfferKey);
     await prefs.setBool(_isLoggedInKey, false);
     await prefs.reload();
     
@@ -183,6 +184,20 @@ class AuthStorage {
       MembersCacheService.instance.clear();
       ProfileRemoteDataSourceImpl.clearCache();
     } catch (_) {}
+  }
+
+  static const String _completedPostApprovalOfferKey = 'completed_post_approval_offer';
+
+  /// Saves whether user has finished the post-approval plan offer / free trial selection
+  Future<void> setCompletedPostApprovalOffer(bool completed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_completedPostApprovalOfferKey, completed);
+  }
+
+  /// Checks if user has already completed post-approval plan offer / free trial selection
+  Future<bool> hasCompletedPostApprovalOffer() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_completedPostApprovalOfferKey) ?? false;
   }
 
   /// Checks if user is logged in

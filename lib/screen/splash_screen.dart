@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/screen/login_screen.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:unity/services/app_config_service.dart';
@@ -20,6 +22,7 @@ import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/features/auth/presentation/screens/pending_approval_screen.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:unity/services/profile_service.dart';
@@ -151,6 +154,19 @@ class _SplashScreenState extends State<SplashScreen> {
             if (!mounted) return;
             _updateTimezoneInBackground();
             context.read<AuthBloc>().add(AuthLoggedIn(token));
+
+            final bool isFampreneur = AppEnvironment.product == Product.fampreneur;
+            final bool hasCompletedOffer = await _authStorage.hasCompletedPostApprovalOffer();
+            if (!mounted) return;
+
+            if (isFampreneur && !hasCompletedOffer) {
+              Navigator.of(context).pushAndRemoveUntil(
+                SubscriptionScreen.route(isPostApproval: true),
+                (Route<dynamic> route) => false,
+              );
+              return;
+            }
+
             Navigator.of(context).pushAndRemoveUntil(
               PageRouteBuilder(
                 pageBuilder: (context, animation, secondaryAnimation) =>
@@ -165,6 +181,17 @@ class _SplashScreenState extends State<SplashScreen> {
             );
             return;
           } else {
+            final stillPending = await _authStorage.isPendingApproval();
+            if (!stillPending) {
+              if (mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (context) => const WelcomeScreen()),
+                  (Route<dynamic> route) => false,
+                );
+              }
+              return;
+            }
+
             Navigator.of(context).pushAndRemoveUntil(
               PageRouteBuilder(
                 pageBuilder: (context, animation, secondaryAnimation) =>
@@ -288,6 +315,17 @@ class _SplashScreenState extends State<SplashScreen> {
         final isApproved = data['is_approved'];
         final isActive = data['is_active'];
 
+        final isRejected = status == 'rejected' ||
+            status == 'declined' ||
+            status == 'disapproved' ||
+            status == 'cancelled';
+
+        if (isRejected) {
+          await _authStorage.clearPendingApproval();
+          await _authStorage.clearToken();
+          return false;
+        }
+
         if (status == 'pending' ||
             status == 'under_review' ||
             status == 'review' ||
@@ -301,6 +339,10 @@ class _SplashScreenState extends State<SplashScreen> {
           return false;
         }
         return true;
+      } else if (response.statusCode == 403) {
+        await _authStorage.clearPendingApproval();
+        await _authStorage.clearToken();
+        return false;
       }
       return false;
     } catch (e) {

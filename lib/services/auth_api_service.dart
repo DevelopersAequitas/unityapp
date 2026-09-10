@@ -136,6 +136,96 @@ class AuthApiService {
     }
   }
 
+  /// Checks whether an email or phone number is already registered in the system.
+  ///
+  /// Returns a Map with:
+  /// - `available`: `true` if identifier is NOT yet registered (can proceed with new registration)
+  /// - `available`: `false` if identifier IS already registered
+  /// - `message`: User-friendly status or error message
+  Future<Map<String, dynamic>> checkIdentifierAvailability({
+    String? email,
+    String? phone,
+  }) async {
+    try {
+      final trimmedEmail = email?.trim() ?? '';
+      final trimmedPhone = phone?.trim() ?? '';
+      if (trimmedEmail.isEmpty && trimmedPhone.isEmpty) {
+        return {'available': true, 'message': 'Email or phone required'};
+      }
+
+      final isPhone = trimmedPhone.isNotEmpty;
+      final endpoint =
+          isPhone ? '/auth/request-whatsapp-otp' : '/auth/request-otp';
+      final Map<String, dynamic> body = isPhone
+          ? {'mobile': trimmedPhone, 'phone': trimmedPhone}
+          : {'email': trimmedEmail};
+
+      final response = await _apiService.post(
+        endpoint,
+        body: body,
+        requiresAuth: false,
+      );
+
+      // Status 404 indicates user does not exist -> available to register
+      if (response.statusCode == 404) {
+        return {'available': true, 'message': 'Available'};
+      }
+
+      // Status 200 or 403 indicates user already exists in system
+      if (response.statusCode == 200 || response.statusCode == 403) {
+        return {
+          'available': false,
+          'message': isPhone
+              ? 'This phone number is already registered.'
+              : 'This email is already registered.',
+        };
+      }
+
+      // Check response body message
+      try {
+        final data = jsonDecode(response.body);
+        final msg = (data['message'] ?? '').toString().toLowerCase();
+        if (msg.contains('not registered') ||
+            msg.contains('not found') ||
+            msg.contains('no account')) {
+          return {'available': true, 'message': 'Available'};
+        }
+        if (msg.contains('already') ||
+            msg.contains('exists') ||
+            msg.contains('under review') ||
+            msg.contains('approved') ||
+            msg.contains('otp sent')) {
+          return {
+            'available': false,
+            'message': isPhone
+                ? 'This phone number is already registered.'
+                : 'This email is already registered.',
+          };
+        }
+      } catch (_) {}
+
+      return {'available': true, 'message': 'Available'};
+    } catch (e) {
+      final errStr = e.toString().toLowerCase();
+      final isOffline =
+          errStr.contains('socketexception') ||
+          errStr.contains('network') ||
+          errStr.contains('connection') ||
+          errStr.contains('failed host lookup') ||
+          errStr.contains('timeout') ||
+          errStr.contains('timed out') ||
+          errStr.contains('offline');
+      if (isOffline) {
+        return {
+          'available': false,
+          'isOffline': true,
+          'message': 'You are offline. Connect to network.',
+        };
+      }
+      return {'available': true, 'message': 'Available'};
+    }
+  }
+
   /// Requests OTP for login
   ///
   /// API Endpoint: POST https://peersunity.com/api/v1/auth/request-otp (email)
@@ -196,14 +286,17 @@ class AuthApiService {
           '[AuthApiService] REQUEST OTP FAILED (Status: ${response.statusCode})',
         );
         // Handle error response
-        final errorMessage = _apiService.extractErrorMessage(response);
-        // Check if error is related to OTP
-        String finalErrorMessage = errorMessage;
-        if (errorMessage.toLowerCase().contains('otp') ||
-            errorMessage.toLowerCase().contains('incorrect')) {
-          finalErrorMessage = 'The entered OTP is incorrect. Please try again';
+        String errorMessage = _apiService.extractErrorMessage(response);
+
+        // Check for specific backend database issues on dev
+        if (response.statusCode >= 500 &&
+            (response.body.contains('otp_codes') ||
+                errorMessage.toLowerCase().contains('otp_codes'))) {
+          errorMessage =
+              'Server database error: The "otp_codes" table is missing on the server. Please run backend database migrations.';
         }
-        return {'success': false, 'message': finalErrorMessage};
+
+        return {'success': false, 'message': errorMessage};
       }
     } catch (e) {
       // Handle network or parsing errors
@@ -264,7 +357,7 @@ class AuthApiService {
         };
       }
 
-      // Demo/Test Mode: For usera125@gmail.com, try multiple demo OTPs to get real token
+      // Demo/Test Mode: For usera125@gmail.com, \try multiple demo OTPs to get real token
       // Handle email with or without trailing space
       String otpToUse = otp.trim();
 
@@ -386,14 +479,20 @@ class AuthApiService {
           '[AuthApiService] VERIFY OTP FAILED (Status: ${response.statusCode})',
         );
         // Handle error response
-        final errorMessage = _apiService.extractErrorMessage(response);
-        // Check if error is related to OTP
-        String finalErrorMessage = errorMessage;
-        if (errorMessage.toLowerCase().contains('otp') ||
-            errorMessage.toLowerCase().contains('incorrect')) {
-          finalErrorMessage = 'The entered OTP is incorrect. Please try again';
+        String errorMessage = _apiService.extractErrorMessage(response);
+
+        if (response.statusCode >= 500 &&
+            (response.body.contains('otp_codes') ||
+                errorMessage.toLowerCase().contains('otp_codes'))) {
+          errorMessage =
+              'Server database error: The "otp_codes" table is missing on the server. Please run backend database migrations.';
+        } else if (errorMessage.toLowerCase().contains('incorrect') ||
+            errorMessage.toLowerCase().contains('invalid') ||
+            errorMessage.toLowerCase().contains('does not match') ||
+            errorMessage.toLowerCase().contains('wrong')) {
+          errorMessage = 'The entered OTP is incorrect. Please try again';
         }
-        return {'success': false, 'message': finalErrorMessage};
+        return {'success': false, 'message': errorMessage};
       }
     } catch (e) {
       // Handle network or parsing errors

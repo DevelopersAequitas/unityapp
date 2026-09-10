@@ -82,8 +82,8 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
       return const SizedBox.shrink();
     }
 
-    // Only show if the user is a free peer, expired, or near expiry
-    if (!isFree && !isExpired && !isNearExpiry) {
+    // Only show if the user is in free trial, a free peer, expired, or near expiry
+    if (!AccessControlService.isTrialActive && !isFree && !isExpired && !isNearExpiry) {
       return const SizedBox.shrink();
     }
 
@@ -105,10 +105,17 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
       isUpgrade = false;
     }
 
-    final String bannerBadge = isUpgrade ? 'UPGRADE' : 'RENEW';
-    final String descriptionText = isUpgrade
-        ? 'Upgrade Now to unlock all premium features.'
-        : 'Renew Now to unlock all premium features.';
+    final bool isTrial = AccessControlService.isTrialActive;
+    final int trialDays = AccessControlService.trialDaysRemaining;
+
+    final String bannerBadge = isTrial
+        ? 'FREE TRIAL'
+        : (isUpgrade ? 'UPGRADE' : 'RENEW');
+    final String descriptionText = isTrial
+        ? 'Free trial active ($trialDays day${trialDays == 1 ? '' : 's'} remaining). Upgrade anytime for continuous access.'
+        : (isUpgrade
+            ? 'Upgrade Now to unlock all premium features.'
+            : 'Renew Now to unlock all premium features.');
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
