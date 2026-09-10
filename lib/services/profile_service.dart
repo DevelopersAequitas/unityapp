@@ -10,6 +10,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/profile/data/models/profile_view_model.dart';
+import 'package:unity/widgets/upload_progress_overlay.dart';
 
 /// ProfileService - Handles profile-related API calls
 ///
@@ -21,6 +22,9 @@ class ProfileService {
   final ApiService _apiService = ApiService();
   final AuthStorage _authStorage = AuthStorage();
   static String get baseUrl => ApiEndpoints.baseUrl;
+
+  /// Global notifier tracking the active upload progress across the app.
+  static final UploadProgressNotifier currentUploadProgress = UploadProgressNotifier();
 
   /// Downloads an image from a URL and saves it to a temporary file
   Future<File?> downloadImageFromUrl(String url) async {
@@ -178,7 +182,10 @@ class ProfileService {
   /// Token is automatically included.
   ///
   /// Returns: Map with 'success' boolean, 'message' string, and 'file_id' if successful
-  Future<Map<String, dynamic>> uploadFile(File file) async {
+  Future<Map<String, dynamic>> uploadFile(
+    File file, {
+    void Function(int sent, int total)? onProgress,
+  }) async {
     final uploadId = DateTime.now().millisecondsSinceEpoch;
     _debugUploaddebugPrint(uploadId, '📤 UPLOAD_START');
 
@@ -207,6 +214,10 @@ class ProfileService {
       _debugUploaddebugPrint(
         uploadId,
         '🎯 FILE_TYPE: extension=$fileExtension, isVideo=$isVideo, platform=${Platform.operatingSystem}',
+      );
+
+      currentUploadProgress.start(
+        statusText: isVideo ? 'Uploading video...' : 'Uploading media...',
       );
 
       // Determine content type
@@ -245,9 +256,9 @@ class ProfileService {
 
       final dio = dio_pkg.Dio(
         dio_pkg.BaseOptions(
-          connectTimeout: const Duration(minutes: 2),
-          sendTimeout: const Duration(minutes: 10),
-          receiveTimeout: const Duration(minutes: 10),
+          connectTimeout: const Duration(minutes: 5),
+          sendTimeout: const Duration(minutes: 30),
+          receiveTimeout: const Duration(minutes: 30),
           headers: {
             'Authorization': 'Bearer $token',
             'Accept': 'application/json',
@@ -279,6 +290,14 @@ class ProfileService {
           if (total > 0 && kDebugMode) {
             final progress = (sent / total * 100).toStringAsFixed(1);
             debugPrint('📤 UPLOAD_PROGRESS[$uploadId]: $progress% ($sent / $total bytes)');
+          }
+          currentUploadProgress.updateProgress(
+            sent,
+            total,
+            statusText: isVideo ? 'Uploading video...' : 'Uploading media...',
+          );
+          if (onProgress != null && total > 0) {
+            onProgress(sent, total);
           }
         },
       );
@@ -433,9 +452,9 @@ class ProfileService {
           e.type == dio_pkg.DioExceptionType.receiveTimeout ||
           e.type == dio_pkg.DioExceptionType.connectionTimeout ||
           e.response?.statusCode == 504) {
-        errorMessage = 'Upload timed out (504 Gateway Timeout). The video file is too large for the network connection. Please select a video under 20 MB (max 30s).';
+        errorMessage = 'Upload timed out. Please check your network connection and try again.';
       } else if (e.response?.statusCode == 413) {
-        errorMessage = 'Video file is too large for the server (413 Payload Too Large). Please choose a shorter video under 20 MB.';
+        errorMessage = 'Server reported payload too large (413). Please select a compressed file.';
       } else if (e.response?.data is Map && e.response?.data['message'] != null) {
         errorMessage = e.response?.data['message'].toString() ?? errorMessage;
       } else if (e.message != null && e.message!.isNotEmpty) {
@@ -452,6 +471,8 @@ class ProfileService {
         'success': false,
         'message': 'Error uploading file: ${e.toString()}',
       };
+    } finally {
+      currentUploadProgress.finish();
     }
   }
 

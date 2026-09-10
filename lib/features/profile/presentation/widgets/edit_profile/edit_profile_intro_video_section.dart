@@ -4,6 +4,8 @@ import 'package:unity/features/home/presentation/widgets/post_card/optimized_vid
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/media_url_utils.dart';
+import 'package:unity/services/profile_service.dart';
+import 'package:unity/widgets/upload_progress_overlay.dart';
 
 class EditProfileIntroVideoSection extends StatelessWidget {
   final String? introVideoId;
@@ -159,30 +161,38 @@ class EditProfileIntroVideoSection extends StatelessWidget {
             ),
             child: isUploading
                 ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 36.0),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            height: 32,
-                            width: 32,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 3,
-                              valueColor: AlwaysStoppedAnimation(
-                                AppColor.buttonbackgroundcolor,
+                    padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 16.0),
+                    child: ValueListenableBuilder<UploadProgress?>(
+                      valueListenable: ProfileService.currentUploadProgress,
+                      builder: (context, progress, _) {
+                        if (progress != null) {
+                          return UploadProgressPreviewCard(progress: progress);
+                        }
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                height: 32,
+                                width: 32,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    AppColor.buttonbackgroundcolor,
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(height: 14.0),
+                              Text(
+                                'Uploading intro video...',
+                                style: AppTypography.labelMedium.withColor(
+                                  AppColor.buttonbackgroundcolor,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 14.0),
-                          Text(
-                            'Uploading 30-sec intro video...',
-                            style: AppTypography.labelMedium.withColor(
-                              AppColor.buttonbackgroundcolor,
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   )
                 : hasVideo

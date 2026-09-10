@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 
 class UserProfile {
@@ -281,9 +282,11 @@ class UserProfile {
 
   // Calculate profile completion percentage (matches profile_entity.dart + edit_profile_form.dart)
   int get completionPercentage {
-    // 1. Personal completion (14 fields)
+    // 1. Personal completion (14 fields for Peers/Greenpreneur, 13 for Fempreneur)
     int personalCompleted = 0;
-    const int personalTotal = 14;
+    final bool showGender = AppEnvironment.product == Product.peers ||
+        AppEnvironment.product == Product.greenpreneur;
+    final int personalTotal = showGender ? 14 : 13;
     if (firstName != null && firstName!.isNotEmpty) personalCompleted++;
     if (lastName != null && lastName!.isNotEmpty) personalCompleted++;
     if (companyName != null && companyName!.isNotEmpty) personalCompleted++;
@@ -293,7 +296,7 @@ class UserProfile {
     if (state != null && state!.isNotEmpty) personalCompleted++;
     if (country != null && country!.isNotEmpty) personalCompleted++;
     if (phone != null && phone!.isNotEmpty) personalCompleted++;
-    if (gender != null) personalCompleted++;
+    if (showGender && gender != null && gender!.isNotEmpty) personalCompleted++;
     if (experienceYears != null) personalCompleted++;
     if (experienceSummary != null && experienceSummary!.isNotEmpty) {
       personalCompleted++;

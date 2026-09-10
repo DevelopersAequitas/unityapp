@@ -14,6 +14,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/screen/image_editor_screen.dart';
+import 'package:unity/widgets/upload_progress_overlay.dart';
 
 class EditPostScreen extends StatefulWidget {
   final PostModel post;
@@ -40,6 +41,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
   bool _mediaDeleted = false;
   bool _isUploading = false;
   String? _uploadedFileId;
+  final UploadProgressNotifier _uploadProgressNotifier = UploadProgressNotifier();
 
   bool _isLoading = false;
 
@@ -109,6 +111,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
 
   Future<void> _uploadMedia() async {
     File? fileToUpload;
+    final isVideo = _newSelectedVideo != null;
     if (_newSelectedImage != null) {
       fileToUpload = _newSelectedImage;
     } else if (_newSelectedVideo != null) {
@@ -121,8 +124,28 @@ class _EditPostScreenState extends State<EditPostScreen> {
       setState(() {
         _isUploading = true;
       });
+      _uploadProgressNotifier.start(
+        statusText: isVideo ? 'Uploading video...' : 'Uploading image...',
+      );
 
-      final uploadResult = await _profileService.uploadFile(fileToUpload!);
+      if (mounted) {
+        UploadProgressDialog.show(
+          context,
+          progressNotifier: _uploadProgressNotifier,
+          title: isVideo ? 'Uploading Video' : 'Uploading Media',
+        );
+      }
+
+      final uploadResult = await _profileService.uploadFile(
+        fileToUpload!,
+        onProgress: (sent, total) {
+          _uploadProgressNotifier.updateProgress(
+            sent,
+            total,
+            statusText: isVideo ? 'Uploading video...' : 'Uploading image...',
+          );
+        },
+      );
 
       if (mounted) {
         if (uploadResult['success'] == true) {
@@ -150,10 +173,12 @@ class _EditPostScreenState extends State<EditPostScreen> {
       }
     } finally {
       if (mounted) {
+        Navigator.of(context, rootNavigator: true).maybePop();
         setState(() {
           _isUploading = false;
         });
       }
+      _uploadProgressNotifier.finish();
     }
   }
 
@@ -185,22 +210,19 @@ class _EditPostScreenState extends State<EditPostScreen> {
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
-
     try {
       // 1. Upload new media if any chosen
       if ((_newSelectedImage != null || _newSelectedVideo != null) &&
           _uploadedFileId == null) {
         await _uploadMedia();
         if (_uploadedFileId == null) {
-          setState(() {
-            _isLoading = false;
-          });
           return; // Upload failed
         }
       }
+
+      setState(() {
+        _isLoading = true;
+      });
 
       // 2. Prepare request fields
       final tagsList = _tagsController.text
@@ -410,21 +432,32 @@ class _EditPostScreenState extends State<EditPostScreen> {
             ),
           ],
         ),
-        body: _isLoading
+        body: (_isLoading || _isUploading)
             ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
-                      strokeWidth: 3,
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Saving changes...',
-                      style: AppTypography.body.withColor(Colors.grey.shade600),
-                    ),
-                  ],
+                child: ValueListenableBuilder<UploadProgress?>(
+                  valueListenable: _uploadProgressNotifier,
+                  builder: (context, uploadProgress, _) {
+                    if (uploadProgress != null) {
+                      return Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 24),
+                        child: UploadProgressPreviewCard(progress: uploadProgress),
+                      );
+                    }
+                    return Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                          strokeWidth: 3,
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Saving changes...',
+                          style: AppTypography.body.withColor(Colors.grey.shade600),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               )
             : SafeArea(
@@ -733,17 +766,22 @@ class _EditPostScreenState extends State<EditPostScreen> {
         child: Stack(
           children: [
             child,
-            if (_isUploading)
-              Positioned.fill(
-                child: Container(
-                  color: Colors.black54,
-                  child: const Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
+            ValueListenableBuilder<UploadProgress?>(
+              valueListenable: _uploadProgressNotifier,
+              builder: (context, progress, _) {
+                if (progress == null && !_isUploading) {
+                  return const SizedBox.shrink();
+                }
+                return Positioned.fill(
+                  child: UploadProgressPreviewCard(
+                    progress: progress ??
+                        const UploadProgress(
+                          statusText: 'Uploading media...',
+                        ),
                   ),
-                ),
-              ),
+                );
+              },
+            ),
             Positioned(
               top: 8,
               right: 8,

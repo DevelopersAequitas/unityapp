@@ -220,18 +220,6 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     }
   }
 
-  void _toggleLikeComment(CommentModel comment) {
-    setState(() {
-      final index = _comments.indexWhere((c) => c.id == comment.id);
-      if (index != -1) {
-        _comments[index] = comment.copyWith(
-          isLiked: !comment.isLiked,
-          likes: comment.isLiked ? comment.likes - 1 : comment.likes + 1,
-        );
-      }
-    });
-  }
-
   /// Builds a single comment item in Instagram-like style
   Widget _buildCommentItem(CommentModel comment) {
     final city = comment.resolvedCity;
@@ -248,11 +236,13 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
           // Profile picture
           GestureDetector(
             onTap: () {
-              if (comment.userId.isNotEmpty && comment.userId != 'current_user') {
+              if (comment.userId.isNotEmpty &&
+                  comment.userId != 'current_user') {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => MemberProfileScreen(memberId: comment.userId),
+                    builder: (context) =>
+                        MemberProfileScreen(memberId: comment.userId),
                   ),
                 );
               }
@@ -275,11 +265,13 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                   children: [
                     GestureDetector(
                       onTap: () {
-                        if (comment.userId.isNotEmpty && comment.userId != 'current_user') {
+                        if (comment.userId.isNotEmpty &&
+                            comment.userId != 'current_user') {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => MemberProfileScreen(memberId: comment.userId),
+                              builder: (context) =>
+                                  MemberProfileScreen(memberId: comment.userId),
                             ),
                           );
                         }
@@ -293,7 +285,10 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                         ),
                       ),
                     ),
-                    if (AppConfigService.instance.isFeatureEnabled('impact_score') && impactScore > 0) ...[
+                    if (AppConfigService.instance.isFeatureEnabled(
+                          'impact_score',
+                        ) &&
+                        impactScore > 0) ...[
                       const SizedBox(width: 6),
                       Icon(Icons.person, size: 12, color: AppColor.primary),
                       const SizedBox(width: 2),
@@ -385,7 +380,10 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
 
                 // Comment Content text bubble
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(10),
@@ -398,52 +396,6 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                       height: 1.35,
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 6),
-                // Time ago and like button
-                Row(
-                  children: [
-                    Text(
-                      comment.timeAgo,
-                      style: AppTypography.caption.copyWith(
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                    if (comment.likes > 0) ...[
-                      const SizedBox(width: 12),
-                      Text(
-                        '${comment.likes} ${comment.likes == 1 ? 'like' : 'likes'}',
-                        style: AppTypography.caption.withColor(
-                          Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
-                    const Spacer(),
-                    InkWell(
-                      onTap: () => _toggleLikeComment(comment),
-                      borderRadius: BorderRadius.circular(4),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              comment.isLiked
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              size: 16,
-                              color: comment.isLiked
-                                  ? Colors.red
-                                  : Colors.grey.shade600,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),

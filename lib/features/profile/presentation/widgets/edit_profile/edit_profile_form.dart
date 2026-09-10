@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/services/coin_service.dart';
@@ -65,6 +66,8 @@ class _EditProfileFormState extends State<EditProfileForm> {
   late TextEditingController _stateController;
   late TextEditingController _countryController;
   late TextEditingController _phoneController;
+  late TextEditingController _emailController;
+  late TextEditingController _preferredLanguageController;
   String _phoneCountryCode = '+91';
   late TextEditingController _linkedinController;
   late TextEditingController _facebookController;
@@ -109,7 +112,6 @@ class _EditProfileFormState extends State<EditProfileForm> {
   bool _isLoadingLevel4 = false;
 
   String? _selectedGender;
-  String? _preferredLanguage;
   String? _contactVisibility;
   DateTime? _selectedDate;
   DateTime? _selectedAnniversaryDate;
@@ -441,6 +443,10 @@ class _EditProfileFormState extends State<EditProfileForm> {
         }
       });
     }
+    _emailController = TextEditingController(text: p.email);
+    _preferredLanguageController = TextEditingController(
+      text: p.preferredLanguage,
+    );
     _linkedinController = TextEditingController(
       text: p.socialLinks?.linkedin ?? p.linkedinProfile,
     );
@@ -498,7 +504,6 @@ class _EditProfileFormState extends State<EditProfileForm> {
     _collaborationGoals = List.from(p.collaborationGoals);
 
     _selectedGender = p.gender;
-    _preferredLanguage = p.preferredLanguage;
     _contactVisibility = p.contactVisibility;
     _selectedDate = p.dob;
     _selectedAnniversaryDate = p.anniversaryDate;
@@ -568,6 +573,8 @@ DOB: ${p.dob} | Gender: ${p.gender}
     _stateController.dispose();
     _countryController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
+    _preferredLanguageController.dispose();
     _linkedinController.dispose();
     _facebookController.dispose();
     _instagramController.dispose();
@@ -711,33 +718,12 @@ DOB: ${p.dob} | Gender: ${p.gender}
 
     final XFile? file = await _picker.pickVideo(
       source: source,
-      maxDuration: const Duration(seconds: 30),
     );
 
     if (file != null) {
       final File videoFile = File(file.path);
       final int sizeInBytes = await videoFile.length();
       final double sizeInMb = sizeInBytes / (1024 * 1024);
-
-      // Duration validation: Verify video duration <= 30 seconds
-      try {
-        final tempController = VideoPlayerController.file(videoFile);
-        await tempController.initialize();
-        final duration = tempController.value.duration;
-        await tempController.dispose();
-
-        if (duration.inSeconds > 31) {
-          if (mounted) {
-            AppSnackBar.showError(
-              context,
-              'Selected video is ${duration.inSeconds}s long. Intro video must be 30 seconds or less.',
-            );
-          }
-          return;
-        }
-      } catch (e) {
-        debugPrint('Note: Video duration probe error: $e');
-      }
 
       if (mounted) {
         _showPreUploadPreviewDialog(videoFile, sizeInMb);
@@ -892,6 +878,8 @@ Selected DOB: $_selectedDate
 -----------------------------------------------------------
 ''');
 
+    debugPrint('🚀 [EditProfileForm] Dispatching SubmitProfileEvent with collaborationGoals: $_collaborationGoals');
+
     context.read<EditProfileBloc>().add(
       SubmitProfileEvent(
         firstName: _firstNameController.text.trim(),
@@ -920,7 +908,7 @@ Selected DOB: $_selectedDate
         businessType: _businessTypeController.text.trim(),
         state: _stateController.text.trim(),
         country: _countryController.text.trim(),
-        preferredLanguage: _preferredLanguage,
+        preferredLanguage: _preferredLanguageController.text.trim(),
         businessSubCategory:
             (_selectedLevel4Category != null &&
                 (_selectedLevel4Category!.name.trim().toLowerCase() ==
@@ -1018,7 +1006,9 @@ Selected DOB: $_selectedDate
 
   int _personalCompletionPercentage() {
     int completed = 0;
-    const total = 14;
+    final showGender = AppEnvironment.product == Product.peers ||
+        AppEnvironment.product == Product.greenpreneur;
+    final total = showGender ? 14 : 13;
     if (_firstNameController.text.trim().isNotEmpty) completed++;
     if (_lastNameController.text.trim().isNotEmpty) completed++;
     if (_companyNameController.text.trim().isNotEmpty) completed++;
@@ -1028,7 +1018,9 @@ Selected DOB: $_selectedDate
     if (_stateController.text.trim().isNotEmpty) completed++;
     if (_countryController.text.trim().isNotEmpty) completed++;
     if (_phoneController.text.trim().isNotEmpty) completed++;
-    if (_selectedGender != null) completed++;
+    if (showGender && _selectedGender != null && _selectedGender!.isNotEmpty) {
+      completed++;
+    }
     final years = int.tryParse(_experienceYearsController.text.trim());
     if (years != null) completed++;
     if (_experienceSummaryController.text.trim().isNotEmpty) completed++;
@@ -1153,6 +1145,7 @@ Selected DOB: $_selectedDate
                             EditProfileBasicInfoSection(
                               firstNameController: _firstNameController,
                               lastNameController: _lastNameController,
+                              emailController: _emailController,
                               companyNameController: _companyNameController,
                               designationController: _designationController,
                               aboutController: _aboutController,
@@ -1160,6 +1153,7 @@ Selected DOB: $_selectedDate
                               stateController: _stateController,
                               countryController: _countryController,
                               phoneController: _phoneController,
+                              languageController: _preferredLanguageController,
                               initialPhoneCountryCode: _phoneCountryCode,
                               onPhoneCountryCodeChanged: (code) => setState(() {
                                 _phoneCountryCode = code;
@@ -1334,11 +1328,17 @@ Selected DOB: $_selectedDate
                           onRemoveHelp: (i) => setStateRoute(() {
                             setState(() => _iCanHelpWith.removeAt(i));
                           }),
+                          onSaveHelp: (list) => setStateRoute(() {
+                            setState(() => _iCanHelpWith = List.from(list));
+                          }),
                           onAddLookingFor: (s) => setStateRoute(() {
                             setState(() => _iAmLookingFor.add(s));
                           }),
                           onRemoveLookingFor: (i) => setStateRoute(() {
                             setState(() => _iAmLookingFor.removeAt(i));
+                          }),
+                          onSaveLookingFor: (list) => setStateRoute(() {
+                            setState(() => _iAmLookingFor = List.from(list));
                           }),
                           onAddKeyword: (s) => setStateRoute(() {
                             setState(() => _businessKeywords.add(s));
@@ -1346,17 +1346,26 @@ Selected DOB: $_selectedDate
                           onRemoveKeyword: (i) => setStateRoute(() {
                             setState(() => _businessKeywords.removeAt(i));
                           }),
+                          onSaveKeyword: (list) => setStateRoute(() {
+                            setState(() => _businessKeywords = List.from(list));
+                          }),
                           onAddIndustry: (s) => setStateRoute(() {
                             setState(() => _industriesOfInterest.add(s));
                           }),
                           onRemoveIndustry: (i) => setStateRoute(() {
                             setState(() => _industriesOfInterest.removeAt(i));
                           }),
+                          onSaveIndustry: (list) => setStateRoute(() {
+                            setState(() => _industriesOfInterest = List.from(list));
+                          }),
                           onAddGoal: (s) => setStateRoute(() {
                             setState(() => _collaborationGoals.add(s));
                           }),
                           onRemoveGoal: (i) => setStateRoute(() {
                             setState(() => _collaborationGoals.removeAt(i));
+                          }),
+                          onSaveGoal: (list) => setStateRoute(() {
+                            setState(() => _collaborationGoals = List.from(list));
                           }),
                           onWillingToMentorChanged: (v) => setStateRoute(() {
                             setState(() => _willingToMentor = v);

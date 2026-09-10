@@ -510,7 +510,6 @@ class PostService {
                 if (pagination.isEmpty && responseData?['pagination'] != null) {
                   pagination = responseData!['pagination'] as Map<String, dynamic>;
                 }
-                break; // Stop querying additional endpoints if primary endpoint returned items
               }
             }
           }
@@ -520,7 +519,7 @@ class PostService {
       final Map<String, dynamic> mergedMap = {};
       final Set<String> contentUserKeys = {};
       
-      final allCandidateItems = [...remoteItems, ...cachedItems];
+      final allCandidateItems = [...remoteItems];
       final finalItems = <dynamic>[];
 
       for (var item in allCandidateItems) {
@@ -764,7 +763,7 @@ class PostService {
 
       final targetEndpoint = (postId.isNotEmpty)
           ? '/posts/$postId/comments'
-          : '/requirements/$requirementId/comments';
+          : '/requirements`/$requirementId/comments';
 
       try {
         final response = await _apiService.post(
@@ -792,7 +791,6 @@ class PostService {
             final data = jsonDecode(response.body);
             successMessage = data['message']?.toString();
             createdCommentData = data['data'] is Map<String, dynamic> ? data['data'] as Map<String, dynamic> : data as Map<String, dynamic>;
-            break; // Stop after first successful creation to prevent duplicate comments
           }
         } catch (_) {}
       }

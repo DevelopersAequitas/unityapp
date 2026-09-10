@@ -179,7 +179,10 @@ class ProfileHeader extends StatelessWidget {
     if (AppConfigService.instance.isFeatureEnabled('business_deals')) {
       row2Items.add(
         _buildStatItem(
-          AppConfigService.instance.translate('business_deals', 'Business Deals'),
+          AppConfigService.instance.translate(
+            'business_deals',
+            'Business Deals',
+          ),
           NumberFormat.compact().format(businessDeals),
           onBusinessDealsTap,
         ),
@@ -403,32 +406,32 @@ class ProfileHeader extends StatelessWidget {
                           ),
 
                         // 4. City, Country
-                        if (_buildLocationLabel() != null)
-                          Padding(
-                            padding: EdgeInsets.only(top: scaleFor(3)),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Iconsax.location,
-                                  size: scaleFor(12),
-                                  color: AppColor.textSecondary,
-                                ),
-                                SizedBox(width: scaleFor(4)),
-                                Flexible(
-                                  child: Text(
-                                    _buildLocationLabel()!,
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: AppColor.textSecondary,
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: scaleFor(12.5),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        // if (_buildLocationLabel() != null)
+                        //   Padding(
+                        //     padding: EdgeInsets.only(top: scaleFor(3)),
+                        //     child: Row(
+                        //       children: [
+                        //         Icon(
+                        //           Iconsax.location,
+                        //           size: scaleFor(12),
+                        //           color: AppColor.textSecondary,
+                        //         ),
+                        //         SizedBox(width: scaleFor(4)),
+                        //         Flexible(
+                        //           child: Text(
+                        //             _buildLocationLabel()!,
+                        //             style: AppTypography.bodySmall.copyWith(
+                        //               color: AppColor.textSecondary,
+                        //               fontWeight: FontWeight.w500,
+                        //               fontSize: scaleFor(12.5),
+                        //             ),
+                        //             maxLines: 1,
+                        //             overflow: TextOverflow.ellipsis,
+                        //           ),
+                        //         ),
+                        //       ],
+                        //     ),
+                        //   ),
                       ],
                     ),
 
