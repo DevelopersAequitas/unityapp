@@ -12,7 +12,6 @@ import 'package:unity/features/profile/domain/entities/activity_summary_entity.d
 import 'package:unity/features/profile/presentation/screens/activity_summary_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_views_history_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
-import 'package:unity/features/profile/presentation/widgets/member_profile_influencer_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_views_row.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
@@ -590,6 +589,11 @@ DOB: ${p.dob} | Gender: ${p.gender}
               fullName: profile.fullName,
               designation: profile.designation,
               companyName: profile.companyName,
+              category: (profile.businessSubCategory != null && profile.businessSubCategory!.trim().isNotEmpty)
+                  ? profile.businessSubCategory!.trim()
+                  : (profile.businessType != null && profile.businessType!.trim().isNotEmpty)
+                      ? profile.businessType!.trim()
+                      : profile.businessCategoryId,
               completionPercentage: profile.completionPercentage,
               medalRank: profile.medalRank,
               isVerifiedPeer: profile.isVerifiedPeer,
@@ -814,7 +818,6 @@ DOB: ${p.dob} | Gender: ${p.gender}
                 }
               },
             ),
-            MemberProfileInfluencerSection(member: profile),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: _kHorizontalPadding,

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
 import 'package:unity/features/profile/domain/entities/follower_entity.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:unity/features/profile/domain/entities/profile_view_entity.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/connection_model.dart';
 
@@ -33,4 +34,5 @@ abstract class ProfileRepository {
   Future<void> removeConnection(String userId);
   Future<void> cancelConnectionRequest(String userId);
   Future<FollowerResponseEntity> getFollowers(String userId);
+  Future<ProfileViewsResponseEntity> getProfileViews({int page = 1, int perPage = 15});
 }

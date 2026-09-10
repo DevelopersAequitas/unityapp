@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
 
@@ -17,8 +19,28 @@ class MemberProfileExperience extends StatelessWidget {
 
     final hasYears = member.experienceYears != null;
     final hasRole = member.designation != null && member.designation!.isNotEmpty;
+    final hasDob = member.dob != null;
+    final hasAnniversary = member.anniversaryDate != null;
+    final showGender = (AppEnvironment.product == Product.peers ||
+            AppEnvironment.product == Product.greenpreneur) &&
+        member.gender != null &&
+        member.gender!.trim().isNotEmpty;
+    final hasLanguage = member.preferredLanguage != null &&
+        member.preferredLanguage!.trim().isNotEmpty;
 
-    if (!hasYears && !hasRole) return const SizedBox.shrink();
+    if (!hasYears &&
+        !hasRole &&
+        !hasDob &&
+        !hasAnniversary &&
+        !showGender &&
+        !hasLanguage) {
+      return const SizedBox.shrink();
+    }
+
+    String formatGender(String g) {
+      if (g.isEmpty) return g;
+      return g[0].toUpperCase() + g.substring(1).toLowerCase();
+    }
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: scaleFor(13), vertical: scaleFor(6)),
@@ -29,7 +51,7 @@ class MemberProfileExperience extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(bottom: scaleFor(6), left: scaleFor(3)),
             child: Text(
-              'PROFESSIONAL EXPERIENCE',
+              'PROFESSIONAL & PERSONAL DETAILS',
               style: TextStyle(
                 fontSize: scaleFor(10.5),
                 fontWeight: FontWeight.w800,
@@ -39,7 +61,7 @@ class MemberProfileExperience extends StatelessWidget {
             ),
           ),
 
-          // Experience Card
+          // Details Card
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
@@ -71,6 +93,50 @@ class MemberProfileExperience extends StatelessWidget {
                     value: member.designation!,
                     iconColor: const Color(0xFF6D44D6),
                     iconBgColor: const Color(0xFFEFEAFE),
+                    scaleFor: scaleFor,
+                  ),
+
+                // Gender Row (Peers & Greenpreneur only)
+                if (showGender)
+                  _buildExpRow(
+                    icon: Icons.person_outline_rounded,
+                    label: 'Gender',
+                    value: formatGender(member.gender!),
+                    iconColor: const Color(0xFF00897B),
+                    iconBgColor: const Color(0xFFE0F2F1),
+                    scaleFor: scaleFor,
+                  ),
+
+                // Date of Birth Row
+                if (hasDob)
+                  _buildExpRow(
+                    icon: Icons.cake_outlined,
+                    label: 'Date of Birth',
+                    value: DateFormat('dd MMM yyyy').format(member.dob!),
+                    iconColor: const Color(0xFFE91E63),
+                    iconBgColor: const Color(0xFFFCE4EC),
+                    scaleFor: scaleFor,
+                  ),
+
+                // Anniversary Date Row
+                if (hasAnniversary)
+                  _buildExpRow(
+                    icon: Icons.favorite_outline,
+                    label: 'Anniversary Date',
+                    value: DateFormat('dd MMM yyyy').format(member.anniversaryDate!),
+                    iconColor: const Color(0xFFD32F2F),
+                    iconBgColor: const Color(0xFFFFEBEE),
+                    scaleFor: scaleFor,
+                  ),
+
+                // Preferred Language Row
+                if (hasLanguage)
+                  _buildExpRow(
+                    icon: Icons.translate_rounded,
+                    label: 'Preferred Language',
+                    value: member.preferredLanguage!,
+                    iconColor: const Color(0xFF3F51B5),
+                    iconBgColor: const Color(0xFFE8EAF6),
                     scaleFor: scaleFor,
                   ),
               ],

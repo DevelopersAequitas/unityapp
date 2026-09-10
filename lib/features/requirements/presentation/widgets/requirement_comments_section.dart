@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 class RequirementCommentsSection extends StatelessWidget {
   final List<CommentModel> comments;
@@ -75,6 +77,12 @@ class RequirementCommentsSection extends StatelessWidget {
 
   Widget _buildCommentTile(CommentModel comment) {
     final formattedTime = DateFormat('MMM dd, hh:mm a').format(comment.timestamp);
+    final city = comment.resolvedCity;
+    final designation = comment.resolvedDesignation;
+    final business = comment.resolvedCompanyName;
+    final category = comment.resolvedCategory;
+    final impactScore = comment.resolvedImpactScore;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -82,37 +90,124 @@ class RequirementCommentsSection extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColor.borderLight),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: AppColor.primary.withValues(alpha: 0.1),
-                backgroundImage: comment.userAvatar.isNotEmpty
-                    ? NetworkImage(comment.userAvatar)
-                    : null,
-                child: comment.userAvatar.isEmpty
-                    ? Text(
-                        comment.userName.isNotEmpty ? comment.userName[0].toUpperCase() : 'U',
-                        style: AppTypography.caption.bold.withColor(AppColor.primary),
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  comment.userName.isNotEmpty ? comment.userName : 'Peer',
-                  style: AppTypography.bodySmall.semiBold,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Text(formattedTime, style: AppTypography.caption.withColor(AppColor.textTertiary)),
-            ],
+          UserStatusAvatar(
+            userId: comment.userId,
+            avatarUrl: comment.userAvatar,
+            userName: comment.userName,
+            size: 40,
           ),
-          const SizedBox(height: 6),
-          Text(comment.content, style: AppTypography.bodySmall.withColor(AppColor.textPrimary)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        comment.userName.isNotEmpty ? comment.userName : 'Peer',
+                        style: AppTypography.bodySmall.semiBold,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (AppConfigService.instance.isFeatureEnabled('impact_score') && impactScore > 0) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.person, size: 12, color: AppColor.primary),
+                      const SizedBox(width: 2),
+                      Text(
+                        '$impactScore',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColor.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 6),
+                    Text(formattedTime, style: AppTypography.caption.withColor(AppColor.textTertiary)),
+                  ],
+                ),
+
+                // City
+                if (city != null && city.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      const Icon(
+                        Iconsax.location,
+                        size: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          city.trim(),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+
+                // Designation
+                if (designation != null && designation.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    designation.trim(),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF475569),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                // Business
+                if (business != null && business.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    business.trim(),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColor.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                // Category
+                if (category != null && category.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    category.trim(),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                const SizedBox(height: 6),
+                Text(comment.content, style: AppTypography.bodySmall.withColor(AppColor.textPrimary)),
+              ],
+            ),
+          ),
         ],
       ),
     );

@@ -79,12 +79,12 @@ class _SkillsInterestsOverlayState extends State<SkillsInterestsOverlay> {
 
   void _confirmSelections() {
     if (widget.onSave != null) {
-      widget.onSave!(_currentSelections);
+      widget.onSave!(List<String>.from(_currentSelections));
     } else {
-      // Find removed items and sort indices in descending order to prevent index shift
+      final initialExisting = List<String>.from(widget.existingItems);
       final removedIndices = <int>[];
-      for (int i = 0; i < widget.existingItems.length; i++) {
-        if (!_currentSelections.contains(widget.existingItems[i])) {
+      for (int i = 0; i < initialExisting.length; i++) {
+        if (!_currentSelections.contains(initialExisting[i])) {
           removedIndices.add(i);
         }
       }
@@ -97,7 +97,7 @@ class _SkillsInterestsOverlayState extends State<SkillsInterestsOverlay> {
       }
 
       final added = _currentSelections
-          .where((e) => !widget.existingItems.contains(e))
+          .where((e) => !initialExisting.contains(e))
           .toList();
 
       for (final a in added) {

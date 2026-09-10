@@ -23,14 +23,23 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
 
   final Function(String) onAddHelp;
   final Function(int) onRemoveHelp;
+  final Function(List<String>)? onSaveHelp;
+
   final Function(String) onAddLookingFor;
   final Function(int) onRemoveLookingFor;
+  final Function(List<String>)? onSaveLookingFor;
+
   final Function(String) onAddKeyword;
   final Function(int) onRemoveKeyword;
+  final Function(List<String>)? onSaveKeyword;
+
   final Function(String) onAddIndustry;
   final Function(int) onRemoveIndustry;
+  final Function(List<String>)? onSaveIndustry;
+
   final Function(String) onAddGoal;
   final Function(int) onRemoveGoal;
+  final Function(List<String>)? onSaveGoal;
 
   final Function(bool) onWillingToMentorChanged;
   final Function(bool) onOpenToCrossCityChanged;
@@ -125,14 +134,19 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     required this.openToSpeakingAtEvents,
     required this.onAddHelp,
     required this.onRemoveHelp,
+    this.onSaveHelp,
     required this.onAddLookingFor,
     required this.onRemoveLookingFor,
+    this.onSaveLookingFor,
     required this.onAddKeyword,
     required this.onRemoveKeyword,
+    this.onSaveKeyword,
     required this.onAddIndustry,
     required this.onRemoveIndustry,
+    this.onSaveIndustry,
     required this.onAddGoal,
     required this.onRemoveGoal,
+    this.onSaveGoal,
     required this.onWillingToMentorChanged,
     required this.onOpenToCrossCityChanged,
     required this.onOpenToSpeakingChanged,
@@ -168,6 +182,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
           _commonHelpWith,
           onAddHelp,
           onRemoveHelp,
+          onSaveHelp,
           Iconsax.user_tick,
         ),
         const SizedBox(height: 16.0),
@@ -178,6 +193,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
           _commonLookingFor,
           onAddLookingFor,
           onRemoveLookingFor,
+          onSaveLookingFor,
           Iconsax.search_status,
         ),
         const SizedBox(height: 16.0),
@@ -188,6 +204,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
           _commonKeywords,
           onAddKeyword,
           onRemoveKeyword,
+          onSaveKeyword,
           Iconsax.tag,
         ),
         const SizedBox(height: 16.0),
@@ -198,6 +215,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
           _commonIndustries,
           onAddIndustry,
           onRemoveIndustry,
+          onSaveIndustry,
           Iconsax.hierarchy,
         ),
         const SizedBox(height: 16.0),
@@ -208,6 +226,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
           _commonGoals,
           onAddGoal,
           onRemoveGoal,
+          onSaveGoal,
           Iconsax.judge,
         ),
 
@@ -258,6 +277,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     List<String> suggestions,
     Function(String) onAdd,
     Function(int) onRemove,
+    Function(List<String>)? onSave,
     IconData icon,
   ) {
     return Column(
@@ -285,6 +305,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
                 existingItems: items,
                 onAdd: onAdd,
                 onRemove: onRemove,
+                onSave: onSave,
               ),
               icon: Icon(Iconsax.add_circle, color: AppColor.buttonbackgroundcolor, size: 24.0),
             ),
@@ -321,6 +342,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     required List<String> existingItems,
     required Function(String) onAdd,
     required Function(int) onRemove,
+    Function(List<String>)? onSave,
   }) {
     showModalBottomSheet(
       context: context,
@@ -332,6 +354,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
         existingItems: existingItems,
         onAdd: onAdd,
         onRemove: onRemove,
+        onSave: onSave,
       ),
     );
   }

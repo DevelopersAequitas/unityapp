@@ -138,6 +138,11 @@ class _GetStartedChecklistState extends State<GetStartedChecklist> {
         subtitle: 'Sync contacts to discover familiar faces',
         isCompleted: _contactsSynced,
         onTap: () async {
+          if (_contactsSynced) {
+            AppNavigationService.instance.switchTab(1);
+            return;
+          }
+
           final granted = await ContactsService.requestPermission(
             openSettingsIfDenied: true,
           );
@@ -146,6 +151,7 @@ class _GetStartedChecklistState extends State<GetStartedChecklist> {
               _contactsSynced = true;
             });
             _triggerProfileReload();
+            AppNavigationService.instance.switchTab(1);
           }
         },
       ),
@@ -223,14 +229,13 @@ class _GetStartedChecklistState extends State<GetStartedChecklist> {
     ];
 
     final incomplete = allTasks.where((t) => !t.isCompleted).toList();
-    final completed = allTasks.where((t) => t.isCompleted).toList();
 
     // If all tasks are completed, hide the checklist completely
     if (incomplete.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final displayedTasks = [...incomplete, ...completed].take(3).toList();
+    final displayedTasks = incomplete.take(3).toList();
 
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 12),

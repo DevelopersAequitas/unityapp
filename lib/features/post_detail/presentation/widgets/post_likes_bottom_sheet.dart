@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/post_detail/data/repositories_impl/post_detail_repository_impl.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -161,9 +163,14 @@ class _PostLikesBottomSheetState extends State<PostLikesBottomSheet> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      padding: EdgeInsets.fromLTRB(
+        16.0,
+        12.0,
+        16.0,
+        MediaQuery.of(context).padding.bottom + 16.0,
+      ),
       itemCount: _likes!.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const Divider(height: 16, color: Color(0xFFF1F5F9)),
       itemBuilder: (context, index) {
         final like = _likes![index];
 
@@ -183,6 +190,12 @@ class _PostLikesBottomSheetState extends State<PostLikesBottomSheet> {
           resolvedName = 'Member';
         }
 
+        final city = like.resolvedCity;
+        final designation = like.resolvedDesignation;
+        final business = like.resolvedCompanyName;
+        final category = like.resolvedCategory;
+        final impactScore = like.resolvedImpactScore;
+
         return InkWell(
           onTap: () {
             Navigator.pop(context);
@@ -197,37 +210,140 @@ class _PostLikesBottomSheetState extends State<PostLikesBottomSheet> {
             }
           },
           borderRadius: BorderRadius.circular(8),
-          child: Row(
-            children: [
-              UserStatusAvatar(
-                userId: like.userId,
-                avatarUrl: like.userAvatar,
-                userName: resolvedName,
-                size: 44,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      resolvedName,
-                      style: AppTypography.bodyMedium.bold.withColor(
-                        AppColor.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      like.timeAgo,
-                      style: AppTypography.caption.withColor(
-                        Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                UserStatusAvatar(
+                  userId: like.userId,
+                  avatarUrl: like.userAvatar,
+                  userName: resolvedName,
+                  size: 46,
                 ),
-              ),
-              Icon(Icons.favorite, size: 18, color: Colors.red.shade400),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. Name & Impact score
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              resolvedName,
+                              style: AppTypography.bodyMedium.bold.withColor(
+                                AppColor.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (AppConfigService.instance.isFeatureEnabled('impact_score') && impactScore > 0) ...[
+                            const SizedBox(width: 6),
+                            Icon(Icons.person, size: 12, color: AppColor.primary),
+                            const SizedBox(width: 2),
+                            Text(
+                              '$impactScore',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppColor.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+
+                      // 2. City
+                      if (city != null && city.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            const Icon(
+                              Iconsax.location,
+                              size: 11,
+                              color: Color(0xFF64748B),
+                            ),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                city.trim(),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+
+                      // 3. Designation
+                      if (designation != null && designation.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          designation.trim(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF475569),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+
+                      // 4. Business
+                      if (business != null && business.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          business.trim(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColor.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+
+                      // 5. Category
+                      if (category != null && category.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          category.trim(),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+
+                      const SizedBox(height: 3),
+                      Text(
+                        like.timeAgo,
+                        style: AppTypography.caption.withColor(
+                          Colors.grey.shade500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4.0),
+                  child: Icon(Icons.favorite, size: 18, color: Colors.red.shade400),
+                ),
+              ],
+            ),
           ),
         );
       },

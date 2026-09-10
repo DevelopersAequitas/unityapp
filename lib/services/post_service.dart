@@ -492,32 +492,54 @@ class PostService {
             requiresAuth: true,
           );
           if (response.statusCode == 200 || response.statusCode == 201) {
-            apiSucceeded = true;
-            final data = jsonDecode(response.body);
-            final items = data['data']?['items'] as List<dynamic>? ??
-                (data['data'] is List ? data['data'] as List<dynamic> : []);
-            if (items.isNotEmpty) {
-              remoteItems.addAll(items);
+            final responseBody = response.body;
+            if (responseBody.isNotEmpty) {
+              final data = jsonDecode(responseBody);
+              Map<String, dynamic>? responseData;
+              if (data is Map<String, dynamic>) {
+                if (data.containsKey('data') && data['data'] is Map) {
+                  responseData = data['data'] as Map<String, dynamic>;
+                } else {
+                  responseData = data;
+                }
+              }
+              final items = responseData?['items'] as List<dynamic>? ??
+                  (responseData?['data'] is List ? responseData!['data'] as List<dynamic> : []);
+              if (items.isNotEmpty) {
+                remoteItems.addAll(items);
+                if (pagination.isEmpty && responseData?['pagination'] != null) {
+                  pagination = responseData!['pagination'] as Map<String, dynamic>;
+                }
+              }
             }
           }
         } catch (_) {}
       }
 
-      List<dynamic> finalItems = [];
+      final Map<String, dynamic> mergedMap = {};
+      final Set<String> contentUserKeys = {};
+      
+      final allCandidateItems = [...remoteItems];
+      final finalItems = <dynamic>[];
 
-      if (apiSucceeded) {
-        // Authoritative server data: deduplicate by id
-        final Set<String> seenIds = {};
-        for (var item in remoteItems) {
-          if (item is Map<String, dynamic>) {
-            final id = item['id']?.toString() ?? '';
-            final dedupeKey = id.isNotEmpty ? id : '${item['user_id']}_${item['content']}';
-            if (seenIds.add(dedupeKey)) {
-              finalItems.add(item);
-            }
+      for (var item in allCandidateItems) {
+        if (item is Map<String, dynamic>) {
+          final id = item['id']?.toString();
+          final content = item['content']?.toString().trim() ?? '';
+          final userId = item['user_id']?.toString() ?? item['userId']?.toString() ?? '';
+          final key = '${userId}_$content';
+
+          if (id != null && id.isNotEmpty) {
+            if (mergedMap.containsKey(id)) continue;
+            mergedMap[id] = item;
           }
+          if (content.isNotEmpty && contentUserKeys.contains(key)) continue;
+          if (content.isNotEmpty) contentUserKeys.add(key);
+
+          finalItems.add(item);
         }
-        // Update local cache with fresh deduplicated list
+      }
+      if (finalItems.isNotEmpty) {
         try {
           for (final key in cacheKeys) {
             await DatabaseService.instance.set(key, finalItems);
@@ -741,7 +763,7 @@ class PostService {
 
       final targetEndpoint = (postId.isNotEmpty)
           ? '/posts/$postId/comments'
-          : '/requirements/$requirementId/comments';
+          : '/requirements`/$requirementId/comments';
 
       try {
         final response = await _apiService.post(
@@ -767,8 +789,8 @@ class PostService {
           );
           if (response.statusCode == 200 || response.statusCode == 201) {
             final data = jsonDecode(response.body);
-            successMessage = data['message'];
-            createdCommentData = data['data'] is Map<String, dynamic> ? data['data'] : data;
+            successMessage = data['message']?.toString();
+            createdCommentData = data['data'] is Map<String, dynamic> ? data['data'] as Map<String, dynamic> : data as Map<String, dynamic>;
           }
         } catch (_) {}
       }

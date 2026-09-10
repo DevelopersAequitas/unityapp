@@ -374,7 +374,8 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
         if (event.googleMapsLongitude != null)
           'google_maps_longitude': event.googleMapsLongitude,
         'industries_of_interest': event.industriesOfInterest,
-        'collaborationGoals': event.collaborationGoals,
+        'collaboration_goals': event.collaborationGoals,
+        'collaboration_preferences': event.collaborationGoals,
         if (event.preferredMeetingFormat != null)
           'preferred_meeting_format': event.preferredMeetingFormat,
         'willing_to_mentor': event.willingToMentor,
@@ -403,6 +404,8 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
           'intro_video_url': MediaUrlUtils.resolveMediaUrl(event.introVideoId!),
         },
       };
+
+      debugPrint('📦 [EditProfileBloc] Payload to update profile: $payload');
 
       await updateProfileUseCase(data: payload);
       debugPrint('✅ Profile updated successfully');

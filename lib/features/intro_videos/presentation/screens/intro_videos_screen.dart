@@ -15,6 +15,7 @@ import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:video_player/video_player.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/widgets/upload_progress_overlay.dart';
 
 class IntroVideosScreen extends StatefulWidget {
   const IntroVideosScreen({super.key});
@@ -340,7 +341,6 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     final picker = ImagePicker();
     final XFile? file = await picker.pickVideo(
       source: source,
-      maxDuration: const Duration(seconds: 30),
     );
 
     if (file != null) {
@@ -468,9 +468,29 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
       _isUploadingVideo = true;
     });
 
+    final progressNotifier = UploadProgressNotifier();
+    progressNotifier.start(statusText: 'Uploading intro video...');
+
+    if (mounted) {
+      UploadProgressDialog.show(
+        context,
+        progressNotifier: progressNotifier,
+        title: 'Uploading Intro Video',
+      );
+    }
+
     try {
       final profileService = ProfileService();
-      final uploadResult = await profileService.uploadFile(videoFile);
+      final uploadResult = await profileService.uploadFile(
+        videoFile,
+        onProgress: (sent, total) {
+          progressNotifier.updateProgress(
+            sent,
+            total,
+            statusText: 'Uploading intro video...',
+          );
+        },
+      );
 
       if (uploadResult['success'] == true && uploadResult['file_id'] != null) {
         final fileId = uploadResult['file_id'];
@@ -546,14 +566,16 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
       }
     } catch (e) {
       if (mounted) {
-        AppSnackBar.showError(context, 'An error occurred during upload');
+        AppSnackBar.showError(context, 'Error uploading video: $e');
       }
     } finally {
       if (mounted) {
+        Navigator.of(context, rootNavigator: true).maybePop();
         setState(() {
           _isUploadingVideo = false;
         });
       }
+      progressNotifier.dispose();
     }
   }
 

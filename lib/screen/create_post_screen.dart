@@ -18,6 +18,7 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/utils/link_metadata_retriever.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
+import 'package:unity/widgets/upload_progress_overlay.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -35,6 +36,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   bool _isLoading = false;
   bool _isUploading = false;
   String? _uploadedFileId;
+  final UploadProgressNotifier _uploadProgressNotifier = UploadProgressNotifier();
 
   // User profile data
   String? _userName;
@@ -59,6 +61,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   @override
   void dispose() {
+    _uploadProgressNotifier.dispose();
     _textController.removeListener(_onTextChanged);
     _textController.dispose();
     _linkController.dispose();
@@ -222,6 +225,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   Future<void> _uploadMedia() async {
     File? fileToUpload;
+    final isVideo = _selectedVideo != null;
     if (_selectedImage != null) {
       fileToUpload = _selectedImage;
     } else if (_selectedVideo != null) {
@@ -234,9 +238,29 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       setState(() {
         _isUploading = true;
       });
+      _uploadProgressNotifier.start(
+        statusText: isVideo ? 'Uploading video...' : 'Uploading image...',
+      );
 
-      // Upload file to /files/upload endpoint
-      final uploadResult = await _profileService.uploadFile(fileToUpload!);
+      if (mounted) {
+        UploadProgressDialog.show(
+          context,
+          progressNotifier: _uploadProgressNotifier,
+          title: isVideo ? 'Uploading Video' : 'Uploading Media',
+        );
+      }
+
+      // Upload file to /files/upload endpoint with live progress updates
+      final uploadResult = await _profileService.uploadFile(
+        fileToUpload!,
+        onProgress: (sent, total) {
+          _uploadProgressNotifier.updateProgress(
+            sent,
+            total,
+            statusText: isVideo ? 'Uploading video...' : 'Uploading image...',
+          );
+        },
+      );
 
       if (mounted) {
         if (uploadResult['success'] == true) {
@@ -278,10 +302,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       }
     } finally {
       if (mounted) {
+        Navigator.of(context, rootNavigator: true).maybePop();
         setState(() {
           _isUploading = false;
         });
       }
+      _uploadProgressNotifier.finish();
     }
   }
 
@@ -770,48 +796,59 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
             ],
           ),
-          body: _isLoading
+          body: (_isLoading || _isUploading)
               ? Center(
-                  child: Container(
-                    padding: EdgeInsets.all(scaleFor(24)),
-                    margin: EdgeInsets.symmetric(horizontal: scaleFor(32)),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
+                  child: ValueListenableBuilder<UploadProgress?>(
+                    valueListenable: _uploadProgressNotifier,
+                    builder: (context, uploadProgress, _) {
+                      if (uploadProgress != null) {
+                        return Container(
+                          margin: EdgeInsets.symmetric(horizontal: scaleFor(28)),
+                          child: UploadProgressPreviewCard(progress: uploadProgress),
+                        );
+                      }
+                      return Container(
+                        padding: EdgeInsets.all(scaleFor(24)),
+                        margin: EdgeInsets.symmetric(horizontal: scaleFor(32)),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColor.primary,
-                          ),
-                          strokeWidth: 3,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppColor.primary,
+                              ),
+                              strokeWidth: 3,
+                            ),
+                            const SizedBox(height: 20),
+                            Text(
+                              'Publishing your post...',
+                              style: AppTypography.bodyMedium.bold.copyWith(
+                                color: AppColor.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'This will take just a moment',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColor.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Publishing your post...',
-                          style: AppTypography.bodyMedium.bold.copyWith(
-                            color: AppColor.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'This will take just a moment',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: AppColor.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 )
               : SafeArea(
@@ -1025,20 +1062,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                       fit: BoxFit.cover,
                                                     ),
                                                   ),
-                                                  if (_isUploading)
-                                                    Positioned.fill(
-                                                      child: Container(
-                                                        color: Colors.black54,
-                                                        child: const Center(
-                                                          child: CircularProgressIndicator(
-                                                            valueColor:
-                                                                AlwaysStoppedAnimation<
-                                                                  Color
-                                                                >(Colors.white),
-                                                          ),
+                                                  ValueListenableBuilder<UploadProgress?>(
+                                                    valueListenable: _uploadProgressNotifier,
+                                                    builder: (context, progress, _) {
+                                                      if (progress == null && !_isUploading) {
+                                                        return const SizedBox.shrink();
+                                                      }
+                                                      return Positioned.fill(
+                                                        child: UploadProgressPreviewCard(
+                                                          progress: progress ??
+                                                              const UploadProgress(
+                                                                statusText: 'Uploading image...',
+                                                              ),
                                                         ),
-                                                      ),
-                                                    ),
+                                                      );
+                                                    },
+                                                  ),
                                                   Positioned(
                                                     top: scaleFor(10),
                                                     right: scaleFor(10),
@@ -1141,20 +1180,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                       ),
                                                     ),
                                                   ),
-                                                  if (_isUploading)
-                                                    Positioned.fill(
-                                                      child: Container(
-                                                        color: Colors.black54,
-                                                        child: const Center(
-                                                          child: CircularProgressIndicator(
-                                                            valueColor:
-                                                                AlwaysStoppedAnimation<
-                                                                  Color
-                                                                >(Colors.white),
-                                                          ),
+                                                  ValueListenableBuilder<UploadProgress?>(
+                                                    valueListenable: _uploadProgressNotifier,
+                                                    builder: (context, progress, _) {
+                                                      if (progress == null && !_isUploading) {
+                                                        return const SizedBox.shrink();
+                                                      }
+                                                      return Positioned.fill(
+                                                        child: UploadProgressPreviewCard(
+                                                          progress: progress ??
+                                                              const UploadProgress(
+                                                                statusText: 'Uploading video...',
+                                                              ),
                                                         ),
-                                                      ),
-                                                    ),
+                                                      );
+                                                    },
+                                                  ),
                                                   Positioned(
                                                     top: scaleFor(10),
                                                     right: scaleFor(10),

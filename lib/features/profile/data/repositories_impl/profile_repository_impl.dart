@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
 import 'package:unity/features/profile/domain/entities/follower_entity.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:unity/features/profile/domain/entities/profile_view_entity.dart';
 import 'package:unity/features/profile/domain/repositories/profile_repository.dart';
 import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:unity/models/post_model.dart';
@@ -183,5 +184,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<FollowerResponseEntity> getFollowers(String userId) async {
     return await remoteDataSource.getFollowers(userId);
+  }
+
+  @override
+  Future<ProfileViewsResponseEntity> getProfileViews({int page = 1, int perPage = 15}) async {
+    return await remoteDataSource.getProfileViews(page: page, perPage: perPage);
   }
 }

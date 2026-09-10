@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/services/app_config_service.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
@@ -85,6 +88,12 @@ class PostCommentsSection extends StatelessWidget {
       resolvedName = 'Member';
     }
 
+    final city = comment.resolvedCity;
+    final designation = comment.resolvedDesignation;
+    final business = comment.resolvedCompanyName;
+    final category = comment.resolvedCategory;
+    final impactScore = comment.resolvedImpactScore;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: Row(
@@ -94,32 +103,123 @@ class PostCommentsSection extends StatelessWidget {
             userId: comment.userId,
             avatarUrl: comment.userAvatar,
             userName: resolvedName,
-            size: 40,
+            size: 42,
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // 1. Name & Impact score
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        resolvedName,
+                        style: AppTypography.listTitle.semiBold.withColor(Colors.black),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (AppConfigService.instance.isFeatureEnabled('impact_score') && impactScore > 0) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.person, size: 12, color: AppColor.primary),
+                      const SizedBox(width: 2),
+                      Text(
+                        '$impactScore',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColor.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
+                // 2. City
+                if (city != null && city.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      const Icon(
+                        Iconsax.location,
+                        size: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          city.trim(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+
+                // 3. Designation
+                if (designation != null && designation.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    designation.trim(),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF475569),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                // 4. Business
+                if (business != null && business.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    business.trim(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColor.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                // 5. Category
+                if (category != null && category.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    category.trim(),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                const SizedBox(height: 6),
+
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        resolvedName,
-                        style: AppTypography.listTitle.semiBold.withColor(Colors.black),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        comment.content,
-                        style: AppTypography.body.withColor(Colors.black87).copyWith(height: 1.4),
-                      ),
-                    ],
+                  child: Text(
+                    comment.content,
+                    style: AppTypography.body.withColor(Colors.black87).copyWith(height: 1.4),
                   ),
                 ),
                 const SizedBox(height: 4),

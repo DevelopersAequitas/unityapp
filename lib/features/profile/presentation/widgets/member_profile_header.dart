@@ -440,7 +440,12 @@ class MemberProfileHeader extends StatelessWidget {
                             stats.add(
                               Expanded(
                                 child: _buildStatItem(
-                                  AppConfigService.instance.translate('lives_impact', 'Lives Impact'),
+                                  AppConfigService.instance.translate(
+                                    'lives_impacted',
+                                    member.lifeImpactedCount == 1
+                                        ? 'Life Impacted'
+                                        : 'Lives Impacted',
+                                  ),
                                   NumberFormat.compact().format(member.lifeImpactedCount),
                                   scaleFor,
                                 ),

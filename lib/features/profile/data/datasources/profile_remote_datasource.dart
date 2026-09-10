@@ -12,6 +12,7 @@ import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
 import 'package:unity/features/profile/data/models/follower_model.dart';
+import 'package:unity/features/profile/data/models/profile_view_model.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:http/http.dart' as http;
 import 'package:unity/models/post_model.dart';
@@ -47,6 +48,7 @@ abstract class ProfileRemoteDataSource {
   Future<void> cancelConnectionRequest(String userId);
   Future<FollowerResponseModel> getFollowers(String userId);
   Future<ActivitySummaryModel> getActivitySummary(String userId);
+  Future<ProfileViewsResponseModel> getProfileViews({int page = 1, int perPage = 15});
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -59,9 +61,28 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   final ProfileService _profileService = ProfileService();
   final PostService _postService = PostService();
   final ConnectionService _connectionService = ConnectionService();
+  final AccessControlService _accessControl = AccessControlService();
   final ApiService _apiService = ApiService();
   final CircleService _circleService = CircleService();
   final PeerService _peerService = PeerService();
+
+  @override
+  Future<ProfileViewsResponseModel> getProfileViews({int page = 1, int perPage = 15}) async {
+    final response = await _apiService.get(
+      '${ApiEndpoints.profileViewsHistory}?page=$page&per_page=$perPage',
+      requiresAuth: true,
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final decoded = jsonDecode(response.body);
+      final dataMap = decoded is Map<String, dynamic>
+          ? (decoded['data'] is Map<String, dynamic>
+              ? decoded['data'] as Map<String, dynamic>
+              : decoded)
+          : <String, dynamic>{};
+      return ProfileViewsResponseModel.fromJson(dataMap);
+    }
+    throw Exception(_apiService.extractErrorMessage(response));
+  }
 
   @override
   Future<List<CircleJoinEntity>> getJoinedCircles() async {

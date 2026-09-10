@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/services/app_config_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/post_service.dart';
@@ -60,6 +63,28 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                 uniqueComments.add(model);
               }
             }
+          }
+
+          final parsed = items
+              .map(
+                (item) => CommentModel.fromJson(item as Map<String, dynamic>),
+              )
+              .toList();
+
+          final seenIds = <String>{};
+          final seenKeys = <String>{};
+          final deduplicated = <CommentModel>[];
+
+          for (final c in parsed) {
+            final idKey = c.id.isNotEmpty ? c.id : null;
+            final contentKey = '${c.userId}_${c.content.trim()}';
+
+            if (idKey != null && seenIds.contains(idKey)) continue;
+            if (seenKeys.contains(contentKey)) continue;
+
+            if (idKey != null) seenIds.add(idKey);
+            seenKeys.add(contentKey);
+            deduplicated.add(c);
           }
 
           setState(() {
@@ -195,20 +220,14 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     }
   }
 
-  void _toggleLikeComment(CommentModel comment) {
-    setState(() {
-      final index = _comments.indexWhere((c) => c.id == comment.id);
-      if (index != -1) {
-        _comments[index] = comment.copyWith(
-          isLiked: !comment.isLiked,
-          likes: comment.isLiked ? comment.likes - 1 : comment.likes + 1,
-        );
-      }
-    });
-  }
-
   /// Builds a single comment item in Instagram-like style
   Widget _buildCommentItem(CommentModel comment) {
+    final city = comment.resolvedCity;
+    final designation = comment.resolvedDesignation;
+    final business = comment.resolvedCompanyName;
+    final category = comment.resolvedCategory;
+    final impactScore = comment.resolvedImpactScore;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -216,83 +235,167 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         children: [
           // Profile picture
           GestureDetector(
-            onTap: () {},
+            onTap: () {
+              if (comment.userId.isNotEmpty &&
+                  comment.userId != 'current_user') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        MemberProfileScreen(memberId: comment.userId),
+                  ),
+                );
+              }
+            },
             child: UserStatusAvatar(
               userId: comment.userId,
               avatarUrl: comment.userAvatar,
               userName: comment.userName,
-              size: 40,
+              size: 42,
             ),
           ),
           const SizedBox(width: 12),
-          // Comment content
+          // Comment content & Peer Details
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Username and comment text (Instagram style)
-                RichText(
-                  text: TextSpan(
-                    style: AppTypography.bodySmall.copyWith(
-                      color: Colors.black87,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: comment.userName,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                // 1. Name & Impact score
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        if (comment.userId.isNotEmpty &&
+                            comment.userId != 'current_user') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  MemberProfileScreen(memberId: comment.userId),
+                            ),
+                          );
+                        }
+                      },
+                      child: Text(
+                        comment.userName,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
+                        ),
                       ),
-                      const TextSpan(text: ' '),
-                      TextSpan(
-                        text: comment.content,
-                        style: const TextStyle(fontWeight: FontWeight.normal),
+                    ),
+                    if (AppConfigService.instance.isFeatureEnabled(
+                          'impact_score',
+                        ) &&
+                        impactScore > 0) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.person, size: 12, color: AppColor.primary),
+                      const SizedBox(width: 2),
+                      Text(
+                        '$impactScore',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColor.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
+                // 2. City
+                if (city != null && city.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      const Icon(
+                        Iconsax.location,
+                        size: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          city.trim(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                // Time ago and like button
-                Row(
-                  children: [
-                    Text(
-                      comment.timeAgo,
-                      style: AppTypography.caption.copyWith(
-                        color: Colors.grey.shade600,
-                      ),
+                ],
+
+                // 3. Designation
+                if (designation != null && designation.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    designation.trim(),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF475569),
+                      fontWeight: FontWeight.w500,
                     ),
-                    if (comment.likes > 0) ...[
-                      const SizedBox(width: 12),
-                      Text(
-                        '${comment.likes} ${comment.likes == 1 ? 'like' : 'likes'}',
-                        style: AppTypography.caption.withColor(
-                          Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
-                    const Spacer(),
-                    InkWell(
-                      onTap: () => _toggleLikeComment(comment),
-                      borderRadius: BorderRadius.circular(4),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              comment.isLiked
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              size: 16,
-                              color: comment.isLiked
-                                  ? Colors.red
-                                  : Colors.grey.shade600,
-                            ),
-                          ],
-                        ),
-                      ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                // 4. Business
+                if (business != null && business.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    business.trim(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColor.primary,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                // 5. Category
+                if (category != null && category.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    category.trim(),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+
+                const SizedBox(height: 6),
+
+                // Comment Content text bubble
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Text(
+                    comment.content,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: Colors.black87,
+                      height: 1.35,
+                    ),
+                  ),
                 ),
               ],
             ),

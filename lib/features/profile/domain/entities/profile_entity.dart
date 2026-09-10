@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:equatable/equatable.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 class ProfileEntity {
   final String id;
@@ -331,9 +332,11 @@ class ProfileEntity {
   }
 
   int get completionPercentage {
-    // 1. Personal completion (14 fields — matches edit_profile_form.dart)
+    // 1. Personal completion (14 fields for Peers/Greenpreneur, 13 for Fempreneur)
     int personalCompleted = 0;
-    const int personalTotal = 14;
+    final bool showGender = AppEnvironment.product == Product.peers ||
+        AppEnvironment.product == Product.greenpreneur;
+    final int personalTotal = showGender ? 14 : 13;
     if (firstName != null && firstName!.isNotEmpty) personalCompleted++;
     if (lastName != null && lastName!.isNotEmpty) personalCompleted++;
     if (companyName != null && companyName!.isNotEmpty) personalCompleted++;
@@ -343,7 +346,7 @@ class ProfileEntity {
     if (state != null && state!.isNotEmpty) personalCompleted++;
     if (country != null && country!.isNotEmpty) personalCompleted++;
     if (phone != null && phone!.isNotEmpty) personalCompleted++;
-    if (gender != null) personalCompleted++;
+    if (showGender && gender != null && gender!.isNotEmpty) personalCompleted++;
     if (experienceYears != null) personalCompleted++;
     if (experienceSummary != null && experienceSummary!.isNotEmpty) personalCompleted++;
     if (dob != null) personalCompleted++;
