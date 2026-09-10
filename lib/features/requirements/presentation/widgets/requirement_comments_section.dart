@@ -77,11 +77,12 @@ class RequirementCommentsSection extends StatelessWidget {
 
   Widget _buildCommentTile(CommentModel comment) {
     final formattedTime = DateFormat('MMM dd, hh:mm a').format(comment.timestamp);
-    final city = comment.resolvedCity;
+    final cityLabel = comment.resolvedCityLabel;
     final designation = comment.resolvedDesignation;
     final business = comment.resolvedCompanyName;
     final category = comment.resolvedCategory;
     final impactScore = comment.resolvedImpactScore;
+    final isVerified = comment.resolvedIsVerified;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -108,19 +109,59 @@ class RequirementCommentsSection extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        comment.userName.isNotEmpty ? comment.userName : 'Peer',
-                        style: AppTypography.bodySmall.semiBold,
+                        (comment.userName.isNotEmpty ? comment.userName : 'Peer').toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (isVerified) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColor.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(100),
+                          border: Border.all(
+                            color: AppColor.primary.withValues(alpha: 0.25),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.verified,
+                              size: 10,
+                              color: AppColor.primary,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              'VERIFIED',
+                              style: TextStyle(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColor.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (AppConfigService.instance.isFeatureEnabled('impact_score') && impactScore > 0) ...[
                       const SizedBox(width: 6),
-                      Icon(Icons.person, size: 12, color: AppColor.primary),
+                      Icon(Icons.person, size: 13, color: AppColor.primary),
                       const SizedBox(width: 2),
                       Text(
                         '$impactScore',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           color: AppColor.primary,
                           fontWeight: FontWeight.w700,
                         ),
@@ -131,75 +172,117 @@ class RequirementCommentsSection extends StatelessWidget {
                   ],
                 ),
 
-                // City
-                if (city != null && city.trim().isNotEmpty) ...[
+                // City & Designation Side-by-Side
+                if ((cityLabel != null && cityLabel.trim().isNotEmpty) ||
+                    (designation != null && designation.trim().isNotEmpty)) ...[
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      const Icon(
-                        Iconsax.location,
-                        size: 11,
-                        color: Color(0xFF64748B),
-                      ),
-                      const SizedBox(width: 3),
-                      Flexible(
-                        child: Text(
-                          city.trim(),
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: Color(0xFF64748B),
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      if (cityLabel != null && cityLabel.trim().isNotEmpty) ...[
+                        const Icon(
+                          Iconsax.location,
+                          size: 11.5,
+                          color: Color(0xFF64748B),
                         ),
-                      ),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
+                            cityLabel.trim(),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF475569),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                      if (cityLabel != null &&
+                          cityLabel.trim().isNotEmpty &&
+                          designation != null &&
+                          designation.trim().isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Container(
+                            width: 3.5,
+                            height: 3.5,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF94A3B8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (designation != null && designation.trim().isNotEmpty) ...[
+                        Flexible(
+                          child: Text(
+                            designation.trim(),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF1E293B),
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
 
-                // Designation
-                if (designation != null && designation.trim().isNotEmpty) ...[
+                // Business & Category Side-by-Side
+                if ((business != null && business.trim().isNotEmpty) ||
+                    (category != null && category.trim().isNotEmpty)) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    designation.trim(),
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: Color(0xFF475569),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-
-                // Business
-                if (business != null && business.trim().isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    business.trim(),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: AppColor.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-
-                // Category
-                if (category != null && category.trim().isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    category.trim(),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF64748B),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      if (business != null && business.trim().isNotEmpty) ...[
+                        Flexible(
+                          child: Text(
+                            business.trim(),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColor.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                      if (business != null &&
+                          business.trim().isNotEmpty &&
+                          category != null &&
+                          category.trim().isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Container(
+                            width: 3.5,
+                            height: 3.5,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF94A3B8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (category != null && category.trim().isNotEmpty) ...[
+                        Flexible(
+                          child: Text(
+                            category.trim(),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
 

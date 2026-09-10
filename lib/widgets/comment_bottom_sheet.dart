@@ -9,6 +9,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class CommentBottomSheet extends StatefulWidget {
@@ -137,11 +138,22 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     _commentController.clear();
 
     // Create optimistic comment immediately for instant UI update
+    final currentUserId = MembersCacheService.instance.currentUserId ?? 'current_user';
+    final currentUserName = MembersCacheService.instance.currentUserDisplayName ?? 'You';
+    final currentUserAvatar = MembersCacheService.instance.currentUserAvatarUrl ?? '';
+    final profile = MembersCacheService.instance.currentUserProfile;
     final optimisticComment = CommentModel(
       id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
-      userId: 'current_user',
-      userName: 'You', // Will be replaced with actual user name from API
-      userAvatar: '', // Will be replaced with actual avatar from API
+      userId: currentUserId,
+      userName: currentUserName,
+      userAvatar: currentUserAvatar,
+      designation: profile?['designation']?.toString(),
+      companyName: profile?['company_name']?.toString() ?? profile?['companyName']?.toString(),
+      category: profile?['subcategory_level4']?.toString() ?? profile?['level4_category']?.toString() ?? profile?['category']?.toString(),
+      city: profile?['city']?.toString() ?? profile?['city_name']?.toString(),
+      country: profile?['country']?.toString(),
+      isVerified: profile?['is_verified'] == true || profile?['is_verified_peer'] == true,
+      impactScore: int.tryParse((profile?['impact_coin'] ?? profile?['coins_balance'] ?? profile?['impact_score'] ?? profile?['life_impacted_count'] ?? '0').toString()) ?? 0,
       content: commentText,
       timestamp: DateTime.now(),
       likes: 0,
@@ -222,11 +234,12 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
 
   /// Builds a single comment item in Instagram-like style
   Widget _buildCommentItem(CommentModel comment) {
-    final city = comment.resolvedCity;
+    final cityLabel = comment.resolvedCityLabel;
     final designation = comment.resolvedDesignation;
     final business = comment.resolvedCompanyName;
     final category = comment.resolvedCategory;
     final impactScore = comment.resolvedImpactScore;
+    final isVerified = comment.resolvedIsVerified;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -260,119 +273,220 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Name & Impact score
+                // 1. Peer Name, Verified Badge & Impact score
                 Row(
                   children: [
-                    GestureDetector(
-                      onTap: () {
-                        if (comment.userId.isNotEmpty &&
-                            comment.userId != 'current_user') {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  MemberProfileScreen(memberId: comment.userId),
-                            ),
-                          );
-                        }
-                      },
-                      child: Text(
-                        comment.userName,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
+                    Flexible(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (comment.userId.isNotEmpty &&
+                              comment.userId != 'current_user') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    MemberProfileScreen(memberId: comment.userId),
+                              ),
+                            );
+                          }
+                        },
+                        child: Text(
+                          comment.userName.toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
+                    if (isVerified) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColor.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(100),
+                          border: Border.all(
+                            color: AppColor.primary.withValues(alpha: 0.25),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.verified,
+                              size: 10,
+                              color: AppColor.primary,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              'VERIFIED',
+                              style: TextStyle(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColor.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (AppConfigService.instance.isFeatureEnabled(
                           'impact_score',
                         ) &&
                         impactScore > 0) ...[
                       const SizedBox(width: 6),
-                      Icon(Icons.person, size: 12, color: AppColor.primary),
-                      const SizedBox(width: 2),
-                      Text(
-                        '$impactScore',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: AppColor.primary,
-                          fontWeight: FontWeight.w700,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Iconsax.coin,
+                              size: 11,
+                              color: Color(0xFFD97706),
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              '$impactScore',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFFB45309),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ],
                 ),
 
-                // 2. City
-                if (city != null && city.trim().isNotEmpty) ...[
+                // 2. City & Designation Side-by-Side
+                if ((cityLabel != null && cityLabel.trim().isNotEmpty) ||
+                    (designation != null && designation.trim().isNotEmpty)) ...[
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      const Icon(
-                        Iconsax.location,
-                        size: 11,
-                        color: Color(0xFF64748B),
-                      ),
-                      const SizedBox(width: 3),
-                      Flexible(
-                        child: Text(
-                          city.trim(),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      if (cityLabel != null && cityLabel.trim().isNotEmpty) ...[
+                        const Icon(
+                          Iconsax.location,
+                          size: 11.5,
+                          color: Color(0xFF64748B),
                         ),
-                      ),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
+                            cityLabel.trim(),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF475569),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                      if (cityLabel != null &&
+                          cityLabel.trim().isNotEmpty &&
+                          designation != null &&
+                          designation.trim().isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Container(
+                            width: 3.5,
+                            height: 3.5,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF94A3B8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (designation != null && designation.trim().isNotEmpty) ...[
+                        Flexible(
+                          child: Text(
+                            designation.trim(),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF1E293B),
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
 
-                // 3. Designation
-                if (designation != null && designation.trim().isNotEmpty) ...[
+                // 3. Business & Category Side-by-Side
+                if ((business != null && business.trim().isNotEmpty) ||
+                    (category != null && category.trim().isNotEmpty)) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    designation.trim(),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF475569),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-
-                // 4. Business
-                if (business != null && business.trim().isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    business.trim(),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColor.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-
-                // 5. Category
-                if (category != null && category.trim().isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    category.trim(),
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: Color(0xFF64748B),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      if (business != null && business.trim().isNotEmpty) ...[
+                        Flexible(
+                          child: Text(
+                            business.trim(),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColor.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                      if (business != null &&
+                          business.trim().isNotEmpty &&
+                          category != null &&
+                          category.trim().isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Container(
+                            width: 3.5,
+                            height: 3.5,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF94A3B8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (category != null && category.trim().isNotEmpty) ...[
+                        Flexible(
+                          child: Text(
+                            category.trim(),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
 
@@ -380,6 +494,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
 
                 // Comment Content text bubble
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 8,
@@ -395,6 +510,15 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                       color: Colors.black87,
                       height: 1.35,
                     ),
+                  ),
+                ),
+
+                // Timestamp
+                const SizedBox(height: 4),
+                Text(
+                  comment.timeAgo,
+                  style: AppTypography.caption.withColor(
+                    Colors.grey.shade500,
                   ),
                 ),
               ],

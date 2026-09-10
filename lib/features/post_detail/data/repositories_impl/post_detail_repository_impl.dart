@@ -18,7 +18,8 @@ class PostDetailRepositoryImpl implements PostDetailRepository {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final data = jsonDecode(response.body);
-      final items = (data['data']?['items'] ?? data['items'] ?? []) as List;
+      final rawItems = data['data']?['items'] ?? data['items'] ?? (data['data'] is List ? data['data'] : []);
+      final items = (rawItems is List) ? rawItems : [];
       return items
           .map((item) => CommentModel.fromJson(item as Map<String, dynamic>))
           .toList();
@@ -35,7 +36,7 @@ class PostDetailRepositoryImpl implements PostDetailRepository {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final data = jsonDecode(response.body);
-      final rawItems = data['data']?['items'] ?? data['items'] ?? data['data'];
+      final rawItems = data['data']?['items'] ?? data['items'] ?? (data['data'] is List ? data['data'] : []);
       final items = (rawItems is List) ? rawItems : [];
       
       return items.map((item) => LikeModel.fromJson(item as Map<String, dynamic>)).toList();

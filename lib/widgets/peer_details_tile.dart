@@ -727,6 +727,7 @@ dynamic _getProp(dynamic obj, String propName) {
             root['other_category_name'] ??
             root['custom_category_name'] ??
             root['business_sub_category'] ??
+            root['subcategory_level4'] ??
             root['level4_category'] ??
             root['level_4_category'] ??
             root['level4Category'] ??
@@ -737,6 +738,7 @@ dynamic _getProp(dynamic obj, String propName) {
             user?['other_category_name'] ??
             user?['custom_category_name'] ??
             user?['business_sub_category'] ??
+            user?['subcategory_level4'] ??
             user?['level4_category'] ??
             user?['level_4_category'] ??
             user?['level4Category'] ??
@@ -772,7 +774,7 @@ dynamic _getProp(dynamic obj, String propName) {
         if (cats is List && cats.isNotEmpty) {
           final cat = cats.first;
           if (cat is Map) {
-            final l4 = cat['level4_category'] ?? cat['level4'];
+            final l4 = cat['level4_category'] ?? cat['level4'] ?? cat['subcategory_level4'];
             if (l4 is Map && l4['name'] != null) {
               return l4['name'].toString().trim();
             } else if (l4 != null && l4.toString().trim().isNotEmpty) {
@@ -833,12 +835,20 @@ dynamic _getProp(dynamic obj, String propName) {
             root['impact_score'] ??
             root['lives_impacted'] ??
             root['lives_impacted_count'] ??
+            root['impact_coin'] ??
+            root['impact_coins'] ??
+            root['coins_balance'] ??
+            root['coins'] ??
             user?['life_impacted_count'] ??
             user?['total_life_impact'] ??
             user?['lifeImpactedCount'] ??
             user?['impact_score'] ??
             user?['lives_impacted'] ??
-            user?['lives_impacted_count'];
+            user?['lives_impacted_count'] ??
+            user?['impact_coin'] ??
+            user?['impact_coins'] ??
+            user?['coins_balance'] ??
+            user?['coins'];
       }
       return root[propName] ?? user?[propName];
     }
