@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -209,7 +210,11 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
     if (!isFormValid) return;
 
     final email = _emailController.text.trim();
-    final phoneDigits = _phoneController.text.trim();
+    final phoneDigits = _phoneController.text.trim().replaceAll(RegExp(r'\D'), '');
+    if (_selectedCountryCode == '+91' && phoneDigits.length != 10) {
+      AppSnackBar.showError(context, 'Phone number must be 10 digits');
+      return;
+    }
     final combinedPhone = '$_selectedCountryCode$phoneDigits';
 
     context.read<RegisterBloc>().add(
@@ -380,9 +385,21 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                         hint: 'First name',
                         textCapitalization: TextCapitalization.words,
                         autofillHints: const [AutofillHints.givenName],
-                        validator: (value) => value?.isEmpty ?? true
-                            ? 'First name is required'
-                            : null,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r"[a-zA-Z\s\.\-']")),
+                          LengthLimitingTextInputFormatter(50),
+                        ],
+                        validator: (value) {
+                          final trimmed = value?.trim() ?? '';
+                          if (trimmed.isEmpty) return 'First name is required';
+                          if (RegExp(r'[0-9]').hasMatch(trimmed)) {
+                            return 'First name cannot contain numbers';
+                          }
+                          if (trimmed.length < 2) {
+                            return 'First name must be at least 2 characters';
+                          }
+                          return null;
+                        },
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -393,8 +410,21 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                         hint: 'Last name',
                         textCapitalization: TextCapitalization.words,
                         autofillHints: const [AutofillHints.familyName],
-                        validator: (value) =>
-                            value?.isEmpty ?? true ? 'Last name is required' : null,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r"[a-zA-Z\s\.\-']")),
+                          LengthLimitingTextInputFormatter(50),
+                        ],
+                        validator: (value) {
+                          final trimmed = value?.trim() ?? '';
+                          if (trimmed.isEmpty) return 'Last name is required';
+                          if (RegExp(r'[0-9]').hasMatch(trimmed)) {
+                            return 'Last name cannot contain numbers';
+                          }
+                          if (trimmed.length < 2) {
+                            return 'Last name must be at least 2 characters';
+                          }
+                          return null;
+                        },
                       ),
                     ),
                   ],
@@ -436,6 +466,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                   label: 'Phone Number',
                   hint: 'Enter your phone number',
                   initialCountryCode: _selectedCountryCode,
+                  maxLength: 10,
                   onCountryCodeChanged: (code) {
                     setState(() {
                       _selectedCountryCode = code;
@@ -463,7 +494,11 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
                   },
                   validator: (value) {
                     if (value?.isEmpty ?? true) return 'Phone number is required';
-                    if (value!.length < 8 || value.length > 15) {
+                    final digits = value!.replaceAll(RegExp(r'\D'), '');
+                    if (_selectedCountryCode == '+91' && digits.length != 10) {
+                      return 'Phone number must be 10 digits';
+                    }
+                    if (digits.length < 8 || digits.length > 10) {
                       return 'Enter a valid phone number';
                     }
                     if (state.phoneError != null) {

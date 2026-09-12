@@ -20,6 +20,7 @@ class PhoneInputTextField extends StatefulWidget {
   final bool readOnly;
   final FocusNode? focusNode;
   final String initialCountryCode;
+  final int? maxLength;
 
   const PhoneInputTextField({
     super.key,
@@ -33,6 +34,7 @@ class PhoneInputTextField extends StatefulWidget {
     this.readOnly = false,
     this.focusNode,
     this.initialCountryCode = '+91',
+    this.maxLength,
   });
 
   @override
@@ -45,6 +47,9 @@ class PhoneInputTextFieldState extends State<PhoneInputTextField> {
   List<csc.Country> _countries = [];
   bool _requestedContactPermissionOnTap = false;
   bool _hasPromptedPhoneHint = false;
+
+  int get effectiveMaxLength =>
+      widget.maxLength ?? (selectedCountryCode == '+91' ? 10 : 15);
 
   String get fullPhoneNumber => '$selectedCountryCode${widget.controller.text.trim()}';
 
@@ -197,6 +202,10 @@ class PhoneInputTextFieldState extends State<PhoneInputTextField> {
             setState(() {
               selectedCountryCode = newCode;
               selectedCountryFlag = newFlag.isNotEmpty ? newFlag : '🌐';
+              if (widget.controller.text.length > effectiveMaxLength) {
+                widget.controller.text =
+                    widget.controller.text.substring(0, effectiveMaxLength);
+              }
             });
             widget.onCountryCodeChanged?.call(newCode);
             widget.onChanged?.call(fullPhoneNumber);
@@ -241,8 +250,11 @@ class PhoneInputTextFieldState extends State<PhoneInputTextField> {
             }
           }
           final digits = cleaned.replaceAll(RegExp(r'[^0-9]'), '');
+          final limitedDigits = digits.length > effectiveMaxLength
+              ? digits.substring(digits.length - effectiveMaxLength)
+              : digits;
           setState(() {
-            widget.controller.text = digits;
+            widget.controller.text = limitedDigits;
           });
           widget.onChanged?.call(fullPhoneNumber);
         }
@@ -291,6 +303,7 @@ class PhoneInputTextFieldState extends State<PhoneInputTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final maxLen = effectiveMaxLength;
     return CustomTextField(
       controller: widget.controller,
       focusNode: widget.focusNode,
@@ -299,7 +312,11 @@ class PhoneInputTextFieldState extends State<PhoneInputTextField> {
       keyboardType: TextInputType.phone,
       enabled: widget.enabled,
       readOnly: widget.readOnly,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      maxLength: maxLen,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(maxLen),
+      ],
       autofillHints: const [AutofillHints.telephoneNumber],
       onTap: _handlePhoneTap,
       onChanged: (val) => widget.onChanged?.call(fullPhoneNumber),
@@ -332,7 +349,11 @@ class PhoneInputTextFieldState extends State<PhoneInputTextField> {
       validator: widget.validator ??
           (value) {
             if (value?.isEmpty ?? true) return 'Phone number is required';
-            if (value!.length < 8 || value.length > 15) {
+            final digits = value!.replaceAll(RegExp(r'\D'), '');
+            if (selectedCountryCode == '+91' && digits.length != 10) {
+              return 'Phone number must be 10 digits';
+            }
+            if (digits.length < 8 || digits.length > maxLen) {
               return 'Enter a valid phone number';
             }
             return null;
