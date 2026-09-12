@@ -274,6 +274,7 @@ class UploadProgressDialog extends StatelessWidget {
     return showDialog(
       context: context,
       barrierDismissible: false,
+      useRootNavigator: true,
       builder: (ctx) => PopScope(
         canPop: false,
         child: UploadProgressDialog(
@@ -282,6 +283,10 @@ class UploadProgressDialog extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static void hide(BuildContext context) {
+    Navigator.of(context, rootNavigator: true).pop();
   }
 
   @override

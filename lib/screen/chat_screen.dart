@@ -28,6 +28,7 @@ import 'package:unity/features/notifications/presentation/bloc/notification_bloc
 import 'package:unity/features/notifications/presentation/bloc/notification_event.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
@@ -141,6 +142,20 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     super.initState();
     _currentUserId = _resolveCurrentUserId();
     _textEditingController = TextEditingController(text: widget.initialMessage);
+    _initAuthUserId();
+  }
+
+  Future<void> _initAuthUserId() async {
+    try {
+      final authId = await AuthStorage().getUserId();
+      if (authId != null && authId.isNotEmpty && mounted) {
+        if (_currentUserId != authId) {
+          setState(() {
+            _currentUserId = authId;
+          });
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -151,9 +166,15 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   }
 
   String _resolveCurrentUserId() {
-    return widget.chat.otherUser?.id == widget.chat.user1Id
-        ? widget.chat.user2Id
-        : widget.chat.user1Id;
+    final otherId = widget.chat.otherUser?.id;
+    if (otherId != null && otherId.isNotEmpty) {
+      if (otherId == widget.chat.user1Id && widget.chat.user2Id.isNotEmpty) {
+        return widget.chat.user2Id;
+      } else if (otherId == widget.chat.user2Id && widget.chat.user1Id.isNotEmpty) {
+        return widget.chat.user1Id;
+      }
+    }
+    return widget.chat.user1Id.isNotEmpty ? widget.chat.user1Id : '';
   }
 
   List<Message> _getMappedMessages(List<models.ChatMessage> messages) {

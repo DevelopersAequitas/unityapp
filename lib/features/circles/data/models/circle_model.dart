@@ -106,11 +106,24 @@ class CircleModel extends CircleEntity {
           json['current_user']?['is_leadership_member']?.toString() == '1' ||
           json['is_leadership_member'] == true ||
           json['is_leadership_member']?.toString() == '1'),
-      categories:
-          (json['categories'] as List<dynamic>?)
-              ?.whereType<Map<String, dynamic>>()
-              .toList() ??
-          const [],
+      categories: () {
+        final List<Map<String, dynamic>> cats = [];
+        if (json['categories'] is List) {
+          cats.addAll(
+            (json['categories'] as List<dynamic>)
+                .whereType<Map<String, dynamic>>(),
+          );
+        } else if (json['category'] is Map<String, dynamic>) {
+          cats.add(json['category'] as Map<String, dynamic>);
+        }
+        if (json['category_id'] != null && cats.isEmpty) {
+          cats.add({
+            'id': json['category_id'],
+            'name': json['category_name'] ?? json['industry_tag'] ?? '',
+          });
+        }
+        return cats;
+      }(),
       currentUserRole: json['role']?.toString(),
       liveEventsCount: liveEventsCount,
       todayEventsCount: todayEventsCount,
@@ -163,6 +176,10 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
     final circleJson = json['circle'];
     if (circleJson is Map<String, dynamic>) {
       circleName = (circleJson['name'] ?? '').toString();
+    } else if (circleJson is String) {
+      circleName = circleJson;
+    } else if (json['circle_name'] != null) {
+      circleName = json['circle_name'].toString();
     }
 
     return CircleJoinRequestModel(

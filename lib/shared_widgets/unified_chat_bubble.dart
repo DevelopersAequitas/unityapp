@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/media_url_utils.dart';
@@ -42,6 +43,7 @@ class UnifiedChatBubble extends StatelessWidget {
   final Function(String url)? onPlayVideo;
 
   final bool isLeadership;
+  final bool showSenderName;
 
   const UnifiedChatBubble({
     super.key,
@@ -63,6 +65,7 @@ class UnifiedChatBubble extends StatelessWidget {
     this.onShowFullScreenImage,
     this.onPlayVideo,
     this.isLeadership = false,
+    this.showSenderName = false,
   });
 
   @override
@@ -81,6 +84,14 @@ class UnifiedChatBubble extends StatelessWidget {
 
     final Color textColor = isMine ? Colors.white : AppColor.textPrimary;
     final Color timeColor = isMine ? Colors.white.withValues(alpha: 0.7) : AppColor.textSecondary;
+
+    final double maxBubbleWidth = MediaQuery.of(context).size.width * 0.78;
+    const double horizontalPadding = 30.0;
+    final double maxContentWidth = maxBubbleWidth - horizontalPadding;
+
+    final bool shouldShowName = (showSenderName || !isMine) &&
+        senderName != null &&
+        senderName!.trim().isNotEmpty;
 
     return GestureDetector(
       onLongPress: onLongPress,
@@ -109,47 +120,23 @@ class UnifiedChatBubble extends StatelessWidget {
                 ),
               ),
 
-            // Receiver Avatar (Only for others in group/circle chats)
-            if (!isMine && senderAvatar != null) ...[
+            // Receiver Avatar (For others when header name/avatar is not shown)
+            if (!isMine && !shouldShowName && (senderAvatar != null || senderId != null || (senderName != null && senderName!.trim().isNotEmpty))) ...[
               _buildAvatar(),
               const SizedBox(width: 8),
             ],
 
             Flexible(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: isMine
                     ? CrossAxisAlignment.end
                     : CrossAxisAlignment.start,
                 children: [
-                  // Sender Name & Rank (Only for others in group/circle chats)
-                  if (!isMine && senderName != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              senderName!,
-                              style: AppTypography.captionSmall.semiBold
-                                  .withColor(AppColor.primary),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (senderMedal != null)
-                            RankBadgeWidget(
-                              rank: senderMedal!,
-                              size: 20,
-                              padding: 4,
-                            ),
-                        ],
-                      ),
-                    ),
-
                   // Bubble Container
                   Container(
                     constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.78,
+                      maxWidth: maxBubbleWidth,
                     ),
                     decoration: BoxDecoration(
                       color: bubbleColor,
@@ -169,59 +156,71 @@ class UnifiedChatBubble extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(18),
-                        topRight: const Radius.circular(18),
-                        bottomLeft: Radius.circular(isMine ? 18 : 4),
-                        bottomRight: Radius.circular(isMine ? 4 : 18),
+                        topLeft: const Radius.circular(16),
+                        topRight: const Radius.circular(16),
+                        bottomLeft: Radius.circular(isMine ? 16 : 4),
+                        bottomRight: Radius.circular(isMine ? 4 : 16),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Peer Name, Avatar & Rank Header (For group/circle chats)
+                          if (shouldShowName)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  _buildHeaderAvatar(),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      senderName!.trim(),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: isMine
+                                            ? Colors.white.withValues(alpha: 0.95)
+                                            : _getSenderColor(senderId ?? senderName!),
+                                        letterSpacing: 0.1,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (senderMedal != null && senderMedal!.trim().isNotEmpty) ...[
+                                    const SizedBox(width: 5),
+                                    RankBadgeWidget(
+                                      rank: senderMedal!,
+                                      size: 16,
+                                      padding: 2,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+
                           // Attachments
                           if (hasAttachments) _buildAttachments(context),
 
                           // Text Content & Metadata
                           Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
+                            padding: EdgeInsets.only(
+                              left: 14,
+                              right: 14,
+                              top: (shouldShowName && !hasAttachments)
+                                  ? 2
+                                  : 10,
+                              bottom: 8,
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (hasContent)
-                                  Text(
-                                    content,
-                                    style: AppTypography.bodyMedium.withColor(
-                                      textColor,
-                                    ),
-                                  ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      time,
-                                      style: AppTypography.captionSmall
-                                          .copyWith(
-                                            fontSize: 10,
-                                            color: timeColor,
-                                          ),
-                                    ),
-                                    if (isMine) ...[
-                                      const SizedBox(width: 4),
-                                      Icon(
-                                        isRead ? Icons.done_all : Icons.done,
-                                        size: 14,
-                                        color: isRead
-                                            ? Colors.white
-                                            : Colors.white.withValues(alpha: 0.5),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
+                            child: _buildTextAndMeta(
+                              context,
+                              textColor,
+                              timeColor,
+                              maxContentWidth,
+                              hasAttachments,
+                              hasContent,
                             ),
                           ),
                         ],
@@ -237,46 +236,353 @@ class UnifiedChatBubble extends StatelessWidget {
     );
   }
 
+  Widget _buildTimeAndStatus(Color timeColor) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          time,
+          style: AppTypography.captionSmall.copyWith(
+            fontSize: 10,
+            color: timeColor,
+          ),
+        ),
+        if (isMine) ...[
+          const SizedBox(width: 4),
+          Icon(
+            isRead ? Icons.done_all : Icons.done,
+            size: 14,
+            color: isRead
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.5),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTextAndMeta(
+    BuildContext context,
+    Color textColor,
+    Color timeColor,
+    double maxContentWidth,
+    bool hasAttachments,
+    bool hasContent,
+  ) {
+    if (!hasContent && !hasAttachments) {
+      return _buildTimeAndStatus(timeColor);
+    }
+
+    if (hasAttachments) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (hasContent)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                content,
+                style: AppTypography.bodyMedium.withColor(textColor),
+              ),
+            ),
+          const SizedBox(height: 4),
+          _buildTimeAndStatus(timeColor),
+        ],
+      );
+    }
+
+    final TextDirection direction = Directionality.of(context);
+
+    // Measure time and status width
+    final timeSpan = TextSpan(
+      text: time,
+      style: AppTypography.captionSmall.copyWith(
+        fontSize: 10,
+        color: timeColor,
+      ),
+    );
+    final timePainter = TextPainter(
+      text: timeSpan,
+      textDirection: direction,
+      maxLines: 1,
+    )..layout();
+
+    final double timeWidgetWidth = timePainter.width + (isMine ? 20.0 : 0.0);
+    const double spacing = 8.0;
+    final double timeReservedWidth = timeWidgetWidth + spacing;
+
+    // Check if the content fits entirely on a single line with the timestamp.
+    final textStyle = AppTypography.bodyMedium.withColor(textColor);
+    final textPainter = TextPainter(
+      text: TextSpan(text: content, style: textStyle),
+      textDirection: direction,
+      maxLines: 1,
+    )..layout();
+
+    // Only render single-line row if:
+    // 1. Content has NO explicit newlines.
+    // 2. The single line text did not exceed 1 line.
+    // 3. Text + time + a generous 16px safety buffer fits within maxContentWidth.
+    final bool fitsOnSingleLine = !content.contains('\n') &&
+        !textPainter.didExceedMaxLines &&
+        (textPainter.width + timeReservedWidth + 16.0 <= maxContentWidth);
+
+    if (fitsOnSingleLine) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            content,
+            style: textStyle,
+          ),
+          const SizedBox(width: spacing),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 1),
+            child: _buildTimeAndStatus(timeColor),
+          ),
+        ],
+      );
+    }
+
+    // Multi-line / long message:
+    // Text wraps naturally by whole words without any artificial width boxing.
+    // Entire words are always kept intact and wrapped cleanly to the next line.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          content,
+          style: textStyle,
+          textAlign: TextAlign.start,
+          softWrap: true,
+        ),
+        const SizedBox(height: 4),
+        _buildTimeAndStatus(timeColor),
+      ],
+    );
+  }
+
+  Color _getSenderColor(String key) {
+    const colors = [
+      Color(0xFF6C5CE7), // Indigo / Purple
+      Color(0xFF00B894), // Teal / Emerald
+      Color(0xFFE17055), // Coral / Orange
+      Color(0xFF0984E3), // Sky Blue
+      Color(0xFFE84393), // Rose Pink
+      Color(0xFFD63031), // Crimson Red
+      Color(0xFF2E86DE), // Deep Blue
+      Color(0xFF10AC84), // Mint Green
+    ];
+    int hash = 0;
+    for (int i = 0; i < key.length; i++) {
+      hash = key.codeUnitAt(i) + ((hash << 5) - hash);
+    }
+    return colors[hash.abs() % colors.length];
+  }
+
+  Widget _buildHeaderAvatar() {
+    String? avatarUrl = senderAvatar?.trim();
+    if (avatarUrl == null || avatarUrl.isEmpty) {
+      if (isMine) {
+        avatarUrl = MembersCacheService.instance.currentUserAvatarUrl;
+      } else if (senderId != null && senderId!.isNotEmpty) {
+        final cached = MembersCacheService.instance.getMemberById(senderId!);
+        avatarUrl = cached?['profile_photo_url']?.toString() ??
+            cached?['profile_photo']?.toString() ??
+            cached?['profilePhotoUrl']?.toString() ??
+            cached?['avatar']?.toString() ??
+            cached?['avatar_url']?.toString() ??
+            cached?['avatarUrl']?.toString() ??
+            cached?['profile_pic']?.toString() ??
+            cached?['profilePic']?.toString() ??
+            cached?['photo']?.toString() ??
+            cached?['image']?.toString();
+      }
+    }
+
+    final resolvedUrl = (avatarUrl != null && avatarUrl.isNotEmpty)
+        ? MediaUrlUtils.resolveMediaUrl(avatarUrl)
+        : '';
+    final bool hasValidImage = resolvedUrl.isNotEmpty &&
+        (resolvedUrl.startsWith('http://') ||
+            resolvedUrl.startsWith('https://') ||
+            resolvedUrl.startsWith('assets/') ||
+            resolvedUrl.startsWith('asset://') ||
+            resolvedUrl.startsWith('file://'));
+
+    final String initial;
+    if (senderName != null && senderName!.trim().isNotEmpty) {
+      final name = senderName!.trim();
+      if (name.toLowerCase() == 'you') {
+        final currentUserName =
+            MembersCacheService.instance.currentUserDisplayName;
+        if (currentUserName != null &&
+            currentUserName.trim().isNotEmpty &&
+            currentUserName.toLowerCase() != 'you') {
+          initial = currentUserName.trim()[0].toUpperCase();
+        } else {
+          initial = 'Y';
+        }
+      } else {
+        initial = name[0].toUpperCase();
+      }
+    } else {
+      initial = '?';
+    }
+
+    final Color senderColor = _getSenderColor(senderId ?? senderName ?? '?');
+    final Color bgColor = isMine
+        ? Colors.white.withValues(alpha: 0.22)
+        : senderColor.withValues(alpha: 0.14);
+
+    final Color textColor = isMine ? Colors.white : senderColor;
+    final Color borderColor = isMine
+        ? Colors.white.withValues(alpha: 0.55)
+        : senderColor.withValues(alpha: 0.35);
+
+    Widget imageWidget;
+    if (hasValidImage) {
+      if (resolvedUrl.startsWith('assets/') || resolvedUrl.startsWith('asset://')) {
+        final cleanAsset = resolvedUrl.replaceFirst('asset://', '');
+        imageWidget = Image.asset(
+          cleanAsset,
+          width: 22,
+          height: 22,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _buildHeaderInitial(initial, textColor),
+        );
+      } else if (resolvedUrl.startsWith('file://')) {
+        final cleanPath = resolvedUrl.replaceFirst('file://', '');
+        imageWidget = Image.file(
+          File(cleanPath),
+          width: 22,
+          height: 22,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _buildHeaderInitial(initial, textColor),
+        );
+      } else {
+        imageWidget = Image.network(
+          resolvedUrl,
+          width: 22,
+          height: 22,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _buildHeaderInitial(initial, textColor),
+        );
+      }
+    } else {
+      imageWidget = _buildHeaderInitial(initial, textColor);
+    }
+
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: bgColor,
+        border: Border.all(
+          color: borderColor,
+          width: 1.2,
+        ),
+      ),
+      child: ClipOval(child: imageWidget),
+    );
+  }
+
+  Widget _buildHeaderInitial(String initial, Color textColor) {
+    return Center(
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: textColor,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          height: 1.0,
+        ),
+      ),
+    );
+  }
+
   Widget _buildAvatar() {
-    if (senderId != null) {
+    String? effectiveAvatar = senderAvatar?.trim();
+    if (effectiveAvatar == null || effectiveAvatar.isEmpty) {
+      if (senderId != null && senderId!.isNotEmpty) {
+        final cached = MembersCacheService.instance.getMemberById(senderId!);
+        effectiveAvatar = cached?['profile_photo_url']?.toString() ??
+            cached?['profile_photo']?.toString() ??
+            cached?['profilePhotoUrl']?.toString() ??
+            cached?['avatar']?.toString() ??
+            cached?['avatar_url']?.toString() ??
+            cached?['avatarUrl']?.toString() ??
+            cached?['profile_pic']?.toString() ??
+            cached?['profilePic']?.toString() ??
+            cached?['photo']?.toString() ??
+            cached?['image']?.toString();
+      }
+    }
+
+    if (senderId != null && senderId!.isNotEmpty) {
       return UserStatusAvatar(
         userId: senderId!,
-        avatarUrl: senderAvatar ?? '',
+        avatarUrl: effectiveAvatar ?? '',
         userName: senderName,
         size: 34,
         showRank: false,
       );
     }
 
-    final resolvedUrl = (senderAvatar != null && senderAvatar!.isNotEmpty)
-        ? MediaUrlUtils.resolveMediaUrl(senderAvatar)
+    final resolvedUrl = (effectiveAvatar != null && effectiveAvatar.isNotEmpty)
+        ? MediaUrlUtils.resolveMediaUrl(effectiveAvatar)
         : '';
     final hasImage = resolvedUrl.isNotEmpty && resolvedUrl.startsWith('http');
+
+    if (hasImage) {
+      return Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColor.backgroundDark,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+          image: DecorationImage(
+            image: NetworkImage(resolvedUrl),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    }
+
+    final initial = (senderName != null && senderName!.trim().isNotEmpty)
+        ? senderName!.trim()[0].toUpperCase()
+        : '?';
 
     return Container(
       width: 34,
       height: 34,
       decoration: BoxDecoration(
-        color: AppColor.backgroundDark,
+        color: _getSenderColor(senderId ?? senderName ?? '?').withValues(alpha: 0.15),
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-        image: hasImage
-            ? DecorationImage(
-                image: NetworkImage(resolvedUrl),
-                fit: BoxFit.cover,
-              )
-            : null,
       ),
-      child: !hasImage
-          ? Icon(Icons.person, size: 20, color: AppColor.textSecondary)
-          : null,
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: _getSenderColor(senderId ?? senderName ?? '?'),
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
+      ),
     );
   }
 

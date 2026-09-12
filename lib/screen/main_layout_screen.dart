@@ -55,6 +55,7 @@ import 'package:upgrader/upgrader.dart';
 import 'package:unity/services/app_upgrader_service.dart';
 import 'package:unity/services/app_update_manager.dart';
 import 'package:unity/services/version_check_service.dart';
+import 'package:unity/services/app_config_service.dart';
 
 /// Set to `true` to always show the event popup on every app start,
 /// ignoring the SharedPreferences "already seen" flag (debug/testing only).
@@ -91,13 +92,43 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   late UserStatusBloc _userStatusBloc;
 
   final GlobalKey<HomeFeedState> _homeFeedKey = GlobalKey<HomeFeedState>();
-  late final List<Widget> _screens;
 
   /// Fires `true` whenever we want the MyPeers tab to open its Connections list.
   final ValueNotifier<bool> _openConnectionsNotifier = ValueNotifier(false);
 
   /// Fires the sub-tab index whenever we want the Circles tab to switch to a specific sub-tab.
   final ValueNotifier<int?> _circlesSubTabNotifier = ValueNotifier<int?>(null);
+
+  late final Widget _homeScreen;
+  late final Widget _peersScreen;
+  late final Widget _circlesScreen;
+  late final Widget _highlightsScreen;
+
+  List<int> _getEnabledPageTabIndices() {
+    final list = <int>[];
+    if (AppConfigService.instance.isFeatureEnabled('community_feed')) list.add(0);
+    if (AppConfigService.instance.isFeatureEnabled('peers')) list.add(1);
+    if (AppConfigService.instance.isFeatureEnabled('circles')) list.add(3);
+    if (AppConfigService.instance.isFeatureEnabled('highlights')) list.add(4);
+    return list;
+  }
+
+  List<Widget> get _screens {
+    final screens = <Widget>[];
+    if (AppConfigService.instance.isFeatureEnabled('community_feed')) {
+      screens.add(_homeScreen);
+    }
+    if (AppConfigService.instance.isFeatureEnabled('peers')) {
+      screens.add(_peersScreen);
+    }
+    if (AppConfigService.instance.isFeatureEnabled('circles')) {
+      screens.add(_circlesScreen);
+    }
+    if (AppConfigService.instance.isFeatureEnabled('highlights')) {
+      screens.add(_highlightsScreen);
+    }
+    return screens;
+  }
 
   late final PageController _pageController = PageController(
     initialPage: _tabIndexToPageIndex(widget.initialIndex),
@@ -139,14 +170,18 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   }
 
   int _tabIndexToPageIndex(int tabIndex) {
-    if (tabIndex <= 1) return tabIndex;
-    if (tabIndex >= 3) return tabIndex - 1;
-    return 0; // Fallback/default for Plus (index 2)
+    final pageTabs = _getEnabledPageTabIndices();
+    final idx = pageTabs.indexOf(tabIndex);
+    if (idx != -1) return idx;
+    return 0; // Fallback/default for Plus (index 2) or disabled tab
   }
 
   int _pageIndexToTabIndex(int pageIndex) {
-    if (pageIndex <= 1) return pageIndex;
-    return pageIndex + 1; // Skips index 2
+    final pageTabs = _getEnabledPageTabIndices();
+    if (pageIndex >= 0 && pageIndex < pageTabs.length) {
+      return pageTabs[pageIndex];
+    }
+    return pageTabs.isNotEmpty ? pageTabs.first : 0;
   }
 
   void _onPageChanged(int pageIndex) {
@@ -350,7 +385,13 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
+    final enabledPageTabs = _getEnabledPageTabIndices();
+    if (widget.initialIndex != 2 && !enabledPageTabs.contains(widget.initialIndex)) {
+      _currentIndex = enabledPageTabs.isNotEmpty ? enabledPageTabs.first : 0;
+    } else {
+      _currentIndex = widget.initialIndex;
+    }
+    AppConfigService.instance.addListener(_onAppConfigChanged);
     WidgetsBinding.instance.addObserver(this);
 
     // Initialize realtime service and check for updates after first frame to allow async calls.
@@ -417,30 +458,28 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       );
     });
 
-    _screens = [
-      HomeScreen(isNestedTab: true, feedKey: _homeFeedKey),
-      MyPeersScreen(
+    _homeScreen = HomeScreen(isNestedTab: true, feedKey: _homeFeedKey);
+    _peersScreen = MyPeersScreen(
+      isNestedTab: true,
+      openConnectionsNotifier: _openConnectionsNotifier,
+    );
+    _circlesScreen = BlocProvider(
+      create: (context) {
+        final remoteDataSource = CircleRemoteDataSourceImpl(ApiService());
+        final repository = CircleRepositoryImpl(remoteDataSource);
+        return CirclesBloc(
+          getMyCirclesUseCase: GetMyCirclesUseCase(repository),
+          getMyJoinRequestsUseCase: GetMyJoinRequestsUseCase(repository),
+          getAllCirclesUseCase: GetAllCirclesUseCase(repository),
+          circleRemoteDataSource: remoteDataSource,
+        );
+      },
+      child: CirclesScreen(
         isNestedTab: true,
-        openConnectionsNotifier: _openConnectionsNotifier,
+        subTabNotifier: _circlesSubTabNotifier,
       ),
-      BlocProvider(
-        create: (context) {
-          final remoteDataSource = CircleRemoteDataSourceImpl(ApiService());
-          final repository = CircleRepositoryImpl(remoteDataSource);
-          return CirclesBloc(
-            getMyCirclesUseCase: GetMyCirclesUseCase(repository),
-            getMyJoinRequestsUseCase: GetMyJoinRequestsUseCase(repository),
-            getAllCirclesUseCase: GetAllCirclesUseCase(repository),
-            circleRemoteDataSource: remoteDataSource,
-          );
-        },
-        child: CirclesScreen(
-          isNestedTab: true,
-          subTabNotifier: _circlesSubTabNotifier,
-        ),
-      ),
-      const HighlightsScreen(isNestedTab: true),
-    ];
+    );
+    _highlightsScreen = const HighlightsScreen(isNestedTab: true);
 
     // Capture blocs to use in dispose safely
     _homeBloc = context.read<HomeBloc>();
@@ -562,6 +601,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   @override
   void dispose() {
     _pageController.dispose();
+    AppConfigService.instance.removeListener(_onAppConfigChanged);
     NotificationNavigationService.instance.setAppReadyForNavigation(false);
     _eventPopupSubscription?.cancel();
     _eventSubscription?.cancel();
@@ -638,6 +678,18 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     FirebaseAnalyticsService.logScreenView(screenName: screenName);
   }
 
+  void _onAppConfigChanged() {
+    if (!mounted) return;
+    final enabledTabs = _getEnabledPageTabIndices();
+    if (_currentIndex != 2 && !enabledTabs.contains(_currentIndex)) {
+      if (enabledTabs.isNotEmpty) {
+        changeTab(enabledTabs.first);
+      }
+    } else {
+      setState(() {});
+    }
+  }
+
   void changeTab(int index, {int? connectionsTab, bool? connectionsShowOnly}) {
     final pageIndex = _tabIndexToPageIndex(index);
     if (_pageController.hasClients) {
@@ -645,7 +697,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     }
     setState(() {
       _currentIndex = index;
-      if (connectionsTab != null) if (connectionsShowOnly != null) {}
     });
 
     final tabNames = {

@@ -161,16 +161,70 @@ class CircleService {
           }
           
           // Cache in SQLite database
-          final cacheMap = {
-            'success': true,
-            'data': detailedCirclesJson,
-          };
-          await DatabaseService.instance.set('my_joined_circles', jsonEncode(cacheMap));
+          try {
+            final cacheMap = {
+              'success': true,
+              'data': detailedCirclesJson,
+            };
+            await DatabaseService.instance.set('my_joined_circles', jsonEncode(cacheMap));
+          } catch (_) {}
+          if (circles.isNotEmpty) return circles;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching my circles from joined-circles: $e');
+    }
+
+    // Fallback: Check /my-circles endpoint
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.myCircles,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = jsonDecode(response.body);
+        final dynamic root = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded['items'] ?? decoded)
+            : decoded;
+
+        List<dynamic> items = [];
+        if (root is List) {
+          items = root;
+        } else if (root is Map<String, dynamic>) {
+          final possibleList =
+              root['items'] ?? root['data'] ?? root['circles'] ?? root['list'];
+          if (possibleList is List) {
+            items = possibleList;
+          }
+        }
+
+        final circles = items
+            .whereType<Map<String, dynamic>>()
+            .map((json) {
+              final Map<String, dynamic> circleJson =
+                  (json.containsKey('circle') &&
+                          json['circle'] is Map<String, dynamic>)
+                      ? Map<String, dynamic>.from(json['circle'] as Map<String, dynamic>)
+                      : Map<String, dynamic>.from(json);
+              return _mapCircleFromJsonSafe(circleJson);
+            })
+            .whereType<CircleModel>()
+            .toList();
+
+        if (circles.isNotEmpty) {
+          try {
+            final cacheMap = {
+              'success': true,
+              'data': items,
+            };
+            await DatabaseService.instance.set('my_joined_circles', jsonEncode(cacheMap));
+          } catch (_) {}
           return circles;
         }
       }
     } catch (e) {
-      debugPrint('Error fetching my circles: $e');
+      debugPrint('Error fetching fallback my circles: $e');
     }
 
     // Try loading from SQLite database offline cache

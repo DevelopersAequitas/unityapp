@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:unity/constants/notification_catalog.dart';
 import 'package:unity/features/notifications/domain/entities/notification_item.dart';
 
@@ -18,20 +20,36 @@ class NotificationModel extends NotificationItem {
     final Map<String, dynamic> combinedPayload = {};
     combinedPayload.addAll(json);
 
-    if (json['payload'] is Map<String, dynamic>) {
-      combinedPayload.addAll(json['payload'] as Map<String, dynamic>);
+    if (json['payload'] is Map) {
+      combinedPayload.addAll(Map<String, dynamic>.from(json['payload'] as Map));
+    } else if (json['payload'] is String && (json['payload'] as String).trim().startsWith('{')) {
+      try {
+        final decodedP = jsonDecode(json['payload'] as String);
+        if (decodedP is Map) combinedPayload.addAll(Map<String, dynamic>.from(decodedP));
+      } catch (_) {}
     }
-    if (json['data'] is Map<String, dynamic>) {
-      combinedPayload.addAll(json['data'] as Map<String, dynamic>);
+
+    if (json['data'] is Map) {
+      combinedPayload.addAll(Map<String, dynamic>.from(json['data'] as Map));
+    } else if (json['data'] is String && (json['data'] as String).trim().startsWith('{')) {
+      try {
+        final decodedD = jsonDecode(json['data'] as String);
+        if (decodedD is Map) combinedPayload.addAll(Map<String, dynamic>.from(decodedD));
+      } catch (_) {}
     }
-    if (json['payload'] is Map<String, dynamic> &&
-        json['payload']['data'] is Map<String, dynamic>) {
-      combinedPayload.addAll(json['payload']['data'] as Map<String, dynamic>);
+
+    if (json['payload'] is Map && (json['payload'] as Map)['data'] is Map) {
+      combinedPayload.addAll(Map<String, dynamic>.from((json['payload'] as Map)['data'] as Map));
     }
 
     String type = json['type']?.toString().trim() ??
         combinedPayload['type']?.toString().trim() ??
         '';
+
+    final category = combinedPayload['category']?.toString().trim();
+    if ((type.isEmpty || type == 'activity_update') && category != null && category.isNotEmpty) {
+      type = category;
+    }
 
     if (type.isEmpty) {
       type = combinedPayload['notification_type']?.toString().trim() ??
@@ -61,8 +79,22 @@ class NotificationModel extends NotificationItem {
         title = 'Meeting Accepted';
       } else if (type == 'p2p_meeting_rejected') {
         title = 'Meeting Rejected';
-      } else if (type == 'p2p_meeting_request') {
+      } else if (type == 'p2p_meeting_request' || type.contains('meeting_request')) {
         title = 'Meeting Request';
+      } else if (type.contains('connection_request') || type.contains('incoming_request')) {
+        title = 'New Connection Request';
+      } else if (type == 'connection_accepted' || type.contains('connection_accepted')) {
+        title = 'Connection Accepted';
+      } else if (type.contains('circle_join') || type.contains('join_request')) {
+        title = 'Circle Join Request';
+      } else if (type == 'post_like') {
+        title = 'Post Liked';
+      } else if (type == 'post_comment') {
+        title = 'New Comment on Post';
+      } else if (type == 'new_post') {
+        title = 'New Post Published';
+      } else if (type == 'registration_approved') {
+        title = 'Registration Approved';
       } else if (type.isNotEmpty) {
         title = type
             .split('_')
@@ -85,8 +117,22 @@ class NotificationModel extends NotificationItem {
         body = 'Your meeting request has been accepted.';
       } else if (type == 'p2p_meeting_rejected') {
         body = 'Your meeting request has been rejected.';
-      } else if (type == 'p2p_meeting_request') {
+      } else if (type == 'p2p_meeting_request' || type.contains('meeting_request')) {
         body = 'You have a new meeting request.';
+      } else if (type.contains('connection_request') || type.contains('incoming_request')) {
+        body = 'You have received a new connection request.';
+      } else if (type == 'connection_accepted' || type.contains('connection_accepted')) {
+        body = 'Your connection request was accepted.';
+      } else if (type.contains('circle_join') || type.contains('join_request')) {
+        body = 'A new request to join the circle has been submitted.';
+      } else if (type == 'post_like') {
+        body = 'Someone liked your post.';
+      } else if (type == 'post_comment') {
+        body = 'Someone commented on your post.';
+      } else if (type == 'new_post') {
+        body = 'A new post has been published.';
+      } else if (type == 'registration_approved') {
+        body = 'Your registration request has been approved!';
       }
     }
 

@@ -82,18 +82,34 @@ class HomeRepositoryImpl implements HomeRepository {
           data = decoded['data'] ?? decoded;
         }
 
-        List<Map<String, dynamic>> items = const [];
-        if (data is Map<String, dynamic> && data['items'] is List) {
-          items = (data['items'] as List).whereType<Map<String, dynamic>>().toList();
+        List<dynamic> items = const [];
+        if (data is Map<String, dynamic>) {
+          if (data['items'] is List) {
+            items = data['items'] as List;
+          } else if (data['notifications'] is List) {
+            items = data['notifications'] as List;
+          } else if (data['data'] is List) {
+            items = data['data'] as List;
+          } else if (data['list'] is List) {
+            items = data['list'] as List;
+          }
         } else if (data is List) {
-          items = data.whereType<Map<String, dynamic>>().toList();
+          items = data;
+        } else if (decoded is Map<String, dynamic> && decoded['notifications'] is List) {
+          items = decoded['notifications'] as List;
         }
 
         int unreadCount = 0;
-        for (var item in items) {
-          final bool isRead = item['is_read'] == true || item['read_at'] != null;
-          if (!isRead) {
-            unreadCount++;
+        for (var raw in items) {
+          if (raw is Map) {
+            final item = Map<String, dynamic>.from(raw);
+            final bool isRead = item['is_read'] == true ||
+                item['read_at'] != null ||
+                item['isRead'] == true ||
+                item['readAt'] != null;
+            if (!isRead) {
+              unreadCount++;
+            }
           }
         }
         return unreadCount;

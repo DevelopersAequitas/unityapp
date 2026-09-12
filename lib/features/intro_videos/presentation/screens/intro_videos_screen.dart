@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/services/video_cache_service.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/api_service.dart';
@@ -114,23 +115,67 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
 
   String _extractVideoUrl(dynamic item) {
     if (item is! Map) return '';
-    final url =
-        (item['intro_video'] is Map ? item['intro_video']['url'] : null) ??
-        item['intro_video_url'] ??
+
+    // Check if local file exists on disk first (e.g. freshly uploaded on this device)
+    if (item['local_file_path'] != null &&
+        File(item['local_file_path'].toString()).existsSync()) {
+      return item['local_file_path'].toString();
+    }
+    if (item['local_path'] != null &&
+        File(item['local_path'].toString()).existsSync()) {
+      return item['local_path'].toString();
+    }
+
+    dynamic url;
+
+    if (item['intro_video'] is Map) {
+      url = item['intro_video']['url'] ??
+          item['intro_video']['path'] ??
+          item['intro_video']['id'];
+    } else if (item['intro_video'] is String) {
+      url = item['intro_video'];
+    }
+
+    url ??= item['intro_video_url'] ??
         item['profile_video_url'] ??
         item['video_url'] ??
         item['url'] ??
         item['media_url'] ??
         item['intro_video_id'] ??
-        item['profile_video_id'] ??
-        (item['user'] is Map
-            ? (item['user']['intro_video'] is Map
-                      ? item['user']['intro_video']['url']
-                      : null) ??
-                  item['user']['intro_video_url'] ??
-                  item['user']['profile_video_url'] ??
-                  item['user']['intro_video_id']
-            : null);
+        item['profile_video_id'];
+
+    if (url == null && item['user'] is Map) {
+      final user = item['user'];
+      if (user['intro_video'] is Map) {
+        url = user['intro_video']['url'] ??
+            user['intro_video']['path'] ??
+            user['intro_video']['id'];
+      } else if (user['intro_video'] is String) {
+        url = user['intro_video'];
+      }
+      url ??= user['intro_video_url'] ??
+          user['profile_video_url'] ??
+          user['video_url'] ??
+          user['intro_video_id'] ??
+          user['profile_video_id'];
+    }
+
+    if (url == null && item['media'] is List) {
+      for (final m in item['media']) {
+        if (m is Map) {
+          final type =
+              (m['type'] ?? m['media_type'] ?? '').toString().toLowerCase();
+          final mUrl = (m['url'] ?? m['path'] ?? m['id'] ?? '').toString();
+          if (type.contains('video') ||
+              mUrl.endsWith('.mp4') ||
+              mUrl.endsWith('.mov')) {
+            url = mUrl;
+            break;
+          }
+        }
+      }
+    }
+
     final rawStr = (url ?? '').toString().trim();
     if (rawStr.isEmpty) return '';
     return MediaUrlUtils.resolveMediaUrl(rawStr);
@@ -241,10 +286,16 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
         final prefs = await SharedPreferences.getInstance();
         final localVideoId = prefs.getString('my_saved_intro_video_id');
         final localVideoUrl = prefs.getString('my_saved_intro_video_url');
+        final localFilePath = prefs.getString('my_saved_intro_video_local_path');
 
-        if (localVideoUrl != null &&
-            localVideoUrl.isNotEmpty &&
-            currentUserId.isNotEmpty) {
+        String effectiveUrl = localVideoUrl ?? '';
+        if (localFilePath != null &&
+            localFilePath.isNotEmpty &&
+            File(localFilePath).existsSync()) {
+          effectiveUrl = localFilePath;
+        }
+
+        if (effectiveUrl.isNotEmpty && currentUserId.isNotEmpty) {
           final userItemIndex = combinedVideos.indexWhere(
             (item) => _extractUserId(item) == currentUserId,
           );
@@ -262,7 +313,9 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
           final newMyVideoItem = {
             'id': localVideoId ?? 'my_intro',
             'user_id': currentUserId,
-            'intro_video_url': localVideoUrl,
+            'intro_video_url': effectiveUrl,
+            if (localFilePath != null && File(localFilePath).existsSync())
+              'local_file_path': localFilePath,
             'display_name': displayName.isNotEmpty ? displayName : 'My Intro',
             'profile_photo_url': photoUrl,
           };
@@ -341,6 +394,7 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     final picker = ImagePicker();
     final XFile? file = await picker.pickVideo(
       source: source,
+      maxDuration: const Duration(seconds: 30),
     );
 
     if (file != null) {
@@ -471,7 +525,9 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
     final progressNotifier = UploadProgressNotifier();
     progressNotifier.start(statusText: 'Uploading intro video...');
 
+    bool dialogShown = false;
     if (mounted) {
+      dialogShown = true;
       UploadProgressDialog.show(
         context,
         progressNotifier: progressNotifier,
@@ -504,8 +560,18 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
         try {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('my_saved_intro_video_id', fileId.toString());
-          await prefs.setString('my_saved_intro_video_url', resolvedVideoUrl);
+          await prefs.setString('my_saved_intro_video_local_path', videoFile.path);
+          if (resolvedVideoUrl.isNotEmpty) {
+            await prefs.setString('my_saved_intro_video_url', resolvedVideoUrl);
+          }
         } catch (_) {}
+
+        // Cache the local video file in VideoCacheService under resolvedVideoUrl immediately
+        if (resolvedVideoUrl.isNotEmpty && await videoFile.exists()) {
+          try {
+            await VideoCacheService.instance.cacheLocalFile(resolvedVideoUrl, videoFile);
+          } catch (_) {}
+        }
 
         final updatePayload = <String, dynamic>{
           'intro_video_id': fileId,
@@ -569,8 +635,10 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
         AppSnackBar.showError(context, 'Error uploading video: $e');
       }
     } finally {
+      if (dialogShown && mounted) {
+        UploadProgressDialog.hide(context);
+      }
       if (mounted) {
-        Navigator.of(context, rootNavigator: true).maybePop();
         setState(() {
           _isUploadingVideo = false;
         });
@@ -726,102 +794,110 @@ class _IntroVideosScreenState extends State<IntroVideosScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(s(16)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppBar(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white),
-                onPressed: () => Navigator.pop(context),
-              ),
-              title: GestureDetector(
-                onTap: userId.isNotEmpty
-                    ? () {
-                        Navigator.pop(context); // Close the dialog
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                MemberProfileScreen(memberId: userId),
-                          ),
-                        );
-                      }
-                    : null,
-                child: Row(
-                  children: [
-                    Container(
-                      width: s(28),
-                      height: s(28),
-                      decoration: BoxDecoration(
-                        color: photoUrl.isEmpty
-                            ? AppColor.secondary
-                            : Colors.grey[300],
-                        shape: BoxShape.circle,
-                        image: photoUrl.isNotEmpty
-                            ? DecorationImage(
-                                image: NetworkImage(photoUrl),
-                                fit: BoxFit.cover,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.82,
+            maxWidth: 400,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white),
+                  onPressed: () => Navigator.pop(context),
+                ),
+                title: GestureDetector(
+                  onTap: userId.isNotEmpty
+                      ? () {
+                          Navigator.pop(context); // Close the dialog
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  MemberProfileScreen(memberId: userId),
+                            ),
+                          );
+                        }
+                      : null,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: s(28),
+                        height: s(28),
+                        decoration: BoxDecoration(
+                          color: photoUrl.isEmpty
+                              ? AppColor.secondary
+                              : Colors.grey[300],
+                          shape: BoxShape.circle,
+                          image: photoUrl.isNotEmpty
+                              ? DecorationImage(
+                                  image: NetworkImage(photoUrl),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                        ),
+                        child: photoUrl.isEmpty
+                            ? Center(
+                                child: Text(
+                                  _getInitials(displayName),
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: s(10),
+                                  ),
+                                ),
                               )
                             : null,
                       ),
-                      child: photoUrl.isEmpty
-                          ? Center(
-                              child: Text(
-                                _getInitials(displayName),
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: s(10),
-                                ),
+                      SizedBox(width: s(8)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              displayName,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
                               ),
-                            )
-                          : null,
-                    ),
-                    SizedBox(width: s(8)),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            displayName,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            'View Profile',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
-                              fontSize: 10,
+                            Text(
+                              'View Profile',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: 10,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Flexible(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: s(16)),
-                child: OptimizedVideoPlayer(
-                  videoUrl: videoUrl,
-                  autoPlay: true,
-                  loop: false,
-                  startMuted: false,
-                  aspectRatio: 9 / 16,
+              Flexible(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: s(16)),
+                  child: OptimizedVideoPlayer(
+                    videoUrl: MediaUrlUtils.resolveMediaUrl(videoUrl).isNotEmpty
+                        ? MediaUrlUtils.resolveMediaUrl(videoUrl)
+                        : videoUrl,
+                    autoPlay: true,
+                    loop: false,
+                    startMuted: false,
+                    aspectRatio: 9 / 16,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1013,22 +1089,28 @@ class _VideoFrameThumbnailState extends State<_VideoFrameThumbnail> {
           url.startsWith('/data/') ||
           url.startsWith('/storage/') ||
           url.startsWith('/var/') ||
+          RegExp(r'^[a-zA-Z]:[/\\]').hasMatch(cleanPath) ||
           File(cleanPath).existsSync();
 
       VideoPlayerController controller;
       if (isFile) {
         controller = VideoPlayerController.file(File(cleanPath));
       } else {
-        final token = await AuthStorage().getToken();
-        final Map<String, String> headers = {
-          'Accept': '*/*',
-          if (token != null && token.isNotEmpty)
-            'Authorization': 'Bearer $token',
-        };
-        controller = VideoPlayerController.networkUrl(
-          Uri.parse(url),
-          httpHeaders: headers,
-        );
+        final cached = await VideoCacheService.instance.getCachedFile(url);
+        if (cached != null && await cached.exists()) {
+          controller = VideoPlayerController.file(cached);
+        } else {
+          final token = await AuthStorage().getToken();
+          final Map<String, String> headers = {
+            'Accept': '*/*',
+            if (token != null && token.isNotEmpty)
+              'Authorization': 'Bearer $token',
+          };
+          controller = VideoPlayerController.networkUrl(
+            Uri.parse(url),
+            httpHeaders: headers,
+          );
+        }
       }
 
       await controller.initialize();
@@ -1143,20 +1225,35 @@ class _LocalVideoPreviewPlayer extends StatefulWidget {
 class _LocalVideoPreviewPlayerState extends State<_LocalVideoPreviewPlayer> {
   late VideoPlayerController _controller;
   bool _isInitialized = false;
+  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.file(widget.videoFile)
-      ..initialize().then((_) {
-        if (mounted) {
-          setState(() {
-            _isInitialized = true;
-          });
-          _controller.setLooping(true);
-          _controller.play();
-        }
-      });
+    _initController();
+  }
+
+  Future<void> _initController() async {
+    try {
+      _controller = VideoPlayerController.file(widget.videoFile);
+      await _controller.initialize();
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+          _hasError = false;
+        });
+        await _controller.setLooping(true);
+        await _controller.setVolume(1.0);
+        await _controller.play();
+      }
+    } catch (e) {
+      debugPrint('Error initializing local video: $e');
+      if (mounted) {
+        setState(() {
+          _hasError = true;
+        });
+      }
+    }
   }
 
   @override
@@ -1167,6 +1264,29 @@ class _LocalVideoPreviewPlayerState extends State<_LocalVideoPreviewPlayer> {
 
   @override
   Widget build(BuildContext context) {
+    if (_hasError) {
+      return AspectRatio(
+        aspectRatio: 9 / 16,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white70, size: 40),
+              const SizedBox(height: 8),
+              const Text(
+                'Could not load preview',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _initController,
+                child: const Text('Retry', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (!_isInitialized) {
       return const AspectRatio(
         aspectRatio: 9 / 16,

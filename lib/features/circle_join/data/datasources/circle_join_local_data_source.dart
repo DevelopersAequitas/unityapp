@@ -36,13 +36,22 @@ class CircleJoinLocalDataSource {
     await prefs.setString('$_statusKeyPrefix$requestId', status);
   }
 
-  Future<void> removeJoinRequest(String circleId) async {
+  Future<void> removeJoinRequest(String idOrCircleId) async {
     final prefs = await SharedPreferences.getInstance();
-    final requestId = await getRequestId(circleId);
+    final requestId = prefs.getString('$_requestIdKeyPrefix$idOrCircleId');
     if (requestId != null) {
-      await prefs.remove('$_requestIdKeyPrefix$circleId');
+      await prefs.remove('$_requestIdKeyPrefix$idOrCircleId');
       await prefs.remove('$_circleIdKeyPrefix$requestId');
       await prefs.remove('$_statusKeyPrefix$requestId');
     }
+    final circleId = prefs.getString('$_circleIdKeyPrefix$idOrCircleId');
+    if (circleId != null) {
+      await prefs.remove('$_requestIdKeyPrefix$circleId');
+      await prefs.remove('$_circleIdKeyPrefix$idOrCircleId');
+      await prefs.remove('$_statusKeyPrefix$idOrCircleId');
+    }
+    await prefs.remove('$_requestIdKeyPrefix$idOrCircleId');
+    await prefs.remove('$_circleIdKeyPrefix$idOrCircleId');
+    await prefs.remove('$_statusKeyPrefix$idOrCircleId');
   }
 }

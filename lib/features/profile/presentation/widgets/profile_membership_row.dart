@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
@@ -18,18 +20,26 @@ class ProfileMembershipRow extends StatelessWidget {
     this.onRenewPressed,
   });
 
+  DateTime? get _effectiveStartsAt =>
+      profile.membershipStartsAt ??
+      (profile.isOwnProfile ? AccessControlService.membershipStartsAt : null);
+
+  DateTime? get _effectiveEndsAt =>
+      profile.membershipEndsAt ??
+      (profile.isOwnProfile ? AccessControlService.membershipEndsAt : null);
+
   bool get isExpired {
     if (profile.membershipStatus?.toLowerCase() == 'expired') return true;
-    if (profile.membershipEndsAt != null &&
-        profile.membershipEndsAt!.isBefore(DateTime.now())) {
+    if (_effectiveEndsAt != null &&
+        _effectiveEndsAt!.isBefore(DateTime.now())) {
       return true;
     }
     return false;
   }
 
   bool get isFree {
-    if (profile.membershipEndsAt != null &&
-        profile.membershipEndsAt!.isAfter(DateTime.now())) {
+    if (_effectiveEndsAt != null &&
+        _effectiveEndsAt!.isAfter(DateTime.now())) {
       return false;
     }
     final status = profile.membershipStatus?.toLowerCase();
@@ -37,27 +47,135 @@ class ProfileMembershipRow extends StatelessWidget {
   }
 
   bool get isNearExpiry {
-    if (profile.membershipEndsAt == null) return false;
+    if (_effectiveEndsAt == null) return false;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final endsAt = DateTime(
-      profile.membershipEndsAt!.year,
-      profile.membershipEndsAt!.month,
-      profile.membershipEndsAt!.day,
+      _effectiveEndsAt!.year,
+      _effectiveEndsAt!.month,
+      _effectiveEndsAt!.day,
     );
     final difference = endsAt.difference(today).inDays;
     return difference >= 0 && difference <= 3;
   }
 
-  String get displayMembershipStatus {
+  bool get isTrial {
+    if (displayPlanName == 'Free Trial') return true;
+    final status = (profile.membershipStatus ?? '').toLowerCase();
+    final label = (profile.membershipStatusLabel ?? '').toLowerCase();
+    final remainingDays = _effectiveEndsAt != null
+        ? _effectiveEndsAt!.difference(DateTime.now()).inDays
+        : 0;
+    return (status.contains('trial') || label.contains('trial')) && remainingDays <= 7;
+  }
+
+  String get displayPlanName {
+    // 1. Explicit plan name from profile entity
+    if (profile.membershipPlanName != null &&
+        profile.membershipPlanName!.trim().isNotEmpty &&
+        !profile.membershipPlanName!.toLowerCase().contains('free_trial')) {
+      return _formatPlanName(profile.membershipPlanName!.trim());
+    }
+
+    // 2. Check cached AccessControlService plan name if own profile
+    if (profile.isOwnProfile &&
+        AccessControlService.membershipPlanName != null &&
+        AccessControlService.membershipPlanName!.trim().isNotEmpty &&
+        !AccessControlService.membershipPlanName!.toLowerCase().contains('free_trial')) {
+      return _formatPlanName(AccessControlService.membershipPlanName!.trim());
+    }
+
+    // 3. Resolve by slug or zoho code
+    final slug = (profile.membershipPlanSlug ??
+            (profile.isOwnProfile ? AccessControlService.zohoPlanCode : null))
+        ?.toLowerCase()
+        .trim();
+    if (slug != null && slug.isNotEmpty && slug != 'null') {
+      if (slug.contains('legacy') ||
+          slug.contains('60m') ||
+          slug.contains('60_month') ||
+          slug.contains('60month')) {
+        return AppEnvironment.product == Product.fampreneur ? 'Legacy Plan' : '5 Years Plan';
+      }
+      if (slug.contains('growth') ||
+          slug.contains('24m') ||
+          slug.contains('24_month') ||
+          slug.contains('24month')) {
+        return AppEnvironment.product == Product.fampreneur ? 'Growth Plan' : '2 Years Plan';
+      }
+      if (slug.contains('starter') ||
+          slug.contains('12m') ||
+          slug.contains('12_month') ||
+          slug.contains('12month')) {
+        return AppEnvironment.product == Product.fampreneur ? 'Starter Plan' : '1 Year Plan';
+      }
+    }
+
+    // 4. Resolve by plan ID if numeric/known
+    final planId = (profile.membershipPlanId ??
+            (profile.isOwnProfile ? AccessControlService.membershipPlanId : null))
+        ?.trim();
+    if (planId != null && planId.isNotEmpty) {
+      if (AppEnvironment.product == Product.fampreneur) {
+        if (planId == '1') return 'Starter Plan';
+        if (planId == '2') return 'Growth Plan';
+        if (planId == '3') return 'Legacy Plan';
+      }
+    }
+
+    // 5. Resolve by membership duration / expiry dates
+    final startsAt = _effectiveStartsAt;
+    final endsAt = _effectiveEndsAt;
+
+    if (endsAt != null) {
+      final now = DateTime.now();
+      final remainingDays = endsAt.difference(now).inDays;
+      final totalDays = startsAt != null ? endsAt.difference(startsAt).inDays : remainingDays;
+
+      // Only match long-term plans if unexpired or recently expired (within 30 days)
+      if (remainingDays > -30) {
+        if (totalDays >= 1400 || remainingDays > 750) {
+          return AppEnvironment.product == Product.fampreneur ? 'Legacy Plan' : '5 Years Plan';
+        } else if (totalDays >= 500 || remainingDays > 380) {
+          return AppEnvironment.product == Product.fampreneur ? 'Growth Plan' : '2 Years Plan';
+        } else if (totalDays >= 60 || remainingDays > 35) {
+          return AppEnvironment.product == Product.fampreneur ? 'Starter Plan' : '1 Year Plan';
+        }
+      }
+    }
+
+    // 6. Active or expired Free Trial
+    final rawStatus = (profile.membershipStatus ?? '').toLowerCase().trim();
+    final rawLabel = (profile.membershipStatusLabel ?? '').toLowerCase().trim();
+    final isTrialUser = rawStatus.contains('trial') ||
+        rawLabel.contains('trial') ||
+        (profile.isOwnProfile && AccessControlService.isTrialActive);
+
+    if (isTrialUser) {
+      return 'Free Trial';
+    }
+
+    // 7. Fallback to status label or status
     if (profile.membershipStatusLabel != null &&
         profile.membershipStatusLabel!.trim().isNotEmpty) {
-      return profile.membershipStatusLabel!.trim();
+      final label = profile.membershipStatusLabel!.trim();
+      if (label.toLowerCase() == 'free_trial_member' || label.toLowerCase() == 'trial member') {
+        return 'Free Trial';
+      }
+      return label;
     }
-    final status = profile.membershipStatus;
-    if (status == null || status.trim().isEmpty) return 'Free Peer';
-    if (status.toLowerCase() == 'free_peer') return 'Free Peer';
-    return status
+
+    if (rawStatus.isEmpty || rawStatus == 'free_peer' || rawStatus == 'visitor') {
+      return 'Free Peer';
+    }
+    if (rawStatus == 'free_trial_member' || rawStatus == 'free_trial') {
+      return 'Free Trial';
+    }
+    if (rawStatus == 'member' || rawStatus == 'active') {
+      return 'Active Member';
+    }
+
+    return rawStatus
         .split('_')
         .map((word) {
           if (word.isEmpty) return word;
@@ -66,20 +184,30 @@ class ProfileMembershipRow extends StatelessWidget {
         .join(' ');
   }
 
+  String _formatPlanName(String name) {
+    if (name.toLowerCase() == 'free_trial_member' ||
+        name.toLowerCase() == 'free trial member' ||
+        name.toLowerCase() == 'trial member') {
+      return 'Free Trial';
+    }
+    return name;
+  }
+
+  String get displayMembershipStatus => displayPlanName;
+
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('MMM dd, yyyy');
-    final hasDates =
-        profile.membershipStartsAt != null || profile.membershipEndsAt != null;
+    final startsAt = _effectiveStartsAt;
+    final endsAt = _effectiveEndsAt;
+    final hasDates = startsAt != null || endsAt != null;
     final showRenewButton = profile.isOwnProfile && onRenewPressed != null;
 
     bool isUpgrade = true;
-    if (profile.membershipStartsAt != null &&
-        profile.membershipEndsAt != null) {
-      final difference = profile.membershipEndsAt!
-          .difference(profile.membershipStartsAt!)
-          .inDays;
-      if (difference > 3) {
+    if (endsAt != null) {
+      final totalDays = startsAt != null ? endsAt.difference(startsAt).inDays : 0;
+      final remainingDays = endsAt.difference(DateTime.now()).inDays;
+      if (totalDays > 7 || remainingDays > 7) {
         isUpgrade = false;
       }
     } else if (profile.membershipStatus?.toLowerCase() == 'expired') {
@@ -173,7 +301,7 @@ class ProfileMembershipRow extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                displayMembershipStatus,
+                                displayPlanName,
                                 style: TextStyle(
                                   color: isExpired
                                       ? Colors.red.shade600
@@ -194,6 +322,8 @@ class ProfileMembershipRow extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: isExpired
                                     ? Colors.red.shade50
+                                    : isTrial
+                                    ? Colors.orange.shade50
                                     : isFree
                                     ? Colors.grey.shade100
                                     : Colors.green.shade50,
@@ -204,12 +334,16 @@ class ProfileMembershipRow extends StatelessWidget {
                               child: Text(
                                 isExpired
                                     ? 'Expired'
+                                    : isTrial
+                                    ? 'Trial'
                                     : isFree
                                     ? 'Free'
                                     : 'Active',
                                 style: TextStyle(
                                   color: isExpired
                                       ? Colors.red.shade600
+                                      : isTrial
+                                      ? Colors.orange.shade800
                                       : isFree
                                       ? Colors.grey.shade600
                                       : Colors.green.shade700,
@@ -272,28 +406,27 @@ class ProfileMembershipRow extends StatelessWidget {
                 // 2-col date grid
                 Row(
                   children: [
-                    if (profile.membershipStartsAt != null)
+                    if (startsAt != null)
                       Expanded(
                         child: _buildDateCell(
                           'Joined Since',
-                          dateFormat.format(profile.membershipStartsAt!),
+                          dateFormat.format(startsAt),
                           Icons.calendar_today_outlined,
                           isExpiry: false,
                         ),
                       ),
-                    if (profile.membershipStartsAt != null &&
-                        profile.membershipEndsAt != null)
+                    if (startsAt != null && endsAt != null)
                       Container(
                         height: scaleFor(32),
                         width: 1,
                         color: AppColor.borderLight,
                         margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
                       ),
-                    if (profile.membershipEndsAt != null)
+                    if (endsAt != null)
                       Expanded(
                         child: _buildDateCell(
                           'Valid Till',
-                          dateFormat.format(profile.membershipEndsAt!),
+                          dateFormat.format(endsAt),
                           Icons.event_busy_outlined,
                           isExpiry: true,
                         ),

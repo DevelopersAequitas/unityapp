@@ -64,6 +64,117 @@ class _BottomNavBarState extends State<BottomNavBar>
         final Color activeColor = AppColor.buttonbackgroundcolor;
         final Color inactiveColor = Colors.grey.shade600;
 
+        final config = AppConfigService.instance;
+        final bool isImpactEnabled = config.isFeatureEnabled('impact_score');
+        final bool isHomeEnabled = config.isFeatureEnabled('community_feed');
+        final bool isPeersEnabled = config.isFeatureEnabled('peers');
+        final bool isCirclesEnabled = config.isFeatureEnabled('circles');
+        final bool isHighlightsEnabled = config.isFeatureEnabled('highlights');
+
+        final List<Widget> allSideItems = [];
+
+        if (isHomeEnabled) {
+          allSideItems.add(_buildNavItem(
+            activeIcon: Iconsax.home_25,
+            inactiveIcon: Iconsax.home_2,
+            label: config.translate(
+              'home_tab',
+              config.getIconConfig('bottom_navigation', 'bottom_nav_home')?['icon_name']?.toString() ?? 'Home',
+            ),
+            index: 0,
+            isActive: widget.currentIndex == 0,
+            activeColor: activeColor,
+            inactiveColor: inactiveColor,
+            iconSize: iconSize,
+          ));
+        }
+
+        if (isPeersEnabled) {
+          allSideItems.add(_buildNavItem(
+            activeIcon: Iconsax.people5,
+            inactiveIcon: Iconsax.people,
+            label: config.translate(
+              'my_peers_tab',
+              config.getIconConfig('bottom_navigation', 'bottom_nav_my_peers')?['icon_name']?.toString() ??
+                  (AppEnvironment.product == Product.fampreneur ? 'My Network' : 'My Peers'),
+            ),
+            index: 1,
+            isActive: widget.currentIndex == 1,
+            activeColor: activeColor,
+            inactiveColor: inactiveColor,
+            iconSize: iconSize,
+            badgeCount: widget.requestsCount,
+          ));
+        }
+
+        if (isCirclesEnabled) {
+          allSideItems.add(_buildNavItem(
+            iconWidget: SvgPicture.asset(
+              'assets/circlelogo.svg',
+              width: iconSize,
+              height: iconSize,
+              colorFilter: ColorFilter.mode(
+                widget.currentIndex == 3 ? activeColor : inactiveColor,
+                BlendMode.srcIn,
+              ),
+            ),
+            label: config.translate(
+              'my_circle_tab',
+              config.getIconConfig('bottom_navigation', 'bottom_nav_circles')?['icon_name']?.toString() ??
+                  (AppEnvironment.product == Product.fampreneur ? 'My Circle' : 'My Circles'),
+            ),
+            index: 3,
+            isActive: widget.currentIndex == 3,
+            activeColor: activeColor,
+            inactiveColor: inactiveColor,
+            iconSize: iconSize,
+          ));
+        }
+
+        if (isHighlightsEnabled) {
+          allSideItems.add(_buildNavItem(
+            activeIcon: Iconsax.magic_star5,
+            inactiveIcon: Iconsax.magic_star,
+            label: config.translate(
+              'highlights_tab',
+              config.getIconConfig('bottom_navigation', 'bottom_nav_highlights')?['icon_name']?.toString() ?? 'Highlights',
+            ),
+            index: 4,
+            isActive: widget.currentIndex == 4,
+            activeColor: activeColor,
+            inactiveColor: inactiveColor,
+            iconSize: iconSize,
+            badgeCount: widget.alertsCount,
+          ));
+        }
+
+        Widget navBarContent;
+        if (isImpactEnabled) {
+          final int splitIndex = (allSideItems.length / 2).ceil();
+          final leftItems = allSideItems.sublist(0, splitIndex);
+          final rightItems = allSideItems.sublist(splitIndex);
+
+          navBarContent = Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: leftItems,
+                ),
+              ),
+              const SizedBox(width: 68), // Exact center space reserved for floating Impact button
+              Expanded(
+                child: Row(
+                  children: rightItems,
+                ),
+              ),
+            ],
+          );
+        } else {
+          navBarContent = Row(
+            children: allSideItems,
+          );
+        }
+
         return Container(
           decoration: const BoxDecoration(
             color: Colors.white,
@@ -76,84 +187,10 @@ class _BottomNavBarState extends State<BottomNavBar>
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  Row(
-                    children: [
-                      if (AppConfigService.instance.isFeatureEnabled('community_feed'))
-                        _buildNavItem(
-                          activeIcon: Iconsax.home_25,
-                          inactiveIcon: Iconsax.home_2,
-                          label: AppConfigService.instance.translate(
-                            'home_tab',
-                            AppConfigService.instance.getIconConfig('bottom_navigation', 'bottom_nav_home')?['icon_name']?.toString() ?? 'Home',
-                          ),
-                          index: 0,
-                          isActive: widget.currentIndex == 0,
-                          activeColor: activeColor,
-                          inactiveColor: inactiveColor,
-                          iconSize: iconSize,
-                        ),
-                      if (AppConfigService.instance.isFeatureEnabled('peers'))
-                        _buildNavItem(
-                          activeIcon: Iconsax.people5,
-                          inactiveIcon: Iconsax.people,
-                          label: AppConfigService.instance.translate(
-                            'my_peers_tab',
-                            AppConfigService.instance.getIconConfig('bottom_navigation', 'bottom_nav_my_peers')?['icon_name']?.toString() ??
-                                (AppEnvironment.product == Product.fampreneur ? 'My Network' : 'My Peers'),
-                          ),
-                          index: 1,
-                          isActive: widget.currentIndex == 1,
-                          activeColor: activeColor,
-                          inactiveColor: inactiveColor,
-                          iconSize: iconSize,
-                          badgeCount: widget.requestsCount,
-                        ),
-                      if (AppConfigService.instance.isFeatureEnabled('impact_score'))
-                        const Spacer(), // Space for center button
-                      if (AppConfigService.instance.isFeatureEnabled('circles'))
-                        _buildNavItem(
-                          iconWidget: SvgPicture.asset(
-                            'assets/circlelogo.svg',
-                            width: iconSize,
-                            height: iconSize,
-                            colorFilter: ColorFilter.mode(
-                              widget.currentIndex == 3
-                                  ? activeColor
-                                  : inactiveColor,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                          label: AppConfigService.instance.translate(
-                            'my_circle_tab',
-                            AppConfigService.instance.getIconConfig('bottom_navigation', 'bottom_nav_circles')?['icon_name']?.toString() ??
-                                (AppEnvironment.product == Product.fampreneur ? 'My Circle' : 'My Circles'),
-                          ),
-                          index: 3,
-                          isActive: widget.currentIndex == 3,
-                          activeColor: activeColor,
-                          inactiveColor: inactiveColor,
-                          iconSize: iconSize,
-                        ),
-                      if (AppConfigService.instance.isFeatureEnabled('highlights'))
-                        _buildNavItem(
-                          activeIcon: Iconsax.magic_star5,
-                          inactiveIcon: Iconsax.magic_star,
-                          label: AppConfigService.instance.translate(
-                            'highlights_tab',
-                            AppConfigService.instance.getIconConfig('bottom_navigation', 'bottom_nav_highlights')?['icon_name']?.toString() ?? 'Highlights',
-                          ),
-                          index: 4,
-                          isActive: widget.currentIndex == 4,
-                          activeColor: activeColor,
-                          inactiveColor: inactiveColor,
-                          iconSize: iconSize,
-                          badgeCount: widget.alertsCount,
-                        ),
-                    ],
-                  ),
+                  navBarContent,
 
                   // Animated "Impact" Center Button
-                  if (AppConfigService.instance.isFeatureEnabled('impact_score'))
+                  if (isImpactEnabled)
                     Positioned(
                       top: -20.0,
                       child: Column(

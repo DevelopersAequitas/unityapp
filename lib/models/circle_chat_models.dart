@@ -17,21 +17,52 @@ class CircleChatSender {
 
   String get name => displayName;
 
-  factory CircleChatSender.fromJson(Map<String, dynamic> json) {
+  factory CircleChatSender.fromJson(
+    Map<String, dynamic> json, {
+    String? fallbackId,
+    String? fallbackName,
+    String? fallbackPhoto,
+    String? fallbackMedal,
+  }) {
     var displayName = json['display_name']?.toString() ??
+        json['displayName']?.toString() ??
         json['name']?.toString() ??
-        '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim();
-    if (displayName.isEmpty) {
-      displayName = 'Member';
+        json['full_name']?.toString() ??
+        json['fullName']?.toString() ??
+        (json['first_name'] != null
+            ? '${json['first_name']} ${json['last_name'] ?? ''}'.trim()
+            : null) ??
+        json['username']?.toString() ??
+        fallbackName ??
+        '';
+    if (displayName.isEmpty || displayName == 'null') {
+      displayName = (fallbackName != null && fallbackName.isNotEmpty && fallbackName != 'null')
+          ? fallbackName
+          : 'Member';
     }
+    final rawId = json['id']?.toString() ?? fallbackId ?? '';
+    final photo = json['profile_photo_url']?.toString() ??
+        json['profile_photo']?.toString() ??
+        json['profilePhotoUrl']?.toString() ??
+        json['avatar']?.toString() ??
+        json['avatar_url']?.toString() ??
+        json['avatarUrl']?.toString() ??
+        json['profile_pic']?.toString() ??
+        json['profilePic']?.toString() ??
+        json['photo']?.toString() ??
+        json['image']?.toString() ??
+        fallbackPhoto;
+    final medal = json['medal']?.toString() ?? json['current_medal']?.toString() ?? fallbackMedal;
+
+    final resolvedPhoto = (photo != null && photo.trim().isNotEmpty)
+        ? MediaUrlUtils.resolveMediaUrl(photo.trim())
+        : null;
+
     return CircleChatSender(
-      id: json['id']?.toString() ?? '',
+      id: rawId,
       displayName: displayName,
-      profilePhotoUrl: MediaUrlUtils.resolveMediaUrl(
-        json['profile_photo_url']?.toString() ??
-            json['profile_photo']?.toString(),
-      ),
-      medal: json['medal']?.toString() ?? json['current_medal']?.toString(),
+      profilePhotoUrl: (resolvedPhoto != null && resolvedPhoto.isNotEmpty) ? resolvedPhoto : null,
+      medal: medal,
     );
   }
 }
@@ -64,17 +95,23 @@ class CircleChatMessage {
   });
 
   factory CircleChatMessage.fromJson(Map<String, dynamic> json) {
-    var messageType = json['message_type']?.toString() ?? 'text';
-    final messageText = json['message_text']?.toString() ?? json['content']?.toString() ?? json['message']?.toString() ?? '';
-    final attachmentObj = json['attachment'];
+    var messageType = json['message_type']?.toString() ?? json['type']?.toString() ?? 'text';
+    final messageText = json['message_text']?.toString() ??
+        json['content']?.toString() ??
+        json['message']?.toString() ??
+        json['message_body']?.toString() ??
+        json['msg']?.toString() ??
+        '';
+    final attachmentObj = json['attachment'] ?? json['media'] ?? json['file'];
     String? attachment;
     if (attachmentObj is Map) {
-      attachment = attachmentObj['url']?.toString();
+      attachment = attachmentObj['url']?.toString() ?? attachmentObj['path']?.toString();
     } else {
       attachment = attachmentObj?.toString();
     }
+    attachment = MediaUrlUtils.resolveMediaUrl(attachment);
 
-    if ((messageType == 'text' || messageType.isEmpty) && attachment != null && attachment.isNotEmpty) {
+    if ((messageType == 'text' || messageType.isEmpty) && attachment.isNotEmpty) {
       final ext = attachment.split('.').last.toLowerCase().split('?').first;
       if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(ext)) {
         messageType = 'image';
@@ -85,16 +122,81 @@ class CircleChatMessage {
       }
     }
 
+    final userData = json['sender'] is Map
+        ? Map<String, dynamic>.from(json['sender'] as Map)
+        : (json['user'] is Map
+            ? Map<String, dynamic>.from(json['user'] as Map)
+            : (json['member'] is Map
+                ? Map<String, dynamic>.from(json['member'] as Map)
+                : (json['peer'] is Map
+                    ? Map<String, dynamic>.from(json['peer'] as Map)
+                    : <String, dynamic>{})));
+
+    final fallbackSenderId = (json['sender_id'] ?? json['user_id'] ?? json['author_id'] ?? json['created_by'])?.toString();
+    final fallbackName = json['sender_name']?.toString() ??
+        json['senderName']?.toString() ??
+        json['user_name']?.toString() ??
+        json['userName']?.toString() ??
+        json['peer_name']?.toString() ??
+        json['peerName']?.toString() ??
+        json['author_name']?.toString() ??
+        json['display_name']?.toString() ??
+        json['displayName']?.toString() ??
+        json['name']?.toString() ??
+        json['full_name']?.toString() ??
+        json['fullName']?.toString() ??
+        (json['first_name'] != null
+            ? '${json['first_name']} ${json['last_name'] ?? ''}'.trim()
+            : null) ??
+        (json['sender'] is String && !json['sender'].toString().contains('-') && json['sender'].toString().length < 50
+            ? json['sender'].toString()
+            : null);
+    final fallbackPhoto = json['sender_photo']?.toString() ??
+        json['sender_avatar']?.toString() ??
+        json['sender_profile_photo']?.toString() ??
+        json['profile_photo_url']?.toString() ??
+        json['profile_photo']?.toString() ??
+        json['profilePhotoUrl']?.toString() ??
+        json['avatar_url']?.toString() ??
+        json['avatarUrl']?.toString() ??
+        json['avatar']?.toString() ??
+        json['profile_pic']?.toString() ??
+        json['profilePic']?.toString() ??
+        json['photo']?.toString() ??
+        json['image']?.toString();
+    final fallbackMedal = json['sender_medal']?.toString() ?? json['medal']?.toString();
+
+    final sender = CircleChatSender.fromJson(
+      userData,
+      fallbackId: fallbackSenderId,
+      fallbackName: fallbackName,
+      fallbackPhoto: fallbackPhoto,
+      fallbackMedal: fallbackMedal,
+    );
+
+    final isMine = json['is_mine'] == true ||
+        json['is_mine'] == 1 ||
+        json['is_mine']?.toString() == '1' ||
+        json['is_mine']?.toString().toLowerCase() == 'true' ||
+        json['is_me'] == true ||
+        json['is_me'] == 1 ||
+        json['is_me']?.toString() == '1' ||
+        json['me'] == true;
+
+    final readCount = json['read_count'] is int
+        ? json['read_count'] as int
+        : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0;
+
     return CircleChatMessage(
       id: json['id']?.toString() ?? '',
       circleId: json['circle_id']?.toString() ?? '',
       messageType: messageType,
       messageText: messageText,
-      attachment: attachment != null && attachment.isEmpty ? null : attachment,
-      sender: CircleChatSender.fromJson(json['sender'] ?? {}),
-      isMine: json['is_mine'] == true || json['is_me'] == true || json['me'] == true,
-      readCount: json['read_count'] is int ? json['read_count'] : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
-      isReadByMe: json['is_read_by_me'] == true,
+      attachment: attachment.isEmpty ? null : attachment,
+      sender: sender,
+      isMine: isMine,
+      readCount: readCount,
+      isReadByMe: json['is_read_by_me'] == true || json['is_read'] == true,
       createdAt: DateTimeUtils.parseToUtc(json['created_at']?.toString()),
       updatedAt: DateTimeUtils.parseToUtc(json['updated_at']?.toString()),
     );

@@ -9,11 +9,12 @@ abstract class EventBlocEvent extends Equatable {
 
 class FetchEventsEvent extends EventBlocEvent {
   final bool forceRefresh;
+  final String? circleId;
 
-  const FetchEventsEvent({this.forceRefresh = false});
+  const FetchEventsEvent({this.forceRefresh = false, this.circleId});
 
   @override
-  List<Object?> get props => [forceRefresh];
+  List<Object?> get props => [forceRefresh, circleId];
 }
 
 class RegisterForEventEvent extends EventBlocEvent {

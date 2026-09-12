@@ -69,8 +69,8 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
     if (!isAutoPoll) {
       HapticFeedback.lightImpact();
-      setState(() => _isCheckingStatus = true);
     }
+    setState(() => _isCheckingStatus = true);
 
     try {
       final token = await _authStorage.getToken();
@@ -81,6 +81,8 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
             context,
             'Your account is under review by the community team. We will notify you once approved!',
           );
+        } else if (mounted) {
+          setState(() => _isCheckingStatus = false);
         }
         return;
       }
@@ -90,6 +92,8 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
         requiresAuth: true,
         suppressDialog: true,
       );
+
+      debugPrint('[PendingApproval] Check status response: ${response.statusCode} - ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final body = jsonDecode(response.body);
@@ -106,11 +110,14 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
         final isApprovedFlag = data['is_approved'];
         final isActiveFlag = data['is_active'];
 
-        // 1. Check if application was rejected/declined
+        // 1. Check if application was explicitly rejected/declined
         final isRejected = status == 'rejected' ||
             status == 'declined' ||
             status == 'disapproved' ||
-            status == 'cancelled';
+            status == 'cancelled' ||
+            data['is_rejected'] == true ||
+            data['is_rejected'] == 1 ||
+            data['is_rejected'] == '1';
 
         if (isRejected) {
           _isRejected = true;
@@ -128,10 +135,12 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
           return;
         }
 
+        // 2. Check if application is still under review / pending
         final isStillPending = status == 'pending' ||
             status == 'under_review' ||
             status == 'review' ||
             status == 'unapproved' ||
+            status == 'submitted' ||
             isApprovedFlag == false ||
             isApprovedFlag == 0 ||
             isApprovedFlag == '0' ||
@@ -139,79 +148,137 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
             isActiveFlag == 0 ||
             isActiveFlag == '0';
 
-        if (!isStillPending) {
-          // 🎉 Approved! Seamlessly log in
-          _isApproved = true;
-          _pollingTimer?.cancel();
-          await _authStorage.clearPendingApproval();
-
+        if (isStillPending) {
           if (mounted) {
-            HapticFeedback.mediumImpact();
-            context.read<AuthBloc>().add(AuthLoggedIn(token));
-            AppSnackBar.showSuccess(context, 'Account approved! Welcome to ${AppEnvironment.appName}!');
-
-            final bool isFampreneur = AppEnvironment.product == Product.fampreneur;
-            final bool hasCompletedOffer = await _authStorage.hasCompletedPostApprovalOffer();
-            if (!mounted) return;
-
-            if (isFampreneur && !hasCompletedOffer) {
-              Navigator.of(context).pushAndRemoveUntil(
-                SubscriptionScreen.route(isPostApproval: true),
-                (route) => false,
+            setState(() => _isCheckingStatus = false);
+            if (!isAutoPoll) {
+              AppSnackBar.showInfo(
+                context,
+                'Your application is currently under review. We will automatically log you in once approved!',
               );
-              return;
             }
-
-            Navigator.of(context).pushAndRemoveUntil(
-              PageRouteBuilder(
-                pageBuilder: (context, animation, secondaryAnimation) =>
-                    const MainLayoutScreen(),
-                transitionsBuilder:
-                    (context, animation, secondaryAnimation, child) {
-                      return FadeTransition(opacity: animation, child: child);
-                    },
-                transitionDuration: const Duration(milliseconds: 600),
-              ),
-              (route) => false,
-            );
           }
           return;
         }
-      } else if (response.statusCode == 403) {
-        // HTTP 403 Forbidden indicates application rejected or account deactivated
-        _isRejected = true;
+
+        // 3. Application is APPROVED!
+        _isApproved = true;
+        _isRejected = false;
         _pollingTimer?.cancel();
         await _authStorage.clearPendingApproval();
-        await _authStorage.clearToken();
 
+        if (mounted) {
+          setState(() => _isCheckingStatus = false);
+          HapticFeedback.mediumImpact();
+          context.read<AuthBloc>().add(AuthLoggedIn(token));
+          AppSnackBar.showSuccess(context, 'Account approved! Welcome to ${AppEnvironment.appName}!');
+
+          final bool isFampreneur = AppEnvironment.product == Product.fampreneur;
+          final bool hasCompletedOffer = await _authStorage.hasCompletedPostApprovalOffer();
+          if (!mounted) return;
+
+          if (isFampreneur && !hasCompletedOffer) {
+            Navigator.of(context).pushAndRemoveUntil(
+              SubscriptionScreen.route(isPostApproval: true),
+              (route) => false,
+            );
+            return;
+          }
+
+          Navigator.of(context).pushAndRemoveUntil(
+            PageRouteBuilder(
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  const MainLayoutScreen(),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                    return FadeTransition(opacity: animation, child: child);
+                  },
+              transitionDuration: const Duration(milliseconds: 600),
+            ),
+            (route) => false,
+          );
+        }
+        return;
+      } else if (response.statusCode == 403) {
+        // Inspect 403 Forbidden body: is it an explicit rejection or simply pending approval?
         String? reason;
+        bool isExplicitlyRejected = false;
+
         try {
           final body = jsonDecode(response.body);
           if (body is Map<String, dynamic>) {
-            reason = body['message']?.toString() ?? body['reason']?.toString();
+            final rawMessage = (body['message'] ?? body['error'] ?? body['reason'] ?? '').toString();
+            final msgLower = rawMessage.toLowerCase();
+            final statLower = (body['status'] ?? body['approval_status'] ?? '').toString().toLowerCase();
+
+            isExplicitlyRejected = statLower == 'rejected' ||
+                statLower == 'declined' ||
+                statLower == 'disapproved' ||
+                statLower == 'cancelled' ||
+                msgLower.contains('reject') ||
+                msgLower.contains('declin') ||
+                msgLower.contains('disapprov') ||
+                msgLower.contains('cancelled') ||
+                msgLower.contains('denied');
+
+            reason = body['rejection_reason']?.toString() ??
+                body['reason']?.toString() ??
+                (isExplicitlyRejected ? rawMessage : null);
           }
         } catch (_) {}
 
+        if (isExplicitlyRejected) {
+          _isRejected = true;
+          _pollingTimer?.cancel();
+          await _authStorage.clearPendingApproval();
+          await _authStorage.clearToken();
+
+          if (mounted) {
+            setState(() {
+              _rejectionReason = reason;
+              _isCheckingStatus = false;
+            });
+          }
+          return;
+        }
+
+        // Not explicitly rejected -> The 403 is because user is STILL PENDING approval!
         if (mounted) {
           setState(() {
-            _rejectionReason = reason;
+            _isRejected = false;
             _isCheckingStatus = false;
           });
+          if (!isAutoPoll) {
+            AppSnackBar.showInfo(
+              context,
+              'Your application is currently under review. We will automatically log you in once approved!',
+            );
+          }
+        }
+        return;
+      } else {
+        // Any other HTTP code (e.g. 401, 500)
+        if (mounted) {
+          setState(() => _isCheckingStatus = false);
+          if (!isAutoPoll) {
+            AppSnackBar.showInfo(
+              context,
+              'Your application is currently under review. Please check back shortly!',
+            );
+          }
         }
         return;
       }
-
-      if (!isAutoPoll && mounted) {
-        setState(() => _isCheckingStatus = false);
-        AppSnackBar.showInfo(
-          context,
-          'Your account is currently under review. We will automatically log you in once approved!',
-        );
-      }
     } catch (e) {
       debugPrint('[PendingApproval] Error checking approval status: $e');
-      if (!isAutoPoll && mounted) {
+      if (mounted) {
         setState(() => _isCheckingStatus = false);
+        if (!isAutoPoll) {
+          AppSnackBar.showInfo(
+            context,
+            'Your application is currently under review. We will notify you once approved!',
+          );
+        }
       }
     }
   }
@@ -615,7 +682,22 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                     ),
                   ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.2, end: 0),
 
-                  if (!_isRejected) ...[
+                  if (_isRejected) ...[
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: _navigateToRegister,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColor.textSecondary,
+                      ),
+                      child: Text(
+                        'Submit New Application',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColor.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ).animate().fadeIn(delay: 400.ms),
+                  ] else ...[
                     const SizedBox(height: 12),
 
                     // 4. Secondary Action

@@ -340,8 +340,30 @@ class _SplashScreenState extends State<SplashScreen> {
         }
         return true;
       } else if (response.statusCode == 403) {
-        await _authStorage.clearPendingApproval();
-        await _authStorage.clearToken();
+        String msg = '';
+        String stat = '';
+        try {
+          final body = jsonDecode(response.body);
+          if (body is Map) {
+            msg = (body['message'] ?? body['error'] ?? body['reason'] ?? '').toString().toLowerCase();
+            stat = (body['status'] ?? body['approval_status'] ?? '').toString().toLowerCase();
+          }
+        } catch (_) {}
+
+        final isExplicitlyRejected = stat == 'rejected' ||
+            stat == 'declined' ||
+            stat == 'disapproved' ||
+            stat == 'cancelled' ||
+            msg.contains('reject') ||
+            msg.contains('declin') ||
+            msg.contains('disapprov') ||
+            msg.contains('cancelled') ||
+            msg.contains('denied');
+
+        if (isExplicitlyRejected) {
+          await _authStorage.clearPendingApproval();
+          await _authStorage.clearToken();
+        }
         return false;
       }
       return false;

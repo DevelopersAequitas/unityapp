@@ -31,45 +31,6 @@ class PostpaidPlanCard extends StatelessWidget {
     final nameLower = plan.name.toLowerCase();
     final codeLower = plan.code.toLowerCase();
 
-    final isMonthly = nameLower.contains('1 month') ||
-        nameLower.contains('1-month') ||
-        nameLower.contains('1month') ||
-        nameLower.contains('monthly') ||
-        nameLower.contains('30 day') ||
-        codeLower.contains('month') ||
-        codeLower.contains('30d') ||
-        plan.durationMonths == 1 ||
-        (plan.durationDays > 0 && plan.durationDays <= 45);
-
-    final is2Year = !isMonthly &&
-        (nameLower.contains('2 year') ||
-            nameLower.contains('2-year') ||
-            nameLower.contains('2year') ||
-            nameLower.contains('24 month') ||
-            nameLower.contains('24-month') ||
-            nameLower.contains('24month') ||
-            codeLower.contains('2year') ||
-            codeLower.contains('2_year') ||
-            codeLower.contains('24m') ||
-            plan.durationMonths >= 24);
-
-    final is1Year = !isMonthly &&
-        !is2Year &&
-        (nameLower.contains('1 year') ||
-            nameLower.contains('1-year') ||
-            nameLower.contains('1year') ||
-            nameLower.contains('12 month') ||
-            nameLower.contains('12-month') ||
-            nameLower.contains('12month') ||
-            codeLower.contains('1year') ||
-            codeLower.contains('1_year') ||
-            codeLower.contains('12m') ||
-            plan.durationMonths >= 12 ||
-            nameLower.contains('year') ||
-            codeLower.contains('year') ||
-            nameLower.contains('yearly') ||
-            nameLower.contains('annual'));
-
     final isLifetime = plan.price == 0 ||
         plan.isFree ||
         nameLower.contains('free') ||
@@ -77,7 +38,76 @@ class PostpaidPlanCard extends StatelessWidget {
         nameLower.contains('charter') ||
         nameLower.contains('circle');
 
-    final isYearly = !isMonthly && (is1Year || is2Year || isLifetime);
+    final int months = plan.durationMonths;
+    final int years = plan.durationYears ??
+        (months >= 12 && months % 12 == 0
+            ? months ~/ 12
+            : (plan.durationDays >= 365 ? (plan.durationDays / 365).round() : 0));
+
+    final bool isMonthly = !isLifetime &&
+        (months == 1 ||
+            (months > 0 && months < 12) ||
+            nameLower.contains('1 month') ||
+            nameLower.contains('1-month') ||
+            nameLower.contains('1month') ||
+            nameLower.contains('monthly') ||
+            nameLower.contains('30 day') ||
+            codeLower.contains('month') ||
+            codeLower.contains('30d') ||
+            (plan.durationDays > 0 && plan.durationDays <= 45));
+
+    final bool is5Year = !isMonthly &&
+        (years >= 5 ||
+            months >= 60 ||
+            nameLower.contains('5 year') ||
+            nameLower.contains('5-year') ||
+            nameLower.contains('5year') ||
+            nameLower.contains('60 month') ||
+            nameLower.contains('60-month') ||
+            nameLower.contains('60month') ||
+            nameLower.contains('legacy') ||
+            codeLower.contains('legacy') ||
+            codeLower.contains('5year') ||
+            codeLower.contains('60m'));
+
+    final bool is2Year = !isMonthly &&
+        !is5Year &&
+        (years == 2 ||
+            months == 24 ||
+            nameLower.contains('2 year') ||
+            nameLower.contains('2-year') ||
+            nameLower.contains('2year') ||
+            nameLower.contains('24 month') ||
+            nameLower.contains('24-month') ||
+            nameLower.contains('24month') ||
+            nameLower.contains('growth') ||
+            codeLower.contains('growth') ||
+            codeLower.contains('2year') ||
+            codeLower.contains('2_year') ||
+            codeLower.contains('24m'));
+
+    final bool is1Year = !isMonthly &&
+        !is5Year &&
+        !is2Year &&
+        (years == 1 ||
+            months == 12 ||
+            nameLower.contains('1 year') ||
+            nameLower.contains('1-year') ||
+            nameLower.contains('1year') ||
+            nameLower.contains('12 month') ||
+            nameLower.contains('12-month') ||
+            nameLower.contains('12month') ||
+            nameLower.contains('starter') ||
+            codeLower.contains('starter') ||
+            codeLower.contains('1year') ||
+            codeLower.contains('1_year') ||
+            codeLower.contains('12m') ||
+            nameLower.contains('year') ||
+            codeLower.contains('year') ||
+            nameLower.contains('yearly') ||
+            nameLower.contains('annual'));
+
+    final isYearly = !isMonthly && (is1Year || is2Year || is5Year || isLifetime);
 
     String validityText = '1 Month';
     String periodText = 'MONTHLY';
@@ -87,18 +117,26 @@ class PostpaidPlanCard extends StatelessWidget {
       validityText = 'Lifetime';
       periodText = 'LIFETIME';
       tagLabel = 'FREE ACCESS';
+    } else if (is5Year) {
+      validityText = plan.durationText ?? '5 Years';
+      periodText = '5 YEARS';
+      tagLabel = 'BEST VALUE';
     } else if (is2Year) {
-      validityText = '2 Years';
+      validityText = plan.durationText ?? '2 Years';
       periodText = '2 YEARS';
       tagLabel = 'BEST VALUE';
     } else if (is1Year) {
-      validityText = '1 Year';
+      validityText = plan.durationText ?? '1 Year';
       periodText = 'ANNUAL';
       tagLabel = 'POPULAR';
     } else if (isMonthly) {
-      validityText = '1 Month';
-      periodText = 'MONTHLY';
+      validityText = plan.durationText ?? (months > 1 ? '$months Months' : '1 Month');
+      periodText = months > 1 ? '$months MONTHS' : 'MONTHLY';
       tagLabel = 'MONTHLY';
+    } else {
+      validityText = plan.durationText ?? (years > 0 ? '$years Years' : (months > 0 ? '$months Months' : '1 Year'));
+      periodText = years > 0 ? '$years YEARS' : 'PRO';
+      tagLabel = 'SPECIAL';
     }
 
     final primaryColor = AppColor.primary;
@@ -157,9 +195,11 @@ class PostpaidPlanCard extends StatelessWidget {
                         ? null
                         : (isLifetime
                             ? Colors.teal
-                            : (is2Year
-                                ? Colors.amber.shade800
-                                : primaryColor)),
+                            : (is5Year
+                                ? const Color(0xFF7C3AED)
+                                : (is2Year
+                                    ? Colors.amber.shade800
+                                    : primaryColor))),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(14),
                       bottomRight: Radius.circular(12),

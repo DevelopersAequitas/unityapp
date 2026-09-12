@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/api_service.dart';
@@ -17,16 +18,35 @@ class ChatService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       final data = decoded['data'] ?? decoded;
-      List items = [];
+      List rawList = [];
       if (data is List) {
-        items = data;
-      } else if (data is Map<String, dynamic>) {
-        items = data['items'] ?? data['data'] ?? [];
+        rawList = data;
+      } else if (data is Map) {
+        rawList = data['chats'] ??
+            data['items'] ??
+            data['data'] ??
+            data['list'] ??
+            data['rows'] ??
+            [];
       }
-      return items
-          .whereType<Map<String, dynamic>>()
-          .map(Chat.fromJson)
-          .toList();
+      if (rawList.isEmpty && decoded is Map) {
+        rawList = decoded['chats'] ??
+            decoded['items'] ??
+            decoded['data'] ??
+            [];
+      }
+
+      final List<Chat> chats = [];
+      for (final item in rawList) {
+        if (item is Map) {
+          try {
+            chats.add(Chat.fromJson(Map<String, dynamic>.from(item)));
+          } catch (e) {
+            debugPrint('[ChatService] Error parsing chat item: $e');
+          }
+        }
+      }
+      return chats;
     }
     throw Exception(
       'Failed to load chats: ${_apiService.extractErrorMessage(response)}',
@@ -47,8 +67,14 @@ class ChatService {
           response.statusCode == 409) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         final chatJson = decoded['data'] ?? decoded['chat'] ?? decoded;
-        if (chatJson is Map<String, dynamic> && chatJson.containsKey('id')) {
-          return Chat.fromJson(chatJson);
+        if (chatJson is Map) {
+          final map = Map<String, dynamic>.from(chatJson);
+          final nestedChat = map['chat'] is Map
+              ? Map<String, dynamic>.from(map['chat'] as Map)
+              : map;
+          if (nestedChat.containsKey('id')) {
+            return Chat.fromJson(nestedChat);
+          }
         }
       }
     } catch (_) {
@@ -75,7 +101,13 @@ class ChatService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         final chatJson = decoded['data'] ?? decoded['chat'] ?? decoded;
-        return Chat.fromJson(chatJson);
+        if (chatJson is Map) {
+          final map = Map<String, dynamic>.from(chatJson);
+          final nestedChat = map['chat'] is Map
+              ? Map<String, dynamic>.from(map['chat'] as Map)
+              : map;
+          return Chat.fromJson(nestedChat);
+        }
       }
       throw Exception(
         'Failed to start chat: ${_apiService.extractErrorMessage(response)}',
@@ -92,16 +124,36 @@ class ChatService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       final data = decoded['data'] ?? decoded;
-      List items = [];
+      List rawList = [];
       if (data is List) {
-        items = data;
-      } else if (data is Map<String, dynamic>) {
-        items = data['items'] ?? data['data'] ?? [];
+        rawList = data;
+      } else if (data is Map) {
+        rawList = data['messages'] ??
+            data['items'] ??
+            data['data'] ??
+            data['list'] ??
+            data['rows'] ??
+            [];
       }
-      return items
-          .whereType<Map<String, dynamic>>()
-          .map(ChatMessage.fromJson)
-          .toList();
+      if (rawList.isEmpty && decoded is Map) {
+        rawList = decoded['messages'] ??
+            decoded['items'] ??
+            decoded['data'] ??
+            [];
+      }
+
+      final List<ChatMessage> messages = [];
+      for (final item in rawList) {
+        if (item is Map) {
+          try {
+            messages.add(ChatMessage.fromJson(Map<String, dynamic>.from(item)));
+          } catch (e) {
+            debugPrint('[ChatService] Error parsing message item: $e\nItem: $item');
+          }
+        }
+      }
+      debugPrint('[ChatService] Loaded ${messages.length} messages for chat $chatId');
+      return messages;
     }
     throw Exception(
       'Failed to load messages: ${_apiService.extractErrorMessage(response)}',
@@ -111,14 +163,34 @@ class ChatService {
   Future<ChatMessage> sendMessage(String chatId, String content) async {
     final response = await _apiService.post(
       '/chats/$chatId/messages',
-      body: {'content': content},
+      body: {
+        'content': content,
+        'message': content,
+        'message_text': content,
+        'body': content,
+        'text': content,
+      },
       requiresAuth: true,
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-      final msgJson = decoded['data'] ?? decoded;
-      return ChatMessage.fromJson(msgJson);
+      final msgJson = decoded['data'] ?? decoded['message'] ?? decoded;
+      if (msgJson is Map) {
+        final map = msgJson['message'] is Map
+            ? Map<String, dynamic>.from(msgJson['message'] as Map)
+            : Map<String, dynamic>.from(msgJson);
+        return ChatMessage.fromJson(map);
+      }
+      return ChatMessage(
+        id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
+        chatId: chatId,
+        senderId: '',
+        content: content,
+        isRead: false,
+        createdAt: DateTime.now().toUtc(),
+        isMine: true,
+      );
     }
     throw Exception(
       'Failed to send message: ${_apiService.extractErrorMessage(response)}',
@@ -147,6 +219,8 @@ class ChatService {
     request.fields['content'] = textContent;
     request.fields['message'] = textContent;
     request.fields['message_text'] = textContent;
+    request.fields['body'] = textContent;
+    request.fields['text'] = textContent;
 
     for (var file in files) {
       final fileName = file.path.split('/').last.split('\\').last;
@@ -181,8 +255,22 @@ class ChatService {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-      final msgJson = decoded['data'] ?? decoded;
-      return ChatMessage.fromJson(msgJson);
+      final msgJson = decoded['data'] ?? decoded['message'] ?? decoded;
+      if (msgJson is Map) {
+        final map = msgJson['message'] is Map
+            ? Map<String, dynamic>.from(msgJson['message'] as Map)
+            : Map<String, dynamic>.from(msgJson);
+        return ChatMessage.fromJson(map);
+      }
+      return ChatMessage(
+        id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
+        chatId: chatId,
+        senderId: '',
+        content: textContent,
+        isRead: false,
+        createdAt: DateTime.now().toUtc(),
+        isMine: true,
+      );
     }
     throw Exception(
       'Status ${response.statusCode}: ${_apiService.extractErrorMessage(response)}',
@@ -190,16 +278,19 @@ class ChatService {
   }
 
   Future<void> markChatRead(String chatId) async {
-    final response = await _apiService.post(
-      '/chats/$chatId/mark-read',
-      requiresAuth: true,
-    );
-    if (response.statusCode != 200 &&
-        response.statusCode != 201 &&
-        response.statusCode != 204) {
-      throw Exception(
-        'Failed to mark read: ${_apiService.extractErrorMessage(response)}',
+    try {
+      final response = await _apiService.post(
+        '/chats/$chatId/mark-read',
+        requiresAuth: true,
       );
+      if (response.statusCode == 404 || response.statusCode == 405) {
+        await _apiService.post(
+          '/chats/$chatId/read',
+          requiresAuth: true,
+        );
+      }
+    } catch (e) {
+      debugPrint('[ChatService] markChatRead error (ignored): $e');
     }
   }
 

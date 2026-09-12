@@ -133,26 +133,101 @@ class EventModel {
       }
     }
 
+    final startAt = parseDate(json['start_at']);
+    final endAt = parseDate(json['end_at']);
+
+    // Display Date & Time formatting
+    String displayDate = (json['display_date'] ?? '').toString().trim();
+    String displayTime = (json['display_time'] ?? '').toString().trim();
+
+    if (displayDate.isEmpty) {
+      if (json['formatted_start_at'] != null && json['formatted_start_at'].toString().trim().isNotEmpty) {
+        final rawFormatted = json['formatted_start_at'].toString().trim();
+        final parts = rawFormatted.split(' ');
+        if (parts.length >= 3) {
+          displayDate = '${parts[0]} ${parts[1]} ${parts[2]}';
+          if (parts.length >= 5 && displayTime.isEmpty) {
+            displayTime = '${parts[3]} ${parts[4]}';
+          }
+        } else {
+          displayDate = rawFormatted;
+        }
+      } else {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        displayDate = '${startAt.day.toString().padLeft(2, '0')} ${months[startAt.month - 1]} ${startAt.year}';
+      }
+    }
+
+    if (displayTime.isEmpty) {
+      final hour = startAt.hour;
+      final minute = startAt.minute.toString().padLeft(2, '0');
+      final period = hour >= 12 ? 'PM' : 'AM';
+      final hour12 = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
+      displayTime = '$hour12:$minute $period';
+    }
+
+    // Location parsing: handle Map or String
+    String? locationText = json['location_text']?.toString();
+    EventLocationInfo? location;
+    if (json['location'] is Map) {
+      location = EventLocationInfo.fromJson(
+        Map<String, dynamic>.from(json['location'] as Map),
+      );
+      locationText ??= location.text ?? location.venueName ?? location.addressLine;
+    } else if (json['location'] is String && (json['location'] as String).trim().isNotEmpty) {
+      final locStr = (json['location'] as String).trim();
+      locationText ??= locStr;
+      location = EventLocationInfo(
+        text: locStr,
+        venueName: locStr,
+      );
+    }
+
+    // Circle parsing: handle Map or circles list
+    EventCircleInfo? circle;
+    if (json['circle'] is Map) {
+      circle = EventCircleInfo.fromJson(
+        Map<String, dynamic>.from(json['circle'] as Map),
+      );
+    } else if (json['circles'] is List && (json['circles'] as List).isNotEmpty) {
+      final firstCircle = (json['circles'] as List).first;
+      if (firstCircle is Map) {
+        circle = EventCircleInfo.fromJson(
+          Map<String, dynamic>.from(firstCircle),
+        );
+      }
+    }
+
+    // Registration defaults
+    final status = json['status']?.toString().toLowerCase();
+    final bool canRegister = json['can_register'] != null
+        ? (json['can_register'] == true || json['can_register']?.toString() == '1')
+        : (status == null || status == 'scheduled' || status == 'published' || status == 'live');
+
+    final bool visitorReg = json['visitor_registration_enabled'] != null
+        ? (json['visitor_registration_enabled'] == true || json['visitor_registration_enabled']?.toString() == '1')
+        : true;
+
+    final bool memberReg = json['member_registration_enabled'] != null
+        ? (json['member_registration_enabled'] == true || json['member_registration_enabled']?.toString() == '1')
+        : true;
+
     return EventModel(
-      occurrenceId: (json['occurrence_id'] ?? '').toString(),
+      occurrenceId: (json['occurrence_id'] ?? json['id'] ?? '').toString(),
       eventId: (json['event_id'] ?? '').toString(),
       title: (json['title'] ?? 'Event').toString(),
       description: json['description']?.toString(),
       eventType: (json['event_type'] ?? '').toString(),
       eventCategory: json['event_category']?.toString(),
       mode: json['mode']?.toString(),
-      circle: json['circle'] != null && json['circle'] is Map<String, dynamic>
-          ? EventCircleInfo.fromJson(json['circle'] as Map<String, dynamic>)
-          : null,
-      startAt: parseDate(json['start_at']),
-      endAt: parseDate(json['end_at']),
-      displayDate: (json['display_date'] ?? '').toString(),
-      displayTime: (json['display_time'] ?? '').toString(),
-      locationText: json['location_text']?.toString(),
-      location: json['location'] != null && json['location'] is Map<String, dynamic>
-          ? EventLocationInfo.fromJson(json['location'] as Map<String, dynamic>)
-          : null,
-      onlineMeetingUrl: json['online_meeting_url']?.toString(),
+      circle: circle,
+      startAt: startAt,
+      endAt: endAt,
+      displayDate: displayDate,
+      displayTime: displayTime,
+      locationText: locationText,
+      location: location,
+      onlineMeetingUrl: (json['online_meeting_url'] ?? json['meeting_link'])?.toString(),
       isPaid: json['is_paid'] == true || json['is_paid']?.toString() == '1',
       ticketPrice: (json['ticket_price'] ?? '0.00').toString(),
       registrationLimit: parseInt(json['registration_limit']),
@@ -160,21 +235,21 @@ class EventModel {
       checkinCount: parseInt(json['checkin_count']) ?? 0,
       availableSeats: parseInt(json['available_seats']),
       qrCheckinEnabled: json['qr_checkin_enabled'] == true,
-      canRegister: json['can_register'] == true,
+      canRegister: canRegister,
       canRegisterReason: json['can_register_reason']?.toString(),
-      visitorRegistrationEnabled: json['visitor_registration_enabled'] == true,
+      visitorRegistrationEnabled: visitorReg,
       zohoFormUrl: json['zoho_form_url']?.toString(),
       visitorRegistrationUrl: json['visitor_registration_url']?.toString(),
-      memberRegistrationEnabled: json['member_registration_enabled'] == true,
-      userRegistration: json['user_registration'] != null && json['user_registration'] is Map<String, dynamic>
-          ? UserRegistrationInfo.fromJson(json['user_registration'] as Map<String, dynamic>)
+      memberRegistrationEnabled: memberReg,
+      userRegistration: json['user_registration'] != null && json['user_registration'] is Map
+          ? UserRegistrationInfo.fromJson(Map<String, dynamic>.from(json['user_registration'] as Map))
           : null,
-      bannerUrl: json['banner_url']?.toString(),
+      bannerUrl: (json['banner_url'] ?? json['image_url'] ?? json['image'])?.toString(),
       agenda: parsedAgenda,
       speakers: parsedSpeakers,
       whatYoullGain: parsedWhatYoullGain,
-      organizer: json['organizer'] != null && json['organizer'] is Map<String, dynamic>
-          ? EventOrganizer.fromJson(json['organizer'] as Map<String, dynamic>)
+      organizer: json['organizer'] != null && json['organizer'] is Map
+          ? EventOrganizer.fromJson(Map<String, dynamic>.from(json['organizer'] as Map))
           : null,
     );
   }

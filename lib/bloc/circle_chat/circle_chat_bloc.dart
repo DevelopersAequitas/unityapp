@@ -26,10 +26,17 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
   }
 
   Future<void> _onLoadMessages(LoadCircleMessagesEvent event, Emitter<CircleChatState> emit) async {
-    emit(CircleChatLoading());
+    final cached = _cacheService.getCachedMessages(event.circleId);
+    if (cached.isNotEmpty) {
+      emit(CircleChatLoaded(circleId: event.circleId, messages: cached));
+    } else {
+      emit(CircleChatLoading());
+    }
+
     try {
       final result = await _chatService.getMessages(event.circleId);
       final messages = result['messages'] as List<CircleChatMessage>;
+      _cacheService.setCachedMessages(event.circleId, messages);
       emit(CircleChatLoaded(circleId: event.circleId, messages: messages));
       _startPolling(event.circleId);
       final messageIds = messages.map((m) => m.id).toList();
@@ -37,7 +44,11 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
         await _chatService.markAsRead(event.circleId, messageIds);
       }
     } catch (e) {
-      emit(CircleChatError(e.toString()));
+      if (state is! CircleChatLoaded) {
+        final raw = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+        final cleanMsg = raw.replaceFirst(RegExp(r'^Failed to load circle messages:\s*'), '');
+        emit(CircleChatError(cleanMsg));
+      }
     }
   }
 
@@ -48,9 +59,12 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
       await _chatService.sendMessage(event.circleId, event.messageText);
       final result = await _chatService.getMessages(event.circleId);
       final messages = result['messages'] as List<CircleChatMessage>;
+      _cacheService.setCachedMessages(event.circleId, messages);
       emit(s.copyWith(messages: messages));
     } catch (e) {
-      emit(s.copyWith(error: e.toString()));
+      final raw = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      final cleanMsg = raw.replaceFirst(RegExp(r'^Failed to send circle message:\s*'), '');
+      emit(s.copyWith(error: cleanMsg));
     }
   }
 
@@ -60,6 +74,7 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
     try {
       final result = await _chatService.getMessages(event.circleId);
       final messages = result['messages'] as List<CircleChatMessage>;
+      _cacheService.setCachedMessages(event.circleId, messages);
       emit(s.copyWith(messages: messages));
     } catch (_) {}
   }
@@ -103,7 +118,9 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
       _cacheService.setCachedMessages(s.circleId, messages);
       emit(s.copyWith(messages: messages, isSelectionMode: false, selectedMessageIds: const {}));
     } catch (e) {
-      emit(s.copyWith(error: e.toString()));
+      final raw = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      final cleanMsg = raw.replaceFirst(RegExp(r'^Failed to delete circle message[s]?:\s*'), '');
+      emit(s.copyWith(error: cleanMsg));
     }
   }
 

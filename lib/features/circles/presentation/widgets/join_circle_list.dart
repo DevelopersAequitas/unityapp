@@ -21,6 +21,13 @@ import 'package:unity/services/app_config_service.dart';
 import 'package:unity/core/constants/app_environment.dart';
 import 'category_tile.dart';
 import 'join_circle_error_state.dart';
+import '../screens/category_circles_screen.dart';
+import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
+    as migrated_details;
+import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
+import 'package:unity/features/circle_details/domain/usecases/circle_details_usecases.dart';
+import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
+import 'package:unity/features/circle_details/data/datasources/circle_details_remote_data_source.dart';
 
 class JoinCircleList extends StatefulWidget {
   final double Function(double) scaleFor;
@@ -70,9 +77,84 @@ class _JoinCircleListState extends State<JoinCircleList> {
     for (final cat in state.categories) {
       final catIdStr = cat.categoryId.toString();
 
-      // 1. Check SharedPreferences for a locally saved requestId per categoryId
+      // Check if this category is ALREADY JOINED in myCircles
+      final isAlreadyJoined = state.myCircles.any((c) =>
+          c.id == catIdStr ||
+          c.name.trim().toLowerCase() == cat.name.trim().toLowerCase() ||
+          c.categories.any((cc) =>
+              cc['id']?.toString() == catIdStr ||
+              (cc['name'] ?? cc['category_name'])?.toString().trim().toLowerCase() ==
+                  cat.name.trim().toLowerCase()));
+
+      // Check if this category has an APPROVED join request
+      final hasApprovedRequest = state.joinRequests.any((r) {
+        final nameMatch = r.circleName.toLowerCase().contains(cat.name.toLowerCase()) ||
+            cat.name.toLowerCase().contains(r.circleName.toLowerCase());
+        final idMatch = r.circleId == catIdStr;
+        final status = r.status.toLowerCase();
+        final payment = r.paymentStatus.toLowerCase();
+        final isApproved = status == 'approved' ||
+            status == 'accepted' ||
+            payment == 'paid' ||
+            payment == 'success' ||
+            payment == 'completed';
+        return (idMatch || nameMatch) && isApproved;
+      });
+
+      // Check if this category has an active PENDING join request in state.joinRequests
+      final hasPendingInApi = state.joinRequests.any((r) {
+        final nameMatch = r.circleName.toLowerCase().contains(cat.name.toLowerCase()) ||
+            cat.name.toLowerCase().contains(r.circleName.toLowerCase());
+        final idMatch = r.circleId == catIdStr;
+        final status = r.status.toLowerCase();
+        return (idMatch || nameMatch) &&
+            (status.startsWith('pending') ||
+                status == 'requested' ||
+                status == 'submitted');
+      });
+
+      // Check if this category has a REJECTED request in state.joinRequests
+      final hasRejectedRequest = state.joinRequests.any((r) {
+        final nameMatch = r.circleName.toLowerCase().contains(cat.name.toLowerCase()) ||
+            cat.name.toLowerCase().contains(r.circleName.toLowerCase());
+        final idMatch = r.circleId == catIdStr;
+        final status = r.status.toLowerCase();
+        return (idMatch || nameMatch) &&
+            (status == 'rejected' || status == 'declined');
+      });
+
+      if (isAlreadyJoined || hasApprovedRequest || (hasRejectedRequest && !hasPendingInApi)) {
+        // Request accepted, rejected, or circle joined! Clean up local storage and state
+        await _localDS.removeJoinRequest(catIdStr);
+        if (mounted) {
+          setState(() {
+            _localPendingCategoryIds.remove(catIdStr);
+            _localPendingRequestIds.remove(catIdStr);
+          });
+        }
+        continue;
+      }
+
+      // Check SharedPreferences for a locally saved requestId per categoryId
       final localReqId = await _localDS.getRequestId(catIdStr);
       if (localReqId != null && mounted) {
+        // Check if this local request is already approved/rejected in joinRequests
+        final matchingReq = state.joinRequests.where((r) => r.id == localReqId).firstOrNull;
+        if (matchingReq != null) {
+          final s = matchingReq.status.toLowerCase();
+          final p = matchingReq.paymentStatus.toLowerCase();
+          final isApproved = s == 'approved' || s == 'accepted' || p == 'paid';
+          final isRejected = s == 'rejected' || s == 'declined';
+          if (isApproved || isRejected) {
+            await _localDS.removeJoinRequest(catIdStr);
+            setState(() {
+              _localPendingCategoryIds.remove(catIdStr);
+              _localPendingRequestIds.remove(catIdStr);
+            });
+            continue;
+          }
+        }
+
         setState(() {
           _localPendingCategoryIds.add(catIdStr);
           _localPendingRequestIds[catIdStr] = localReqId;
@@ -80,7 +162,8 @@ class _JoinCircleListState extends State<JoinCircleList> {
         continue;
       }
 
-      // 2. Fallback: check the API-provided joinRequests list
+      // Fallback: check the API-provided joinRequests list
+      bool foundPending = false;
       for (final r in state.joinRequests) {
         final statusStr = r.status.toLowerCase();
         final isPendingStatus = statusStr.startsWith('pending') ||
@@ -94,6 +177,7 @@ class _JoinCircleListState extends State<JoinCircleList> {
         final idMatch = r.circleId == catIdStr;
 
         if (idMatch || nameMatch) {
+          foundPending = true;
           if (mounted) {
             setState(() {
               _localPendingCategoryIds.add(catIdStr);
@@ -102,6 +186,13 @@ class _JoinCircleListState extends State<JoinCircleList> {
           }
           break;
         }
+      }
+
+      if (!foundPending && mounted) {
+        setState(() {
+          _localPendingCategoryIds.remove(catIdStr);
+          _localPendingRequestIds.remove(catIdStr);
+        });
       }
     }
   }
@@ -237,12 +328,13 @@ class _JoinCircleListState extends State<JoinCircleList> {
     return _CategoryThemeData(color: const Color(0xFF64748B), icon: Icons.interests_outlined);
   }
 
-  void _navigateToStatusScreen(
+  Future<void> _navigateToStatusScreen(
     BuildContext context,
     CircleJoinRequestEntity request,
     String circleName,
-  ) {
-    Navigator.push(
+  ) async {
+    final circlesBloc = context.read<CirclesBloc>();
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => BlocProvider(
@@ -256,11 +348,72 @@ class _JoinCircleListState extends State<JoinCircleList> {
         ),
       ),
     );
+    if (mounted) {
+      circlesBloc.add(
+        const FetchCirclesDataEvent(silent: true, forceRefresh: true),
+      );
+      await _loadLocalPendingIds();
+    }
   }
 
-  _ItemInfo _getItemInfo(CircleCategoryModel category, List<CircleJoinRequestEntity> requests) {
-    // First check local cache (populated immediately after submission)
+  _ItemInfo _getItemInfo(
+    CircleCategoryModel category,
+    List<CircleJoinRequestEntity> requests,
+    List<CircleEntity> myCircles,
+  ) {
     final catIdStr = category.categoryId.toString();
+
+    // 1. If category is ALREADY JOINED or request is APPROVED, strictly NOT pending!
+    final isAlreadyJoined = myCircles.any((c) =>
+        c.id == catIdStr ||
+        c.name.trim().toLowerCase() == category.name.trim().toLowerCase() ||
+        c.categories.any((cc) =>
+            cc['id']?.toString() == catIdStr ||
+            (cc['name'] ?? cc['category_name'])?.toString().trim().toLowerCase() ==
+                category.name.trim().toLowerCase()));
+
+    final hasApprovedRequest = requests.any((r) {
+      final nameMatch = r.circleName.toLowerCase().contains(category.name.toLowerCase()) ||
+          category.name.toLowerCase().contains(r.circleName.toLowerCase());
+      final idMatch = r.circleId == catIdStr;
+      final status = r.status.toLowerCase();
+      final payment = r.paymentStatus.toLowerCase();
+      return (idMatch || nameMatch) &&
+          (status == 'approved' ||
+              status == 'accepted' ||
+              payment == 'paid' ||
+              payment == 'success' ||
+              payment == 'completed');
+    });
+
+    final hasRejectedRequest = requests.any((r) {
+      final nameMatch = r.circleName.toLowerCase().contains(category.name.toLowerCase()) ||
+          category.name.toLowerCase().contains(r.circleName.toLowerCase());
+      final idMatch = r.circleId == catIdStr;
+      final status = r.status.toLowerCase();
+      return (idMatch || nameMatch) && (status == 'rejected' || status == 'declined');
+    });
+
+    final hasPendingInApi = requests.any((r) {
+      final nameMatch = r.circleName.toLowerCase().contains(category.name.toLowerCase()) ||
+          category.name.toLowerCase().contains(r.circleName.toLowerCase());
+      final idMatch = r.circleId == catIdStr;
+      final status = r.status.toLowerCase();
+      return (idMatch || nameMatch) &&
+          (status.startsWith('pending') ||
+              status == 'requested' ||
+              status == 'submitted');
+    });
+
+    if (isAlreadyJoined || hasApprovedRequest) {
+      return _ItemInfo(isPending: false, request: null);
+    }
+
+    if (hasRejectedRequest && !hasPendingInApi) {
+      return _ItemInfo(isPending: false, request: null);
+    }
+
+    // 2. Check local cache (populated immediately after submission)
     if (_localPendingCategoryIds.contains(catIdStr)) {
       final localRequestId = _localPendingRequestIds[catIdStr] ?? '';
       return _ItemInfo(
@@ -279,16 +432,17 @@ class _JoinCircleListState extends State<JoinCircleList> {
       );
     }
 
-    // Fallback: check API-provided join requests list
+    // 3. Fallback: check API-provided join requests list
     CircleJoinRequestEntity? matchingRequest;
     for (var r in requests) {
       final nameMatch = r.circleName.toLowerCase().contains(category.name.toLowerCase()) ||
           category.name.toLowerCase().contains(r.circleName.toLowerCase());
       final idMatch = r.circleId == catIdStr;
       if (idMatch || nameMatch) {
-        if (r.status.toLowerCase().startsWith('pending') ||
-            r.status.toLowerCase() == 'requested' ||
-            r.status.toLowerCase() == 'submitted') {
+        final s = r.status.toLowerCase();
+        if (s.startsWith('pending') ||
+            s == 'requested' ||
+            s == 'submitted') {
           matchingRequest = r;
           break;
         }
@@ -344,16 +498,7 @@ class _JoinCircleListState extends State<JoinCircleList> {
       listenWhen: (_, current) => current is CirclesSuccess,
       listener: (context, state) async {
         if (state is CirclesSuccess) {
-          // Pre-load local pending category IDs from SharedPreferences
-          for (final cat in state.categories) {
-            final reqId = await _localDS.getRequestId(cat.categoryId.toString());
-            if (reqId != null && mounted) {
-              setState(() {
-                _localPendingCategoryIds.add(cat.categoryId.toString());
-                _localPendingRequestIds[cat.categoryId.toString()] = reqId;
-              });
-            }
-          }
+          await _loadLocalPendingIds();
         }
       },
       builder: (context, state) {
@@ -454,7 +599,7 @@ class _JoinCircleListState extends State<JoinCircleList> {
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final category = filteredIndustryCats[index];
-                          final itemInfo = _getItemInfo(category, state.joinRequests);
+                          final itemInfo = _getItemInfo(category, state.joinRequests, state.myCircles);
                           final theme = _getCategoryTheme(category.name, category.iconSlug);
                           return CategoryTile(
                             categoryName: category.name,
@@ -503,7 +648,7 @@ class _JoinCircleListState extends State<JoinCircleList> {
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final category = filteredInterestCats[index];
-                          final itemInfo = _getItemInfo(category, state.joinRequests);
+                          final itemInfo = _getItemInfo(category, state.joinRequests, state.myCircles);
                           final theme = _getCategoryTheme(category.name, category.iconSlug);
                           return CategoryTile(
                             categoryName: category.name,
@@ -635,19 +780,105 @@ class _JoinCircleListState extends State<JoinCircleList> {
   ) async {
     if (!context.mounted) return;
 
-    // Find a matching circle ID, or fall back to the first circle in allCircles, or a default string.
-    String circleId = '';
-    CircleEntity? matchingCircle;
-    for (var c in allCircles) {
-      final matches = c.categories.any((cat) => cat['id']?.toString() == category.categoryId.toString());
-      if (matches) {
-        matchingCircle = c;
-        break;
-      }
+    final circlesBloc = context.read<CirclesBloc>();
+    final circlesState = circlesBloc.state;
+    final myCircles = circlesState is CirclesSuccess ? circlesState.myCircles : <CircleEntity>[];
+    final joinRequests = circlesState is CirclesSuccess ? circlesState.joinRequests : <CircleJoinRequestEntity>[];
+
+    // 1. If user already joined a circle in this category, navigate directly to details
+    final alreadyJoinedCircle = myCircles.where((c) {
+      final idMatch = c.id == category.categoryId;
+      final catMatch = c.categories.any((cat) =>
+          cat['id']?.toString() == category.categoryId.toString() ||
+          (cat['name'] ?? cat['category_name'])?.toString().trim().toLowerCase() ==
+              category.name.trim().toLowerCase());
+      final indMatch = c.industryTag.toLowerCase().contains(category.name.toLowerCase()) ||
+          category.name.toLowerCase().contains(c.industryTag.toLowerCase());
+      final nameMatch = c.name.toLowerCase().contains(category.name.toLowerCase()) ||
+          category.name.toLowerCase().contains(c.name.toLowerCase());
+      return idMatch || catMatch || indMatch || nameMatch;
+    }).firstOrNull;
+
+    if (alreadyJoinedCircle != null) {
+      final repository = CircleDetailsRepositoryImpl(
+        CircleDetailsRemoteDataSourceImpl(ApiService()),
+      );
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => BlocProvider(
+            create: (context) => CircleDetailsBloc(
+              getCircleDetailsUseCase: GetCircleDetailsUseCase(repository),
+              getCircleMembersUseCase: GetCircleMembersUseCase(repository),
+              checkJoinRequestUseCase: CheckJoinRequestUseCase(repository),
+            ),
+            child: migrated_details.CircleDetailsScreen(
+              circleId: alreadyJoinedCircle.id,
+              initialName: alreadyJoinedCircle.name,
+            ),
+          ),
+        ),
+      );
+      return;
     }
-    matchingCircle ??= allCircles.isNotEmpty ? allCircles.first : null;
-    if (matchingCircle != null) {
-      circleId = matchingCircle.id;
+
+    // 2. Find matching circles for this category
+    final matchingCircles = allCircles.where((c) {
+      final idMatch = c.id == category.categoryId;
+      final catMatch = c.categories.any((cat) =>
+          cat['id']?.toString() == category.categoryId.toString() ||
+          (cat['name'] ?? cat['category_name'])?.toString().trim().toLowerCase() ==
+              category.name.trim().toLowerCase());
+      final indMatch = c.industryTag.toLowerCase().contains(category.name.toLowerCase()) ||
+          category.name.toLowerCase().contains(c.industryTag.toLowerCase());
+      final nameMatch = c.name.toLowerCase().contains(category.name.toLowerCase()) ||
+          category.name.toLowerCase().contains(c.name.toLowerCase());
+      return idMatch || catMatch || indMatch || nameMatch;
+    }).toList();
+
+    // 3. If multiple circles belong to this category, show CategoryCirclesScreen so user can choose
+    if (matchingCircles.length > 1 || category.circlesCount > 1) {
+      final result = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => CategoryCirclesScreen(category: category),
+        ),
+      );
+      if (result == true && context.mounted) {
+        context.read<CirclesBloc>().add(
+          const FetchCirclesDataEvent(silent: true, forceRefresh: true),
+        );
+        await _loadLocalPendingIds();
+      }
+      return;
+    }
+
+    // 4. Find the best circle to join:
+    // Prefer matching circle; otherwise fallback to an available unjoined & unrequested circle from allCircles.
+    CircleEntity? targetCircle;
+    if (matchingCircles.isNotEmpty) {
+      targetCircle = matchingCircles.first;
+    } else {
+      // Find an available circle that is NOT joined and NOT pending
+      targetCircle = allCircles.where((c) {
+        final isJoined = myCircles.any((mc) => mc.id == c.id);
+        final isPending = joinRequests.any((r) =>
+            r.circleId == c.id &&
+            (r.status.toLowerCase().startsWith('pending') ||
+                r.status.toLowerCase() == 'requested' ||
+                r.status.toLowerCase() == 'submitted'));
+        return !isJoined && !isPending;
+      }).firstOrNull;
+    }
+
+    targetCircle ??= allCircles.isNotEmpty ? allCircles.first : null;
+
+    final circleId = targetCircle?.id ?? '';
+    if (circleId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No active circle available to join for this category.')),
+      );
+      return;
     }
 
     final result = await Navigator.push<bool>(
@@ -660,9 +891,12 @@ class _JoinCircleListState extends State<JoinCircleList> {
     );
 
     if (result == true && context.mounted) {
-      context.read<CirclesBloc>().add(const FetchCirclesDataEvent(silent: true));
+      context.read<CirclesBloc>().add(
+        const FetchCirclesDataEvent(silent: true, forceRefresh: true),
+      );
       
-      final requestId = await _localDS.getRequestId(circleId);
+      final requestId = await _localDS.getRequestId(circleId) ??
+          await _localDS.getRequestId(category.categoryId.toString());
       if (requestId != null) {
         // Save the request ID mapped to the category ID as well
         await _localDS.saveJoinRequest(
@@ -672,26 +906,34 @@ class _JoinCircleListState extends State<JoinCircleList> {
         );
 
         // Update in-memory pending cache so this tile immediately shows as
-        // pending and routes to status screen on next tap (no more dialog).
+        // pending and routes to status screen on next tap
         await _markCategoryPending(category.categoryId.toString(), requestId);
 
         if (context.mounted) {
           FirebaseAnalyticsService.logEvent(
             name: 'join_request_created',
-            parameters: {'circle_id': circleId, 'request_id': requestId, 'category_id': category.categoryId},
+            parameters: {
+              'circle_id': circleId,
+              'request_id': requestId,
+              'category_id': category.categoryId,
+            },
           );
 
-          _navigateToStatusScreen(context, CircleJoinRequestEntity(
-            id: requestId,
-            circleId: circleId,
-            circleName: category.name,
-            reasonForJoining: '',
-            status: 'pending',
-            statusLabel: 'Pending Approval',
-            displayStatus: 'Pending',
-            paymentStatus: 'unpaid',
-            requestedAt: DateTime.now(),
-          ), category.name);
+          _navigateToStatusScreen(
+            context,
+            CircleJoinRequestEntity(
+              id: requestId,
+              circleId: circleId,
+              circleName: category.name,
+              reasonForJoining: '',
+              status: 'pending',
+              statusLabel: 'Pending Approval',
+              displayStatus: 'Pending',
+              paymentStatus: 'unpaid',
+              requestedAt: DateTime.now(),
+            ),
+            category.name,
+          );
         }
       }
     }

@@ -78,6 +78,16 @@ class CircleJoinStatusBloc extends Bloc<CircleJoinStatusEvent, CircleJoinStatusS
         debugPrint('[CircleJoinStatusBloc] Status fetched successfully for ${event.requestId}: status=${req.status.name}');
         // Update local storage status
         await _localDataSource.updateStatus(event.requestId, req.status.name);
+
+        if (req.status == JoinRequestStatus.approved ||
+            req.status == JoinRequestStatus.rejected ||
+            req.isRejected) {
+          final circleId = await _localDataSource.getCircleId(event.requestId);
+          if (circleId != null) {
+            await _localDataSource.removeJoinRequest(circleId);
+          }
+          await _localDataSource.removeJoinRequest(event.requestId);
+        }
         
         emit(state.copyWith(
           isLoading: false,

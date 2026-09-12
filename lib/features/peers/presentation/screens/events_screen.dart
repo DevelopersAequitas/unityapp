@@ -72,12 +72,19 @@ class _EventsScreenState extends State<EventsScreen>
     _activeFilterCircleName = widget.filterCircleName;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<EventBloc>().add(
-          const FetchEventsEvent(forceRefresh: true),
-        );
+        _fetchEvents(forceRefresh: true);
       }
     });
     _startAutoRefreshTimer();
+  }
+
+  void _fetchEvents({bool forceRefresh = false}) {
+    context.read<EventBloc>().add(
+      FetchEventsEvent(
+        forceRefresh: forceRefresh,
+        circleId: _activeFilterCircleId,
+      ),
+    );
   }
 
   void _startAutoRefreshTimer() {
@@ -85,9 +92,7 @@ class _EventsScreenState extends State<EventsScreen>
     // Periodically fetch events silently every 5 seconds for real-time status updates without flickering
     _autoRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
-        context.read<EventBloc>().add(
-          const FetchEventsEvent(forceRefresh: false),
-        );
+        _fetchEvents(forceRefresh: false);
       }
     });
   }
@@ -106,9 +111,7 @@ class _EventsScreenState extends State<EventsScreen>
       debugPrint(
         '[EventsScreen] App resumed from background/browser -> Auto-refreshing events silently in background',
       );
-      context.read<EventBloc>().add(
-        const FetchEventsEvent(forceRefresh: false),
-      );
+      _fetchEvents(forceRefresh: false);
     }
   }
 
@@ -127,9 +130,7 @@ class _EventsScreenState extends State<EventsScreen>
             return;
           }
           debugPrint('[EventsScreen] Post-payment poll #$pollCount');
-          context.read<EventBloc>().add(
-            const FetchEventsEvent(forceRefresh: false),
-          );
+          _fetchEvents(forceRefresh: false);
         });
       } else {
         if (mounted) {
@@ -384,9 +385,7 @@ class _EventsScreenState extends State<EventsScreen>
         body: SafeArea(
           child: RefreshIndicator(
             onRefresh: () async {
-              context.read<EventBloc>().add(
-                const FetchEventsEvent(forceRefresh: true),
-              );
+              _fetchEvents(forceRefresh: true);
             },
             color: AppColor.primary,
             child: Column(
@@ -682,9 +681,7 @@ class _EventsScreenState extends State<EventsScreen>
               ),
             ).then((_) {
               if (context.mounted) {
-                context.read<EventBloc>().add(
-                  const FetchEventsEvent(forceRefresh: true),
-                );
+                _fetchEvents(forceRefresh: true);
               }
             });
           },
@@ -699,20 +696,15 @@ class _EventsScreenState extends State<EventsScreen>
       MaterialPageRoute(builder: (context) => EventPassScreen(event: event)),
     ).then((_) {
       if (mounted) {
-        context.read<EventBloc>().add(
-          const FetchEventsEvent(forceRefresh: true),
-        );
+        _fetchEvents(forceRefresh: true);
       }
     });
   }
 
   Widget _buildErrorState(String message) {
     return ErrorStateView(
-      onRetry: () {
-        context.read<EventBloc>().add(
-          const FetchEventsEvent(forceRefresh: true),
-        );
-      },
+      errorMessage: message,
+      onRetry: () => _fetchEvents(forceRefresh: true),
     );
   }
 

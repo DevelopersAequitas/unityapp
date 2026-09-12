@@ -76,7 +76,7 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
     }
 
     try {
-      final result = await _eventService.fetchEvents();
+      final result = await _eventService.fetchEvents(circleId: event.circleId);
       if (result['success'] == true) {
         List<EventModel> events = result['events'] as List<EventModel>;
 

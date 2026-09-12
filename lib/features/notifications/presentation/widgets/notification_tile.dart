@@ -42,6 +42,8 @@ class NotificationTile extends StatelessWidget {
     final entityType = (item.payload['entity_type'] ?? '').toString().toLowerCase();
     final category = (item.payload['category'] ?? '').toString().toLowerCase();
     final feature = (item.payload['feature'] ?? '').toString().toLowerCase();
+    final screen = (item.payload['screen'] ?? '').toString().toLowerCase();
+    final tapDest = (item.payload['tap_destination'] ?? '').toString().toLowerCase();
 
     bool matches(String keyword) =>
         type.contains(keyword) ||
@@ -51,49 +53,75 @@ class NotificationTile extends StatelessWidget {
         action.contains(keyword) ||
         entityType.contains(keyword) ||
         category.contains(keyword) ||
-        feature.contains(keyword);
+        feature.contains(keyword) ||
+        screen.contains(keyword) ||
+        tapDest.contains(keyword);
 
+    if (matches('like') || matches('favorite')) {
+      return Icons.favorite_rounded;
+    }
+    if (matches('comment')) {
+      return Icons.chat_bubble_rounded;
+    }
+    if (matches('new_post') || (matches('post') && !matches('like') && !matches('comment'))) {
+      return Icons.article_rounded;
+    }
+    if (matches('circle_join') || matches('join_request')) {
+      return Icons.group_add_rounded;
+    }
+    if (matches('connection_accepted') || matches('accepted')) {
+      return Icons.how_to_reg_rounded;
+    }
+    if (matches('connection') || matches('incoming_request') || matches('peer_request') || matches('follow')) {
+      return Icons.person_add_rounded;
+    }
+    if (matches('registration') || matches('approved')) {
+      return Icons.verified_rounded;
+    }
     if (matches('message') || matches('chat')) {
       return Icons.chat_bubble_outline_rounded;
     }
     if (matches('meeting') || matches('p2p')) {
-      return Icons.videocam_outlined;
+      return Icons.videocam_rounded;
     }
     if (matches('circle')) {
-      return Icons.groups_outlined;
+      return Icons.groups_rounded;
+    }
+    if (matches('email_sent') || matches('email')) {
+      return Icons.mark_email_read_rounded;
     }
     if (matches('membership') || matches('expire') || matches('renewal') || matches('upgrade')) {
       return Icons.card_membership_rounded;
     }
     if (matches('business_deal') || matches('deal') || matches('offer') || matches('collaboration')) {
-      return Icons.handshake_outlined;
+      return Icons.handshake_rounded;
     }
     if (matches('requirement')) {
-      return Icons.assignment_outlined;
+      return Icons.assignment_rounded;
     }
     if (matches('referral')) {
-      return Icons.campaign_outlined;
+      return Icons.campaign_rounded;
     }
     if (matches('testimonial')) {
-      return Icons.star_outline_rounded;
+      return Icons.star_rounded;
     }
     if (matches('coin') || matches('wallet') || matches('reward') || matches('claim')) {
-      return Icons.monetization_on_outlined;
+      return Icons.monetization_on_rounded;
     }
     if (matches('impact') || matches('story')) {
-      return Icons.volunteer_activism_outlined;
+      return Icons.volunteer_activism_rounded;
     }
     if (matches('leaderboard') || matches('streak') || matches('leader')) {
-      return Icons.emoji_events_outlined;
+      return Icons.emoji_events_rounded;
     }
     if (matches('event') || matches('qr')) {
-      return Icons.event_available_outlined;
+      return Icons.event_available_rounded;
     }
     if (matches('partner') || matches('brand')) {
-      return Icons.storefront_outlined;
+      return Icons.storefront_rounded;
     }
     if (matches('certif')) {
-      return Icons.workspace_premium_outlined;
+      return Icons.workspace_premium_rounded;
     }
     if (matches('support') || matches('ticket')) {
       return Icons.support_agent_rounded;
@@ -101,10 +129,7 @@ class NotificationTile extends StatelessWidget {
     if (matches('update') || matches('version')) {
       return Icons.system_update_rounded;
     }
-    if (matches('connection') || matches('follow') || matches('peer') || matches('recommend')) {
-      return Icons.person_add_outlined;
-    }
-    return Icons.notifications_none_rounded;
+    return Icons.notifications_rounded;
   }
 
   Color _getIconColor(NotificationItem item, Color primaryColor) {
@@ -121,6 +146,8 @@ class NotificationTile extends StatelessWidget {
     final entityType = (item.payload['entity_type'] ?? '').toString().toLowerCase();
     final category = (item.payload['category'] ?? '').toString().toLowerCase();
     final feature = (item.payload['feature'] ?? '').toString().toLowerCase();
+    final screen = (item.payload['screen'] ?? '').toString().toLowerCase();
+    final tapDest = (item.payload['tap_destination'] ?? '').toString().toLowerCase();
 
     bool matches(String keyword) =>
         type.contains(keyword) ||
@@ -130,8 +157,31 @@ class NotificationTile extends StatelessWidget {
         action.contains(keyword) ||
         entityType.contains(keyword) ||
         category.contains(keyword) ||
-        feature.contains(keyword);
+        feature.contains(keyword) ||
+        screen.contains(keyword) ||
+        tapDest.contains(keyword);
 
+    if (matches('like') || matches('favorite')) {
+      return const Color(0xFFEF4444); // Red / Pink
+    }
+    if (matches('comment')) {
+      return const Color(0xFF3B82F6); // Blue
+    }
+    if (matches('new_post') || (matches('post') && !matches('like') && !matches('comment'))) {
+      return const Color(0xFF6366F1); // Indigo
+    }
+    if (matches('circle_join') || matches('join_request')) {
+      return const Color(0xFFF59E0B); // Amber / Gold
+    }
+    if (matches('connection_accepted')) {
+      return const Color(0xFF10B981); // Emerald Green
+    }
+    if (matches('connection') || matches('incoming_request') || matches('peer_request') || matches('follow')) {
+      return const Color(0xFF06B6D4); // Cyan
+    }
+    if (matches('registration') || matches('approved')) {
+      return const Color(0xFF10B981); // Emerald Green
+    }
     if (matches('message') || matches('chat')) {
       return const Color(0xFF0EA5E9); // Teal / Sky Blue
     }
@@ -140,6 +190,9 @@ class NotificationTile extends StatelessWidget {
     }
     if (matches('circle')) {
       return const Color(0xFFF59E0B); // Amber / Orange
+    }
+    if (matches('email_sent') || matches('email')) {
+      return const Color(0xFF0EA5E9); // Sky Blue
     }
     if (matches('membership') || matches('expire') || matches('upgrade')) {
       return const Color(0xFFEC4899); // Pink
@@ -162,14 +215,14 @@ class NotificationTile extends StatelessWidget {
     if (matches('impact') || matches('story')) {
       return const Color(0xFF10B981); // Emerald
     }
+    if (matches('event')) {
+      return const Color(0xFF8B5CF6); // Purple
+    }
     if (matches('partner') || matches('brand')) {
       return const Color(0xFF14B8A6); // Teal
     }
     if (matches('certif')) {
       return const Color(0xFF8B5CF6); // Purple
-    }
-    if (matches('connection') || matches('follow') || matches('peer') || matches('recommend')) {
-      return const Color(0xFF06B6D4); // Cyan
     }
     return primaryColor;
   }

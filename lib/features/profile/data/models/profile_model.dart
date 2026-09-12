@@ -1,5 +1,7 @@
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/membership_api_dates.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 class ProfileModel extends ProfileEntity {
   ProfileModel({
@@ -79,6 +81,9 @@ class ProfileModel extends ProfileEntity {
     super.introVideoUrl,
     super.membershipStatus,
     super.membershipStatusLabel,
+    super.membershipPlanName,
+    super.membershipPlanId,
+    super.membershipPlanSlug,
     super.membershipStartsAt,
     super.membershipEndsAt,
     super.membershipExpiry,
@@ -468,6 +473,61 @@ class ProfileModel extends ProfileEntity {
       }
     }
 
+    final planObj = profileData['membership_plan'] ??
+        json['membership_plan'] ??
+        profileData['plan'] ??
+        json['plan'] ??
+        profileData['current_subscription']?['membership_plan'] ??
+        json['current_subscription']?['membership_plan'] ??
+        profileData['subscription']?['membership_plan'] ??
+        json['subscription']?['membership_plan'] ??
+        profileData['membership']?['membership_plan'] ??
+        json['membership']?['membership_plan'] ??
+        forDates['membership_plan'];
+
+    String? parsedPlanName;
+    if (planObj is Map) {
+      parsedPlanName = (planObj['name'] ?? planObj['title'] ?? planObj['plan_name'])?.toString();
+    } else if (planObj is String &&
+        planObj.isNotEmpty &&
+        !planObj.toLowerCase().contains('free_trial')) {
+      parsedPlanName = planObj;
+    }
+    parsedPlanName ??= (profileData['membership_plan_name'] ??
+            json['membership_plan_name'] ??
+            profileData['plan_name'] ??
+            json['plan_name'] ??                                                                                                                                       
+            profileData['current_plan_name'] ??
+            json['current_plan_name'] ??
+            (isOwnProfile ? AccessControlService.membershipPlanName : null))
+        ?.toString();
+
+    String? parsedPlanSlug;
+    if (planObj is Map) {
+      parsedPlanSlug = (planObj['slug'] ?? planObj['code'] ?? planObj['plan_code'])?.toString();
+    }
+    parsedPlanSlug ??= (profileData['membership_plan_slug'] ??
+            json['membership_plan_slug'] ??
+            profileData['plan_slug'] ??
+            json['plan_slug'] ??
+            profileData['zoho_plan_code'] ??
+            json['zoho_plan_code'] ??
+            profileData['plan_code'] ??
+            json['plan_code'] ??
+            (isOwnProfile ? AccessControlService.zohoPlanCode : null))
+        ?.toString();
+
+    String? parsedPlanId;
+    if (planObj is Map) {
+      parsedPlanId = (planObj['id'] ?? planObj['plan_id'])?.toString();
+    }
+    parsedPlanId ??= (profileData['membership_plan_id'] ??
+            json['membership_plan_id'] ??
+            profileData['plan_id'] ??
+            json['plan_id'] ??
+            (isOwnProfile ? AccessControlService.membershipPlanId : null))
+        ?.toString();
+
     return ProfileModel(
       id: profileData['id']?.toString() ?? '1',
       peerId: profileData['peer_id']?.toString(),
@@ -590,6 +650,9 @@ class ProfileModel extends ProfileEntity {
       socialLinks: socialLinks,
       membershipStatus: profileData['membership_status']?.toString(),
       membershipStatusLabel: profileData['membership_status_label']?.toString(),
+      membershipPlanName: parsedPlanName,
+      membershipPlanId: parsedPlanId,
+      membershipPlanSlug: parsedPlanSlug,
       membershipStartsAt: profileData['membership_starts_at'] != null
           ? DateTime.tryParse(profileData['membership_starts_at'].toString())
           : membershipDateFromProfileMap(forDates, isEnd: false),
@@ -624,13 +687,26 @@ class ProfileModel extends ProfileEntity {
       })(),
       introVideoUrl: (() {
         if (profileData['intro_video'] is Map) {
-          return profileData['intro_video']['url']?.toString();
+          final url = profileData['intro_video']['url']?.toString() ??
+              profileData['intro_video']['path']?.toString();
+          if (url != null && url.isNotEmpty) return url;
+          final id = profileData['intro_video']['id']?.toString();
+          if (id != null && id.isNotEmpty) {
+            return MediaUrlUtils.resolveMediaUrl(id);
+          }
         }
         if (profileData['intro_video'] is String) {
           return profileData['intro_video'].toString();
         }
-        return profileData['intro_video_url']?.toString() ??
+        final directUrl = profileData['intro_video_url']?.toString() ??
             profileData['profile_video_url']?.toString();
+        if (directUrl != null && directUrl.isNotEmpty) return directUrl;
+        final directId = profileData['intro_video_id']?.toString() ??
+            profileData['profile_video_id']?.toString();
+        if (directId != null && directId.isNotEmpty) {
+          return MediaUrlUtils.resolveMediaUrl(directId);
+        }
+        return null;
       })(),
       referralCode:
           profileData['referral_code']?.toString() ??

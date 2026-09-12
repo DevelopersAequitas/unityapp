@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/chat/chat_event.dart';
 import 'package:unity/bloc/chat/chat_state.dart';
@@ -45,37 +46,57 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       final messages = await _chatService.getMessages(event.chatId);
       _cacheService.setCachedMessages(event.chatId, messages);
-      emit(state.copyWith(status: ChatStatus.loaded, messages: messages));
+      emit(state.copyWith(status: ChatStatus.loaded, messages: messages, error: null));
+    } catch (e) {
+      debugPrint('[ChatBloc] getMessages failed: $e');
+      if (state.messages.isEmpty) {
+        emit(state.copyWith(status: ChatStatus.error, error: e.toString()));
+      }
+    }
 
+    try {
       await _chatService.markChatRead(event.chatId);
+    } catch (e) {
+      debugPrint('[ChatBloc] markChatRead error (ignored): $e');
+    }
 
+    try {
       _realtimeService.subscribeToTyping(
         chatId: event.chatId,
         onTyping: ({required chatId, required userId, required isTyping}) {
           add(TypingStatusReceived(userId: userId, isTyping: isTyping));
         },
       );
-
-      _pollingTimer?.cancel();
-      _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
-        if (!isClosed) {
-          add(const PollMessagesEvent());
-        }
-      });
-
     } catch (e) {
-      emit(state.copyWith(status: ChatStatus.error, error: e.toString()));
+      debugPrint('[ChatBloc] subscribeToTyping error (ignored): $e');
     }
+
+    _pollingTimer?.cancel();
+    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (!isClosed) {
+        add(const PollMessagesEvent());
+      }
+    });
   }
 
   Future<void> _onMessageSent(MessageSent event, Emitter<ChatState> emit) async {
     if (event.content.trim().isEmpty) return;
     try {
-      await _chatService.sendMessage(chat.id, event.content);
-      final messages = await _chatService.getMessages(chat.id);
-      _cacheService.setCachedMessages(chat.id, messages);
-      emit(state.copyWith(messages: messages));
+      final sentMsg = await _chatService.sendMessage(chat.id, event.content);
+      final currentList = List<ChatMessage>.from(state.messages);
+      if (!currentList.any((m) => m.id == sentMsg.id)) {
+        currentList.add(sentMsg);
+        _cacheService.setCachedMessages(chat.id, currentList);
+        emit(state.copyWith(messages: currentList, error: null));
+      }
+
+      try {
+        final messages = await _chatService.getMessages(chat.id);
+        _cacheService.setCachedMessages(chat.id, messages);
+        emit(state.copyWith(messages: messages, error: null));
+      } catch (_) {}
     } catch (e) {
+      debugPrint('[ChatBloc] sendMessage failed: $e');
       emit(state.copyWith(error: e.toString()));
     }
   }
@@ -148,8 +169,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   void _onMessageReceived(MessageReceived event, Emitter<ChatState> emit) {
-    final messages = _cacheService.getCachedMessages(chat.id);
-    emit(state.copyWith(messages: messages));
+    _cacheService.addMessageToCache(chat.id, event.message);
+    final current = List<ChatMessage>.from(state.messages);
+    if (!current.any((m) => m.id == event.message.id)) {
+      current.add(event.message);
+      emit(state.copyWith(messages: current));
+    } else {
+      final messages = _cacheService.getCachedMessages(chat.id);
+      emit(state.copyWith(messages: messages));
+    }
   }
 
   @override

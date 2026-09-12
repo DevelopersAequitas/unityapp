@@ -12,7 +12,7 @@ class EventService {
   EventService({ApiService? apiService})
     : _apiService = apiService ?? ApiService();
 
-  /// Fetches paginated events list from `/events` endpoint.
+  /// Fetches events list from `/events/all` (or fallback `/events`) endpoint.
   ///
   /// Returns a Map with keys:
   /// - `success`: boolean
@@ -22,12 +22,31 @@ class EventService {
   Future<Map<String, dynamic>> fetchEvents({
     int page = 1,
     int perPage = 20,
+    String? circleId,
   }) async {
     try {
-      final response = await _apiService.get(
-        '${ApiEndpoints.events}?page=$page&per_page=$perPage',
+      String endpoint = ApiEndpoints.eventsAll;
+      final queryParams = <String>[];
+      if (circleId != null && circleId.trim().isNotEmpty) {
+        queryParams.add('circle_id=${circleId.trim()}');
+      }
+      if (queryParams.isNotEmpty) {
+        endpoint += '?${queryParams.join('&')}';
+      }
+
+      var response = await _apiService.get(
+        endpoint,
         requiresAuth: true,
       );
+
+      // Fallback to /events if /events/all returns 404
+      if (response.statusCode == 404) {
+        final fallbackEndpoint = '${ApiEndpoints.events}?page=$page&per_page=$perPage';
+        response = await _apiService.get(
+          fallbackEndpoint,
+          requiresAuth: true,
+        );
+      }
 
       // Print pretty-formatted response to Debug Console
       try {
@@ -43,18 +62,55 @@ class EventService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final Map<String, dynamic> decoded = jsonDecode(response.body);
         if (decoded['success'] == true && decoded['data'] != null) {
-          final data = decoded['data'] as Map<String, dynamic>;
-          final itemsList = data['items'] as List<dynamic>? ?? [];
-          final events = itemsList
-              .whereType<Map<String, dynamic>>()
-              .map((item) => EventModel.fromJson(item))
-              .toList();
+          final data = decoded['data'];
+          final List<dynamic> rawItems = [];
+
+          if (data is Map<String, dynamic>) {
+            // 1. Items array (standard pagination)
+            if (data['items'] is List) {
+              rawItems.addAll(data['items'] as List);
+            }
+            // 2. today_events, live_events, upcoming_events (grouped format from /events/all)
+            if (data['today_events'] is List) {
+              rawItems.addAll(data['today_events'] as List);
+            }
+            if (data['live_events'] is List) {
+              rawItems.addAll(data['live_events'] as List);
+            }
+            if (data['upcoming_events'] is List) {
+              rawItems.addAll(data['upcoming_events'] as List);
+            }
+          } else if (data is List) {
+            rawItems.addAll(data);
+          }
+
+          final Set<String> seenIds = {};
+          final List<EventModel> events = [];
+
+          for (final item in rawItems) {
+            if (item is Map) {
+              final mapItem = Map<String, dynamic>.from(item);
+              final occId = (mapItem['occurrence_id'] ?? mapItem['id'] ?? mapItem['event_id'] ?? '').toString();
+              if (occId.isNotEmpty && seenIds.contains(occId)) {
+                continue;
+              }
+              if (occId.isNotEmpty) {
+                seenIds.add(occId);
+              }
+
+              try {
+                events.add(EventModel.fromJson(mapItem));
+              } catch (e, st) {
+                debugPrint('[EventService] Error parsing event item: $e\n$st');
+              }
+            }
+          }
 
           return {
             'success': true,
             'message': decoded['message'] ?? 'Events fetched successfully.',
             'events': events,
-            'pagination': data['pagination'] ?? {},
+            'pagination': (data is Map<String, dynamic> ? data['pagination'] : null) ?? {},
           };
         } else {
           return {

@@ -46,10 +46,16 @@ class ChatUser {
       }
     }
 
+    var displayName = json['display_name']?.toString() ??
+        json['name']?.toString() ??
+        '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim();
+    if (displayName.isEmpty) {
+      displayName = json['username']?.toString() ?? 'Member';
+    }
+
     return ChatUser(
       id: json['id']?.toString() ?? '',
-      displayName: json['display_name']?.toString() ??
-          '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim(),
+      displayName: displayName,
       firstName: json['first_name']?.toString(),
       lastName: json['last_name']?.toString(),
       profilePhotoUrl: json['profile_photo_url']?.toString() ??
@@ -131,12 +137,12 @@ class ChatAttachment {
 
   factory ChatAttachment.fromJson(Map<String, dynamic> json) {
     return ChatAttachment(
-      fileId: json['file_id']?.toString() ?? '',
-      kind: json['kind']?.toString() ?? 'file',
-      name: json['name']?.toString() ?? '',
-      mime: json['mime']?.toString() ?? '',
+      fileId: json['file_id']?.toString() ?? json['id']?.toString() ?? '',
+      kind: json['kind']?.toString() ?? json['type']?.toString() ?? 'file',
+      name: json['name']?.toString() ?? json['file_name']?.toString() ?? '',
+      mime: json['mime']?.toString() ?? json['mime_type']?.toString() ?? '',
       size: json['size'] is int ? json['size'] : int.tryParse(json['size']?.toString() ?? '0') ?? 0,
-      url: json['url']?.toString() ?? '',
+      url: json['url']?.toString() ?? json['path']?.toString() ?? json['file_url']?.toString() ?? '',
     );
   }
 
@@ -156,6 +162,8 @@ class ChatAttachment {
     final ext = (name.isNotEmpty ? name : url).split('.').last.toLowerCase().split('?').first;
     return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'].contains(ext);
   }
+
+  bool get powerIsVideo => isVideo;
 
   bool get isVideo {
     if (kind == 'video' || mime.startsWith('video/')) return true;
@@ -179,6 +187,7 @@ class ChatMessage {
   final DateTime createdAt;
   final ChatUser? sender;
   final List<ChatAttachment> attachments;
+  final bool? isMine;
 
   ChatMessage({
     required this.id,
@@ -189,26 +198,136 @@ class ChatMessage {
     required this.createdAt,
     this.sender,
     this.attachments = const [],
+    this.isMine,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    ChatUser? sender;
+    if (json['sender'] is Map) {
+      try {
+        sender = ChatUser.fromJson(Map<String, dynamic>.from(json['sender'] as Map));
+      } catch (_) {}
+    } else if (json['user'] is Map) {
+      try {
+        sender = ChatUser.fromJson(Map<String, dynamic>.from(json['user'] as Map));
+      } catch (_) {}
+    }
+
     List<ChatAttachment> attachments = [];
     if (json['attachments'] is List) {
-      attachments = (json['attachments'] as List)
-          .whereType<Map<String, dynamic>>()
-          .map((a) => ChatAttachment.fromJson(a))
-          .toList();
+      for (final a in (json['attachments'] as List)) {
+        if (a is Map) {
+          try {
+            attachments.add(ChatAttachment.fromJson(Map<String, dynamic>.from(a)));
+          } catch (_) {}
+        } else if (a is String && a.trim().isNotEmpty) {
+          attachments.add(
+            ChatAttachment(
+              fileId: '',
+              kind: 'file',
+              name: a.split('/').last.split('?').first,
+              mime: '',
+              size: 0,
+              url: a,
+            ),
+          );
+        }
+      }
     }
+
+    final singleAttachment = json['attachment'] ?? json['media'] ?? json['file'];
+    if (attachments.isEmpty && singleAttachment != null) {
+      if (singleAttachment is Map) {
+        try {
+          attachments.add(ChatAttachment.fromJson(Map<String, dynamic>.from(singleAttachment)));
+        } catch (_) {}
+      } else if (singleAttachment is String && singleAttachment.trim().isNotEmpty) {
+        attachments.add(
+          ChatAttachment(
+            fileId: '',
+            kind: 'file',
+            name: singleAttachment.split('/').last.split('?').first,
+            mime: '',
+            size: 0,
+            url: singleAttachment,
+          ),
+        );
+      }
+    }
+
+    final content = json['content']?.toString() ??
+        json['message']?.toString() ??
+        json['message_text']?.toString() ??
+        json['body']?.toString() ??
+        json['text']?.toString() ??
+        '';
+
+    String senderId = json['sender_id']?.toString() ??
+        json['user_id']?.toString() ??
+        json['from_user_id']?.toString() ??
+        json['author_id']?.toString() ??
+        json['senderId']?.toString() ??
+        '';
+    if (senderId.isEmpty && sender != null && sender.id.isNotEmpty) {
+      senderId = sender.id;
+    }
+
+    final isMineRaw = json['is_mine'] ?? json['is_me'] ?? json['me'];
+    final bool? isMine = isMineRaw is bool
+        ? isMineRaw
+        : (isMineRaw != null
+            ? (isMineRaw.toString() == 'true' || isMineRaw.toString() == '1')
+            : null);
+
     return ChatMessage(
       id: json['id']?.toString() ?? '',
-      chatId: json['chat_id']?.toString() ?? '',
-      senderId: json['sender_id']?.toString() ?? '',
-      content: json['content']?.toString() ?? '',
+      chatId: json['chat_id']?.toString() ?? json['conversation_id']?.toString() ?? '',
+      senderId: senderId,
+      content: content,
       isRead: json['is_read'] == true || json['is_read']?.toString() == '1',
       createdAt: DateTimeUtils.parseToUtc(json['created_at']?.toString()),
-      sender: json['sender'] != null ? ChatUser.fromJson(json['sender']) : null,
+      sender: sender,
       attachments: attachments,
+      isMine: isMine,
     );
+  }
+
+  ChatMessage copyWith({
+    String? id,
+    String? chatId,
+    String? senderId,
+    String? content,
+    bool? isRead,
+    DateTime? createdAt,
+    ChatUser? sender,
+    List<ChatAttachment>? attachments,
+    bool? isMine,
+  }) {
+    return ChatMessage(
+      id: id ?? this.id,
+      chatId: chatId ?? this.chatId,
+      senderId: senderId ?? this.senderId,
+      content: content ?? this.content,
+      isRead: isRead ?? this.isRead,
+      createdAt: createdAt ?? this.createdAt,
+      sender: sender ?? this.sender,
+      attachments: attachments ?? this.attachments,
+      isMine: isMine ?? this.isMine,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'chat_id': chatId,
+      'sender_id': senderId,
+      'content': content,
+      'is_read': isRead,
+      'created_at': createdAt.toIso8601String(),
+      'sender': sender?.toJson(),
+      'attachments': attachments.map((a) => a.toJson()).toList(),
+      if (isMine != null) 'is_mine': isMine,
+    };
   }
 
   String formattedTime() {
@@ -240,13 +359,44 @@ class Chat {
   });
 
   factory Chat.fromJson(Map<String, dynamic> json) {
+    ChatUser? otherUser;
+    final otherUserObj = json['other_user'] ??
+        json['otherUser'] ??
+        json['user'] ??
+        json['peer'] ??
+        json['receiver'] ??
+        json['recipient'] ??
+        json['participant'];
+    if (otherUserObj is Map) {
+      try {
+        otherUser = ChatUser.fromJson(Map<String, dynamic>.from(otherUserObj));
+      } catch (_) {}
+    } else if (json['participants'] is List) {
+      for (final p in (json['participants'] as List)) {
+        if (p is Map) {
+          try {
+            otherUser = ChatUser.fromJson(Map<String, dynamic>.from(p));
+            break;
+          } catch (_) {}
+        }
+      }
+    }
+
+    ChatMessage? lastMessage;
+    final lastMsgObj = json['last_message'] ?? json['latest_message'] ?? json['lastMessage'];
+    if (lastMsgObj is Map) {
+      try {
+        lastMessage = ChatMessage.fromJson(Map<String, dynamic>.from(lastMsgObj));
+      } catch (_) {}
+    }
+
     return Chat(
-      id: json['id']?.toString() ?? '',
-      user1Id: json['user_1_id']?.toString() ?? json['user1_id']?.toString() ?? '',
-      user2Id: json['user_2_id']?.toString() ?? json['user2_id']?.toString() ?? '',
+      id: json['id']?.toString() ?? json['chat_id']?.toString() ?? '',
+      user1Id: json['user_1_id']?.toString() ?? json['user1_id']?.toString() ?? json['sender_id']?.toString() ?? '',
+      user2Id: json['user_2_id']?.toString() ?? json['user2_id']?.toString() ?? json['receiver_id']?.toString() ?? '',
       unreadCount: json['unread_count'] is int ? json['unread_count'] : int.tryParse(json['unread_count']?.toString() ?? '0') ?? 0,
-      otherUser: json['other_user'] != null ? ChatUser.fromJson(json['other_user']) : null,
-      lastMessage: json['last_message'] != null ? ChatMessage.fromJson(json['last_message']) : null,
+      otherUser: otherUser,
+      lastMessage: lastMessage,
       lastMessageAt: DateTimeUtils.parseNullableToUtc(json['last_message_at']?.toString()),
       createdAt: DateTimeUtils.parseToUtc(json['created_at']?.toString()),
       updatedAt: DateTimeUtils.parseToUtc(json['updated_at']?.toString()),

@@ -148,6 +148,7 @@ class ApiEndpoints {
 
   // Events
   static const String events = '/events';
+  static const String eventsAll = '/events/all';
   static const String eventPopups = '/events/popups';
   static const String allEventsWithLiveStatus = '/events/all-with-live-status';
   static String registerEvent(String occurrenceId) =>

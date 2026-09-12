@@ -253,7 +253,8 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
                         const SizedBox(height: 24),
                         if (!isFem &&
                             request.payment?.required == true &&
-                            !isApproved)
+                            !isApproved &&
+                            !isRejected)
                           _buildPaymentCard(request, request.payment!),
                       ],
                     ),
@@ -426,7 +427,8 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
                     : 'Your application did not meet the criteria for this circle.'),
             style: AppTypography.body.copyWith(color: AppColor.textPrimary),
           ),
-          if (rejection?.rejectedBy?.name != null) ...[
+          if (rejection?.rejectedBy?.name != null &&
+              rejection!.rejectedBy!.name.isNotEmpty) ...[
             const SizedBox(height: 12),
             Divider(color: AppColor.borderLight),
             const SizedBox(height: 8),
@@ -448,6 +450,27 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
               ],
             ),
           ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: AppColor.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+              child: Text(
+                isFem ? 'Explore Other Chapters' : 'Explore Other Circles',
+                style: AppTypography.button.copyWith(
+                  color: AppColor.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     ).animate().shake(duration: 500.ms);
@@ -523,15 +546,22 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     // Non-Fempreneur (Peers Global Flow)
     final cdApproved = request.cdApproval?.status == 'approved';
     final cdRejected =
-        request.status == JoinRequestStatus.rejected &&
+        (request.status == JoinRequestStatus.rejected || request.isRejected || isRejected) &&
         request.cdApproval?.status == 'rejected';
     final cdPending = request.status == JoinRequestStatus.pendingCd;
 
     final idApproved = request.idApproval?.status == 'approved';
     final idRejected =
-        request.status == JoinRequestStatus.rejected &&
+        (request.status == JoinRequestStatus.rejected || request.isRejected || isRejected) &&
         request.idApproval?.status == 'rejected';
     final idPending = request.status == JoinRequestStatus.pendingId;
+
+    final generalRejected =
+        (request.status == JoinRequestStatus.rejected || request.isRejected || isRejected) &&
+        !cdRejected &&
+        !idRejected;
+    final isCdRejected = cdRejected || (generalRejected && !cdApproved);
+    final isIdRejected = idRejected || (generalRejected && cdApproved && !idApproved);
 
     final isPaid = request.payment?.status == 'paid';
     final paymentPending = request.status == JoinRequestStatus.pendingCircleFee;
@@ -570,14 +600,14 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             title: 'Circle Director Approval',
             subtitle: cdApproved
                 ? 'Approved by ${request.cdApproval?.approvedBy?.name ?? 'Director'}'
-                : cdRejected
+                : isCdRejected
                 ? 'Rejected'
                 : cdPending
                 ? 'Under review'
                 : 'Waiting',
             status: cdApproved
                 ? 'completed'
-                : cdRejected
+                : isCdRejected
                 ? 'rejected'
                 : cdPending
                 ? 'in_progress'
@@ -588,14 +618,14 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
             title: 'Industry Director Approval',
             subtitle: idApproved
                 ? 'Approved by ${request.idApproval?.approvedBy?.name ?? 'Director'}'
-                : idRejected
+                : isIdRejected
                 ? 'Rejected'
                 : idPending
                 ? 'Under review'
                 : 'Waiting',
             status: idApproved
                 ? 'completed'
-                : idRejected
+                : isIdRejected
                 ? 'rejected'
                 : idPending
                 ? 'in_progress'
@@ -957,7 +987,11 @@ class _TimelineStep extends StatelessWidget {
                 ),
                 child: Center(
                   child: Icon(
-                    isCompleted ? Icons.check_rounded : icon,
+                    isCompleted
+                        ? Icons.check_rounded
+                        : isRejected
+                        ? Icons.close_rounded
+                        : icon,
                     size: 16,
                     color: dotColor,
                   ),

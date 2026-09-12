@@ -430,7 +430,7 @@ class AppConfigService extends ChangeNotifier with WidgetsBindingObserver {
     'logout': true,
     'share_profile': true,
     'qr_code_modal': true,
-    'intro_videos': false,
+    'intro_videos': true,
     'bookmarks': false,
     'circle_directory': true,
     'district_directory': true,

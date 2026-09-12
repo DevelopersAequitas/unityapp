@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
 
 import 'package:unity/services/app_config_service.dart';
+import 'package:unity/utils/membership_api_dates.dart';
 
 /// Centralized access control based on membership_status.
 ///
@@ -21,9 +22,15 @@ class AccessControlService {
   static const _membershipEndsAtKey = 'membership_ends_at';
   static const _trialStartsAtKey = 'trial_starts_at';
   static const _trialEndsAtKey = 'trial_ends_at';
+  static const _zohoPlanCodeKey = 'zoho_plan_code';
+  static const _membershipPlanIdKey = 'membership_plan_id';
+  static const _membershipPlanNameKey = 'membership_plan_name';
 
   /// Starts as _unknownStatus so isFreePeer is true until we hear otherwise.
   static String _membershipStatus = _unknownStatus;
+  static String? _zohoPlanCode;
+  static String? _membershipPlanId;
+  static String? _membershipPlanName;
   static DateTime? _membershipStartsAt;
   static DateTime? _membershipEndsAt;
   static DateTime? _trialStartsAt;
@@ -33,6 +40,15 @@ class AccessControlService {
   /// Returns null when status has not been loaded yet.
   static String? get membershipStatus =>
       _membershipStatus == _unknownStatus ? null : _membershipStatus;
+
+  /// Returns the cached zoho plan code (e.g. "only_unity_peer_12m").
+  static String? get zohoPlanCode => _zohoPlanCode;
+
+  /// Returns the cached membership plan ID (e.g. from membership_plan_id).
+  static String? get membershipPlanId => _membershipPlanId;
+
+  /// Returns the cached membership plan name (e.g. "Legacy Plan", "Growth Plan", etc.).
+  static String? get membershipPlanName => _membershipPlanName;
 
   /// Returns the cached membership expiry date (if any).
   static DateTime? get membershipEndsAt => _membershipEndsAt;
@@ -62,10 +78,12 @@ class AccessControlService {
     final now = DateTime.now().toUtc();
     _trialStartsAt = now;
     _trialEndsAt = now.add(Duration(days: days));
+    _zohoPlanCode = null;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_trialStartsAtKey, _trialStartsAt!.toIso8601String());
     await prefs.setString(_trialEndsAtKey, _trialEndsAt!.toIso8601String());
+    await prefs.remove(_zohoPlanCodeKey);
   }
 
   /// Returns true if user has an active, unexpired Pro membership or active free trial.
@@ -77,6 +95,11 @@ class AccessControlService {
 
     // Active 3-day free trial grants Pro access
     if (isTrialActive) {
+      return true;
+    }
+
+    // Active membership plan ID grants Pro access
+    if (_membershipPlanId != null && _membershipPlanId!.isNotEmpty) {
       return true;
     }
 
@@ -105,11 +128,20 @@ class AccessControlService {
   ///
   /// Pass the decoded JSON map that contains `membership_status` and dates.
   static Future<void> initFromProfile(Map<String, dynamic> profileData) async {
-    final Map<String, dynamic> map = (profileData.containsKey('data') && profileData['data'] is Map)
+    Map<String, dynamic> map = (profileData.containsKey('data') && profileData['data'] is Map)
         ? Map<String, dynamic>.from(profileData['data'] as Map)
         : profileData;
 
-    final status = (map['membership_status'] ?? map['membershipStatus'])?.toString().trim();
+    if (map.containsKey('user') && map['user'] is Map) {
+      map = Map<String, dynamic>.from(map['user'] as Map);
+    }
+
+    final status = (map['membership_status'] ??
+            map['membership_status_label'] ??
+            map['membershipStatus'] ??
+            map['membership_plan']?['name'])
+        ?.toString()
+        .trim();
     if (status != null && status.isNotEmpty) {
       _membershipStatus = status;
       final prefs = await SharedPreferences.getInstance();
@@ -125,16 +157,70 @@ class AccessControlService {
         map['membership_start_date'] ??
         map['membershipStartsAt'] ??
         map['membershipStartAt'];
+    DateTime? parsedStarts;
     if (rawStartsAt != null) {
-      final parsed = DateTime.tryParse(rawStartsAt.toString());
-      if (parsed != null) {
-        _membershipStartsAt = parsed.toUtc();
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-          _membershipStartsAtKey,
-          _membershipStartsAt!.toIso8601String(),
-        );
-      }
+      parsedStarts = DateTime.tryParse(rawStartsAt.toString())?.toUtc();
+    }
+    parsedStarts ??= membershipDateFromProfileMap(profileData, isEnd: false)?.toUtc();
+    if (parsedStarts != null) {
+      _membershipStartsAt = parsedStarts;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _membershipStartsAtKey,
+        _membershipStartsAt!.toIso8601String(),
+      );
+    }
+
+    final planId = (map['membership_plan_id'] ??
+            map['plan_id'] ??
+            map['current_plan_id'] ??
+            map['membership_plan']?['id'] ??
+            map['plan']?['id'] ??
+            map['current_subscription']?['membership_plan_id'] ??
+            map['subscription']?['membership_plan_id'])
+        ?.toString()
+        .trim();
+    if (planId != null && planId.isNotEmpty && planId != 'null') {
+      _membershipPlanId = planId;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_membershipPlanIdKey, planId);
+    }
+
+    final zohoCode = (map['zoho_plan_code'] ??
+            map['plan_code'] ??
+            map['plan_slug'] ??
+            map['membership_plan_code'] ??
+            map['membership_plan_slug'] ??
+            map['membership_plan']?['slug'] ??
+            map['membership_plan']?['plan_code'] ??
+            map['membership_plan']?['code'] ??
+            map['plan']?['slug'])
+        ?.toString()
+        .trim();
+    if (zohoCode != null && zohoCode.isNotEmpty && zohoCode != 'null') {
+      _zohoPlanCode = zohoCode;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_zohoPlanCodeKey, zohoCode);
+    }
+
+    final planName = (map['membership_plan_name'] ??
+            map['plan_name'] ??
+            map['current_plan_name'] ??
+            map['membership_plan']?['name'] ??
+            map['membership_plan']?['title'] ??
+            map['membership_plan']?['plan_name'] ??
+            map['plan']?['name'] ??
+            map['current_subscription']?['membership_plan']?['name'] ??
+            map['subscription']?['membership_plan']?['name'])
+        ?.toString()
+        .trim();
+    if (planName != null &&
+        planName.isNotEmpty &&
+        planName != 'null' &&
+        !planName.toLowerCase().contains('free_trial')) {
+      _membershipPlanName = planName;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_membershipPlanNameKey, planName);
     }
 
     final rawEndsAt = map['membership_ends_at'] ??
@@ -144,15 +230,30 @@ class AccessControlService {
         map['membership_expiry_date'] ??
         map['membershipEndsAt'] ??
         map['membershipExpiry'];
+    DateTime? parsedEnds;
     if (rawEndsAt != null) {
-      final parsed = DateTime.tryParse(rawEndsAt.toString());
-      if (parsed != null) {
-        _membershipEndsAt = parsed.toUtc();
+      parsedEnds = DateTime.tryParse(rawEndsAt.toString())?.toUtc();
+    }
+    parsedEnds ??= membershipDateFromProfileMap(profileData, isEnd: true)?.toUtc();
+    if (parsedEnds != null) {
+      _membershipEndsAt = parsedEnds;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _membershipEndsAtKey,
+        _membershipEndsAt!.toIso8601String(),
+      );
+    }
+
+    final rawTrialEnds = map['trial_ends_at'] ??
+        map['trial_end_at'] ??
+        map['trial_expiry'] ??
+        map['trial_expiry_date'];
+    if (rawTrialEnds != null) {
+      final parsedTrial = DateTime.tryParse(rawTrialEnds.toString())?.toUtc();
+      if (parsedTrial != null) {
+        _trialEndsAt = parsedTrial;
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-          _membershipEndsAtKey,
-          _membershipEndsAt!.toIso8601String(),
-        );
+        await prefs.setString(_trialEndsAtKey, _trialEndsAt!.toIso8601String());
       }
     }
   }
@@ -163,6 +264,18 @@ class AccessControlService {
     final status = prefs.getString(_membershipStatusKey);
     if (status != null && status.trim().isNotEmpty) {
       _membershipStatus = status.trim();
+    }
+    final planId = prefs.getString(_membershipPlanIdKey);
+    if (planId != null && planId.trim().isNotEmpty) {
+      _membershipPlanId = planId.trim();
+    }
+    final zohoCode = prefs.getString(_zohoPlanCodeKey);
+    if (zohoCode != null && zohoCode.trim().isNotEmpty) {
+      _zohoPlanCode = zohoCode.trim();
+    }
+    final rawPlanName = prefs.getString(_membershipPlanNameKey);
+    if (rawPlanName != null && rawPlanName.trim().isNotEmpty) {
+      _membershipPlanName = rawPlanName.trim();
     }
     final rawStartsAt = prefs.getString(_membershipStartsAtKey);
     if (rawStartsAt != null && rawStartsAt.trim().isNotEmpty) {
@@ -185,12 +298,18 @@ class AccessControlService {
   /// Clear cached / stored membership status (on logout).
   static Future<void> clear() async {
     _membershipStatus = _unknownStatus;
+    _zohoPlanCode = null;
+    _membershipPlanId = null;
+    _membershipPlanName = null;
     _membershipStartsAt = null;
     _membershipEndsAt = null;
     _trialStartsAt = null;
     _trialEndsAt = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_membershipStatusKey);
+    await prefs.remove(_membershipPlanIdKey);
+    await prefs.remove(_membershipPlanNameKey);
+    await prefs.remove(_zohoPlanCodeKey);
     await prefs.remove(_membershipStartsAtKey);
     await prefs.remove(_membershipEndsAtKey);
     await prefs.remove(_trialStartsAtKey);

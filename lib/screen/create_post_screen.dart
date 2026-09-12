@@ -234,6 +234,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       return; // No media to upload
     }
 
+    bool dialogShown = false;
     try {
       setState(() {
         _isUploading = true;
@@ -243,6 +244,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       );
 
       if (mounted) {
+        dialogShown = true;
         UploadProgressDialog.show(
           context,
           progressNotifier: _uploadProgressNotifier,
@@ -301,8 +303,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         );
       }
     } finally {
+      if (dialogShown && mounted) {
+        UploadProgressDialog.hide(context);
+      }
       if (mounted) {
-        Navigator.of(context, rootNavigator: true).maybePop();
         setState(() {
           _isUploading = false;
         });

@@ -12,6 +12,8 @@ class SubscriptionPlan extends Equatable {
   final double totalAmount;
   final int durationDays;
   final int durationMonths;
+  final int? durationYears;
+  final String? durationText;
   final bool isFree;
   final int sortOrder;
   final int coins;
@@ -29,6 +31,8 @@ class SubscriptionPlan extends Equatable {
     required this.totalAmount,
     required this.durationDays,
     required this.durationMonths,
+    this.durationYears,
+    this.durationText,
     required this.isFree,
     required this.sortOrder,
     required this.coins,
@@ -48,6 +52,8 @@ class SubscriptionPlan extends Equatable {
         totalAmount,
         durationDays,
         durationMonths,
+        durationYears,
+        durationText,
         isFree,
         sortOrder,
         coins,

@@ -8,8 +8,6 @@ import 'package:unity/screen/circle_group_chat_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 
 class CircleChatListScreen extends StatelessWidget {
@@ -300,26 +298,17 @@ class CircleChatListTile extends StatelessWidget {
           ),
         ],
       ),
-      onTap: () async {
-        await AccessControlService.refreshFromServerIfPossible();
-        if (AccessControlService.isFreePeer) {
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CircleGroupChatScreen(circle: circle),
+          ),
+        ).then((_) {
           if (context.mounted) {
-            showSubscriptionBottomSheet(context);
+            context.read<MyCirclesBloc>().add(FetchMyCirclesEvent());
           }
-          return;
-        }
-        if (context.mounted) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => CircleGroupChatScreen(circle: circle),
-            ),
-          ).then((_) {
-            if (context.mounted) {
-              context.read<MyCirclesBloc>().add(FetchMyCirclesEvent());
-            }
-          });
-        }
+        });
       },
     );
   }

@@ -13,6 +13,8 @@ class SubscriptionPlanModel extends SubscriptionPlan {
     required super.totalAmount,
     required super.durationDays,
     required super.durationMonths,
+    super.durationYears,
+    super.durationText,
     required super.isFree,
     required super.sortOrder,
     required super.coins,
@@ -20,10 +22,13 @@ class SubscriptionPlanModel extends SubscriptionPlan {
   });
 
   factory SubscriptionPlanModel.fromJson(Map<String, dynamic> json) {
-    final idStr = (json['id'] ?? '').toString();
-    final slugStr = (json['slug'] ?? '').toString();
-    final codeStr = idStr.isNotEmpty ? idStr : (json['plan_code'] ?? slugStr).toString();
-    final nameStr = (json['name'] ?? '').toString();
+    final idStr = (json['id'] ?? json['plan_id'] ?? '').toString();
+    final rawPlanCode = (json['plan_code'] ?? json['code'] ?? json['zoho_plan_code'] ?? '').toString();
+    final slugStr = (json['slug'] ?? (rawPlanCode.isNotEmpty ? rawPlanCode : '')).toString();
+    final codeStr = rawPlanCode.isNotEmpty
+        ? rawPlanCode
+        : (slugStr.isNotEmpty ? slugStr : idStr);
+    final nameStr = (json['name'] ?? json['plan_name'] ?? '').toString();
     
     final priceVal = json['price'] ?? json['total_amount'] ?? 0;
     final priceNum = (priceVal is num)
@@ -52,15 +57,27 @@ class SubscriptionPlanModel extends SubscriptionPlan {
 
     final nameLower = nameStr.toLowerCase();
     final slugLower = slugStr.toLowerCase();
-    final isMonthByName = nameLower.contains('month') ||
-        nameLower.contains('30 day') ||
-        nameLower.contains('30day') ||
-        slugLower.contains('month') ||
-        slugLower.contains('30d') ||
-        slugLower.contains('30_day');
+    final is12Or24Month = nameLower.contains('12 month') ||
+        nameLower.contains('12month') ||
+        nameLower.contains('24 month') ||
+        nameLower.contains('24month') ||
+        slugLower.contains('12m') ||
+        slugLower.contains('24m');
+    final isMonthByName = !is12Or24Month &&
+        (nameLower.contains('1 month') ||
+            nameLower.contains('1-month') ||
+            nameLower.contains('1month') ||
+            nameLower.contains('30 day') ||
+            nameLower.contains('30day') ||
+            slugLower.contains('1m') ||
+            slugLower.contains('30d') ||
+            slugLower.contains('30_day') ||
+            (nameLower.contains('month') &&
+                !nameLower.contains('12') &&
+                !nameLower.contains('24')));
 
-    final defaultMonths = isMonthByName ? 1 : 12;
-    final defaultDays = isMonthByName ? 30 : 365;
+    final defaultMonths = isMonthByName ? 1 : (is12Or24Month && (nameLower.contains('24') || slugLower.contains('24')) ? 24 : 12);
+    final defaultDays = isMonthByName ? 30 : (defaultMonths == 24 ? 730 : 365);
 
     final durDays = (json['duration_days'] is num)
         ? (json['duration_days'] as num).toInt()
@@ -69,6 +86,23 @@ class SubscriptionPlanModel extends SubscriptionPlan {
     final durMonths = (json['duration_months'] is num)
         ? (json['duration_months'] as num).toInt()
         : int.tryParse(json['duration_months']?.toString() ?? '') ?? defaultMonths;
+
+    final rawYears = json['duration_years'] ?? json['interval_count'];
+    final int? durYears = (rawYears is num)
+        ? rawYears.toInt()
+        : (int.tryParse(rawYears?.toString() ?? '') ??
+            (durMonths >= 12 && durMonths % 12 == 0 ? durMonths ~/ 12 : null));
+
+    final String? durText = (json['duration_text'] ??
+            json['validity'] ??
+            json['period'] ??
+            json['duration'] ??
+            (durYears != null && durYears > 0
+                ? (durYears == 1 ? '1 Year' : '$durYears Years')
+                : (durMonths > 0
+                    ? (durMonths == 1 ? '1 Month' : '$durMonths Months')
+                    : null)))
+        ?.toString();
 
     final isFreeBool = json['is_free'] == true || json['is_free'] == 1;
     final sortOrd = (json['sort_order'] is num)
@@ -93,6 +127,8 @@ class SubscriptionPlanModel extends SubscriptionPlan {
       totalAmount: totalNum,
       durationDays: durDays,
       durationMonths: durMonths,
+      durationYears: durYears,
+      durationText: durText,
       isFree: isFreeBool,
       sortOrder: sortOrd,
       coins: coinsInt,
@@ -112,6 +148,8 @@ class SubscriptionPlanModel extends SubscriptionPlan {
       'total_amount': totalAmount,
       'duration_days': durationDays,
       'duration_months': durationMonths,
+      'duration_years': durationYears,
+      'duration_text': durationText,
       'is_free': isFree,
       'sort_order': sortOrder,
       'coins': coins,

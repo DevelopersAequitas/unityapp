@@ -120,6 +120,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
       return;
     }
 
+    bool dialogShown = false;
     try {
       setState(() {
         _isUploading = true;
@@ -129,6 +130,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
       );
 
       if (mounted) {
+        dialogShown = true;
         UploadProgressDialog.show(
           context,
           progressNotifier: _uploadProgressNotifier,
@@ -172,8 +174,10 @@ class _EditPostScreenState extends State<EditPostScreen> {
         );
       }
     } finally {
+      if (dialogShown && mounted) {
+        UploadProgressDialog.hide(context);
+      }
       if (mounted) {
-        Navigator.of(context, rootNavigator: true).maybePop();
         setState(() {
           _isUploading = false;
         });

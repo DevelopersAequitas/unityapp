@@ -68,6 +68,17 @@ class MembersCacheService {
 
   List<Map<String, dynamic>> get cachedMembers => _cachedMembers ?? [];
 
+  /// Look up a cached member by ID.
+  Map<String, dynamic>? getMemberById(String id) {
+    if (id.isEmpty || _cachedMembers == null) return null;
+    return _cachedMembers!.where((m) {
+      final memberId = m['id']?.toString();
+      final userId = m['user_id']?.toString() ??
+          (m['user'] is Map ? m['user']['id']?.toString() : null);
+      return memberId == id || userId == id;
+    }).firstOrNull;
+  }
+
   /// Pre-warm the cache. Call this early (e.g., on app startup or home screen).
   /// Loads from preferences into memory and refreshes from the API in the background.
   Future<void> preWarm() async {

@@ -341,12 +341,17 @@ class ConnectionService {
           items = data;
         }
 
-        return items.map((item) {
-          if (item is Map<String, dynamic>) {
-            return ConnectionRequest.fromJson(item);
+        final List<ConnectionRequest> result = [];
+        for (final item in items) {
+          if (item is Map) {
+            try {
+              result.add(ConnectionRequest.fromJson(Map<String, dynamic>.from(item)));
+            } catch (e) {
+              debugPrint('[ConnectionService] Error parsing connection request: $e');
+            }
           }
-          throw Exception('Invalid item format: ${item.runtimeType}');
-        }).toList();
+        }
+        return result;
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
         throw Exception('Failed to load connection requests: $errorMsg');
@@ -785,7 +790,9 @@ class ConnectionUser {
           json['medal_rank']?.toString(),
       profileMatch: (u['profile_match'] != null || json['profile_match'] != null)
           ? ProfileMatchModel.fromJson(
-              (u['profile_match'] ?? json['profile_match']) as Map<String, dynamic>,
+              Map<String, dynamic>.from(
+                (u['profile_match'] ?? json['profile_match']) as Map,
+              ),
             )
           : null,
       designation: u['designation']?.toString() ??
@@ -822,26 +829,26 @@ class ConnectionRequest {
   factory ConnectionRequest.fromJson(Map<String, dynamic> json) {
     Map<String, dynamic> requesterMap = {};
     if (json['requester'] is Map) {
-      requesterMap = json['requester'] as Map<String, dynamic>;
+      requesterMap = Map<String, dynamic>.from(json['requester'] as Map);
     } else if (json['sender'] is Map) {
-      requesterMap = json['sender'] as Map<String, dynamic>;
+      requesterMap = Map<String, dynamic>.from(json['sender'] as Map);
     } else if (json['user'] is Map) {
-      requesterMap = json['user'] as Map<String, dynamic>;
+      requesterMap = Map<String, dynamic>.from(json['user'] as Map);
     } else if (json['from_user'] is Map) {
-      requesterMap = json['from_user'] as Map<String, dynamic>;
+      requesterMap = Map<String, dynamic>.from(json['from_user'] as Map);
     } else if (json['member'] is Map) {
-      requesterMap = json['member'] as Map<String, dynamic>;
+      requesterMap = Map<String, dynamic>.from(json['member'] as Map);
     } else {
       requesterMap = json;
     }
 
     Map<String, dynamic> addresseeMap = {};
     if (json['addressee'] is Map) {
-      addresseeMap = json['addressee'] as Map<String, dynamic>;
+      addresseeMap = Map<String, dynamic>.from(json['addressee'] as Map);
     } else if (json['receiver'] is Map) {
-      addresseeMap = json['receiver'] as Map<String, dynamic>;
+      addresseeMap = Map<String, dynamic>.from(json['receiver'] as Map);
     } else if (json['to_user'] is Map) {
-      addresseeMap = json['to_user'] as Map<String, dynamic>;
+      addresseeMap = Map<String, dynamic>.from(json['to_user'] as Map);
     } else {
       addresseeMap = json;
     }

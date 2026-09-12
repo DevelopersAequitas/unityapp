@@ -96,6 +96,9 @@ class ProfileEntity {
   final String? introVideoUrl;
   final String? membershipStatus;
   final String? membershipStatusLabel;
+  final String? membershipPlanName;
+  final String? membershipPlanId;
+  final String? membershipPlanSlug;
   final DateTime? membershipStartsAt;
   final DateTime? membershipEndsAt;
   final DateTime? membershipExpiry;
@@ -209,6 +212,9 @@ class ProfileEntity {
     this.introVideoUrl,
     this.membershipStatus,
     this.membershipStatusLabel,
+    this.membershipPlanName,
+    this.membershipPlanId,
+    this.membershipPlanSlug,
     this.membershipStartsAt,
     this.membershipEndsAt,
     this.membershipExpiry,
@@ -476,6 +482,9 @@ class ProfileEntity {
     String? coverPhotoId,
     String? membershipStatus,
     String? membershipStatusLabel,
+    String? membershipPlanName,
+    String? membershipPlanId,
+    String? membershipPlanSlug,
     DateTime? membershipStartsAt,
     DateTime? membershipEndsAt,
     DateTime? membershipExpiry,
@@ -595,6 +604,9 @@ class ProfileEntity {
       introVideoUrl: introVideoUrl ?? this.introVideoUrl,
       membershipStatus: membershipStatus ?? this.membershipStatus,
       membershipStatusLabel: membershipStatusLabel ?? this.membershipStatusLabel,
+      membershipPlanName: membershipPlanName ?? this.membershipPlanName,
+      membershipPlanId: membershipPlanId ?? this.membershipPlanId,
+      membershipPlanSlug: membershipPlanSlug ?? this.membershipPlanSlug,
       membershipStartsAt: membershipStartsAt ?? this.membershipStartsAt,
       membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,
       membershipExpiry: membershipExpiry ?? this.membershipExpiry,

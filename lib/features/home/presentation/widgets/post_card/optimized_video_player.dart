@@ -76,11 +76,34 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
             resolvedUrl.startsWith('/data/') ||
             resolvedUrl.startsWith('/storage/') ||
             resolvedUrl.startsWith('/var/') ||
+            RegExp(r'^[a-zA-Z]:[/\\]').hasMatch(filePath) ||
             File(filePath).existsSync();
 
-        final controller = isFile
-            ? VideoPlayerController.file(File(filePath))
-            : VideoPlayerController.asset(resolvedUrl);
+        VideoPlayerController controller;
+        if (isFile) {
+          final file = File(filePath);
+          File mediaFile = file;
+          final pathLower = file.path.toLowerCase();
+          if (file.existsSync() &&
+              !pathLower.endsWith('.mp4') &&
+              !pathLower.endsWith('.mov') &&
+              !pathLower.endsWith('.m4v') &&
+              !pathLower.endsWith('.webm') &&
+              !pathLower.endsWith('.mkv')) {
+            final mp4File = File('${file.path}.mp4');
+            if (!mp4File.existsSync() || mp4File.lengthSync() != file.lengthSync()) {
+              try {
+                file.copySync(mp4File.path);
+              } catch (_) {}
+            }
+            if (mp4File.existsSync()) {
+              mediaFile = mp4File;
+            }
+          }
+          controller = VideoPlayerController.file(mediaFile);
+        } else {
+          controller = VideoPlayerController.asset(resolvedUrl);
+        }
 
         _videoPlayerController = controller;
         await controller.initialize();
@@ -136,17 +159,43 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
       }
     }
 
-    // Phase 3: Resilient Cache Download and Local Playback Fallback (With Auth headers)
+    // Phase 2b: Live Network Stream WITHOUT custom headers
+    // (Crucial for S3 signed URLs, public CDNs, and media servers that reject Bearer tokens)
+    if (controller == null && authHeaders.containsKey('Authorization')) {
+      try {
+        if (kDebugMode) {
+          debugPrint('VIDEO_FEED_PLAYER: Phase 2b - Unauthenticated Streaming: $resolvedUrl');
+        }
+        controller = VideoPlayerController.networkUrl(
+          Uri.parse(resolvedUrl),
+        );
+        await controller.initialize();
+      } catch (e) {
+        debugPrint('VIDEO_FEED_PLAYER: Phase 2b stream failed: $e');
+        await controller?.dispose();
+        controller = null;
+      }
+    }
+
+    // Phase 3: Resilient Cache Download and Local Playback Fallback
     if (controller == null) {
       try {
         if (kDebugMode) {
           debugPrint('VIDEO_FEED_PLAYER: Phase 3 - Downloading whole file: $resolvedUrl');
         }
-        final File downloadedFile = await VideoCacheService.instance.getOrDownloadFile(
-          resolvedUrl,
-          headers: authHeaders,
-          timeout: const Duration(seconds: 40),
-        );
+        File downloadedFile;
+        try {
+          downloadedFile = await VideoCacheService.instance.getOrDownloadFile(
+            resolvedUrl,
+            headers: authHeaders,
+            timeout: const Duration(seconds: 25),
+          );
+        } catch (_) {
+          downloadedFile = await VideoCacheService.instance.getOrDownloadFile(
+            resolvedUrl,
+            timeout: const Duration(seconds: 25),
+          );
+        }
         if (await downloadedFile.exists()) {
           controller = VideoPlayerController.file(downloadedFile);
           await controller.initialize();
@@ -203,6 +252,14 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
         bufferedColor: Colors.white38,
       ),
     );
+
+    if (widget.autoPlay) {
+      try {
+        await controller.play();
+      } catch (e) {
+        debugPrint('OptimizedVideoPlayer play error: $e');
+      }
+    }
 
     if (mounted) {
       setState(() {

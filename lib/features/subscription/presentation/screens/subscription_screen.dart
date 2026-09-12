@@ -1,4 +1,6 @@
 // ignore_for_file: use_null_aware_elements
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -65,20 +67,42 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   final RazorpayPaymentService _razorpayService = RazorpayPaymentService();
   List<SubscriptionHistory>? _cachedHistory;
   bool _hasLaunchedCheckout = false;
+  Map<String, dynamic>? _liveProfileMap;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _selectedPlanCodeNotifier = ValueNotifier<String?>(null);
+    _liveProfileMap = MembersCacheService.instance.currentUserProfile;
     _refreshProfileData();
   }
 
   Future<void> _refreshProfileData() async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/profile', requiresAuth: true);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        Map<String, dynamic> userData = {};
+        if (decoded is Map<String, dynamic>) {
+          final data = decoded['data'];
+          userData = data is Map<String, dynamic> ? Map<String, dynamic>.from(data) : Map<String, dynamic>.from(decoded);
+        }
+        await AccessControlService.initFromProfile(userData);
+        if (mounted) {
+          setState(() {
+            _liveProfileMap = userData;
+          });
+        }
+      }
+    } catch (_) {}
     await AccessControlService.refreshFromServerIfPossible();
-    await MembersCacheService.instance.getCurrentUserProfile(forceRefresh: true);
+    final prof = await MembersCacheService.instance.getCurrentUserProfile(forceRefresh: true);
     if (mounted) {
-      setState(() {});
+      setState(() {
+        _liveProfileMap ??= prof;
+      });
     }
   }
 
@@ -230,7 +254,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
               final history = _cachedHistory;
               final profileMap =
-                  MembersCacheService.instance.currentUserProfile;
+                  _liveProfileMap ?? MembersCacheService.instance.currentUserProfile;
 
               final activeSubscription = _findActiveHistory(history);
               final activePlan = _resolveActivePlan(
@@ -239,12 +263,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 profileMap: profileMap,
               );
 
-              if (plans.isNotEmpty && _selectedPlanCodeNotifier.value == null) {
+              if (plans.isNotEmpty) {
                 if (activePlan != null) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _selectedPlanCodeNotifier.value = activePlan.code;
-                  });
-                } else {
+                  if (_selectedPlanCodeNotifier.value != activePlan.code) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _selectedPlanCodeNotifier.value = activePlan.code;
+                    });
+                  }
+                } else if (_selectedPlanCodeNotifier.value == null) {
                   final initialCode = _getMiddlePlanCode(plans);
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     _selectedPlanCodeNotifier.value = initialCode;
@@ -330,7 +356,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
             final history = _cachedHistory;
             final profileMap =
-                MembersCacheService.instance.currentUserProfile;
+                _liveProfileMap ?? MembersCacheService.instance.currentUserProfile;
 
             // Resolve active subscription and active plan
             final activeSubscription = _findActiveHistory(history);
@@ -340,12 +366,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               profileMap: profileMap,
             );
 
-            if (plans.isNotEmpty && _selectedPlanCodeNotifier.value == null) {
+            if (plans.isNotEmpty) {
               if (activePlan != null) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  _selectedPlanCodeNotifier.value = activePlan.code;
-                });
-              } else {
+                if (_selectedPlanCodeNotifier.value != activePlan.code) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _selectedPlanCodeNotifier.value = activePlan.code;
+                  });
+                }
+              } else if (_selectedPlanCodeNotifier.value == null) {
                 final initialCode = _getMiddlePlanCode(plans);
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   _selectedPlanCodeNotifier.value = initialCode;
@@ -395,6 +423,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   SubscriptionHistory? _findActiveHistory(List<SubscriptionHistory>? history) {
     if (history == null || history.isEmpty) return null;
     final activeList = history.where((h) {
+      if (h.isCirclePayment) return false;
       final s = h.status.toLowerCase();
       final p = h.paymentStatus.toLowerCase();
       final isPaid = s == 'active' || s == 'paid' || p == 'success' || p == 'paid';
@@ -405,7 +434,44 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       return true;
     }).toList();
 
-    return activeList.isNotEmpty ? activeList.first : null;
+    if (activeList.isEmpty) return null;
+    activeList.sort((a, b) {
+      final aDate = a.endsAt ?? a.paidAt ?? a.startsAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bDate = b.endsAt ?? b.paidAt ?? b.startsAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bDate.compareTo(aDate);
+    });
+
+    return activeList.first;
+  }
+
+  bool _isUserInFreeTrial(Map<String, dynamic>? profileMap) {
+    // If user has a verified future paid membership end date (more than 7 days), they are NOT in a 3-day trial!
+    if (AccessControlService.membershipEndsAt != null &&
+        AccessControlService.membershipEndsAt!.isAfter(DateTime.now().toUtc())) {
+      final days = AccessControlService.membershipEndsAt!.difference(DateTime.now().toUtc()).inDays;
+      if (days > 7) return false;
+    }
+
+    if (AccessControlService.membershipPlanId != null &&
+        AccessControlService.membershipPlanId!.isNotEmpty) {
+      return false;
+    }
+
+    if (AccessControlService.isTrialActive) return true;
+    final userMap = profileMap?['data'] is Map
+        ? profileMap!['data'] as Map
+        : (profileMap?['user'] is Map ? profileMap!['user'] as Map : profileMap);
+    final status = (userMap?['membership_status'] ??
+            profileMap?['membership_status'] ??
+            userMap?['membership_status_label'] ??
+            profileMap?['membership_status_label'] ??
+            AccessControlService.membershipStatus ??
+            '')
+        .toString()
+        .toLowerCase();
+    if (status.contains('trial')) return true;
+    if (userMap?['is_trial'] == true || profileMap?['is_trial'] == true) return true;
+    return false;
   }
 
   SubscriptionPlan? _resolveActivePlan({
@@ -420,138 +486,179 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       return null;
     }
 
-    // 1. Check if user is Free
-    if (AccessControlService.isFreePeer) {
-      for (final p in plans) {
-        if (p.isFree || p.price == 0 || p.name.toLowerCase().contains('free') || p.name.toLowerCase().contains('lifetime')) {
-          return p;
-        }
-      }
+    final bool isTrial = _isUserInFreeTrial(profileMap);
+    final bool hasPaidMembershipDate = AccessControlService.membershipEndsAt != null &&
+        AccessControlService.membershipEndsAt!.isAfter(DateTime.now().toUtc());
+
+    if (isTrial && activeSub == null && !hasPaidMembershipDate) {
       return null;
     }
 
-    // 2. Extract live profile membership data (Source of Truth for Admin Panel changes)
+    // 1. Extract live profile membership data (Source of Truth for Admin Panel changes)
     DateTime? liveEndsAt = AccessControlService.membershipEndsAt;
     DateTime? liveStartsAt = AccessControlService.membershipStartsAt;
-    String? livePlanId;
-    String? livePlanCode;
+    String? livePlanId = AccessControlService.membershipPlanId;
+    String? livePlanCode = AccessControlService.zohoPlanCode;
     String? livePlanSlug;
     String? livePlanName;
 
     if (profileMap != null) {
+      Map<String, dynamic> userMap = profileMap;
+      if (userMap.containsKey('data') && userMap['data'] is Map) {
+        userMap = Map<String, dynamic>.from(userMap['data'] as Map);
+      }
+      if (userMap.containsKey('user') && userMap['user'] is Map) {
+        userMap = Map<String, dynamic>.from(userMap['user'] as Map);
+      }
+
       liveEndsAt ??= membershipDateFromProfileMap(profileMap, isEnd: true);
       liveStartsAt ??= membershipDateFromProfileMap(profileMap, isEnd: false);
 
-      livePlanId = (profileMap['membership_plan_id'] ??
+      final planObj = userMap['membership_plan'] ??
+          profileMap['membership_plan'] ??
+          userMap['plan'] ??
+          profileMap['plan'] ??
+          userMap['current_plan'] ??
+          profileMap['current_plan'] ??
+          userMap['active_plan'] ??
+          profileMap['active_plan'] ??
+          userMap['subscription']?['membership_plan'] ??
+          userMap['subscription']?['plan'] ??
+          userMap['current_subscription']?['membership_plan'] ??
+          userMap['current_subscription']?['plan'] ??
+          userMap['membership']?['membership_plan'] ??
+          userMap['membership']?['plan'];
+      final Map<String, dynamic>? planMap = planObj is Map ? Map<String, dynamic>.from(planObj) : null;
+
+      livePlanId ??= (planMap?['id'] ??
+              planMap?['plan_id'] ??
+              userMap['membership_plan_id'] ??
+              profileMap['membership_plan_id'] ??
+              userMap['plan_id'] ??
               profileMap['plan_id'] ??
+              userMap['current_plan_id'] ??
               profileMap['current_plan_id'] ??
-              profileMap['membership_plan']?['id'])
+              userMap['subscription']?['membership_plan_id'] ??
+              userMap['subscription']?['plan_id'] ??
+              userMap['current_subscription']?['membership_plan_id'] ??
+              userMap['current_subscription']?['plan_id'] ??
+              userMap['membership']?['membership_plan_id'] ??
+              userMap['membership']?['plan_id'])
           ?.toString();
 
-      livePlanCode = (profileMap['plan_code'] ??
-              profileMap['current_plan_code'] ??
-              profileMap['membership_plan']?['plan_code'] ??
-              profileMap['membership_plan']?['code'])
-          ?.toString();
-
-      livePlanSlug = (profileMap['slug'] ??
+      livePlanSlug = (planMap?['slug'] ??
+              userMap['plan_slug'] ??
               profileMap['plan_slug'] ??
-              profileMap['membership_plan']?['slug'])
+              userMap['slug'] ??
+              profileMap['slug'] ??
+              userMap['membership_plan_slug'] ??
+              profileMap['membership_plan_slug'] ??
+              planMap?['plan_code'] ??
+              planMap?['code'] ??
+              userMap['plan_code'] ??
+              profileMap['plan_code'] ??
+              userMap['membership_plan_code'] ??
+              profileMap['membership_plan_code'] ??
+              userMap['zoho_plan_code'] ??
+              profileMap['zoho_plan_code'] ??
+              AccessControlService.zohoPlanCode)
           ?.toString();
 
-      livePlanName = (profileMap['membership_plan_name'] ??
+      livePlanCode ??= (planMap?['plan_code'] ??
+              planMap?['code'] ??
+              userMap['plan_code'] ??
+              profileMap['plan_code'] ??
+              userMap['current_plan_code'] ??
+              profileMap['current_plan_code'] ??
+              userMap['zoho_plan_code'] ??
+              profileMap['zoho_plan_code'])
+          ?.toString();
+
+      livePlanName = (planMap?['name'] ??
+              planMap?['plan_name'] ??
+              userMap['membership_plan_name'] ??
+              profileMap['membership_plan_name'] ??
+              userMap['plan_name'] ??
               profileMap['plan_name'] ??
-              profileMap['membership_plan']?['name'] ??
-              profileMap['membership_status_label'])
+              userMap['membership_status_label'] ??
+              profileMap['membership_status_label'] ??
+              userMap['membership_status'] ??
+              profileMap['membership_status'] ??
+              AccessControlService.membershipStatus)
           ?.toString();
     }
 
-    // 2a. Match by live profile explicit plan ID, Code, Slug, or Name
-    if (livePlanId != null && livePlanId.isNotEmpty) {
+    // 2a. Match by live profile explicit plan ID
+    if (livePlanId != null && livePlanId.isNotEmpty && livePlanId != 'null') {
+      final normId = livePlanId.toLowerCase().trim();
       for (final p in plans) {
-        if (p.id.isNotEmpty && p.id == livePlanId) return p;
+        if (p.id.isNotEmpty && p.id.toLowerCase().trim() == normId) return p;
+        if (p.code.isNotEmpty && p.code.toLowerCase().trim() == normId) return p;
       }
     }
-    if (livePlanCode != null && livePlanCode.isNotEmpty) {
+
+    // 2b. Match by explicit Slug or Code
+    final targetSlugOrCode = (livePlanSlug ?? livePlanCode)?.toLowerCase().trim();
+    if (targetSlugOrCode != null && targetSlugOrCode.isNotEmpty && targetSlugOrCode != 'null') {
       for (final p in plans) {
-        if (p.code.isNotEmpty && p.code == livePlanCode) return p;
+        final pSlug = p.slug.toLowerCase().trim();
+        final pCode = p.code.toLowerCase().trim();
+        if (pSlug == targetSlugOrCode || pCode == targetSlugOrCode) return p;
+        if ((targetSlugOrCode.contains('legacy') || targetSlugOrCode.contains('60m') || targetSlugOrCode.contains('60_month')) &&
+            (pSlug.contains('legacy') || p.durationMonths == 60)) {
+          return p;
+        }
+        if ((targetSlugOrCode.contains('growth') || targetSlugOrCode.contains('24m') || targetSlugOrCode.contains('24_month') || targetSlugOrCode.contains('24month')) &&
+            (pSlug.contains('growth') || p.durationMonths == 24)) {
+          return p;
+        }
+        if ((targetSlugOrCode.contains('starter') || targetSlugOrCode.contains('12m') || targetSlugOrCode.contains('12_month') || targetSlugOrCode.contains('12month')) &&
+            (pSlug.contains('starter') || p.durationMonths == 12)) {
+          return p;
+        }
+        if ((targetSlugOrCode.contains('1m') || targetSlugOrCode.contains('1_month') || targetSlugOrCode.contains('1month')) &&
+            (pSlug.contains('1m') || p.durationMonths == 1)) {
+          return p;
+        }
       }
     }
-    if (livePlanSlug != null && livePlanSlug.isNotEmpty) {
-      for (final p in plans) {
-        if (p.slug.isNotEmpty && p.slug == livePlanSlug) return p;
-      }
-    }
-    if (livePlanName != null && livePlanName.trim().isNotEmpty) {
+
+    // 2c. Match by Plan Name
+    if (livePlanName != null && livePlanName.trim().isNotEmpty && livePlanName != 'null') {
       final normName = livePlanName.trim().toLowerCase();
       for (final p in plans) {
-        if (p.name.trim().toLowerCase() == normName) return p;
+        final pName = p.name.trim().toLowerCase();
+        if (pName == normName) return p;
       }
-    }
-
-    // 2b. Match by live profile dates (Admin panel updates change membership_ends_at)
-    if (liveEndsAt != null) {
-      final now = DateTime.now();
-      final remainingDays = liveEndsAt.difference(now).inDays;
-      final totalDays = liveStartsAt != null
-          ? liveEndsAt.difference(liveStartsAt).inDays
-          : remainingDays;
-
-      if (totalDays >= 500 || remainingDays > 400) {
-        for (final p in plans) {
-          if (p.durationMonths >= 24 || p.name.toLowerCase().contains('2 year')) return p;
-        }
-      } else if (totalDays >= 60 || remainingDays > 35) {
-        // User has 1-Year (or > 1 month) active duration!
-        for (final p in plans) {
-          if ((p.durationMonths >= 12 && p.durationMonths < 24) ||
-              p.name.toLowerCase().contains('1 year') ||
-              p.name.toLowerCase().contains('annual') ||
-              p.name.toLowerCase().contains('yearly')) {
-            return p;
-          }
-        }
-      } else if (totalDays > 0 || (remainingDays <= 35 && remainingDays >= -30)) {
-        // User has 1-Month duration!
-        for (final p in plans) {
-          if (p.durationMonths == 1 ||
-              p.name.toLowerCase().contains('1 month') ||
-              p.name.toLowerCase().contains('monthly') ||
-              p.code.toLowerCase().contains('month')) {
-            return p;
-          }
-        }
-      }
-    }
-
-    // 2c. Match by membership_status string keyword
-    final statusLabel = (AccessControlService.membershipStatus ?? '').toLowerCase();
-    if (statusLabel.contains('2 year') || statusLabel.contains('24')) {
       for (final p in plans) {
-        if (p.durationMonths >= 24 || p.name.toLowerCase().contains('2 year')) return p;
-      }
-    }
-    if (statusLabel.contains('1 year') || statusLabel.contains('12') || statusLabel.contains('annual')) {
-      for (final p in plans) {
-        if (p.durationMonths == 12 || p.name.toLowerCase().contains('1 year') || p.name.toLowerCase().contains('annual')) return p;
-      }
-    }
-    if (statusLabel.contains('1 month') || statusLabel.contains('monthly') || statusLabel.contains('30')) {
-      for (final p in plans) {
-        if (p.durationMonths == 1 || p.name.toLowerCase().contains('month') || p.code.toLowerCase().contains('month')) return p;
+        final pName = p.name.trim().toLowerCase();
+        final pSlug = p.slug.trim().toLowerCase();
+        if (normName.contains('legacy') && (pName.contains('legacy') || pSlug.contains('legacy') || p.durationMonths == 60)) {
+          return p;
+        }
+        if (normName.contains('growth') && (pName.contains('growth') || pSlug.contains('growth') || p.durationMonths == 24)) {
+          return p;
+        }
+        if (normName.contains('starter') && (pName.contains('starter') || pSlug.contains('starter') || p.durationMonths == 12)) {
+          return p;
+        }
+        if ((normName.contains('60 month') || normName.contains('5 year')) && p.durationMonths == 60) return p;
+        if ((normName.contains('24 month') || normName.contains('24m') || normName.contains('2 year')) && (p.durationMonths == 24 || pName.contains('2 year'))) return p;
+        if ((normName.contains('12 month') || normName.contains('12m') || normName.contains('1 year') || normName.contains('annual')) && (p.durationMonths == 12 || pName.contains('1 year'))) return p;
+        if ((normName.contains('1 month') || normName.contains('1m')) && p.durationMonths == 1) return p;
       }
     }
 
-    // 3. Match from active subscription history entry (as fallback if profile dates not found)
+    // 2d. Match from active subscription history entry
     if (activeSub != null) {
       for (final p in plans) {
-        if (p.id.isNotEmpty && activeSub.planId != null && activeSub.planId!.isNotEmpty && p.id == activeSub.planId) {
+        if (p.id.isNotEmpty && activeSub.planId != null && activeSub.planId!.isNotEmpty && p.id.toLowerCase() == activeSub.planId!.toLowerCase()) {
           return p;
         }
-        if (p.code.isNotEmpty && activeSub.planCode != null && activeSub.planCode!.isNotEmpty && p.code == activeSub.planCode) {
+        if (p.code.isNotEmpty && activeSub.planCode != null && activeSub.planCode!.isNotEmpty && p.code.toLowerCase() == activeSub.planCode!.toLowerCase()) {
           return p;
         }
-        if (p.slug.isNotEmpty && activeSub.planSlug != null && activeSub.planSlug!.isNotEmpty && p.slug == activeSub.planSlug) {
+        if (p.slug.isNotEmpty && activeSub.planSlug != null && activeSub.planSlug!.isNotEmpty && p.slug.toLowerCase() == activeSub.planSlug!.toLowerCase()) {
           return p;
         }
       }
@@ -560,39 +667,119 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       if (subName.isNotEmpty && subName != 'membership plan' && subName != 'fempreneur membership') {
         for (final p in plans) {
           final pName = p.name.toLowerCase().trim();
+          final pSlug = p.slug.toLowerCase().trim();
           if (pName == subName) return p;
-          if (pName.contains(subName) || subName.contains(pName)) return p;
-        }
-      }
-
-      if (activeSub.startsAt != null && activeSub.endsAt != null) {
-        final days = activeSub.endsAt!.difference(activeSub.startsAt!).inDays;
-        if (days >= 500) {
-          for (final p in plans) {
-            if (p.durationMonths >= 24 || p.name.toLowerCase().contains('2 year')) return p;
-          }
-        } else if (days >= 60) {
-          for (final p in plans) {
-            if ((p.durationMonths >= 12 && p.durationMonths < 24) ||
-                p.name.toLowerCase().contains('1 year') ||
-                p.name.toLowerCase().contains('annual')) {
-              return p;
-            }
-          }
-        } else if (days > 0) {
-          for (final p in plans) {
-            if (p.durationMonths == 1 || p.name.toLowerCase().contains('month') || p.code.toLowerCase().contains('month')) {
-              return p;
-            }
+          if (subName.contains('legacy') && (pName.contains('legacy') || pSlug.contains('legacy') || p.durationMonths == 60)) return p;
+          if (subName.contains('growth') && (pName.contains('growth') || pSlug.contains('growth') || p.durationMonths == 24)) return p;
+          if (subName.contains('starter') && (pName.contains('starter') || pSlug.contains('starter') || p.durationMonths == 12)) return p;
+          if ((subName.contains('60 month') || subName.contains('5 year')) && p.durationMonths == 60) return p;
+          if ((subName.contains('24 month') || subName.contains('24m') || subName.contains('2 year')) && (p.durationMonths == 24 || pName.contains('2 year'))) return p;
+          if ((subName.contains('12 month') || subName.contains('12m') || subName.contains('1 year')) && (p.durationMonths == 12 || pName.contains('12 month'))) return p;
+          if ((subName.contains('1 month') || subName.contains('1m') || subName.contains('30 day')) &&
+              (pName.contains('1 month') || p.durationMonths == 1) &&
+              !pName.contains('12') && !pName.contains('24')) {
+            return p;
           }
         }
       }
     }
 
-    // 4. Default Pro to 1 Year plan if verified active subscription or future end date exists
-    if (AccessControlService.isPro && (activeSub != null || AccessControlService.membershipEndsAt != null)) {
+    // 2e. Match by live profile dates (Admin panel updates change membership_ends_at)
+    DateTime? effectiveEndsAt = liveEndsAt ?? activeSub?.endsAt;
+    DateTime? effectiveStartsAt = liveStartsAt ?? activeSub?.startsAt;
+
+    if (effectiveEndsAt != null) {
+      final now = DateTime.now();
+      final remainingDays = effectiveEndsAt.difference(now).inDays;
+      final totalDays = effectiveStartsAt != null
+          ? effectiveEndsAt.difference(effectiveStartsAt).inDays
+          : remainingDays;
+
+      if (remainingDays > -30) {
+        if (totalDays >= 1400 || remainingDays > 750) {
+          // 5-Year / 60-Month plan (Legacy Plan)
+          for (final p in plans) {
+            if (p.durationMonths == 60 || p.durationYears == 5 || p.name.toLowerCase().contains('legacy') || p.slug.toLowerCase().contains('legacy')) return p;
+          }
+        } else if (totalDays >= 500 || remainingDays > 380) {
+          // 2-Year / 24-Month plan (Growth Plan)
+          for (final p in plans) {
+            if (p.durationMonths == 24 || p.durationYears == 2 || p.name.toLowerCase().contains('growth') || p.slug.toLowerCase().contains('growth') || p.name.toLowerCase().contains('2 year')) return p;
+          }
+        } else if (totalDays >= 60 || remainingDays > 35) {
+          // 1-Year / 12-Month plan (Starter Plan)
+          for (final p in plans) {
+            if (p.durationMonths == 12 || p.durationYears == 1 || p.name.toLowerCase().contains('starter') || p.slug.toLowerCase().contains('starter') || p.name.toLowerCase().contains('1 year') || p.name.toLowerCase().contains('annual')) return p;
+          }
+        } else if (totalDays > 0 || (remainingDays <= 35 && remainingDays >= -30)) {
+          // 1-Month plan
+          for (final p in plans) {
+            if (p.durationMonths == 1 || p.name.toLowerCase().contains('month')) return p;
+          }
+        }
+      }
+    }
+
+    // 2f. Match by membership status string keyword
+    final statusLabel = (AccessControlService.membershipStatus ?? livePlanName ?? '').toLowerCase();
+    if (statusLabel.contains('legacy') || statusLabel.contains('5 year') || statusLabel.contains('60 month') || statusLabel.contains('60')) {
       for (final p in plans) {
-        if (p.durationMonths == 12 || p.name.toLowerCase().contains('1 year') || p.name.toLowerCase().contains('annual')) {
+        if (p.durationMonths == 60 || p.name.toLowerCase().contains('legacy') || p.slug.toLowerCase().contains('legacy')) return p;
+      }
+    }
+    if (statusLabel.contains('growth') || statusLabel.contains('2 year') || statusLabel.contains('24 month') || statusLabel.contains('24')) {
+      for (final p in plans) {
+        if (p.durationMonths == 24 || p.name.toLowerCase().contains('growth') || p.slug.toLowerCase().contains('growth') || p.name.toLowerCase().contains('2 year')) return p;
+      }
+    }
+    if (statusLabel.contains('starter') || statusLabel.contains('12 month') || statusLabel.contains('12m') || statusLabel.contains('1 year') || statusLabel.contains('annual')) {
+      for (final p in plans) {
+        if (p.durationMonths == 12 || p.name.toLowerCase().contains('starter') || p.slug.toLowerCase().contains('starter') || p.name.toLowerCase().contains('1 year')) return p;
+      }
+    }
+    if (statusLabel.contains('1 month') || statusLabel.contains('monthly') || statusLabel.contains('30')) {
+      for (final p in plans) {
+        if (p.durationMonths == 1 || p.name.toLowerCase().contains('1 month') || p.name.toLowerCase().contains('monthly')) return p;
+      }
+    }
+
+    // 3. Default Pro plan fallback
+    final bool isUserProOrActive = AccessControlService.isPro ||
+        hasPaidMembershipDate ||
+        statusLabel.contains('active') ||
+        statusLabel.contains('member') ||
+        statusLabel.contains('subscribed');
+
+    if (!isTrial && isUserProOrActive) {
+      if (effectiveEndsAt != null) {
+        final days = effectiveEndsAt.difference(DateTime.now()).inDays;
+        SubscriptionPlan? closestPlan;
+        int minDiff = 999999;
+        for (final p in plans) {
+          if (p.isFree || p.price == 0) continue;
+          final diff = (p.durationDays - days).abs();
+          if (diff < minDiff) {
+            minDiff = diff;
+            closestPlan = p;
+          }
+        }
+        if (closestPlan != null) return closestPlan;
+      }
+
+      for (final p in plans) {
+        if (p.durationMonths == 12 || p.name.toLowerCase().contains('starter') || p.name.toLowerCase().contains('12 month')) {
+          return p;
+        }
+      }
+      for (final p in plans) {
+        if (!p.isFree && p.price > 0) return p;
+      }
+    }
+
+    // 4. Fallback: Free Peer
+    if (AccessControlService.isFreePeer && !isUserProOrActive) {
+      for (final p in plans) {
+        if (p.isFree || p.price == 0 || p.name.toLowerCase().contains('free') || p.name.toLowerCase().contains('lifetime')) {
           return p;
         }
       }
@@ -945,6 +1132,177 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     );
   }
 
+  Widget _buildTrialActiveBanner() {
+    final days = AccessControlService.trialDaysRemaining;
+    final daysText = days > 1
+        ? '$days Days Remaining'
+        : (days == 1 ? 'Last Day of Trial' : 'Trial Active');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFBFDBFE), width: 1.2),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: const BoxDecoration(
+              color: Color(0xFFDBEAFE),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.timer_outlined,
+              size: 22,
+              color: Color(0xFF1D4ED8),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      '3-Day Free Trial Active',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1E3A8A),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2563EB),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        daysText,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Choose a membership plan below to continue enjoying full access without interruption when your trial ends.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF3B82F6),
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _checkIfPlanIsActive({
+    required SubscriptionPlan plan,
+    required SubscriptionPlan? activePlan,
+    required Map<String, dynamic>? profileMap,
+  }) {
+    if (widget.isPostApproval) return false;
+
+    // A free trial user who has NOT purchased a paid plan has no active paid plan card
+    final bool isTrial = _isUserInFreeTrial(profileMap);
+    final activeSub = _findActiveHistory(_cachedHistory);
+    final bool hasPaidMembershipDate = AccessControlService.membershipEndsAt != null &&
+        AccessControlService.membershipEndsAt!.isAfter(DateTime.now().toUtc());
+
+    if (isTrial && activeSub == null && !hasPaidMembershipDate) {
+      return false;
+    }
+
+    if ((plan.isFree || plan.price == 0) &&
+        (AccessControlService.isPro || hasPaidMembershipDate)) {
+      return false;
+    }
+
+    final pSlug = plan.slug.toLowerCase().trim();
+    final pCode = plan.code.toLowerCase().trim();
+    final pName = plan.name.toLowerCase().trim();
+
+    // 1. Check against activePlan resolved from profile & subscription history
+    if (activePlan != null) {
+      final aSlug = activePlan.slug.toLowerCase().trim();
+      final aCode = activePlan.code.toLowerCase().trim();
+      final aName = activePlan.name.toLowerCase().trim();
+
+      if (plan.id.isNotEmpty && activePlan.id.isNotEmpty && plan.id == activePlan.id) {
+        return true;
+      }
+      if (pSlug.isNotEmpty && aSlug.isNotEmpty && pSlug == aSlug) {
+        return true;
+      }
+      if (pCode.isNotEmpty && aCode.isNotEmpty && pCode == aCode) {
+        return true;
+      }
+      if (pName.isNotEmpty && aName.isNotEmpty && pName == aName) {
+        return true;
+      }
+    }
+
+    // 2. Direct fallback checks against live profile fields
+    final userMap = profileMap?['data'] is Map
+        ? profileMap!['data'] as Map
+        : (profileMap?['user'] is Map ? profileMap!['user'] as Map : profileMap);
+
+    final livePlanId = (userMap?['membership_plan_id'] ??
+            profileMap?['membership_plan_id'] ??
+            userMap?['plan_id'] ??
+            profileMap?['plan_id'] ??
+            userMap?['current_plan_id'] ??
+            profileMap?['current_plan_id'] ??
+            userMap?['membership_plan']?['id'] ??
+            profileMap?['membership_plan']?['id'] ??
+            AccessControlService.membershipPlanId)
+        ?.toString()
+        .trim();
+
+    if (livePlanId != null && livePlanId.isNotEmpty && livePlanId != 'null') {
+      if (plan.id == livePlanId || plan.code == livePlanId) return true;
+    }
+
+    final liveSlug = (userMap?['membership_plan']?['slug'] ??
+            userMap?['plan_slug'] ??
+            profileMap?['plan_slug'] ??
+            userMap?['plan_code'] ??
+            profileMap?['plan_code'] ??
+            userMap?['membership_plan_code'] ??
+            profileMap?['membership_plan_code'] ??
+            userMap?['zoho_plan_code'] ??
+            profileMap?['zoho_plan_code'] ??
+            AccessControlService.zohoPlanCode)
+        ?.toString()
+        .toLowerCase()
+        .trim();
+
+    if (liveSlug != null && liveSlug.isNotEmpty && liveSlug != 'null') {
+      if (pSlug == liveSlug || pCode == liveSlug) return true;
+    }
+
+    return false;
+  }
+
   Widget _buildUpgradePlansTab({
     required List<SubscriptionPlan> plans,
     required SubscriptionPlan? activePlan,
@@ -976,17 +1334,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (widget.isPostApproval) _buildPostApprovalHeader(),
+              if (!widget.isPostApproval && _isUserInFreeTrial(profileMap) && activeSubscription == null)
+                _buildTrialActiveBanner(),
               const SizedBox(height: 8),
               const PremiumFeaturesList(),
               const SizedBox(height: 14),
 
               // Plans List
               ...plans.map((plan) {
-                final bool isPlanActive = !widget.isPostApproval && activePlan != null &&
-                    ((plan.id.isNotEmpty && activePlan.id.isNotEmpty && plan.id == activePlan.id) ||
-                     (plan.code.isNotEmpty && activePlan.code.isNotEmpty && plan.code == activePlan.code) ||
-                     (plan.slug.isNotEmpty && activePlan.slug.isNotEmpty && plan.slug == activePlan.slug) ||
-                     (plan.name.trim().isNotEmpty && plan.name.toLowerCase().trim() == activePlan.name.toLowerCase().trim()));
+                final bool isPlanActive = _checkIfPlanIsActive(
+                  plan: plan,
+                  activePlan: activePlan,
+                  profileMap: profileMap,
+                );
 
                 return PostpaidPlanCard(
                   plan: plan,
@@ -1047,15 +1407,44 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             !nameLower.contains('monthly');
       }).toList();
     }
-    return List<SubscriptionPlan>.from(plans);
+
+    final ordered = List<SubscriptionPlan>.from(plans);
+    ordered.sort((a, b) {
+      // 1. Free / lifetime plans first
+      if (a.isFree != b.isFree) return a.isFree ? -1 : 1;
+
+      // 2. Explicit sortOrder if configured and distinct (> 0)
+      if (a.sortOrder != b.sortOrder && a.sortOrder > 0 && b.sortOrder > 0) {
+        return a.sortOrder.compareTo(b.sortOrder);
+      }
+
+      // 3. Ascending order of duration: 1 Year (12m) -> 2 Years (24m) -> 5 Years (60m)
+      final aMonths = a.durationMonths > 0
+          ? a.durationMonths
+          : (a.durationDays > 0 ? (a.durationDays / 30).round() : 0);
+      final bMonths = b.durationMonths > 0
+          ? b.durationMonths
+          : (b.durationDays > 0 ? (b.durationDays / 30).round() : 0);
+      if (aMonths != bMonths) return aMonths.compareTo(bMonths);
+
+      // 4. Secondary sort by price
+      return a.price.compareTo(b.price);
+    });
+
+    return ordered;
   }
 
   String? _getMiddlePlanCode(List<SubscriptionPlan> plans) {
+    if (plans.isEmpty) return null;
     for (final plan in plans) {
       if (plan.name.toLowerCase().contains('month') ||
           plan.name.toLowerCase().contains('monthly')) {
         return plan.code;
       }
+    }
+    // In sorted list (1 Year, 2 Years, 5 Years), pick middle one (2 Years)
+    if (plans.length >= 3) {
+      return plans[1].code;
     }
     return plans.isNotEmpty ? plans[0].code : null;
   }

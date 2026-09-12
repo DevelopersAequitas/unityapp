@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/features/support/presentation/screens/submit_ticket_screen.dart';
 
 /// Global error widget used across the entire application.
@@ -22,19 +23,36 @@ class ErrorStateView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final msg = errorMessage?.toLowerCase() ?? '';
-    final isOffline = msg.contains('timed out') ||
-        msg.contains('timeout') ||
-        msg.contains('network') ||
-        msg.contains('connection') ||
-        msg.contains('host') ||
-        msg.contains('socket');
+    final isServerDbError = msg.contains('sqlstate') ||
+        msg.contains('pgsql') ||
+        msg.contains('mysql') ||
+        msg.contains('queryexception') ||
+        msg.contains('database') ||
+        msg.contains('column') ||
+        msg.contains('table') ||
+        msg.contains('undefined column');
 
-    final title = isOffline ? 'Connection Lost' : 'Something went wrong';
+    final isOffline = !isServerDbError && (
+        msg.contains('timed out') ||
+        msg.contains('timeout') ||
+        msg.contains('failed host lookup') ||
+        msg.contains('no address associated with hostname') ||
+        msg.contains('network is unreachable') ||
+        msg.contains('socketexception') ||
+        msg.contains('you are offline'));
+
+    final title = isOffline
+        ? 'Connection Lost'
+        : (isServerDbError ? 'Server Error' : 'Something went wrong');
     final description = isOffline
         ? 'You are offline. Connect to network.'
-        : _getFriendlyErrorMessage(errorMessage);
+        : (isServerDbError && AppEnvironment.flavor == Flavor.dev
+            ? 'Backend database error: A database column or table is missing on the server (deleted_for_users).'
+            : _getFriendlyErrorMessage(errorMessage));
 
-    final icon = isOffline ? Icons.wifi_off_rounded : Icons.error_outline_rounded;
+    final icon = isOffline
+        ? Icons.wifi_off_rounded
+        : (isServerDbError ? Icons.dns_rounded : Icons.error_outline_rounded);
 
     return Center(
       child: Padding(

@@ -19,6 +19,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/circle_chat_cache_service.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 
@@ -71,6 +72,9 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
       setState(() {
         _currentUserId = userId;
       });
+    }
+    if (!MembersCacheService.instance.hasCachedMembers) {
+      MembersCacheService.instance.getMembers();
     }
   }
 
@@ -319,13 +323,22 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
   Widget build(BuildContext context) {
     return BlocConsumer<CircleChatBloc, CircleChatState>(
       listener: (context, state) {
-        if (state is CircleChatLoaded && state.error != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.error!),
-              backgroundColor: Colors.red,
-            ),
-          );
+        if (state is CircleChatLoaded) {
+          if (state.error != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.error!),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+          final sortedDbMessages = List<CircleChatMessage>.from(state.messages)
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          final mappedMessages = sortedDbMessages
+              .map(_mapToChatTypesMessage)
+              .toList();
+          final reversedMessages = mappedMessages.reversed.toList();
+          _chatController.setMessages(reversedMessages);
         }
       },
       builder: (context, state) {
@@ -391,32 +404,20 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
     }
     if (state is CircleChatError) {
       return ErrorStateView(
+        errorMessage: state.message,
         onRetry: () => context.read<CircleChatBloc>().add(
           LoadCircleMessagesEvent(circleId: widget.circle.id),
         ),
       );
     }
     if (state is CircleChatLoaded) {
-      final currentUserId = _currentUserId.isNotEmpty
-          ? _currentUserId
-          : state.messages
-              .firstWhere(
-                (m) => m.isMine,
-                orElse: () => CircleChatMessage(
-                  id: '',
-                  circleId: '',
-                  messageType: '',
-                  messageText: '',
-                  sender: CircleChatSender(id: '', displayName: ''),
-                  isMine: true,
-                  readCount: 0,
-                  isReadByMe: true,
-                  createdAt: DateTime.now(),
-                  updatedAt: DateTime.now(),
-                ),
-              )
-              .sender
-              .id;
+      String currentUserId = _currentUserId;
+      if (currentUserId.isEmpty) {
+        final myMsg = state.messages.where((m) => m.isMine).firstOrNull;
+        if (myMsg != null && myMsg.sender.id.isNotEmpty) {
+          currentUserId = myMsg.sender.id;
+        }
+      }
 
       final sortedDbMessages = List<CircleChatMessage>.from(state.messages)
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -437,16 +438,27 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
         key: ValueKey('circle_chat_${widget.circle.id}'),
         currentUserId: currentUserId,
         resolveUser: (userId) async {
-          final sender = state.messages
-              .firstWhere(
-                (m) => m.sender.id == userId,
-                orElse: () => state.messages.first,
-              )
-              .sender;
+          if (userId == currentUserId) {
+            return User(
+              id: userId,
+              name: 'You',
+            );
+          }
+          final match = state.messages
+              .where((m) => m.sender.id == userId)
+              .firstOrNull;
+          if (match != null) {
+            return User(
+              id: userId,
+              name: match.sender.displayName.isNotEmpty
+                  ? match.sender.displayName
+                  : 'Member',
+              imageSource: match.sender.profilePhotoUrl,
+            );
+          }
           return User(
             id: userId,
-            name: sender.displayName,
-            imageSource: sender.profilePhotoUrl,
+            name: 'Member',
           );
         },
         chatController: _chatController,
@@ -507,15 +519,67 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
                   );
                 }
 
+                final isSenderMe = dbMessage.isMine ||
+                    (currentUserId.isNotEmpty &&
+                        dbMessage.sender.id == currentUserId);
+
+                String peerName = dbMessage.sender.displayName;
+                String? peerAvatar = dbMessage.sender.profilePhotoUrl;
+                String? peerMedal = dbMessage.sender.medal;
+
+                if (isSenderMe) {
+                  if (peerName.isEmpty || peerName == 'Member') {
+                    peerName = MembersCacheService.instance.currentUserDisplayName ?? 'You';
+                  }
+                  if (peerAvatar == null || peerAvatar.isEmpty) {
+                    peerAvatar = MembersCacheService.instance.currentUserAvatarUrl;
+                  }
+                } else {
+                  if (peerAvatar == null || peerAvatar.isEmpty || peerName.isEmpty || peerName == 'Member') {
+                    final cached = MembersCacheService.instance.getMemberById(dbMessage.sender.id);
+                    if (cached != null) {
+                      if (peerName.isEmpty || peerName == 'Member') {
+                        final name = cached['name'] ??
+                            cached['display_name'] ??
+                            cached['full_name'] ??
+                            '${cached['first_name'] ?? ''} ${cached['last_name'] ?? ''}'.trim();
+                        if (name.isNotEmpty && name != 'Member') {
+                          peerName = name;
+                        }
+                      }
+                      if (peerAvatar == null || peerAvatar.isEmpty) {
+                        peerAvatar = cached['profile_photo_url']?.toString() ??
+                            cached['profile_photo']?.toString() ??
+                            cached['profilePhotoUrl']?.toString() ??
+                            cached['avatar']?.toString() ??
+                            cached['avatar_url']?.toString() ??
+                            cached['avatarUrl']?.toString() ??
+                            cached['profile_pic']?.toString() ??
+                            cached['profilePic']?.toString() ??
+                            cached['photo']?.toString() ??
+                            cached['image']?.toString();
+                      }
+                      if (peerMedal == null || peerMedal.isEmpty) {
+                        peerMedal = cached['medal']?.toString() ?? cached['current_medal']?.toString();
+                      }
+                    }
+                  }
+                }
+
+                if (peerName.isEmpty) {
+                  peerName = isSenderMe ? 'You' : 'Member';
+                }
+
                 return UnifiedChatBubble(
                   id: dbMessage.id,
                   content: dbMessage.messageText,
                   time: dbMessage.formattedTime(),
-                  isMine: dbMessage.isMine,
+                  isMine: isSenderMe,
                   senderId: dbMessage.sender.id,
-                  senderName: dbMessage.sender.displayName,
-                  senderAvatar: dbMessage.sender.profilePhotoUrl,
-                  senderMedal: dbMessage.sender.medal,
+                  senderName: peerName,
+                  senderAvatar: peerAvatar,
+                  senderMedal: peerMedal,
+                  showSenderName: true,
                   attachments: unifiedAttachments,
                   isSelectionMode: state.isSelectionMode,
                   isSelected: state.selectedMessageIds.contains(dbMessage.id),
@@ -618,21 +682,31 @@ class MutableChatController extends InMemoryChatController {
   MutableChatController({super.messages});
 
   @override
-  Future<void> setMessages(List<Message> messages, {bool animated = true}) async {
-    final newIds = messages.map((m) => m.id).toSet();
+  Future<void> setMessages(List<Message> messages, {bool animated = false}) async {
+    final seenIds = <String>{};
+    final uniqueMessages = <Message>[];
+    for (final msg in messages) {
+      if (msg.id.isNotEmpty && seenIds.add(msg.id)) {
+        uniqueMessages.add(msg);
+      }
+    }
+
+    final newIds = uniqueMessages.map((m) => m.id).toSet();
     final toRemove = this.messages.where((m) => !newIds.contains(m.id)).toList();
     for (final msg in toRemove) {
       await removeMessage(msg);
     }
 
     final currentIds = this.messages.map((m) => m.id).toSet();
-    final toInsert = messages.where((m) => !currentIds.contains(m.id)).toList();
+    final toInsert = uniqueMessages.where((m) => !currentIds.contains(m.id)).toList();
     if (toInsert.isNotEmpty) {
       if (this.messages.isEmpty) {
         await insertAllMessages(toInsert);
       } else {
         for (final msg in toInsert) {
-          await insertMessage(msg);
+          final index = uniqueMessages.indexOf(msg);
+          final insertIdx = index.clamp(0, this.messages.length);
+          await insertMessage(msg, index: insertIdx);
         }
       }
     }

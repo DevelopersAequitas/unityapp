@@ -95,7 +95,11 @@ class MemberProfileHeader extends StatelessWidget {
     );
     final rawVideoUrl = videoMedia.url.isNotEmpty
         ? videoMedia.url
-        : (member.introVideoUrl ?? '');
+        : (videoMedia.id.isNotEmpty
+            ? videoMedia.id
+            : ((member.introVideoUrl != null && member.introVideoUrl!.isNotEmpty)
+                ? member.introVideoUrl!
+                : (member.introVideoId ?? '')));
     final videoUrl = MediaUrlUtils.resolveMediaUrl(rawVideoUrl);
     final hasVideo = videoUrl.isNotEmpty;
     debugPrint('[MemberProfileHeader] member.id: ${member.id}, rawVideoUrl: "$rawVideoUrl", resolved videoUrl: "$videoUrl", hasVideo: $hasVideo, mediaCount: ${member.media.length}');

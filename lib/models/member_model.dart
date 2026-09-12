@@ -2,6 +2,7 @@ import 'package:unity/utils/membership_api_dates.dart';
 import 'package:unity/utils/string_utils.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/models/profile_match_model.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 class CityModel {
   final String? id;
@@ -588,13 +589,26 @@ class MemberDetail {
       })(),
       introVideoUrl: (() {
         if (json['intro_video'] is Map) {
-          return json['intro_video']['url']?.toString();
+          final url = json['intro_video']['url']?.toString() ??
+              json['intro_video']['path']?.toString();
+          if (url != null && url.isNotEmpty) return url;
+          final id = json['intro_video']['id']?.toString();
+          if (id != null && id.isNotEmpty) {
+            return MediaUrlUtils.resolveMediaUrl(id);
+          }
         }
         if (json['intro_video'] is String) {
           return json['intro_video'].toString();
         }
-        return json['intro_video_url']?.toString() ??
+        final directUrl = json['intro_video_url']?.toString() ??
             json['profile_video_url']?.toString();
+        if (directUrl != null && directUrl.isNotEmpty) return directUrl;
+        final directId = json['intro_video_id']?.toString() ??
+            json['profile_video_id']?.toString();
+        if (directId != null && directId.isNotEmpty) {
+          return MediaUrlUtils.resolveMediaUrl(directId);
+        }
+        return null;
       })(),
     );
   }

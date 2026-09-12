@@ -60,10 +60,27 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
         plans = rawData['plans'] as List;
       }
 
-      return plans
+      final result = plans
           .whereType<Map<String, dynamic>>()
           .map((p) => SubscriptionPlanModel.fromJson(p))
           .toList();
+
+      result.sort((a, b) {
+        if (a.isFree != b.isFree) return a.isFree ? -1 : 1;
+        if (a.sortOrder != b.sortOrder && a.sortOrder > 0 && b.sortOrder > 0) {
+          return a.sortOrder.compareTo(b.sortOrder);
+        }
+        final aMonths = a.durationMonths > 0
+            ? a.durationMonths
+            : (a.durationDays > 0 ? (a.durationDays / 30).round() : 0);
+        final bMonths = b.durationMonths > 0
+            ? b.durationMonths
+            : (b.durationDays > 0 ? (b.durationDays / 30).round() : 0);
+        if (aMonths != bMonths) return aMonths.compareTo(bMonths);
+        return a.price.compareTo(b.price);
+      });
+
+      return result;
     } else {
       throw response;
     }

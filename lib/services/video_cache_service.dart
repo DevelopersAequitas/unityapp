@@ -19,19 +19,61 @@ class VideoCacheService {
     ),
   );
 
+  File _ensureMediaExtension(File file) {
+    final pathLower = file.path.toLowerCase();
+    if (pathLower.endsWith('.mp4') ||
+        pathLower.endsWith('.mov') ||
+        pathLower.endsWith('.m4v') ||
+        pathLower.endsWith('.webm') ||
+        pathLower.endsWith('.mkv')) {
+      return file;
+    }
+    final mp4Path = '${file.path}.mp4';
+    final mp4File = File(mp4Path);
+    if (!mp4File.existsSync() || mp4File.lengthSync() != file.lengthSync()) {
+      try {
+        file.copySync(mp4Path);
+      } catch (_) {
+        return file;
+      }
+    }
+    return mp4File;
+  }
+
   Future<File?> getCachedFile(String url) async {
-    final cached = await _cacheManager.getFileFromCache(url);
-    return cached?.file;
+    try {
+      final cached = await _cacheManager.getFileFromCache(url);
+      if (cached?.file != null && await cached!.file.exists()) {
+        return _ensureMediaExtension(cached.file);
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<File> getOrDownloadFile(
     String url, {
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 12),
+    Duration timeout = const Duration(seconds: 25),
   }) async {
     final cached = await getCachedFile(url);
     if (cached != null) return cached;
-    return _cacheManager.getSingleFile(url, headers: headers).timeout(timeout);
+    final downloaded =
+        await _cacheManager.getSingleFile(url, headers: headers).timeout(timeout);
+    return _ensureMediaExtension(downloaded);
+  }
+
+  Future<void> cacheLocalFile(String url, File file) async {
+    try {
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        await _cacheManager.putFile(
+          url,
+          bytes,
+          fileExtension: 'mp4',
+          maxAge: const Duration(days: 7),
+        );
+      }
+    } catch (_) {}
   }
 
   Future<void> prefetch(

@@ -52,7 +52,8 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
       _joinRequests = results[2];
 
       _matchingCircles = allCircles.where((circle) {
-        return circle.categories.any((c) {
+        final idMatch = circle.id == widget.category.categoryId;
+        final catMatch = circle.categories.any((c) {
           final cId = c['id']?.toString() ?? '';
           final cName =
               c['name']?.toString() ?? c['category_name']?.toString() ?? '';
@@ -60,7 +61,16 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
               cName.trim().toLowerCase() ==
                   widget.category.name.trim().toLowerCase();
         });
+        final industryMatch = circle.industryTag.toLowerCase().contains(widget.category.name.toLowerCase()) ||
+            widget.category.name.toLowerCase().contains(circle.industryTag.toLowerCase());
+        final nameMatch = circle.name.toLowerCase().contains(widget.category.name.toLowerCase()) ||
+            widget.category.name.toLowerCase().contains(circle.name.toLowerCase());
+        return idMatch || catMatch || industryMatch || nameMatch;
       }).toList();
+
+      if (_matchingCircles.isEmpty) {
+        _matchingCircles = allCircles;
+      }
 
       setState(() {
         _isLoading = false;

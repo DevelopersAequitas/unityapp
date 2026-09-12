@@ -718,6 +718,7 @@ DOB: ${p.dob} | Gender: ${p.gender}
 
     final XFile? file = await _picker.pickVideo(
       source: source,
+      maxDuration: const Duration(seconds: 30),
     );
 
     if (file != null) {
@@ -1778,20 +1779,35 @@ class _LocalVideoPreviewPlayer extends StatefulWidget {
 class _LocalVideoPreviewPlayerState extends State<_LocalVideoPreviewPlayer> {
   late VideoPlayerController _controller;
   bool _isInitialized = false;
+  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.file(widget.videoFile)
-      ..initialize().then((_) {
-        if (mounted) {
-          setState(() {
-            _isInitialized = true;
-          });
-          _controller.setLooping(true);
-          _controller.play();
-        }
-      });
+    _initController();
+  }
+
+  Future<void> _initController() async {
+    try {
+      _controller = VideoPlayerController.file(widget.videoFile);
+      await _controller.initialize();
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+          _hasError = false;
+        });
+        await _controller.setLooping(true);
+        await _controller.setVolume(1.0);
+        await _controller.play();
+      }
+    } catch (e) {
+      debugPrint('Error initializing local video: $e');
+      if (mounted) {
+        setState(() {
+          _hasError = true;
+        });
+      }
+    }
   }
 
   @override
@@ -1802,6 +1818,29 @@ class _LocalVideoPreviewPlayerState extends State<_LocalVideoPreviewPlayer> {
 
   @override
   Widget build(BuildContext context) {
+    if (_hasError) {
+      return AspectRatio(
+        aspectRatio: 9 / 16,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white70, size: 40),
+              const SizedBox(height: 8),
+              const Text(
+                'Could not load preview',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _initController,
+                child: const Text('Retry', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (!_isInitialized) {
       return const AspectRatio(
         aspectRatio: 9 / 16,

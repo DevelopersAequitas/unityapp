@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:unity/core/constants/api_endpoints.dart';
 
 class MediaUrlUtils {
@@ -49,23 +50,43 @@ class MediaUrlUtils {
     }
 
     // Keep local asset and file URLs untouched.
+    final cleanPath = raw.replaceFirst('file://', '');
     if (raw.startsWith('assets/') ||
         raw.startsWith('asset://') ||
         raw.startsWith('file://') ||
+        raw.startsWith('content://') ||
         raw.startsWith('/data/') ||
         raw.startsWith('/storage/') ||
         raw.startsWith('/var/') ||
-        raw.startsWith('/private/')) {
+        raw.startsWith('/private/') ||
+        RegExp(r'^[a-zA-Z]:[/\\]').hasMatch(raw) ||
+        File(cleanPath).existsSync()) {
       return raw;
+    }
+
+    // If path starts with /files/ or files/, route to ApiEndpoints.baseUrl
+    if (raw.startsWith('/files/')) {
+      return '${ApiEndpoints.baseUrl}$raw';
+    }
+    if (raw.startsWith('files/')) {
+      return '${ApiEndpoints.baseUrl}/$raw';
     }
 
     if (raw.startsWith('/')) {
       return '$baseUrl$raw';
     }
 
-    // If it doesn't look like a path (no dots or slashes), it's likely a keyword or a UUID file ID
+    // If it doesn't look like a path (no dots or slashes), check if it's a file ID or keyword
     if (!raw.contains('.') && !raw.contains('/')) {
-      if (raw.contains('-') && raw.length >= 32) {
+      final lower = raw.toLowerCase();
+      if (keywords.contains(lower) ||
+          lower == 'null' ||
+          lower == 'undefined' ||
+          lower == 'none') {
+        return '';
+      }
+      // Numeric ID, UUID, hash, or alphanumeric file ID
+      if (RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(raw)) {
         return '${ApiEndpoints.baseUrl}/files/$raw';
       }
       return '';
