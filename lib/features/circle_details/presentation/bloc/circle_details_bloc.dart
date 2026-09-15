@@ -143,6 +143,79 @@ class CircleDetailsBloc extends Bloc<CircleDetailsEvent, CircleDetailsState> {
         openCategories = cachedOpenCats ?? const [];
       }
 
+      // Fallback: If either category list is empty, derive from circle.categories
+      if (closedCategories.isEmpty && circle.categories.isNotEmpty) {
+        final extractedClosed = <ClosedCategoryEntity>[];
+        void extractClosed(List<dynamic> cats, [dynamic parent]) {
+          for (final cat in cats) {
+            final children = cat.children as List<dynamic>? ?? const [];
+            if (children.isNotEmpty) {
+              extractClosed(children, cat);
+            } else if (cat.isClosed == true) {
+              extractedClosed.add(
+                ClosedCategoryEntity(
+                  id: cat.id,
+                  name: cat.name,
+                  level: cat.level,
+                  isClosed: true,
+                  parentLevel3: parent != null
+                      ? ClosedCategoryParentEntity(id: parent.id, name: parent.name)
+                      : null,
+                  occupants: cat.occupiedBy is Map<String, dynamic>
+                      ? [ClosedCategoryOccupantEntity.fromJson(cat.occupiedBy as Map<String, dynamic>)]
+                      : const [],
+                ),
+              );
+            }
+          }
+        }
+        extractClosed(circle.categories);
+        if (extractedClosed.isNotEmpty) {
+          closedCategories = extractedClosed;
+        }
+      }
+
+      if (openCategories.isEmpty && circle.categories.isNotEmpty) {
+        final extractedOpen = <OpenCategoryNodeEntity>[];
+        OpenCategoryNodeEntity? mapToOpen(dynamic cat) {
+          final children = cat.children as List<dynamic>? ?? const [];
+          if (children.isNotEmpty) {
+            final openChildren = children
+                .map(mapToOpen)
+                .whereType<OpenCategoryNodeEntity>()
+                .toList();
+            if (openChildren.isNotEmpty) {
+              return OpenCategoryNodeEntity(
+                id: cat.id,
+                name: cat.name,
+                level: cat.level,
+                isClosed: false,
+                children: openChildren,
+              );
+            }
+            return null;
+          } else if (cat.isClosed != true) {
+            return OpenCategoryNodeEntity(
+              id: cat.id,
+              name: cat.name,
+              level: cat.level,
+              isClosed: false,
+              children: const [],
+            );
+          }
+          return null;
+        }
+        for (final cat in circle.categories) {
+          final mapped = mapToOpen(cat);
+          if (mapped != null) {
+            extractedOpen.add(mapped);
+          }
+        }
+        if (extractedOpen.isNotEmpty) {
+          openCategories = extractedOpen;
+        }
+      }
+
       emit(CircleDetailsLoaded(
         circle: circle,
         members: members,

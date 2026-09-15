@@ -104,16 +104,34 @@ class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource
         '/circles/$circleId/closed-categories',
         requiresAuth: true,
       );
+      debugPrint('DEBUG: fetchClosedCategories status: ${response.statusCode}');
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = jsonDecode(response.body);
-        final data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-        if (data is Map<String, dynamic>) {
-          final closedList = data['closed_categories'] as List<dynamic>? ?? [];
-          return closedList
-              .whereType<Map<String, dynamic>>()
-              .map((c) => ClosedCategoryEntity.fromJson(c))
-              .toList();
+        final dynamic root = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded)
+            : decoded;
+
+        List<dynamic> closedList = [];
+        if (root is List) {
+          closedList = root;
+        } else if (root is Map<String, dynamic>) {
+          final possible = root['closed_categories'] ??
+              root['closedCategories'] ??
+              root['categories'] ??
+              root['items'] ??
+              root['list'] ??
+              root['data'];
+          if (possible is List) {
+            closedList = possible;
+          }
+        } else if (decoded is List) {
+          closedList = decoded;
         }
+
+        return closedList
+            .whereType<Map<String, dynamic>>()
+            .map((c) => ClosedCategoryEntity.fromJson(c))
+            .toList();
       }
     } catch (e) {
       debugPrint('Error fetching closed categories: $e');
@@ -128,16 +146,35 @@ class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource
         '/circles/$circleId/open-categories',
         requiresAuth: true,
       );
+      debugPrint('DEBUG: fetchOpenCategories status: ${response.statusCode}');
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = jsonDecode(response.body);
-        final data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-        if (data is Map<String, dynamic>) {
-          final openList = data['open_categories'] as List<dynamic>? ?? [];
-          return openList
-              .whereType<Map<String, dynamic>>()
-              .map((c) => OpenCategoryNodeEntity.fromJson(c))
-              .toList();
+        final dynamic root = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded)
+            : decoded;
+
+        List<dynamic> openList = [];
+        if (root is List) {
+          openList = root;
+        } else if (root is Map<String, dynamic>) {
+          final possible = root['open_categories'] ??
+              root['openCategories'] ??
+              root['categories'] ??
+              root['items'] ??
+              root['tree'] ??
+              root['list'] ??
+              root['data'];
+          if (possible is List) {
+            openList = possible;
+          }
+        } else if (decoded is List) {
+          openList = decoded;
         }
+
+        return openList
+            .whereType<Map<String, dynamic>>()
+            .map((c) => OpenCategoryNodeEntity.fromJson(c))
+            .toList();
       }
     } catch (e) {
       debugPrint('Error fetching open categories: $e');

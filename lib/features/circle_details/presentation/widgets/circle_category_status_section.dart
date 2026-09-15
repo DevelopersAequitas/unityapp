@@ -18,14 +18,15 @@ class CircleCategoryStatusSection extends StatelessWidget {
     required this.openCategories,
   });
 
-  int _getOpenLevel4Count(List<OpenCategoryNodeEntity> nodes) {
+  int _getOpenLeafCount(List<OpenCategoryNodeEntity> nodes) {
     int count = 0;
     for (final node in nodes) {
-      if (node.level == 4 && !node.isClosed) {
-        count++;
-      }
-      if (node.children.isNotEmpty) {
-        count += _getOpenLevel4Count(node.children);
+      if (node.children.isEmpty) {
+        if (!node.isClosed) {
+          count++;
+        }
+      } else {
+        count += _getOpenLeafCount(node.children);
       }
     }
     return count;
@@ -33,11 +34,13 @@ class CircleCategoryStatusSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (closedCategories.isEmpty && openCategories.isEmpty) {
+    if (closedCategories.isEmpty &&
+        openCategories.isEmpty &&
+        (circleId == null || circleId!.isEmpty)) {
       return const SizedBox.shrink();
     }
 
-    final openCount = _getOpenLevel4Count(openCategories);
+    final openCount = _getOpenLeafCount(openCategories);
     final closedCount = closedCategories.length;
 
     return Container(
@@ -96,47 +99,56 @@ class CircleCategoryStatusSection extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '$openCount Open',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: Colors.green.shade700,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
+                      if (openCount > 0 || closedCount > 0)
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$openCount Open',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: Colors.green.shade700,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.red.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '$closedCount Closed',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: Colors.red.shade700,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$closedCount Closed',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: Colors.red.shade700,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
+                          ],
+                        )
+                      else
+                        Text(
+                          'View open & closed categories',
+                          style: AppTypography.caption.copyWith(
+                            color: AppColor.textSecondary,
+                            fontSize: 12,
                           ),
-                        ],
-                      ),
+                        ),
                     ],
                   ),
                 ),

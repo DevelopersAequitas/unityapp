@@ -149,7 +149,8 @@ class CircleDetailsScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         CircleLogisticsSection(circle: circle),
                         if (state.closedCategories.isNotEmpty ||
-                            state.openCategories.isNotEmpty) ...[
+                            state.openCategories.isNotEmpty ||
+                            circle.isJoined) ...[
                           const SizedBox(height: 12),
                           CircleCategoryStatusSection(
                             circleName: circle.name,

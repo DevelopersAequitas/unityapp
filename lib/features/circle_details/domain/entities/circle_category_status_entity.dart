@@ -21,12 +21,22 @@ class ClosedCategoryOccupantEntity extends Equatable {
     this.businessSubCategory,
   });
 
-  factory ClosedCategoryOccupantEntity.fromJson(Map<String, dynamic> json) {
+  factory ClosedCategoryOccupantEntity.fromJson(Map<String, dynamic> rawJson) {
+    final userObj = (rawJson['user'] is Map)
+        ? rawJson['user']
+        : (rawJson['member'] is Map ? rawJson['member'] : null);
+    final json = userObj is Map ? Map<String, dynamic>.from(userObj) : rawJson;
+
     String rawName = (json['user_name'] ??
             json['full_name'] ??
             json['name'] ??
             json['display_name'] ??
             json['member_name'] ??
+            rawJson['user_name'] ??
+            rawJson['full_name'] ??
+            rawJson['name'] ??
+            rawJson['display_name'] ??
+            rawJson['member_name'] ??
             '')
         .toString()
         .trim();
@@ -35,6 +45,10 @@ class ClosedCategoryOccupantEntity extends Equatable {
             json['company'] ??
             json['business_name'] ??
             json['business'] ??
+            rawJson['company_name'] ??
+            rawJson['company'] ??
+            rawJson['business_name'] ??
+            rawJson['business'] ??
             '')
         .toString()
         .trim();
@@ -43,7 +57,12 @@ class ClosedCategoryOccupantEntity extends Equatable {
             json['profile_photo'] ??
             json['profile_image'] ??
             json['avatar'] ??
+            json['avatar_url'] ??
             json['image'] ??
+            rawJson['profile_photo_url'] ??
+            rawJson['profile_photo'] ??
+            rawJson['avatar'] ??
+            rawJson['avatar_url'] ??
             '')
         .toString()
         .trim();
@@ -52,29 +71,35 @@ class ClosedCategoryOccupantEntity extends Equatable {
             json['position'] ??
             json['job_title'] ??
             json['role'] ??
+            rawJson['designation'] ??
+            rawJson['position'] ??
+            rawJson['job_title'] ??
+            rawJson['role'] ??
             '')
         .toString()
         .trim();
 
     String? rawCity;
-    if (json['city'] is Map) {
-      rawCity = json['city']['name']?.toString();
-    } else if (json['city'] != null) {
-      rawCity = json['city'].toString();
-    } else if (json['city_name'] != null) {
-      rawCity = json['city_name'].toString();
+    final cityVal = json['city'] ?? rawJson['city'];
+    if (cityVal is Map) {
+      rawCity = cityVal['name']?.toString();
+    } else if (cityVal != null && cityVal.toString().isNotEmpty) {
+      rawCity = cityVal.toString();
+    } else if (json['city_name'] != null || rawJson['city_name'] != null) {
+      rawCity = (json['city_name'] ?? rawJson['city_name']).toString();
     }
 
     String? rawCountry;
-    if (json['country'] is Map) {
-      rawCountry = json['country']['name']?.toString() ??
-          json['country']['code']?.toString();
-    } else if (json['country'] != null) {
-      rawCountry = json['country'].toString();
-    } else if (json['country_name'] != null) {
-      rawCountry = json['country_name'].toString();
-    } else if (json['country_code'] != null) {
-      rawCountry = json['country_code'].toString();
+    final countryVal = json['country'] ?? rawJson['country'];
+    if (countryVal is Map) {
+      rawCountry = countryVal['name']?.toString() ??
+          countryVal['code']?.toString();
+    } else if (countryVal != null && countryVal.toString().isNotEmpty) {
+      rawCountry = countryVal.toString();
+    } else if (json['country_name'] != null || rawJson['country_name'] != null) {
+      rawCountry = (json['country_name'] ?? rawJson['country_name']).toString();
+    } else if (json['country_code'] != null || rawJson['country_code'] != null) {
+      rawCountry = (json['country_code'] ?? rawJson['country_code']).toString();
     }
 
     String? rawCategory;
@@ -84,7 +109,9 @@ class ClosedCategoryOccupantEntity extends Equatable {
         json['level4Category'] ??
         json['category'] ??
         json['business_type'] ??
-        json['businessType'];
+        json['businessType'] ??
+        rawJson['business_sub_category'] ??
+        rawJson['category'];
     if (catVal is Map) {
       rawCategory =
           catVal['name']?.toString() ?? catVal['category_name']?.toString();
@@ -97,6 +124,10 @@ class ClosedCategoryOccupantEntity extends Equatable {
               json['id'] ??
               json['member_id'] ??
               json['userId'] ??
+              rawJson['user_id'] ??
+              rawJson['id'] ??
+              rawJson['member_id'] ??
+              rawJson['userId'] ??
               '')
           .toString(),
       userName: rawName,
@@ -139,7 +170,7 @@ class ClosedCategoryParentEntity extends Equatable {
   factory ClosedCategoryParentEntity.fromJson(Map<String, dynamic> json) {
     return ClosedCategoryParentEntity(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
-      name: (json['name'] ?? '').toString(),
+      name: (json['name'] ?? json['category_name'] ?? json['title'] ?? '').toString(),
     );
   }
 
@@ -185,7 +216,9 @@ class ClosedCategoryEntity extends Equatable {
         json['occupants'] ??
         json['members'] ??
         json['users'] ??
-        json['occupied_members'];
+        json['occupied_members'] ??
+        json['member'] ??
+        json['user'];
 
     if (occVal is List) {
       for (final item in occVal) {
@@ -209,17 +242,26 @@ class ClosedCategoryEntity extends Equatable {
       );
     }
 
+    if (parsedOccupants.isEmpty &&
+        (json['user_id'] != null ||
+            json['user_name'] != null ||
+            json['member_name'] != null ||
+            json['full_name'] != null ||
+            json['display_name'] != null)) {
+      parsedOccupants.add(ClosedCategoryOccupantEntity.fromJson(json));
+    }
+
     return ClosedCategoryEntity(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
-      name: (json['name'] ?? '').toString(),
+      name: (json['name'] ?? json['category_name'] ?? json['title'] ?? '').toString(),
       level: json['level'] is int ? json['level'] : int.tryParse(json['level'].toString()) ?? 4,
-      isClosed: json['is_closed'] == true,
+      isClosed: json['is_closed'] == true || json['is_closed']?.toString() == '1' || json['isClosed'] == true,
       parentLevel3: json['parent_level3'] is Map<String, dynamic>
           ? ClosedCategoryParentEntity.fromJson(json['parent_level3'])
-          : null,
+          : (json['parent_level3'] is Map ? ClosedCategoryParentEntity.fromJson(Map<String, dynamic>.from(json['parent_level3'])) : null),
       parentLevel2: json['parent_level2'] is Map<String, dynamic>
           ? ClosedCategoryParentEntity.fromJson(json['parent_level2'])
-          : null,
+          : (json['parent_level2'] is Map ? ClosedCategoryParentEntity.fromJson(Map<String, dynamic>.from(json['parent_level2'])) : null),
       occupants: parsedOccupants,
     );
   }
@@ -252,12 +294,12 @@ class OpenCategoryNodeEntity extends Equatable {
   });
 
   factory OpenCategoryNodeEntity.fromJson(Map<String, dynamic> json) {
-    final rawChildren = json['children'] as List<dynamic>? ?? [];
+    final rawChildren = (json['children'] ?? json['sub_categories'] ?? json['subcategories']) as List<dynamic>? ?? [];
     return OpenCategoryNodeEntity(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
-      name: (json['name'] ?? '').toString(),
+      name: (json['name'] ?? json['category_name'] ?? json['title'] ?? '').toString(),
       level: json['level'] is int ? json['level'] : int.tryParse(json['level'].toString()) ?? 2,
-      isClosed: json['is_closed'] == true,
+      isClosed: json['is_closed'] == true || json['is_closed']?.toString() == '1' || json['isClosed'] == true,
       children: rawChildren
           .whereType<Map<String, dynamic>>()
           .map((c) => OpenCategoryNodeEntity.fromJson(c))
