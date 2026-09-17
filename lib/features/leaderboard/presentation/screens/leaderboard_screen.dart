@@ -121,6 +121,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       }
     }
 
+    // If user is already in top 20, no need to show sticky bottom bar
+    if (userRank != null && userRank <= 20) {
+      return null;
+    }
+
     final dynamic tileMember = userMember ?? _currentUserProfile;
     if (tileMember == null) return null;
 
@@ -135,6 +140,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               'position',
             ]) ??
             '21');
+
+    final cleanRankStr = rankText.replaceAll(RegExp(r'[^0-9]'), '');
+    final int? parsedRank = int.tryParse(cleanRankStr);
+    if (parsedRank != null && parsedRank > 0 && parsedRank <= 20) {
+      return null;
+    }
 
     int coins = 0;
     if (userMember != null) {

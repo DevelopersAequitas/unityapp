@@ -16,7 +16,12 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 
 class IntroducedPeersScreen extends StatefulWidget {
-  const IntroducedPeersScreen({super.key});
+  final int initialIndex;
+
+  const IntroducedPeersScreen({
+    super.key,
+    this.initialIndex = 0,
+  });
 
   @override
   State<IntroducedPeersScreen> createState() => _IntroducedPeersScreenState();
@@ -63,6 +68,7 @@ class _IntroducedPeersScreenState extends State<IntroducedPeersScreen> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
+      initialIndex: widget.initialIndex,
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: SharedAppBar(

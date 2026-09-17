@@ -722,7 +722,21 @@ class ProfileModel extends ProfileEntity {
       followingCount: _deepFindIntKey(profileData, ['following']),
       meetingsDoneCount: _deepFindIntKey(profileData, ['meeting']),
       coinsBalance: _parseExactInt(profileData, ['coins_balance', 'coins', 'user_coins', 'total_coins']),
-      lifeImpactedCount: _parseExactInt(profileData, ['life_impacted_count', 'total_life_impact', 'life_impacted', 'life_impact']),
+      lifeImpactedCount: _parseExactInt(profileData, [
+        'life_impacted_count',
+        'total_life_impact',
+        'lifeImpactedCount',
+        'impact_score',
+        'lives_impacted',
+        'lives_impacted_count',
+        'impact_coin',
+        'impact_coins',
+        'coins_balance',
+        'coins',
+        'life_impact',
+        'life_impact_count',
+        'impact_count',
+      ]),
       creativesCount: _deepFindIntKey(profileData, ['creative']),
       connectionStatus:
           profileData['connection_status']?.toString() ??

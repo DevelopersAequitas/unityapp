@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/core/constants/app_environment.dart';
-import 'package:unity/screen/login_screen.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:unity/services/app_config_service.dart';

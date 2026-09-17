@@ -54,9 +54,17 @@ class ProfileViewerModel extends ProfileViewerEntity {
     final rawImpact =
         json['life_impacted_count'] ??
         json['total_life_impact'] ??
-        json['impact_count'] ??
+        json['lifeImpactedCount'] ??
+        json['impact_score'] ??
         json['lives_impacted'] ??
-        json['lives_impacted_count'];
+        json['lives_impacted_count'] ??
+        json['impact_coin'] ??
+        json['impact_coins'] ??
+        json['coins_balance'] ??
+        json['coins'] ??
+        json['life_impact'] ??
+        json['life_impact_count'] ??
+        json['impact_count'];
     if (rawImpact != null) {
       parsedImpact = int.tryParse(rawImpact.toString()) ?? 0;
     }

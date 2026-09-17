@@ -442,7 +442,7 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
                   ),
                 ),
                 Text(
-                  rejection!.rejectedBy!.name,
+                  rejection.rejectedBy!.name,
                   style: AppTypography.labelSmall.bold.copyWith(
                     color: AppColor.textHeading,
                   ),

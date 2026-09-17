@@ -61,7 +61,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   final ProfileService _profileService = ProfileService();
   final PostService _postService = PostService();
   final ConnectionService _connectionService = ConnectionService();
-  final AccessControlService _accessControl = AccessControlService();
   final ApiService _apiService = ApiService();
   final CircleService _circleService = CircleService();
   final PeerService _peerService = PeerService();
@@ -295,6 +294,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       followingCount: detail.followingCount,
       meetingsDoneCount: detail.meetingsDoneCount,
       coinsBalance: detail.coinsBalance,
+      lifeImpactedCount: detail.lifeImpactedCount,
       contactVisibility: detail.contactVisibility,
       creativesCount: detail.creativesCount,
       connectionStatus: status ?? 'none',

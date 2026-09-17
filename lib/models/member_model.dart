@@ -121,13 +121,26 @@ class MemberListItem {
         json['photo_url']?.toString();
 
     int? lifeImpactedCount;
-    final lifeImpactValue =
-        json['life_impacted_count'] ?? json['total_life_impact'];
-    if (lifeImpactValue != null) {
-      if (lifeImpactValue is num) {
-        lifeImpactedCount = lifeImpactValue.toInt();
+    final dynamic rawImpactValue =
+        json['life_impacted_count'] ??
+        json['total_life_impact'] ??
+        json['lifeImpactedCount'] ??
+        json['impact_score'] ??
+        json['lives_impacted'] ??
+        json['lives_impacted_count'] ??
+        json['impact_coin'] ??
+        json['impact_coins'] ??
+        json['coins_balance'] ??
+        json['coins'] ??
+        json['life_impact'] ??
+        json['life_impact_count'] ??
+        json['impact_count'] ??
+        (json['user'] is Map ? (json['user'] as Map)['life_impacted_count'] ?? (json['user'] as Map)['total_life_impact'] ?? (json['user'] as Map)['impact_score'] : null);
+    if (rawImpactValue != null) {
+      if (rawImpactValue is num) {
+        lifeImpactedCount = rawImpactValue.toInt();
       } else {
-        lifeImpactedCount = int.tryParse(lifeImpactValue.toString());
+        lifeImpactedCount = int.tryParse(rawImpactValue.toString());
       }
     }
 
@@ -478,14 +491,50 @@ class MemberDetail {
           json['posts_count'] as int? ??
           json['posts'] as int? ??
           0,
-      lifeImpactedCount:
-          json['life_impacted_count'] as int? ??
-          json['total_life_impact'] as int? ??
-          json['lifeImpactedCount'] as int? ??
-          json['impact_score'] as int? ??
-          json['lives_impacted'] as int? ??
-          json['lives_impacted_count'] as int? ??
-          0,
+      lifeImpactedCount: (() {
+        final keys = [
+          'life_impacted_count',
+          'total_life_impact',
+          'lifeImpactedCount',
+          'impact_score',
+          'lives_impacted',
+          'lives_impacted_count',
+          'impact_coin',
+          'impact_coins',
+          'coins_balance',
+          'coins',
+          'life_impact',
+          'life_impact_count',
+          'impact_count',
+        ];
+        for (final key in keys) {
+          final val = json[key];
+          if (val != null) {
+            if (val is num) return val.toInt();
+            final parsed = int.tryParse(val.toString());
+            if (parsed != null) return parsed;
+          }
+          if (json['user'] is Map && (json['user'] as Map)[key] != null) {
+            final val = (json['user'] as Map)[key];
+            if (val is num) return val.toInt();
+            final parsed = int.tryParse(val.toString());
+            if (parsed != null) return parsed;
+          }
+          if (json['data'] is Map && (json['data'] as Map)[key] != null) {
+            final val = (json['data'] as Map)[key];
+            if (val is num) return val.toInt();
+            final parsed = int.tryParse(val.toString());
+            if (parsed != null) return parsed;
+          }
+          if (json['profile'] is Map && (json['profile'] as Map)[key] != null) {
+            final val = (json['profile'] as Map)[key];
+            if (val is num) return val.toInt();
+            final parsed = int.tryParse(val.toString());
+            if (parsed != null) return parsed;
+          }
+        }
+        return 0;
+      })(),
       joinedCircles: (json['joined_circles'] is List)
           ? (json['joined_circles'] as List).map((c) {
               final cMap = c as Map<String, dynamic>;

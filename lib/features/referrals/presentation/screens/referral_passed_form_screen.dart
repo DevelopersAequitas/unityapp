@@ -147,20 +147,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
       );
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         AppSnackBar.showError(context, 'Could not load contacts: $e');
+      }
     }
   }
 
-  Future<void> _selectDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) setState(() => _selectedDate = picked);
-  }
+ 
 
   void _handleSubmit() {
     if (!_formKey.currentState!.validate()) return;

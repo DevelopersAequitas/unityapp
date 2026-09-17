@@ -75,6 +75,9 @@ import 'package:unity/features/highlights/presentation/screens/entrepreneur_cert
 import 'package:unity/features/highlights/presentation/screens/leadership_certification_history_screen.dart';
 import 'package:unity/features/profile/presentation/screens/global_peer_certificate_screen.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/features/introduced_peers/presentation/screens/introduced_peers_screen.dart';
+import 'package:unity/features/profile/presentation/screens/followers_list_screen.dart';
+import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
 import 'package:unity/constants/notification_catalog.dart';
 import 'package:unity/services/app_update_manager.dart';
@@ -354,6 +357,37 @@ class NotificationNavigationService {
     return false;
   }
 
+  static Future<void> _navigateToFollowersScreen(NavigatorState navigator) async {
+    final authStorage = AuthStorage();
+    final currentUserId = await authStorage.getUserId() ?? '';
+    final cached = ProfileRemoteDataSourceImpl().getCachedProfile();
+    final currentUserName = cached?.fullName ?? 'Followers';
+
+    _logGreen('✅ Navigating to FollowersListScreen for current user: $currentUserId');
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => FollowersListScreen(
+          userId: currentUserId,
+          userName: currentUserName,
+        ),
+      ),
+    );
+  }
+
+  static void _navigateToIntroducedPeersScreen(
+    NavigatorState navigator, {
+    int initialIndex = 1,
+  }) {
+    _logGreen(
+      '✅ Navigating to IntroducedPeersScreen (index: $initialIndex, ${initialIndex == 1 ? "My Invites" : "Top Community Builders"})',
+    );
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => IntroducedPeersScreen(initialIndex: initialIndex),
+      ),
+    );
+  }
+
   /// Public method to handle navigation based on a data map.
   /// Useful for in-app notification taps.
   void handleNotificationData(
@@ -529,6 +563,45 @@ class NotificationNavigationService {
           );
           return;
         }
+      }
+
+      final isMemberIntroduced =
+          typeStr.contains('member_introduced') ||
+          categoryStr.contains('member_introduced') ||
+          typeStr.contains('introduced_peer') ||
+          categoryStr.contains('introduced_peer') ||
+          (payload['data'] is Map &&
+              ((payload['data']['type']?.toString().toLowerCase() == 'member_introduced') ||
+               (payload['data']['category']?.toString().toLowerCase() == 'member_introduced') ||
+               (payload['data']['activity_type']?.toString().toLowerCase() == 'member_introduced')));
+
+      if (isMemberIntroduced) {
+        _logGreen(
+          'Identified member_introduced notification, routing to IntroducedPeersScreen (My Invites tab)',
+        );
+        _navigateToIntroducedPeersScreen(navigator, initialIndex: 1);
+        return;
+      }
+
+      final isFollowNotification =
+          typeStr.contains('follow_requested') ||
+          categoryStr.contains('follow_requested') ||
+          typeStr.contains('new_follower') ||
+          categoryStr.contains('new_follower') ||
+          categoryStr == 'follower' ||
+          typeStr == 'follower' ||
+          (payload['data'] is Map &&
+              ((payload['data']['category']?.toString().toLowerCase() == 'follow_requested') ||
+               (payload['data']['type']?.toString().toLowerCase() == 'follow_requested') ||
+               (payload['data']['category']?.toString().toLowerCase() == 'new_follower') ||
+               (payload['data']['type']?.toString().toLowerCase() == 'new_follower')));
+
+      if (isFollowNotification) {
+        _logGreen(
+          'Identified follow notification, routing to FollowersListScreen for current user',
+        );
+        await _navigateToFollowersScreen(navigator);
+        return;
       }
 
       final rawScreen =
@@ -851,23 +924,10 @@ class NotificationNavigationService {
           type.contains('follow') ||
           category.contains('follow') ||
           action.contains('follow')) {
-        final targetUserId = _extractPeerOrUserId(payload);
-        if (targetUserId != null && targetUserId.isNotEmpty) {
-          _logGreen(
-            '✅ Navigating to MemberProfileScreen for follow notification: $targetUserId',
-          );
-          navigator.push(
-            MaterialPageRoute(
-              builder: (_) => MemberProfileScreen(memberId: targetUserId),
-            ),
-          );
-          return;
-        }
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => const MyPeersScreen(openConnections: true),
-          ),
+        _logGreen(
+          '✅ Navigating to FollowersListScreen for follow notification',
         );
+        await _navigateToFollowersScreen(navigator);
         return;
       }
 
@@ -1466,16 +1526,15 @@ class NotificationNavigationService {
           return true;
         }
 
+        if (combined.contains('member_introduced') || combined.contains('introduced_peer')) {
+          _logGreen('✅ Navigating to IntroducedPeersScreen (My Invites tab) for member_introduced in summary');
+          _navigateToIntroducedPeersScreen(navigator, initialIndex: 1);
+          return true;
+        }
+
         if (combined.contains('follow_requested') || combined.contains('new_follower') || combined.contains('follower') || combined.contains('following')) {
-          final targetUserId = _extractPeerOrUserId(data);
-          if (targetUserId != null && targetUserId.isNotEmpty) {
-            _logGreen('✅ Navigating to MemberProfileScreen for follower: $targetUserId');
-            navigator.push(
-              MaterialPageRoute(builder: (_) => MemberProfileScreen(memberId: targetUserId)),
-            );
-            return true;
-          }
-          navigator.push(MaterialPageRoute(builder: (_) => const MyPeersScreen(openConnections: true)));
+          _logGreen('✅ Navigating to FollowersListScreen for follower in summary');
+          await _navigateToFollowersScreen(navigator);
           return true;
         }
 
@@ -1621,16 +1680,49 @@ class NotificationNavigationService {
       case '/following':
       case '/my-following':
       case '/my_following':
-      case '/user-profile':
-      case '/user_profile':
-      case '/member-profile':
-      case '/member_profile':
         final postId = _extractPostId(data);
         if (postId != null && postId.isNotEmpty) {
           final authorId = _extractPeerOrUserId(data);
           final success = await _navigateToPostDetail(
             navigator,
             postId,
+            fallbackMemberId: authorId,
+          );
+          if (success) return true;
+        }
+
+        _logGreen(
+          '✅ Navigating to FollowersListScreen for follower route: $route',
+        );
+        await _navigateToFollowersScreen(navigator);
+        return true;
+
+      case '/introduced_peers':
+      case '/introduced-peers':
+      case '/top_community_builders':
+      case '/top-community-builders':
+      case '/my_invites':
+      case '/my-invites':
+      case '/member_introduced':
+      case '/member-introduced':
+        final isTopBuilders = route.contains('top_community_builders') ||
+            route.contains('top-community-builders');
+        _navigateToIntroducedPeersScreen(
+          navigator,
+          initialIndex: isTopBuilders ? 0 : 1,
+        );
+        return true;
+
+      case '/user-profile':
+      case '/user_profile':
+      case '/member-profile':
+      case '/member_profile':
+        final userPostId = _extractPostId(data);
+        if (userPostId != null && userPostId.isNotEmpty) {
+          final authorId = _extractPeerOrUserId(data);
+          final success = await _navigateToPostDetail(
+            navigator,
+            userPostId,
             fallbackMemberId: authorId,
           );
           if (success) return true;
@@ -1990,6 +2082,31 @@ class NotificationNavigationService {
       case '/become_a_leader':
       case '/become-a-leader':
       case '/profile':
+        final typeLower = (data['type'] ?? '').toString().toLowerCase();
+        final catLower = (data['category'] ?? '').toString().toLowerCase();
+        final actLower = (data['activity_type'] ?? '').toString().toLowerCase();
+        if (typeLower.contains('member_introduced') ||
+            catLower.contains('member_introduced') ||
+            actLower.contains('member_introduced') ||
+            typeLower.contains('introduced_peer') ||
+            catLower.contains('introduced_peer')) {
+          _logGreen(
+            '✅ Navigating to IntroducedPeersScreen (My Invites tab) for member_introduced in profile route',
+          );
+          _navigateToIntroducedPeersScreen(navigator, initialIndex: 1);
+          return true;
+        }
+
+        if (typeLower.contains('follow') ||
+            catLower.contains('follow') ||
+            actLower.contains('follow')) {
+          _logGreen(
+            '✅ Navigating to FollowersListScreen for follower in profile route',
+          );
+          await _navigateToFollowersScreen(navigator);
+          return true;
+        }
+
         final leaderId =
             data['reference_id']?.toString() ??
             data['leader_id']?.toString() ??
