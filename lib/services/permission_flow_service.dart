@@ -206,6 +206,7 @@ class _PermissionDialogState extends State<PermissionDialog> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF1E1E1E);
+    final isFempreneur = AppEnvironment.product == Product.fampreneur;
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -248,18 +249,39 @@ class _PermissionDialogState extends State<PermissionDialog> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                // Dialog Prompt Title
-                Text(
-                  "Allow ${AppEnvironment.appName} to access your contacts, microphone, camera, location, and notifications?",
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
-                    height: 1.35,
+                // Dialog Prompt Title & Description
+                if (isFempreneur) ...[
+                  Text(
+                    "Stay Connected with ${AppEnvironment.appName}",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  Text(
+                    "To help you connect with members, participate in audio & video discussions, discover nearby community events, and receive updates, ${AppEnvironment.appName} requests access to contacts, microphone, camera, location, and notifications.",
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                      color: isDark ? Colors.white70 : const Color(0xFF4B5563),
+                      height: 1.45,
+                    ),
+                  ),
+                ] else ...[
+                  Text(
+                    "Allow ${AppEnvironment.appName} to access your contacts, microphone, camera, location, and notifications?",
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 28),
-                // Bottom Action Buttons (DENY / ALLOW)
+                // Bottom Action Buttons
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -269,11 +291,13 @@ class _PermissionDialogState extends State<PermissionDialog> {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                       child: Text(
-                        "DENY",
+                        isFempreneur ? "Not Now" : "DENY",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AppColor.primary,
+                          color: isFempreneur
+                              ? (isDark ? Colors.white70 : const Color(0xFF6B7280))
+                              : AppColor.primary,
                           letterSpacing: 0.6,
                         ),
                       ),
@@ -299,9 +323,9 @@ class _PermissionDialogState extends State<PermissionDialog> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              "ALLOW",
-                              style: TextStyle(
+                          : Text(
+                              isFempreneur ? "Continue" : "ALLOW",
+                              style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.6,
