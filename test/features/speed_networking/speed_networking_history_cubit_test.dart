@@ -113,31 +113,6 @@ void main() {
     await cubit.close();
   });
 
-  test('phone-only sessions keep cached numbers while the server re-checks them', () async {
-    final summary = _FakeSummary();
-    final cubit = SpeedNetworkingHistoryCubit(
-      getHistory: _FakeHistory({
-        1: _page(1, [
-          {..._ev('local', peers: 2), '_local_only': true},
-        ], hasMore: false),
-      }),
-      getSummary: summary,
-    );
-
-    unawaited(cubit.load());
-    await _settle();
-    final before = cubit.state.visibleItems.single;
-    expect(summary.requested, ['local']);
-    expect(SpeedNetworkingHistoryMetrics.meetsCount(before), 2, reason: 'cached numbers shown');
-
-    summary.complete('local', 3);
-    await _settle();
-    final after = cubit.state.visibleItems.single;
-    expect(SpeedNetworkingHistoryMetrics.meetsCount(after), 3, reason: 'server numbers win');
-    expect(after.containsKey('_local_only'), isFalse);
-    await cubit.close();
-  });
-
   test('loadMore appends the next page and skips duplicates', () async {
     final history = _FakeHistory({
       1: _page(1, [_ev('a', peers: 1), _ev('b', peers: 1)], hasMore: true),

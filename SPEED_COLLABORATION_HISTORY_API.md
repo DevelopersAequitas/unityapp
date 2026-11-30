@@ -25,21 +25,18 @@ GET /speed-networking/events/abf2062e-…/summary          404
 
 The 404s are events that were deleted on the server.
 
-### 1.1 Bug: `/history` does not return all of the user's sessions
+### 1.1 Status on dev (verified 30 Nov 2026)
 
-On a dev account with many past sessions, `GET /speed-networking/history?page=1&per_page=15` returns **only 1 event**, yet `GET /speed-networking/events/{id}/summary` returns **200 with real data** for ~10 other events the same user took part in. The app has been hiding this by merging sessions it saved on the phone, which means:
+`GET /speed-networking/history` on `devunity` already returns the format in section 3: `meta`, `totals`, and per-item `summary` counts. With it, the app makes **one** request and **no** `/summary` calls.
 
-- a user who reinstalls the app, or logs in on a new phone, sees almost no history;
-- every phone-only session costs an extra `/summary` call to check it still exists.
-
-**Fix:** section 3.2 — `/history` must return **every** event the user participated in.
+Checked with a dev account: `/history` returned 1 event (`test 8`, 2 peers met). The 10 older events that used to appear in the app all return `/summary` with **0 peers met**, so the server is correct to leave them out. The app had been showing them from sessions recorded locally on the phone; it now trusts the server whenever `/history` succeeds.
 
 ## 2. What the app does now (already shipped on our side)
 
 - History screen makes **one** request for page 1 and shows the list immediately.
 - Infinite scroll requests `page=2, 3, …` with `per_page=15`.
 - If an item has **no counts**, the app loads that event's `/summary` lazily in the background (max 3 in parallel) and fills the card in. Events whose `/summary` returns **404** are removed from the list.
-- Until 1.1 is fixed, page 1 also lists sessions saved on the phone that `/history` did not return, and re-checks each of them with `/summary` in the background (404 → removed from the list and the phone's cache).
+- When `/history` succeeds it is the source of truth. Sessions cached on the phone are used only offline.
 - If the response includes a `totals` object, the "All-time summary" card uses it. Without it, the app can only sum the pages loaded so far, which is wrong once there is more than one page.
 
 As soon as the backend returns the counts inline (section 3), the app makes **zero** `/summary` calls on this screen — no app release needed, it already reads these fields.
@@ -62,7 +59,7 @@ Authorization: Bearer <token>
 
 ### 3.2 Which events to return
 
-- **All** events the **current user participated in** (has at least one match row as `user_a_id` or `user_b_id`) — not only the latest one (see 1.1).
+- **All** events the **current user participated in** (has at least one match row as `user_a_id` or `user_b_id`).
 - Only **completed / ended** events (`status` completed, or `actual_end_time` not null). The live event is not history.
 - **Exclude deleted or cancelled events.** The app must never receive an event whose `/summary` would return 404.
 - Order: newest first (`actual_end_time` desc, fallback `scheduled_start_time` desc).
@@ -155,7 +152,7 @@ Empty history: `"data": []`, `meta.total: 0`, all totals `0`, HTTP 200 (not 404)
 
 ## 6. Acceptance checklist
 
-- [ ] For a user with N past sessions, `meta.total == N` and paging through returns all N (today: 1 returned while ~10 exist).
+- [ ] For a user with N past sessions with meetings, `meta.total == N` and paging through returns all N.
 - [ ] `/history?page=1&per_page=15` returns at most 15 items, newest first, with `meta` and `totals`.
 - [ ] Every item has `summary.peers_met_count`, `qualifying_peers_count`, `life_impact_earned`, `coins_earned`.
 - [ ] For any event, these counts equal the same fields from `/events/{id}/summary`.

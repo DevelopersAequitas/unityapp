@@ -59,12 +59,10 @@ abstract final class SpeedNetworkingHistoryMetrics {
     return 0;
   }
 
-  /// Whether the item's summary should be (re)loaded in the background:
-  /// it has no counts yet, or it is a session only this phone knows about
-  /// that the server must confirm (a 404 means it was deleted).
+  /// Whether the item lacks the counts needed to render its card, so its
+  /// summary should be loaded in the background.
   static bool needsSummary(Map<String, dynamic> item) =>
-      item['summary_loaded'] != true &&
-      (meetsCount(item) == 0 || item['_local_only'] == true);
+      item['summary_loaded'] != true && meetsCount(item) == 0;
 
   static int qualifyingCount(Map<String, dynamic> item) {
     final s = _summary(item);
@@ -123,8 +121,7 @@ abstract final class SpeedNetworkingHistoryMetrics {
         summary.qualifyingPeersCount ??
         summary.interactedPeers.where((p) => p.isQualifiedForRewards).length;
     return {
-      for (final e in item.entries)
-        if (e.key != '_local_only') e.key: e.value,
+      ...item,
       'summary_loaded': true,
       'summary': {
         if (existing != null) ...Map<String, dynamic>.from(existing),

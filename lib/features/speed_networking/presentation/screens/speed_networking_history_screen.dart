@@ -473,10 +473,7 @@ class _SpeedNetworkingHistoryScreenState
                     isDark,
                     textPrimary,
                     textSecondary,
-                    // Cards that already show (cached) numbers keep them while
-                // the server re-checks them in the background.
-                isSummaryLoading: state.isSummaryLoading(item) &&
-                    _extractMeetsCount(item) == 0,
+                    isSummaryLoading: state.isSummaryLoading(item),
                   ),
                 );
               }),
