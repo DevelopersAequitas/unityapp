@@ -2251,15 +2251,10 @@ class SpeedNetworkingRemoteDataSourceImpl
           '';
       if (id.isEmpty) continue;
       if (!mergedById.containsKey(id)) {
-        // Page 1 also lists sessions this phone recorded that the server's
-        // history did not return. Online they are flagged `_local_only` so the
-        // screen re-checks them via /summary (a 404 removes them for good).
-        if (page == 1) {
-          mergedById[id] = {
-            ...cached,
-            if (apiSucceeded) '_local_only': true,
-          };
-        }
+        // Offline only: a successful API page is the source of truth. The
+        // cache can hold sessions recorded on this phone that the server has
+        // no meetings for, so it must not add cards when online.
+        if (useCacheAsSource) mergedById[id] = cached;
       } else {
         // Enrich API item with cached peers if API list item omitted interacted_peers
         final existing = mergedById[id]!;
@@ -2374,9 +2369,7 @@ class SpeedNetworkingRemoteDataSourceImpl
         summaryMap['peers_met'],
         summaryMap['peers'],
       ].any((v) => v is List && v.isNotEmpty);
-      final awaitsSummary = !useCacheAsSource &&
-          entry['_local_only'] != true &&
-          !arrivedWithPeerData;
+      final awaitsSummary = !useCacheAsSource && !arrivedWithPeerData;
       if (finalPeers.isEmpty && reportedCount <= 0 && !awaitsSummary) {
         continue;
       }
@@ -2456,9 +2449,6 @@ class SpeedNetworkingRemoteDataSourceImpl
     List<Map<String, dynamic>> items, {
     required bool replaceAll,
   }) async {
-    items = [
-      for (final e in items) Map<String, dynamic>.from(e)..remove('_local_only'),
-    ];
     if (replaceAll) {
       await _saveCachedHistory(items);
       return;

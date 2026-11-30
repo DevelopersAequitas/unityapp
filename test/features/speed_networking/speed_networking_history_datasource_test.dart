@@ -36,6 +36,7 @@ class _MemCache implements CacheStore {
 /// Server knows only `ev_new`; `ev_deleted` was deleted on the server.
 class _Server implements HttpClientAdapter {
   final List<String> paths = [];
+  bool failHistory = false;
   @override
   void close({bool force = false}) {}
 
@@ -44,7 +45,10 @@ class _Server implements HttpClientAdapter {
     paths.add(o.path);
     var status = 200;
     Object body = {'status': 'success', 'data': {}};
-    if (o.path.endsWith('/history')) {
+    if (o.path.endsWith('/history') && failHistory) {
+      status = 500;
+      body = {'status': 'error', 'message': 'Server error'};
+    } else if (o.path.endsWith('/history')) {
       body = {
         'status': 'success',
         'data': [
@@ -59,6 +63,9 @@ class _Server implements HttpClientAdapter {
     } else if (o.path.contains('ev_deleted')) {
       status = 404;
       body = {'status': 'error', 'message': 'Speed Collaboration event not found.'};
+    } else if (!o.path.endsWith('/summary')) {
+      status = 404; // unknown routes, e.g. legacy history fallbacks
+      body = {'status': 'error', 'message': 'Not found'};
     }
     return ResponseBody.fromString(jsonEncode(body), status,
         headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
@@ -92,21 +99,26 @@ void main() {
     ]);
   });
 
-  test('page 1 = server sessions + phone-only sessions, newest first, one request', () async {
+  test('online: the server list is the source of truth, one request', () async {
     final page = await ds.getHistory(page: 1, perPage: 15);
 
-    expect(page.items.map((e) => e['event_id']), ['ev_new', 'ev_deleted', 'ev_old']);
-    expect(page.items.first['_local_only'], isNull);
-    expect(page.items[1]['_local_only'], isTrue, reason: 'needs a server check');
-    expect(server.paths.where((p) => p.contains('/summary')), isEmpty,
-        reason: 'no per-event summary calls while loading the list');
-    expect(server.paths.length, 1);
+    expect(page.items.map((e) => e['event_id']), ['ev_new'],
+        reason: 'sessions only cached on the phone are not added online');
+    expect(server.paths, ['/speed-networking/history']);
 
     final cached = await cache.get<List>(AppCacheBoxes.appCacheBox, _historyKey);
-    expect(cached!.any((e) => (e as Map).containsKey('_local_only')), isFalse);
+    expect(cached!.map((e) => (e as Map)['event_id']), ['ev_new'],
+        reason: 'complete history from the server replaces the offline cache');
   });
 
-  test('page 2+ never re-adds phone-only sessions', () async {
+  test('offline: falls back to the cached sessions on page 1', () async {
+    server.failHistory = true;
+    final page = await ds.getHistory(page: 1, perPage: 15);
+    expect(page.items.map((e) => e['event_id']), ['ev_deleted', 'ev_old']);
+    expect(page.hasMore, isFalse);
+  });
+
+  test('page 2 returns only that server page', () async {
     final page = await ds.getHistory(page: 2, perPage: 15);
     expect(page.items.map((e) => e['event_id']), ['ev_new']);
   });
