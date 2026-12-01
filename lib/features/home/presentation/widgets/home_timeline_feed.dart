@@ -37,7 +37,7 @@ class _HomeTimelineFeedState extends State<HomeTimelineFeed> {
             posts.isNotEmpty &&
             _lastItems!.first.id != posts.first.id)) {
       _lastItems = List.from(posts);
-      _composedFeed = _composer.composeFeed(posts: posts);
+      _composedFeed = _composer.composeFeedFromContext(context, posts: posts);
     }
     return _composedFeed;
   }
@@ -122,4 +122,3 @@ class _HomeTimelineFeedState extends State<HomeTimelineFeed> {
     );
   }
 }
-

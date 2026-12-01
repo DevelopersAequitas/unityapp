@@ -7,13 +7,34 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 
 /// Configuration flags for the 5 interactive timeline cards.
+/// Configuration flags for the interactive timeline cards.
 /// Driven dynamically by Admin Panel toggles from the backend.
 class TimelineCardsConfig {
+  // Legacy / foundational cards
   final bool profileCompletionEnabled;
   final bool youCanHelpEnabled;
   final bool eventsSpotlightEnabled;
   final bool circleVacancyEnabled;
   final bool suggestedPeersEnabled;
+
+  // 17 Timeline Widget Designs
+  final bool featuredPeerBusinessEnabled;
+  final bool welcomeNewestPeersEnabled;
+  final bool sameBusinessAnotherCityEnabled;
+  final bool peerEarnedTitleEnabled;
+  final bool beFirstToReplyEnabled;
+  final bool quickPulsePollEnabled;
+  final bool circlePhotoWallEnabled;
+  final bool nextImpactTitleEnabled;
+  final bool businessAnniversaryEnabled;
+  final bool recordIntroVideoEnabled;
+  final bool meetPeerOnVideoEnabled;
+  final bool meetAreaLeadersEnabled;
+  final bool messageFromFounderEnabled;
+  final bool vyapaarJagatStoryEnabled;
+  final bool impactTournamentEnabled;
+  final bool peersStoreShowcaseEnabled;
+  final bool inviteJoinedEnabled;
 
   const TimelineCardsConfig({
     this.profileCompletionEnabled = true,
@@ -21,6 +42,24 @@ class TimelineCardsConfig {
     this.eventsSpotlightEnabled = true,
     this.circleVacancyEnabled = true,
     this.suggestedPeersEnabled = true,
+    // 17 Widgets defaults
+    this.featuredPeerBusinessEnabled = true,
+    this.welcomeNewestPeersEnabled = true,
+    this.sameBusinessAnotherCityEnabled = true,
+    this.peerEarnedTitleEnabled = true,
+    this.beFirstToReplyEnabled = true,
+    this.quickPulsePollEnabled = true,
+    this.circlePhotoWallEnabled = true,
+    this.nextImpactTitleEnabled = true,
+    this.businessAnniversaryEnabled = true,
+    this.recordIntroVideoEnabled = true,
+    this.meetPeerOnVideoEnabled = true,
+    this.meetAreaLeadersEnabled = true,
+    this.messageFromFounderEnabled = true,
+    this.vyapaarJagatStoryEnabled = true,
+    this.impactTournamentEnabled = true,
+    this.peersStoreShowcaseEnabled = true,
+    this.inviteJoinedEnabled = true,
   });
 
   @override
@@ -32,15 +71,51 @@ class TimelineCardsConfig {
           youCanHelpEnabled == other.youCanHelpEnabled &&
           eventsSpotlightEnabled == other.eventsSpotlightEnabled &&
           circleVacancyEnabled == other.circleVacancyEnabled &&
-          suggestedPeersEnabled == other.suggestedPeersEnabled;
+          suggestedPeersEnabled == other.suggestedPeersEnabled &&
+          featuredPeerBusinessEnabled == other.featuredPeerBusinessEnabled &&
+          welcomeNewestPeersEnabled == other.welcomeNewestPeersEnabled &&
+          sameBusinessAnotherCityEnabled ==
+              other.sameBusinessAnotherCityEnabled &&
+          peerEarnedTitleEnabled == other.peerEarnedTitleEnabled &&
+          beFirstToReplyEnabled == other.beFirstToReplyEnabled &&
+          quickPulsePollEnabled == other.quickPulsePollEnabled &&
+          circlePhotoWallEnabled == other.circlePhotoWallEnabled &&
+          nextImpactTitleEnabled == other.nextImpactTitleEnabled &&
+          businessAnniversaryEnabled == other.businessAnniversaryEnabled &&
+          recordIntroVideoEnabled == other.recordIntroVideoEnabled &&
+          meetPeerOnVideoEnabled == other.meetPeerOnVideoEnabled &&
+          meetAreaLeadersEnabled == other.meetAreaLeadersEnabled &&
+          messageFromFounderEnabled == other.messageFromFounderEnabled &&
+          vyapaarJagatStoryEnabled == other.vyapaarJagatStoryEnabled &&
+          impactTournamentEnabled == other.impactTournamentEnabled &&
+          peersStoreShowcaseEnabled == other.peersStoreShowcaseEnabled &&
+          inviteJoinedEnabled == other.inviteJoinedEnabled;
 
   @override
-  int get hashCode =>
-      profileCompletionEnabled.hashCode ^
-      youCanHelpEnabled.hashCode ^
-      eventsSpotlightEnabled.hashCode ^
-      circleVacancyEnabled.hashCode ^
-      suggestedPeersEnabled.hashCode;
+  int get hashCode => Object.hashAll([
+    profileCompletionEnabled,
+    youCanHelpEnabled,
+    eventsSpotlightEnabled,
+    circleVacancyEnabled,
+    suggestedPeersEnabled,
+    featuredPeerBusinessEnabled,
+    welcomeNewestPeersEnabled,
+    sameBusinessAnotherCityEnabled,
+    peerEarnedTitleEnabled,
+    beFirstToReplyEnabled,
+    quickPulsePollEnabled,
+    circlePhotoWallEnabled,
+    nextImpactTitleEnabled,
+    businessAnniversaryEnabled,
+    recordIntroVideoEnabled,
+    meetPeerOnVideoEnabled,
+    meetAreaLeadersEnabled,
+    messageFromFounderEnabled,
+    vyapaarJagatStoryEnabled,
+    impactTournamentEnabled,
+    peersStoreShowcaseEnabled,
+    inviteJoinedEnabled,
+  ]);
 
   /// Robust JSON parser that handles:
   /// - Direct Maps
@@ -238,12 +313,150 @@ class TimelineCardsConfig {
       'match_suggestions',
     ]);
 
+    // ── 17 Timeline Widgets Lookups ──────────────────────────────────────────
+    final featVal = findVal([
+      'featured_peer_business_enabled',
+      'featuredPeerBusinessEnabled',
+      'featured_business_enabled',
+      'featured_business',
+    ]);
+
+    final welcomeVal = findVal([
+      'welcome_newest_peers_enabled',
+      'welcomeNewestPeersEnabled',
+      'newest_peers_enabled',
+      'welcome_peers',
+    ]);
+
+    final sameBizVal = findVal([
+      'same_business_another_city_enabled',
+      'sameBusinessAnotherCityEnabled',
+      'cross_city_peers_enabled',
+      'same_business_cross_city',
+    ]);
+
+    final titleEarnedVal = findVal([
+      'peer_earned_title_enabled',
+      'peerEarnedTitleEnabled',
+      'milestone_celebration_enabled',
+      'peer_title_earned',
+    ]);
+
+    final firstReplyVal = findVal([
+      'be_first_to_reply_enabled',
+      'beFirstToReplyEnabled',
+      'unanswered_asks_enabled',
+      'first_reply_card',
+    ]);
+
+    final pollVal = findVal([
+      'quick_pulse_poll_enabled',
+      'quickPulsePollEnabled',
+      'pulse_poll_enabled',
+      'timeline_poll',
+    ]);
+
+    final photoWallVal = findVal([
+      'circle_photo_wall_enabled',
+      'circlePhotoWallEnabled',
+      'meeting_photos_enabled',
+      'photo_wall',
+    ]);
+
+    final nextTitleVal = findVal([
+      'next_impact_title_enabled',
+      'nextImpactTitleEnabled',
+      'impact_progress_ring_enabled',
+      'impact_title_progress',
+    ]);
+
+    final annivVal = findVal([
+      'business_anniversary_enabled',
+      'businessAnniversaryEnabled',
+      'anniversary_celebration_enabled',
+      'company_anniversary',
+    ]);
+
+    final recVideoVal = findVal([
+      'record_intro_video_enabled',
+      'recordIntroVideoEnabled',
+      'record_video_prompt_enabled',
+      'intro_video_prompt',
+    ]);
+
+    final meetVideoVal = findVal([
+      'meet_peer_on_video_enabled',
+      'meetPeerOnVideoEnabled',
+      'inline_shorts_enabled',
+      'feed_video_player',
+    ]);
+
+    final areaLeadersVal = findVal([
+      'meet_area_leaders_enabled',
+      'meetAreaLeadersEnabled',
+      'regional_leaders_enabled',
+      'area_leaders_rail',
+    ]);
+
+    final founderMsgVal = findVal([
+      'message_from_founder_enabled',
+      'messageFromFounderEnabled',
+      'founder_message_enabled',
+      'ceo_monthly_message',
+    ]);
+
+    final vyapaarVal = findVal([
+      'vyapaarjagat_story_enabled',
+      'vyapaarJagatStoryEnabled',
+      'pr_stories_enabled',
+      'media_feature_card',
+    ]);
+
+    final tournamentVal = findVal([
+      'impact_tournament_enabled',
+      'impactTournamentEnabled',
+      'tournament_leaderboard_enabled',
+      'circle_tournament',
+    ]);
+
+    final storeVal = findVal([
+      'peers_store_showcase_enabled',
+      'peersStoreShowcaseEnabled',
+      'store_showcase_enabled',
+      'store_product_rail',
+    ]);
+
+    final inviteJoinedVal = findVal([
+      'invite_joined_enabled',
+      'inviteJoinedEnabled',
+      'referral_joined_enabled',
+      'invite_celebration',
+    ]);
+
     return TimelineCardsConfig(
       profileCompletionEnabled: parseBool(profileVal, true),
       youCanHelpEnabled: parseBool(helpVal, true),
       eventsSpotlightEnabled: parseBool(eventVal, true),
       circleVacancyEnabled: parseBool(circleVal, true),
       suggestedPeersEnabled: parseBool(peerVal, true),
+      // 17 widgets
+      featuredPeerBusinessEnabled: parseBool(featVal, true),
+      welcomeNewestPeersEnabled: parseBool(welcomeVal, true),
+      sameBusinessAnotherCityEnabled: parseBool(sameBizVal, true),
+      peerEarnedTitleEnabled: parseBool(titleEarnedVal, true),
+      beFirstToReplyEnabled: parseBool(firstReplyVal, true),
+      quickPulsePollEnabled: parseBool(pollVal, true),
+      circlePhotoWallEnabled: parseBool(photoWallVal, true),
+      nextImpactTitleEnabled: parseBool(nextTitleVal, true),
+      businessAnniversaryEnabled: parseBool(annivVal, true),
+      recordIntroVideoEnabled: parseBool(recVideoVal, true),
+      meetPeerOnVideoEnabled: parseBool(meetVideoVal, true),
+      meetAreaLeadersEnabled: parseBool(areaLeadersVal, true),
+      messageFromFounderEnabled: parseBool(founderMsgVal, true),
+      vyapaarJagatStoryEnabled: parseBool(vyapaarVal, true),
+      impactTournamentEnabled: parseBool(tournamentVal, true),
+      peersStoreShowcaseEnabled: parseBool(storeVal, true),
+      inviteJoinedEnabled: parseBool(inviteJoinedVal, true),
     );
   }
 
@@ -253,6 +466,24 @@ class TimelineCardsConfig {
     'events_spotlight_enabled': eventsSpotlightEnabled,
     'circle_vacancy_enabled': circleVacancyEnabled,
     'suggested_peers_enabled': suggestedPeersEnabled,
+    // 17 widgets
+    'featured_peer_business_enabled': featuredPeerBusinessEnabled,
+    'welcome_newest_peers_enabled': welcomeNewestPeersEnabled,
+    'same_business_another_city_enabled': sameBusinessAnotherCityEnabled,
+    'peer_earned_title_enabled': peerEarnedTitleEnabled,
+    'be_first_to_reply_enabled': beFirstToReplyEnabled,
+    'quick_pulse_poll_enabled': quickPulsePollEnabled,
+    'circle_photo_wall_enabled': circlePhotoWallEnabled,
+    'next_impact_title_enabled': nextImpactTitleEnabled,
+    'business_anniversary_enabled': businessAnniversaryEnabled,
+    'record_intro_video_enabled': recordIntroVideoEnabled,
+    'meet_peer_on_video_enabled': meetPeerOnVideoEnabled,
+    'meet_area_leaders_enabled': meetAreaLeadersEnabled,
+    'message_from_founder_enabled': messageFromFounderEnabled,
+    'vyapaarjagat_story_enabled': vyapaarJagatStoryEnabled,
+    'impact_tournament_enabled': impactTournamentEnabled,
+    'peers_store_showcase_enabled': peersStoreShowcaseEnabled,
+    'invite_joined_enabled': inviteJoinedEnabled,
   };
 }
 

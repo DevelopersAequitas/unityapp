@@ -34,7 +34,6 @@ class CircleOpenCategoryFeedCard extends StatelessWidget {
     this.onDismiss,
   });
 
-  bool get _isMatch => !isUserMember && isUserCategoryMatch == true;
 
   String get _resolvedCircleName {
     if (circleName != null && circleName!.isNotEmpty) return circleName!;
@@ -116,7 +115,8 @@ class CircleOpenCategoryFeedCard extends StatelessWidget {
     final photoUrl = _resolvedPhotoUrl;
 
     final cleanCat = catName.trim();
-    final isGenericCategory = cleanCat.isEmpty ||
+    final isGenericCategory =
+        cleanCat.isEmpty ||
         cleanCat.toLowerCase() == 'member' ||
         cleanCat.toLowerCase() == 'user' ||
         cleanCat.toLowerCase() == 'peer';
@@ -351,7 +351,9 @@ class CircleOpenCategoryFeedCard extends StatelessWidget {
 
                             // Vacant Category Name
                             Text(
-                              hasRealCategory ? displayCategory : 'Open Industry Seat',
+                              hasRealCategory
+                                  ? displayCategory
+                                  : 'Open Industry Seat',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
