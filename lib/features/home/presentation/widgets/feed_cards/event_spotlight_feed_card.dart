@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
@@ -416,7 +416,7 @@ class EventSpotlightFeedCard extends StatelessWidget {
                       Icon(Icons.calendar_month_rounded,
                           color: Colors.white, size: 15),
                       SizedBox(width: 6),
-                      const Text(
+                      Text(
                         'View Event',
                         style: TextStyle(
                           color: Colors.white,

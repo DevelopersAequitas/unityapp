@@ -89,6 +89,7 @@ dependencies:
   agora_token_service: ^0.1.2
   wakelock_plus: ^1.2.8
   material_ui: ^1.11.1
+  youtube_player_flutter: ^10.0.2
 
 dependency_overrides:
   video_player_avfoundation: 2.12.4

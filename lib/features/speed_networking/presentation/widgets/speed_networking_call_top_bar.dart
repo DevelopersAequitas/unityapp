@@ -9,6 +9,9 @@ class SpeedNetworkingCallTopBar extends StatelessWidget {
   final int secondsRemaining;
   final VoidCallback onLeave;
   final VoidCallback? onPip;
+  final bool showExtendButton;
+  final bool isExtending;
+  final VoidCallback? onExtend;
 
   const SpeedNetworkingCallTopBar({
     super.key,
@@ -17,6 +20,9 @@ class SpeedNetworkingCallTopBar extends StatelessWidget {
     required this.secondsRemaining,
     required this.onLeave,
     this.onPip,
+    this.showExtendButton = false,
+    this.isExtending = false,
+    this.onExtend,
   });
 
   static CountdownUrgencyState resolveUrgencyState(int secondsRemaining) {
@@ -49,7 +55,12 @@ class SpeedNetworkingCallTopBar extends StatelessWidget {
             ),
           ),
           RepaintBoundary(
-            child: _SmartCountdownPill(secondsRemaining: secondsRemaining),
+            child: _SmartCountdownPill(
+              secondsRemaining: secondsRemaining,
+              showExtendButton: showExtendButton,
+              isExtending: isExtending,
+              onExtend: onExtend,
+            ),
           ),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -90,8 +101,16 @@ class SpeedNetworkingCallTopBar extends StatelessWidget {
 
 class _SmartCountdownPill extends StatefulWidget {
   final int secondsRemaining;
+  final bool showExtendButton;
+  final bool isExtending;
+  final VoidCallback? onExtend;
 
-  const _SmartCountdownPill({required this.secondsRemaining});
+  const _SmartCountdownPill({
+    required this.secondsRemaining,
+    this.showExtendButton = false,
+    this.isExtending = false,
+    this.onExtend,
+  });
 
   @override
   State<_SmartCountdownPill> createState() => _SmartCountdownPillState();
@@ -107,7 +126,7 @@ class _SmartCountdownPillState extends State<_SmartCountdownPill>
     super.initState();
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 650),
     );
     _pulseCurve = CurvedAnimation(
       parent: _pulseController,
@@ -121,10 +140,12 @@ class _SmartCountdownPillState extends State<_SmartCountdownPill>
   @override
   void didUpdateWidget(covariant _SmartCountdownPill oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final oldUrgency =
-        SpeedNetworkingCallTopBar.resolveUrgencyState(oldWidget.secondsRemaining);
-    final newUrgency =
-        SpeedNetworkingCallTopBar.resolveUrgencyState(widget.secondsRemaining);
+    final oldUrgency = SpeedNetworkingCallTopBar.resolveUrgencyState(
+      oldWidget.secondsRemaining,
+    );
+    final newUrgency = SpeedNetworkingCallTopBar.resolveUrgencyState(
+      widget.secondsRemaining,
+    );
     if (oldUrgency != newUrgency) {
       _syncAnimation(newUrgency);
     }
@@ -158,22 +179,29 @@ class _SmartCountdownPillState extends State<_SmartCountdownPill>
 
   String _formatTime(int totalSeconds) {
     final safeSeconds = totalSeconds < 0 ? 0 : totalSeconds;
+    if (safeSeconds < 60) {
+      return '${safeSeconds}s';
+    }
     final m = safeSeconds ~/ 60;
     final s = safeSeconds % 60;
-    final mm = m.toString().padLeft(2, '0');
     final ss = s.toString().padLeft(2, '0');
-    return '$mm:$ss';
+    return '$m:$ss';
   }
 
   @override
   Widget build(BuildContext context) {
-    final urgency =
-        SpeedNetworkingCallTopBar.resolveUrgencyState(widget.secondsRemaining);
+    final urgency = SpeedNetworkingCallTopBar.resolveUrgencyState(
+      widget.secondsRemaining,
+    );
     final timeText = _formatTime(widget.secondsRemaining);
 
-    if (urgency == CountdownUrgencyState.normal ||
+    if ((urgency == CountdownUrgencyState.normal &&
+            !(widget.showExtendButton && widget.onExtend != null)) ||
         urgency == CountdownUrgencyState.expired) {
       return _buildStaticPill(urgency, timeText);
+    }
+    if (!_pulseController.isAnimating) {
+      _pulseController.repeat(reverse: true);
     }
 
     return AnimatedBuilder(
@@ -192,58 +220,115 @@ class _SmartCountdownPillState extends State<_SmartCountdownPill>
         final borderColor = isCritical
             ? const Color(0xFFFF8A80).withValues(alpha: 0.8 + (0.2 * t))
             : AppColor.error.withValues(alpha: 0.45 + (0.4 * t));
-        final contentColor =
-            isCritical ? AppColor.white : const Color(0xFFFF6B6B);
+        final contentColor = isCritical
+            ? AppColor.white
+            : const Color(0xFFFF6B6B);
         final shadowColor = isCritical
             ? const Color(0xFFEF4444).withValues(alpha: 0.45 + (0.25 * t))
             : AppColor.error.withValues(alpha: 0.25 + (0.2 * t));
         final blurRadius = isCritical ? 12.0 + (8.0 * t) : 6.0 + (4.0 * t);
         final spreadRadius = isCritical ? 1.0 + (2.0 * t) : 0.0;
 
+        final isExtendMode = widget.showExtendButton && widget.onExtend != null;
         return Transform.scale(
-          scale: scale,
-          child: Container(
+          scale: isExtendMode ? (1.0 + (0.09 * t)) : scale,
+          child: Opacity(
+            opacity: isExtendMode ? (0.72 + (0.28 * t)) : 1.0,
+            child: Container(
             key: const ValueKey('speed_call_countdown_pill'),
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPad,
-              vertical: verticalPad,
-            ),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: borderColor,
-                width: isCritical ? 1.5 : 1.1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: shadowColor,
-                  blurRadius: blurRadius,
-                  spreadRadius: spreadRadius,
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.timer_outlined,
-                  size: isCritical ? 17 : 16,
-                  color: contentColor,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  timeText,
-                  key: const ValueKey('speed_call_countdown_text'),
-                  style: TextStyle(
-                    color: contentColor,
-                    fontSize: isCritical ? 15 : 13.5,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: isCritical ? 0.6 : 0.2,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+            padding: isExtendMode
+                ? EdgeInsets.zero
+                : EdgeInsets.symmetric(
+                    horizontal: horizontalPad,
+                    vertical: verticalPad,
                   ),
-                ),
-              ],
+            decoration: isExtendMode
+                ? null
+                : BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: borderColor,
+                      width: isCritical ? 1.5 : 1.1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: shadowColor,
+                        blurRadius: blurRadius,
+                        spreadRadius: spreadRadius,
+                      ),
+                    ],
+                  ),
+            child: (widget.showExtendButton && widget.onExtend != null)
+                ? GestureDetector(
+                    onTap: widget.isExtending ? null : widget.onExtend,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: AppColor.brandGradient,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: widget.isExtending
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.timer_outlined,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Extend ($timeText)',
+                                  key: const ValueKey(
+                                    'speed_call_countdown_text',
+                                  ),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.timer_outlined,
+                        size: isCritical ? 21 : 19,
+                        color: contentColor,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        timeText,
+                        key: const ValueKey('speed_call_countdown_text'),
+                        style: TextStyle(
+                          color: contentColor,
+                          fontSize: isCritical ? 20 : 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: isCritical ? 0.8 : 0.4,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
             ),
           ),
         );
@@ -253,46 +338,96 @@ class _SmartCountdownPillState extends State<_SmartCountdownPill>
 
   Widget _buildStaticPill(CountdownUrgencyState urgency, String timeText) {
     final isExpired = urgency == CountdownUrgencyState.expired;
+    final isExtendMode = widget.showExtendButton && widget.onExtend != null;
     return Container(
       key: const ValueKey('speed_call_countdown_pill'),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: isExpired
-            ? AppColor.black.withValues(alpha: 0.65)
-            : AppColor.black.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(20),
-        border: isExpired
-            ? Border.all(
-                color: AppColor.white.withValues(alpha: 0.22),
-                width: 1,
-              )
-            : null,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.timer_outlined,
-            size: 16,
-            color: isExpired
-                ? AppColor.white.withValues(alpha: 0.72)
-                : AppColor.white,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            timeText,
-            key: const ValueKey('speed_call_countdown_text'),
-            style: TextStyle(
+      padding: isExtendMode
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+      decoration: isExtendMode
+          ? null
+          : BoxDecoration(
               color: isExpired
-                  ? AppColor.white.withValues(alpha: 0.72)
-                  : AppColor.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              fontFeatures: const [FontFeature.tabularFigures()],
+                  ? AppColor.black.withValues(alpha: 0.72)
+                  : AppColor.black.withValues(alpha: 0.68),
+              borderRadius: BorderRadius.circular(24),
+              border: isExpired
+                  ? Border.all(
+                      color: AppColor.white.withValues(alpha: 0.22),
+                      width: 1,
+                    )
+                  : null,
             ),
-          ),
-        ],
-      ),
+      child: (widget.showExtendButton && widget.onExtend != null)
+          ? GestureDetector(
+              onTap: widget.isExtending ? null : widget.onExtend,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  gradient: AppColor.brandGradient,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: widget.isExtending
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.timer_outlined,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Extend ($timeText)',
+                            key: const ValueKey('speed_call_countdown_text'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.timer_outlined,
+                  size: 20,
+                  color: isExpired
+                      ? AppColor.white.withValues(alpha: 0.72)
+                      : AppColor.white,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  timeText,
+                  key: const ValueKey('speed_call_countdown_text'),
+                  style: TextStyle(
+                    color: isExpired
+                        ? AppColor.white.withValues(alpha: 0.72)
+                        : AppColor.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

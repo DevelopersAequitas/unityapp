@@ -36,7 +36,7 @@ class SpeedNetworkingTopActionBar extends StatelessWidget {
             child: _TopActionButton(
               icon: Icons.history_rounded,
               iconColor: AppColor.primaryBlue,
-              label: 'Collaboration History',
+              label: 'Networking History',
               onTap: () => AppRouter.toSpeedNetworkingHistory(context),
             ),
           ),
@@ -64,8 +64,9 @@ class _TopActionButton extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
     return Material(
       color: surface,

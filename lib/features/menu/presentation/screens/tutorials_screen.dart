@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'tutorial_video_player_screen.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
@@ -68,12 +68,16 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
     }
   }
 
-  Future<void> _openTutorial(String url) async {
+  void _openTutorial(String url, {String title = ''}) {
     if (url.isEmpty) return;
-    final uri = Uri.tryParse(url);
-    if (uri != null && await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TutorialVideoPlayerScreen(
+          title: title,
+          videoUrl: url,
+        ),
+      ),
+    );
   }
 
   @override
@@ -191,7 +195,10 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
 
         return TutorialVideoCard(
           tutorial: item,
-          onTap: () => _openTutorial(url),
+          onTap: () => _openTutorial(
+            url,
+            title: item['title']?.toString() ?? 'Tutorial',
+          ),
         );
       },
     );

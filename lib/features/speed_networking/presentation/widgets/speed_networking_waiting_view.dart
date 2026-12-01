@@ -80,16 +80,16 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
         ? AppConfig.current.logoPath
         : 'assets/logo/peers_global_logo.png';
 
-    final int displayInMeetingsCount =
+    final int rawInMeetingsCount =
         widget.peersInMeetingsCount ?? widget.attendeesCount;
+    final int displayInMeetingsCount =
+    rawInMeetingsCount < 1 ? 1 : rawInMeetingsCount;
     final String countHeadline = displayInMeetingsCount == 1
         ? 'Peer is currently in a meeting'
         : 'Peers are currently in meetings';
 
     final media = MediaQuery.sizeOf(context);
-    final isMiniWindow =
-        SpeedNetworkingPipService.instance.isInPip ||
-        (media.height < 520 && media.width < 340);
+    final isMiniWindow = media.height < 500 || media.width < 320;
 
     if (isMiniWindow) {
       return Scaffold(
@@ -107,8 +107,9 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                     height: 28,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(AppColor.primaryPink),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColor.primaryPink,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),

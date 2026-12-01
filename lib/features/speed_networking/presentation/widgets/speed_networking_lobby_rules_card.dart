@@ -53,7 +53,7 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'How Speed Networking Works',
+            'How Speed Networking Works?',
             style: AppTypography.titleMedium.copyWith(
               fontWeight: FontWeight.w600,
               color: textPrimary,
