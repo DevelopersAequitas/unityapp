@@ -178,6 +178,7 @@ class _SpeedNetworkingCompletedViewState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SpeedNetworkingSummaryShareSection(
+                          eventId: widget.eventId,
                           meetingsCount: localQualifying,
                           impactCount: impactCount,
                           formattedCoins: _formatCoins(coinsCount),
