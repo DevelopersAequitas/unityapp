@@ -1,3 +1,4 @@
+import '../entities/speed_networking_history_page_entity.dart';
 import '../entities/peer_profile_entity.dart';
 import '../entities/speed_networking_event_entity.dart';
 import '../entities/speed_networking_heartbeat_entity.dart';
@@ -40,7 +41,10 @@ abstract class SpeedNetworkingRepository {
   Future<void> unblockPeer(String peerId);
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryEntity> getSummary(String eventId);
-  Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15});
+  Future<SpeedNetworkingHistoryPageEntity> getHistory({
+    int page = 1,
+    int perPage = 15,
+  });
   Future<void> saveMeetingNotes({
     required String eventId,
     required String peerId,

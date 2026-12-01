@@ -4,6 +4,7 @@ import '../../../../app/app_config.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/responsive_container.dart';
+import '../../services/speed_networking_pip_service.dart';
 
 class SpeedNetworkingWaitingView extends StatefulWidget {
   final int attendeesCount;

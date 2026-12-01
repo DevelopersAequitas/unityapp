@@ -19,7 +19,7 @@ import '../../domain/entities/peer_profile_entity.dart';
 import '../../domain/usecases/save_speed_networking_meeting_notes_usecase.dart';
 import '../bloc/speed_networking_completed_cubit.dart';
 import 'completed/speed_networking_completed_peer_card.dart';
-import 'completed/speed_networking_completed_stats_card.dart';
+import 'completed/speed_networking_summary_share_section.dart';
 import 'completed/speed_networking_meeting_notes_sheet.dart';
 
 class SpeedNetworkingCompletedView extends StatefulWidget {
@@ -164,10 +164,6 @@ class _SpeedNetworkingCompletedViewState
             child: BlocBuilder<SpeedNetworkingCompletedCubit, SpeedNetworkingCompletedState>(
               builder: (context, state) {
                 final peers = state.peers;
-                final meets = peers.isNotEmpty
-                    ? peers.length
-                    : (widget.peersMetCount ??
-                        (widget.roundsCompleted > 0 ? widget.roundsCompleted : 0));
                 final localQualifying = peers.isNotEmpty
                     ? peers.where((p) => p.isQualifiedForRewards).length
                     : (widget.qualifyingPeersCount ??
@@ -181,12 +177,12 @@ class _SpeedNetworkingCompletedViewState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SpeedNetworkingCompletedStatsCard(
-                          peersCount: meets,
+                        SpeedNetworkingSummaryShareSection(
+                          meetingsCount: localQualifying,
                           impactCount: impactCount,
                           formattedCoins: _formatCoins(coinsCount),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 12),
                         Text(
                           'Note: A minimum 2-minute connection is required to log a P2P meeting and earn Life Impact and Coins.',
                           style: AppTypography.bodySmall.copyWith(

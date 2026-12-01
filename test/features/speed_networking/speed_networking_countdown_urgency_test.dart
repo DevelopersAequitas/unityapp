@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unity_app/features/speed_networking/domain/entities/speed_networking_history_page_entity.dart';
 import 'package:unity_app/core/services/agora_rtc_service.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/features/speed_networking/data/models/speed_networking_heartbeat_model.dart';
@@ -204,11 +205,15 @@ class _FakeRepo implements SpeedNetworkingRepository {
   Future<Map<String, dynamic>> registerEvent(String eventId) async => {};
 
   @override
-  Future<List<Map<String, dynamic>>> getHistory({
+  Future<SpeedNetworkingHistoryPageEntity> getHistory({
     int page = 1,
     int perPage = 15,
   }) async =>
-      const [];
+      const SpeedNetworkingHistoryPageEntity(
+        items: [],
+        page: 1,
+        hasMore: false,
+      );
 
   @override
   Future<void> saveMeetingNotes({

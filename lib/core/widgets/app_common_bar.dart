@@ -14,6 +14,21 @@ import '../../features/profile/presentation/bloc/profile_state.dart';
 import '../../features/chat/presentation/bloc/chat_list/chat_list_bloc.dart';
 import '../../features/chat/presentation/bloc/chat_list/chat_list_state.dart';
 
+/// SVG icons used by the app bar action buttons. Each one is a circle badge
+/// drawn with `currentColor`, so its colour comes from [SvgTheme] and follows
+/// light, dark and the forced-dark (Shorts) bar.
+class _AppBarIcons {
+  _AppBarIcons._();
+  static const String qrScanner = 'assets/icons-svg/appbar_qr_scanner.svg';
+  static const String search = 'assets/icons-svg/appbar_search.svg';
+  static const String chat = 'assets/icons-svg/appbar_chat.svg';
+  static const String notification =
+      'assets/icons-svg/appbar_notification.svg';
+}
+
+/// Brand blue lifted for contrast on the dark app bar background.
+const Color _kAppBarIconBlueOnDark = Color(0xFF60A5FA);
+
 /// A reusable AppBar for all tabs and screens in the app.
 ///
 /// - [title] — shown as the screen/tab name (e.g., "Home", "Peers")
@@ -93,6 +108,12 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
         (isForcedDark
             ? Colors.white
             : (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary));
+    // Colour of the circle SVG action icons (QR, search, chat, notifications).
+    final actionIconColor =
+        foregroundColor ??
+        (isForcedDark
+            ? Colors.white
+            : (isDark ? _kAppBarIconBlueOnDark : AppColor.primaryBlue));
     final primaryTextColor =
         foregroundColor ??
         (isForcedDark
@@ -241,21 +262,27 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
             ...?actions,
             if (showQr)
               _IconBtn(
-                svgAsset: 'assets/icons-svg/scanner_blue_badge.svg',
-                color: iconColor,
+                svgAsset: _AppBarIcons.qrScanner,
+                semanticLabel: 'Scan QR code',
+                color: actionIconColor,
                 onTap:
                     onQrTap ??
                     () => Navigator.of(context).pushNamed(AppRoutes.qrCode),
               ),
             if (showSearch)
               _IconBtn(
-                svgAsset: 'assets/icons-svg/search_blue_badge.svg',
-                color: iconColor,
+                svgAsset: _AppBarIcons.search,
+                semanticLabel: 'Search',
+                color: actionIconColor,
                 onTap: onSearchTap,
               ),
-            if (showChat) _ChatBtn(iconColor: iconColor, onTap: onChatTap),
+            if (showChat)
+              _ChatBtn(iconColor: actionIconColor, onTap: onChatTap),
             if (showNotifications)
-              _NotificationBtn(iconColor: iconColor, onTap: onNotificationsTap),
+              _NotificationBtn(
+                iconColor: actionIconColor,
+                onTap: onNotificationsTap,
+              ),
             if (showProfile)
               BlocBuilder<AuthBloc, AuthState>(
                 buildWhen: (prev, curr) => prev.user != curr.user,
@@ -313,9 +340,15 @@ class _LogoTitle extends StatelessWidget {
 
 class _IconBtn extends StatelessWidget {
   final String? svgAsset;
+  final String? semanticLabel;
   final Color color;
   final VoidCallback? onTap;
-  const _IconBtn({this.svgAsset, required this.color, this.onTap});
+  const _IconBtn({
+    this.svgAsset,
+    this.semanticLabel,
+    required this.color,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -327,7 +360,13 @@ class _IconBtn extends StatelessWidget {
         height: kToolbarHeight,
         child: Center(
           child: svgAsset != null
-              ? SvgPicture.asset(svgAsset!, width: 28, height: 28)
+              ? SvgPicture.asset(
+                  svgAsset!,
+                  width: 28,
+                  height: 28,
+                  theme: SvgTheme(currentColor: color),
+                  semanticsLabel: semanticLabel,
+                )
               : const SizedBox.shrink(),
         ),
       ),
@@ -362,9 +401,10 @@ class _ChatBtn extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   SvgPicture.asset(
-                    'assets/icons-svg/chat_whatsapp_blue_dots.svg',
+                    _AppBarIcons.chat,
                     width: 28,
                     height: 28,
+                    theme: SvgTheme(currentColor: iconColor),
                   ),
                   if (unreadCount > 0)
                     Positioned(
@@ -436,9 +476,10 @@ class _NotificationBtn extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   SvgPicture.asset(
-                    'assets/icons-svg/notification_blue_badge.svg',
+                    _AppBarIcons.notification,
                     width: 28,
                     height: 28,
+                    theme: SvgTheme(currentColor: iconColor),
                   ),
                   if (unreadCount > 0)
                     Positioned(

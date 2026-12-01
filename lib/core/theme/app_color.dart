@@ -53,6 +53,12 @@ class AppColor {
   static const Color badgeBlueBg = Color(0xFFEFF6FF);
   static const Color badgePinkBg = Color(0xFFFFF1F2);
 
+  // Celebration creative (shareable marketing image only — not functional UI)
+  static const Color creativeNavy = Color(0xFF151A4F);
+  static const LinearGradient creativeHeadlineGradient = LinearGradient(
+    colors: [Color(0xFF2A1FB8), Color(0xFF6D28D9), Color(0xFFE11D48)],
+  );
+
   // Dark Palette
   static const Color darkBackground = Color(0xFF12141A);
   static const Color darkSurface = Color(0xFF1E222D);

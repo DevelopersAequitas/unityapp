@@ -4,6 +4,7 @@ import '../../../../core/cache/cache_store.dart';
 import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/events/peers_event_bus.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 import '../models/peer_profile_model.dart';
@@ -11,6 +12,7 @@ import '../models/speed_networking_event_model.dart';
 import '../models/speed_networking_heartbeat_model.dart';
 import '../models/speed_networking_match_model.dart';
 import '../models/speed_networking_summary_model.dart';
+import '../models/speed_networking_history_page_model.dart';
 
 abstract class SpeedNetworkingRemoteDataSource {
   Future<SpeedNetworkingEventModel?> getActiveEvent();
@@ -48,7 +50,7 @@ abstract class SpeedNetworkingRemoteDataSource {
   Future<void> unblockPeer(String peerId);
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryModel> getSummary(String eventId);
-  Future<List<Map<String, dynamic>>> getHistory({
+  Future<SpeedNetworkingHistoryPageModel> getHistory({
     int page = 1,
     int perPage = 15,
   });
@@ -1919,9 +1921,25 @@ class SpeedNetworkingRemoteDataSourceImpl
 
   @override
   Future<SpeedNetworkingSummaryModel> getSummary(String eventId) async {
-    final response = await dioClient.dio.get(
-      ApiEndpoints.speedNetworkingSummary(eventId),
-    );
+    final Response<dynamic> response;
+    try {
+      response = await dioClient.dio.get(
+        ApiEndpoints.speedNetworkingSummary(eventId),
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        // Deleted on the server: forget it locally so History stops showing it.
+        await _removeEventFromCachedHistory(eventId);
+        final err = e.error;
+        throw err is ApiException
+            ? err
+            : const ApiException(
+                message: 'Speed Collaboration event not found.',
+                statusCode: 404,
+              );
+      }
+      rethrow;
+    }
 
     final json = response.data is Map
         ? Map<String, dynamic>.from(response.data as Map)
@@ -2176,11 +2194,15 @@ class SpeedNetworkingRemoteDataSourceImpl
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getHistory({
+  Future<SpeedNetworkingHistoryPageModel> getHistory({
     int page = 1,
     int perPage = 15,
   }) async {
+    // One request for the requested page only. Per-event summaries are NOT
+    // fetched here: the history screen loads them lazily after the list shows.
     List<Map<String, dynamic>> apiItems = [];
+    dynamic responseBody;
+    var apiSucceeded = false;
     final candidateEndpoints = <String>[
       ApiEndpoints.speedNetworkingHistory,
       '/speed-networking/my-history',
@@ -2193,131 +2215,14 @@ class SpeedNetworkingRemoteDataSourceImpl
           endpoint,
           queryParameters: {'page': page, 'per_page': perPage},
         );
-        final parsed = _extractHistoryListFromResponse(response.data);
-        if (parsed.isNotEmpty) {
-          apiItems = parsed;
-          break;
-        }
-        // If primary endpoint succeeded with 200 and valid empty list, no need to hit fallbacks
-        if (response.statusCode == 200) {
-          break;
-        }
+        responseBody = response.data;
+        apiItems = _extractHistoryListFromResponse(response.data);
+        apiSucceeded = true;
+        break;
       } catch (_) {
-        // Continue to next candidate endpoint or local/summary fallback
+        // Try the next candidate endpoint, then the offline cache.
       }
     }
-
-    // Discover active/recent speed networking event and sync its summary if participated
-    try {
-      final activeEvent = await getActiveEvent();
-      if (activeEvent != null && activeEvent.id.isNotEmpty) {
-        try {
-          await getSummary(activeEvent.id);
-        } catch (_) {}
-      }
-    } catch (_) {}
-
-    // If API history endpoint was unavailable/empty, also discover speed_networking events from /events/all
-    if (apiItems.isEmpty) {
-      try {
-        final evResp = await dioClient.dio.get(ApiEndpoints.eventsAll);
-        if (evResp.data is Map) {
-          final evData = (evResp.data as Map)['data'];
-          final rawEvents = <Map<String, dynamic>>[];
-          if (evData is List) {
-            for (final item in evData.whereType<Map>()) {
-              rawEvents.add(Map<String, dynamic>.from(item));
-            }
-          } else if (evData is Map) {
-            for (final key in [
-              'past_events',
-              'today_events',
-              'live_events',
-              'upcoming_events',
-              'events',
-              'items',
-              'data',
-            ]) {
-              final list = evData[key];
-              if (list is List) {
-                for (final item in list.whereType<Map>()) {
-                  rawEvents.add(Map<String, dynamic>.from(item));
-                }
-              }
-            }
-          }
-          for (final ev in rawEvents) {
-            final type =
-                (ev['event_type'] ??
-                        ev['event_category'] ??
-                        ev['type'] ??
-                        ev['mode'] ??
-                        '')
-                    .toString()
-                    .toLowerCase();
-            final titleLower = (ev['title'] ?? '').toString().toLowerCase();
-            if (type.contains('speed') ||
-                titleLower.contains('speed networking') ||
-                titleLower.contains('speed networking')) {
-              final model = SpeedNetworkingEventModel.fromJson(ev);
-              if (model.id.isNotEmpty) {
-                await _saveKnownEventMeta(model);
-              }
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    // Hydrate /summary for API history items that omitted inline interacted_peers
-    final hydratedApiIds = <String>{};
-    for (final item in apiItems) {
-      if (hydratedApiIds.length >= 10) break;
-      final eventSub = item['event'] is Map ? item['event'] as Map : null;
-      final evId =
-          (item['event_id'] ??
-                  item['id'] ??
-                  item['_id'] ??
-                  eventSub?['id'] ??
-                  eventSub?['event_id'] ??
-                  '')
-              .toString();
-      if (evId.isEmpty || hydratedApiIds.contains(evId)) continue;
-      final summarySub = item['summary'] is Map ? item['summary'] as Map : null;
-      final inlinePeers =
-          summarySub?['interacted_peers'] ??
-          summarySub?['peers_met'] ??
-          summarySub?['peers'] ??
-          item['interacted_peers'] ??
-          item['peers_met'] ??
-          item['peers'];
-      if (inlinePeers is! List || inlinePeers.isEmpty) {
-        hydratedApiIds.add(evId);
-        try {
-          await getSummary(evId);
-        } catch (_) {}
-      }
-    }
-
-    // Also check any known events in cache and refresh their summary if needed
-    try {
-      final knownMeta = await _getKnownEventsMeta();
-      for (final eventId in knownMeta.keys.take(10)) {
-        final alreadyInApi = apiItems.any(
-          (e) =>
-              (e['event_id']?.toString() ??
-                  e['id']?.toString() ??
-                  (e['event'] is Map ? e['event']['id']?.toString() : '') ??
-                  '') ==
-              eventId,
-        );
-        if (!alreadyInApi) {
-          try {
-            await getSummary(eventId);
-          } catch (_) {}
-        }
-      }
-    } catch (_) {}
 
     final cachedItems = await _getCachedHistory();
     final mergedById = <String, Map<String, dynamic>>{};
@@ -2339,13 +2244,17 @@ class SpeedNetworkingRemoteDataSourceImpl
       }
     }
 
+    final useCacheAsSource = !apiSucceeded && page == 1;
     for (final cached in cachedItems) {
       final id =
           (cached['event_id'] ?? cached['id'] ?? cached['_id'])?.toString() ??
           '';
       if (id.isEmpty) continue;
       if (!mergedById.containsKey(id)) {
-        mergedById[id] = cached;
+        // Offline only: a successful API page is the source of truth. The
+        // cache can hold sessions recorded on this phone that the server has
+        // no meetings for, so it must not add cards when online.
+        if (useCacheAsSource) mergedById[id] = cached;
       } else {
         // Enrich API item with cached peers if API list item omitted interacted_peers
         final existing = mergedById[id]!;
@@ -2449,7 +2358,21 @@ class SpeedNetworkingRemoteDataSourceImpl
           parseInt(entry['total_interactions_count']) ??
           parseInt(summaryMap['total_interactions_count']) ??
           0;
-      if (finalPeers.isEmpty && reportedCount <= 0) continue;
+      // Keep an item that arrived with no peer data at all: the screen loads
+      // its summary lazily. Drop one whose peers were all filtered out
+      // (skipped/blocked), and offline cache entries without data.
+      final arrivedWithPeerData = [
+        entry['interacted_peers'],
+        entry['peers_met'],
+        entry['peers'],
+        summaryMap['interacted_peers'],
+        summaryMap['peers_met'],
+        summaryMap['peers'],
+      ].any((v) => v is List && v.isNotEmpty);
+      final awaitsSummary = !useCacheAsSource && !arrivedWithPeerData;
+      if (finalPeers.isEmpty && reportedCount <= 0 && !awaitsSummary) {
+        continue;
+      }
 
       if (finalPeers.isNotEmpty) {
         entry['interacted_peers'] = finalPeers;
@@ -2466,7 +2389,79 @@ class SpeedNetworkingRemoteDataSourceImpl
       result.add(entry);
     }
 
-    await _saveCachedHistory(result);
-    return result;
+    if (page == 1) {
+      result.sort((a, b) => _historySortDate(b).compareTo(_historySortDate(a)));
+    }
+
+    if (!apiSucceeded) {
+      return SpeedNetworkingHistoryPageModel(
+        items: result,
+        page: page,
+        hasMore: false,
+      );
+    }
+
+    final pageModel = SpeedNetworkingHistoryPageModel.fromResponse(
+      responseBody,
+      items: result,
+      requestedPage: page,
+      perPage: perPage,
+    );
+    await _cacheHistoryPage(result, replaceAll: page == 1 && !pageModel.hasMore);
+    return pageModel;
+  }
+
+  static DateTime _historySortDate(Map<String, dynamic> item) {
+    final ev = item['event'] is Map ? item['event'] as Map : const {};
+    for (final key in const [
+      'actual_end_time',
+      'ended_at',
+      'scheduled_start_time',
+      'actual_start_time',
+      'start_at',
+      'starts_at',
+      'created_at',
+    ]) {
+      final raw = (item[key] ?? ev[key])?.toString();
+      final parsed = raw == null ? null : DateTime.tryParse(raw);
+      if (parsed != null) return parsed;
+    }
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  Future<void> _removeEventFromCachedHistory(String eventId) async {
+    try {
+      final list = await _getCachedHistory();
+      final kept = list
+          .where(
+            (e) =>
+                (e['event_id'] ?? e['id'] ?? e['_id'])?.toString() != eventId,
+          )
+          .toList();
+      if (kept.length != list.length) await _saveCachedHistory(kept);
+    } catch (_) {}
+  }
+
+  /// Upserts a fetched page into the offline history cache. When the server
+  /// returned the complete history ([replaceAll]), the cache is replaced so
+  /// deleted events are pruned.
+  Future<void> _cacheHistoryPage(
+    List<Map<String, dynamic>> items, {
+    required bool replaceAll,
+  }) async {
+    if (replaceAll) {
+      await _saveCachedHistory(items);
+      return;
+    }
+    String idOf(Map<String, dynamic> e) =>
+        (e['event_id'] ?? e['id'] ?? e['_id'])?.toString() ?? '';
+    final byId = <String, Map<String, dynamic>>{
+      for (final e in await _getCachedHistory())
+        if (idOf(e).isNotEmpty) idOf(e): e,
+    };
+    for (final e in items) {
+      if (idOf(e).isNotEmpty) byId[idOf(e)] = e;
+    }
+    await _saveCachedHistory(byId.values.toList());
   }
 }

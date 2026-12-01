@@ -1,5 +1,5 @@
-﻿import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/theme/app_color.dart';
@@ -10,6 +10,9 @@ import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 import '../widgets/speed_networking_completed_view.dart';
+import '../bloc/speed_networking_history_cubit.dart';
+import '../bloc/speed_networking_history_state.dart';
+import '../utils/speed_networking_history_metrics.dart';
 
 class SpeedNetworkingHistoryScreen extends StatefulWidget {
   const SpeedNetworkingHistoryScreen({super.key});
@@ -21,39 +24,30 @@ class SpeedNetworkingHistoryScreen extends StatefulWidget {
 
 class _SpeedNetworkingHistoryScreenState
     extends State<SpeedNetworkingHistoryScreen> {
-  bool _isLoading = true;
-  String? _errorMessage;
-  List<Map<String, dynamic>> _historyEvents = [];
+  late final SpeedNetworkingHistoryCubit _cubit;
 
   @override
   void initState() {
     super.initState();
-    _fetchHistory();
+    _cubit = SpeedNetworkingHistoryCubit(
+      getHistory: AppDependencies.instance.getSpeedNetworkingHistoryUseCase,
+      getSummary: AppDependencies.instance.getSpeedNetworkingSummaryUseCase,
+    )..load();
   }
 
-  Future<void> _fetchHistory() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
 
-    try {
-      final items = await AppDependencies.instance
-          .getSpeedNetworkingHistoryUseCase(page: 1, perPage: 25);
-      final validItems = items.where((item) => _extractMeetsCount(item) > 0).toList();
-      if (!mounted) return;
-      setState(() {
-        _historyEvents = validItems;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _historyEvents = [];
-        _errorMessage = null;
-        _isLoading = false;
-      });
+  /// Loads the next page when the list is scrolled near its end, or when the
+  /// loaded sessions do not fill the screen yet.
+  bool _onScroll(ScrollMetrics metrics) {
+    if (metrics.axis == Axis.vertical && metrics.extentAfter < 400) {
+      _cubit.loadMore();
     }
+    return false;
   }
 
   int _parseInt(dynamic value) {
@@ -69,105 +63,33 @@ class _SpeedNetworkingHistoryScreenState
     );
   }
 
-  int _extractMeetsCount(Map<String, dynamic> item) {
-    final summary = item['summary'] is Map ? item['summary'] as Map : null;
+  int _extractMeetsCount(Map<String, dynamic> item) =>
+      SpeedNetworkingHistoryMetrics.meetsCount(item);
 
-    final rawPeers = summary?['interacted_peers'] ??
-        summary?['peers_met'] ??
-        summary?['peers'] ??
-        item['interacted_peers'] ??
-        item['peers_met'] ??
-        item['peers'];
-    if (rawPeers is List) {
-      return rawPeers.length;
-    }
+  int _extractCoins(Map<String, dynamic> item) =>
+      SpeedNetworkingHistoryMetrics.coins(item);
 
-    final count = _parseInt(item['peers_met_count']) > 0
-        ? _parseInt(item['peers_met_count'])
-        : (_parseInt(item['peers_count']) > 0
-            ? _parseInt(item['peers_count'])
-            : (_parseInt(item['total_peers_met']) > 0
-                ? _parseInt(item['total_peers_met'])
-                : (_parseInt(summary?['rounds_completed']) > 0
-                    ? _parseInt(summary?['rounds_completed'])
-                    : (_parseInt(summary?['peers_met_count']) > 0
-                        ? _parseInt(summary?['peers_met_count'])
-                        : (_parseInt(item['rounds_completed']) > 0
-                            ? _parseInt(item['rounds_completed'])
-                            : (_parseInt(summary?['total_interactions_count']) > 0
-                                ? _parseInt(summary?['total_interactions_count'])
-                                : (_parseInt(item['total_interactions_count']) > 0
-                                    ? _parseInt(item['total_interactions_count'])
-                                    : 0)))))));
-
-    if (count > 0) return count;
-
-    return 0;
-  }
-
-  int _extractQualifyingMeetsCount(Map<String, dynamic> item) {
-    final summary = item['summary'] is Map ? item['summary'] as Map : null;
-    final rawPeers = summary?['interacted_peers'] ??
-        summary?['peers_met'] ??
-        summary?['peers'] ??
-        item['interacted_peers'] ??
-        item['peers_met'] ??
-        item['peers'];
-    if (rawPeers is List) {
-      int qualified = 0;
-      for (final p in rawPeers) {
-        if (p is! Map) continue;
-        final duration = _parseInt(p['interaction_duration_seconds']);
-        final explicitlyUnlogged =
-            p.containsKey('p2p_logged') &&
-            (p['p2p_logged'] == false ||
-                p['p2p_logged'] == 0 ||
-                p['p2p_logged'] == '0');
-        if (duration > 0) {
-          if (duration >= PeerProfileEntity.minQualifyingCallSeconds) {
-            qualified++;
-          }
-        } else if (!explicitlyUnlogged) {
-          qualified++;
-        }
-      }
-      return qualified;
-    }
-    return _extractMeetsCount(item);
-  }
-
-  int _extractCoins(
-    Map<String, dynamic> item,
-    int qualifyingMeets, {
-    int? totalMeets,
-  }) {
-    final calculatedCoins = qualifyingMeets * 3000;
-    if (qualifyingMeets <= 0 ||
-        (totalMeets != null && qualifyingMeets < totalMeets)) {
-      return calculatedCoins;
-    }
-    final summary = item['summary'] is Map ? item['summary'] as Map : null;
-    final rawCoins = _parseInt(
-      summary?['coins_earned'] ??
-          summary?['coins']?['earned'] ??
-          summary?['coins'] ??
-          item['coins_earned'] ??
-          item['coins'],
-    );
-    return rawCoins > 0 ? math.max(rawCoins, calculatedCoins) : calculatedCoins;
-  }
-
-  int _extractImpact(Map<String, dynamic> item, int qualifyingMeets) {
-    return qualifyingMeets;
-  }
+  int _extractImpact(Map<String, dynamic> item) =>
+      SpeedNetworkingHistoryMetrics.impact(item);
 
   String _formatDate(String iso) {
-    final dt = AppDateFormatter.parseEventDateTime(iso) ??
+    final dt =
+        AppDateFormatter.parseEventDateTime(iso) ??
         AppDateFormatter.parseUtc(iso);
     if (dt == null) return '';
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final month = months[dt.month - 1];
     final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
@@ -180,13 +102,14 @@ class _SpeedNetworkingHistoryScreenState
     final summary = item['summary'] is Map<String, dynamic>
         ? item['summary'] as Map<String, dynamic>
         : (item['summary'] is Map
-            ? Map<String, dynamic>.from(item['summary'] as Map)
-            : <String, dynamic>{});
+              ? Map<String, dynamic>.from(item['summary'] as Map)
+              : <String, dynamic>{});
     final eventMap = item['event'] is Map
         ? Map<String, dynamic>.from(item['event'] as Map)
         : null;
 
-    final rawPeers = summary['interacted_peers'] ??
+    final rawPeers =
+        summary['interacted_peers'] ??
         summary['peers_met'] ??
         summary['peers'] ??
         item['interacted_peers'] ??
@@ -222,7 +145,8 @@ class _SpeedNetworkingHistoryScreenState
               pMap['connected'] == false) {
             continue;
           }
-          final rawImpact = pMap['life_impacted_count'] ??
+          final rawImpact =
+              pMap['life_impacted_count'] ??
               pMap['total_life_impact'] ??
               pMap['impact_score'] ??
               pMap['life_impact_score'] ??
@@ -230,51 +154,71 @@ class _SpeedNetworkingHistoryScreenState
               pMap['impact'] ??
               pMap['impact_count'] ??
               pMap['impacts_count'];
-          peers.add(PeerProfileEntity(
-            id: pMap['id']?.toString() ?? '',
-            name: pMap['name']?.toString() ?? pMap['display_name']?.toString() ?? 'Peer',
-            designation: pMap['designation']?.toString() ?? '',
-            company: pMap['company']?.toString() ?? pMap['company_name']?.toString() ?? '',
-            avatarUrl: pMap['avatar_url']?.toString() ?? pMap['profile_photo_url']?.toString() ?? '',
-            city: pMap['city']?.toString() ?? '',
-            bio: pMap['bio']?.toString() ?? '',
-            industry: pMap['industry']?.toString() ?? pMap['category']?.toString() ?? '',
-            skills: (pMap['skills'] is List)
-                ? (pMap['skills'] as List).map((e) => e.toString()).toList()
-                : const [],
-            connectionStatus: pMap['connection_status']?.toString() ?? 'none',
-            impactScore: _parseInt(rawImpact),
-            creativeUrl: pMap['creative_url']?.toString(),
-            p2pMeetingId: pMap['p2p_meeting_id']?.toString(),
-            p2pLogged: pMap['p2p_logged'] == true,
-            round: (pMap['round'] is num) ? (pMap['round'] as num).toInt() : 1,
-            interactionDurationSeconds: (pMap['interaction_duration_seconds'] is num)
-                ? (pMap['interaction_duration_seconds'] as num).toInt()
-                : 0,
-            meetingNotes:
-                (pMap['meeting_notes'] ?? pMap['notes'] ?? pMap['remarks'])
-                    ?.toString(),
-            isFollowing: pMap['is_following'] == true ||
-                pMap['is_following'] == 1 ||
-                pMap['is_following'] == '1' ||
-                pMap['following'] == true,
-          ));
+          peers.add(
+            PeerProfileEntity(
+              id: pMap['id']?.toString() ?? '',
+              name:
+                  pMap['name']?.toString() ??
+                  pMap['display_name']?.toString() ??
+                  'Peer',
+              designation: pMap['designation']?.toString() ?? '',
+              company:
+                  pMap['company']?.toString() ??
+                  pMap['company_name']?.toString() ??
+                  '',
+              avatarUrl:
+                  pMap['avatar_url']?.toString() ??
+                  pMap['profile_photo_url']?.toString() ??
+                  '',
+              city: pMap['city']?.toString() ?? '',
+              bio: pMap['bio']?.toString() ?? '',
+              industry:
+                  pMap['industry']?.toString() ??
+                  pMap['category']?.toString() ??
+                  '',
+              skills: (pMap['skills'] is List)
+                  ? (pMap['skills'] as List).map((e) => e.toString()).toList()
+                  : const [],
+              connectionStatus: pMap['connection_status']?.toString() ?? 'none',
+              impactScore: _parseInt(rawImpact),
+              creativeUrl: pMap['creative_url']?.toString(),
+              p2pMeetingId: pMap['p2p_meeting_id']?.toString(),
+              p2pLogged: pMap['p2p_logged'] == true,
+              round: (pMap['round'] is num)
+                  ? (pMap['round'] as num).toInt()
+                  : 1,
+              interactionDurationSeconds:
+                  (pMap['interaction_duration_seconds'] is num)
+                  ? (pMap['interaction_duration_seconds'] as num).toInt()
+                  : 0,
+              meetingNotes:
+                  (pMap['meeting_notes'] ?? pMap['notes'] ?? pMap['remarks'])
+                      ?.toString(),
+              isFollowing:
+                  pMap['is_following'] == true ||
+                  pMap['is_following'] == 1 ||
+                  pMap['is_following'] == '1' ||
+                  pMap['following'] == true,
+            ),
+          );
         }
       }
     }
 
-    final eventId = (item['event_id'] ??
-            item['id'] ??
-            item['_id'] ??
-            eventMap?['id'] ??
-            eventMap?['event_id'])
-        ?.toString() ??
+    final eventId =
+        (item['event_id'] ??
+                item['id'] ??
+                item['_id'] ??
+                eventMap?['id'] ??
+                eventMap?['event_id'])
+            ?.toString() ??
         '';
-    final eventTitle = (item['title'] ??
-            item['event_title'] ??
-            eventMap?['title'] ??
-            'Speed Networking')
-        .toString();
+    final eventTitle =
+        (item['title'] ??
+                item['event_title'] ??
+                eventMap?['title'] ??
+                'Speed Networking')
+            .toString();
     int? qualifyingPeersCount;
     int? lifeImpactEarned;
     int? coinsEarned;
@@ -313,7 +257,8 @@ class _SpeedNetworkingHistoryScreenState
     final meetsCount = _extractMeetsCount(item);
     final roundsCompleted = peers.isNotEmpty ? peers.length : meetsCount;
 
-    final message = serverMessage ??
+    final message =
+        serverMessage ??
         summary['message']?.toString() ??
         item['message']?.toString() ??
         'Past Speed Networking summary and connections made.';
@@ -336,17 +281,19 @@ class _SpeedNetworkingHistoryScreenState
       ),
     );
     if (mounted) {
-      _fetchHistory();
+      _cubit.load();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return AppGradientBackground(
       child: Scaffold(
@@ -362,27 +309,44 @@ class _SpeedNetworkingHistoryScreenState
           showProfile: false,
         ),
         body: ResponsiveContainer(
-          child: _buildBody(isDark, textPrimary, textSecondary),
+          child:
+              BlocBuilder<
+                SpeedNetworkingHistoryCubit,
+                SpeedNetworkingHistoryState
+              >(
+                bloc: _cubit,
+                builder: (context, state) =>
+                    _buildBody(state, isDark, textPrimary, textSecondary),
+              ),
         ),
       ),
     );
   }
 
-  Widget _buildBody(bool isDark, Color textPrimary, Color textSecondary) {
-    if (_isLoading) {
+  Widget _buildBody(
+    SpeedNetworkingHistoryState state,
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final historyEvents = state.visibleItems;
+    final waitingForMore = state.hasMore || state.isLoadingMore;
+    if (state.status == SpeedNetworkingHistoryStatus.initial ||
+        state.status == SpeedNetworkingHistoryStatus.loading ||
+        (historyEvents.isEmpty && waitingForMore)) {
       return const Center(child: CircularProgressIndicator(strokeWidth: 2));
     }
 
-    if (_errorMessage != null) {
+    if (state.status == SpeedNetworkingHistoryStatus.failure) {
       return AppErrorView(
         title: 'Unable to Load History',
-        message: _errorMessage!,
-        onRetry: _fetchHistory,
+        message: 'Please check your connection and try again.',
+        onRetry: _cubit.load,
         screenName: 'SpeedNetworkingHistory',
       );
     }
 
-    if (_historyEvents.isEmpty) {
+    if (historyEvents.isEmpty) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
@@ -433,65 +397,100 @@ class _SpeedNetworkingHistoryScreenState
     int totalImpact = 0;
     int totalCoins = 0;
 
-    for (final item in _historyEvents) {
-      final meets = _extractMeetsCount(item);
-      final qualifying = _extractQualifyingMeetsCount(item);
-      totalPeers += meets;
-      totalImpact += _extractImpact(item, qualifying);
-      totalCoins += _extractCoins(item, qualifying, totalMeets: meets);
+    final serverTotals = state.totals;
+    if (serverTotals != null) {
+      totalPeers = serverTotals.peersMet;
+      totalImpact = serverTotals.livesImpacted;
+      totalCoins = serverTotals.coinsEarned;
+    } else {
+      // Fallback until the API returns totals: sum the sessions loaded so far.
+      for (final item in historyEvents) {
+        totalPeers += _extractMeetsCount(item);
+        totalImpact += _extractImpact(item);
+        totalCoins += _extractCoins(item);
+      }
     }
+    final sessionCount = serverTotals?.sessionsCount ?? historyEvents.length;
 
     return RefreshIndicator(
-      onRefresh: _fetchHistory,
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        children: [
-          _buildTotalSummaryCard(
-            isDark: isDark,
-            textPrimary: textPrimary,
-            textSecondary: textSecondary,
-            totalPeers: totalPeers,
-            totalImpact: totalImpact,
-            totalCoins: totalCoins,
-            sessionCount: _historyEvents.length,
-          ),
-          const SizedBox(height: 20),
-          Row(
+      onRefresh: _cubit.load,
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: (n) => _onScroll(n.metrics),
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (n) => _onScroll(n.metrics),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             children: [
-              Text(
-                'Past Collaborations',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: textPrimary,
-                ),
+              _buildTotalSummaryCard(
+                isDark: isDark,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                totalPeers: totalPeers,
+                totalImpact: totalImpact,
+                totalCoins: totalCoins,
+                sessionCount: sessionCount,
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${_historyEvents.length}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: textSecondary,
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Text(
+                    'Past Collaborations',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: textPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: (isDark ? Colors.white : Colors.black).withValues(
+                        alpha: 0.08,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$sessionCount',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ...historyEvents.map((item) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: _buildHistoryCard(
+                    item,
+                    isDark,
+                    textPrimary,
+                    textSecondary,
+                    isSummaryLoading: state.isSummaryLoading(item),
+                  ),
+                );
+              }),
+              if (state.isLoadingMore)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 12),
-          ..._historyEvents.map((item) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _buildHistoryCard(item, isDark, textPrimary, textSecondary),
-            );
-          }),
-        ],
+        ),
       ),
     );
   }
@@ -561,22 +560,26 @@ class _SpeedNetworkingHistoryScreenState
                       'All-time summary from past collaborations',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: textSecondary,
-                      ),
+                      style: TextStyle(fontSize: 11, color: textSecondary),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.15 : 0.08),
+                  color: AppColor.primaryBlue.withValues(
+                    alpha: isDark ? 0.15 : 0.08,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.3 : 0.2),
+                    color: AppColor.primaryBlue.withValues(
+                      alpha: isDark ? 0.3 : 0.2,
+                    ),
                   ),
                 ),
                 child: Text(
@@ -598,9 +601,7 @@ class _SpeedNetworkingHistoryScreenState
                   ? Colors.white.withValues(alpha: 0.03)
                   : Colors.grey.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: border.withValues(alpha: 0.5),
-              ),
+              border: Border.all(color: border.withValues(alpha: 0.5)),
             ),
             child: Row(
               children: [
@@ -659,10 +660,12 @@ class _SpeedNetworkingHistoryScreenState
     required Color color,
     required bool isDark,
   }) {
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -714,16 +717,18 @@ class _SpeedNetworkingHistoryScreenState
     Map<String, dynamic> item,
     bool isDark,
     Color textPrimary,
-    Color textSecondary,
-  ) {
+    Color textSecondary, {
+    bool isSummaryLoading = false,
+  }) {
     final eventMap = item['event'] is Map
         ? Map<String, dynamic>.from(item['event'] as Map)
         : null;
-    final title = (item['title'] ??
-            item['event_title'] ??
-            eventMap?['title'] ??
-            'Speed Networking')
-        .toString();
+    final title =
+        (item['title'] ??
+                item['event_title'] ??
+                eventMap?['title'] ??
+                'Speed Networking')
+            .toString();
     String extractDateStr(Map<String, dynamic> source) {
       for (final key in [
         'scheduled_start_time',
@@ -750,10 +755,8 @@ class _SpeedNetworkingHistoryScreenState
         : (eventMap != null ? extractDateStr(eventMap) : '');
     final date = _formatDate(rawDateStr);
     final meetsCount = _extractMeetsCount(item);
-    final qualifyingCount = _extractQualifyingMeetsCount(item);
-    final lifeImpact = _extractImpact(item, qualifyingCount);
-    final coins = _extractCoins(item, qualifyingCount, totalMeets: meetsCount);
-    final formattedCoins = _formatNumber(coins);
+    final lifeImpact = _extractImpact(item);
+    final formattedCoins = _formatNumber(_extractCoins(item));
 
     final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
@@ -784,7 +787,9 @@ class _SpeedNetworkingHistoryScreenState
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColor.success.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
@@ -803,10 +808,7 @@ class _SpeedNetworkingHistoryScreenState
                   if (date.isNotEmpty)
                     Text(
                       date,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: textSecondary,
-                      ),
+                      style: TextStyle(fontSize: 12, color: textSecondary),
                     ),
                 ],
               ),
@@ -822,35 +824,57 @@ class _SpeedNetworkingHistoryScreenState
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _buildStatBadge(
-                          icon: Icons.people_alt_rounded,
-                          label: '$meetsCount ${meetsCount == 1 ? "Peer Met" : "Peers Met"}',
-                          color: AppColor.primaryBlue,
-                          isDark: isDark,
-                        ),
-                        _buildStatBadge(
-                          icon: Icons.favorite_rounded,
-                          imageAsset: 'assets/icons-svg/life_impact_2d.svg',
-                          label: '+$lifeImpact Lives Impacted',
-                          color: AppColor.primaryPink,
-                          isDark: isDark,
-                        ),
-                        _buildStatBadge(
-                          icon: Icons.monetization_on_rounded,
-                          imageAsset: 'assets/images/coin.png',
-                          label: '+$formattedCoins Coins',
-                          color: AppColor.warning,
-                          isDark: isDark,
-                        ),
-                      ],
+                  if (isSummaryLoading)
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 1.6),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Loading summary…',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _buildStatBadge(
+                            icon: Icons.people_alt_rounded,
+                            label:
+                                '$meetsCount ${meetsCount == 1 ? "Peer Met" : "Peers Met"}',
+                            color: AppColor.primaryBlue,
+                            isDark: isDark,
+                          ),
+                          _buildStatBadge(
+                            icon: Icons.favorite_rounded,
+                            imageAsset: 'assets/icons-svg/life_impact_2d.svg',
+                            label: '+$lifeImpact Lives Impacted',
+                            color: AppColor.primaryPink,
+                            isDark: isDark,
+                          ),
+                          _buildStatBadge(
+                            icon: Icons.monetization_on_rounded,
+                            imageAsset: 'assets/images/coin.png',
+                            label: '+$formattedCoins Coins',
+                            color: AppColor.warning,
+                            isDark: isDark,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                   const SizedBox(width: 8),
                   Icon(
                     Icons.arrow_forward_ios_rounded,

@@ -249,14 +249,18 @@ class _QrScannerViewState extends State<QrScannerView>
                   color: isDark ? Colors.white : const Color(0xFF2563EB),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Auto-detects member profiles & invitations',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? Colors.white
-                        : const Color(0xFF0F172A),
+                Flexible(
+                  child: Text(
+                    'Auto-detects member profiles & invitations',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? Colors.white
+                          : const Color(0xFF0F172A),
+                    ),
                   ),
                 ),
               ],

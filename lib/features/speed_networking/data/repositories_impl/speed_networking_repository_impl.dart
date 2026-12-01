@@ -1,3 +1,4 @@
+import '../../domain/entities/speed_networking_history_page_entity.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
 import '../../domain/entities/speed_networking_heartbeat_entity.dart';
@@ -172,8 +173,12 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15}) {
-    return remoteDataSource.getHistory(page: page, perPage: perPage);
+  Future<SpeedNetworkingHistoryPageEntity> getHistory({
+    int page = 1,
+    int perPage = 15,
+  }) async {
+    final model = await remoteDataSource.getHistory(page: page, perPage: perPage);
+    return model.toEntity();
   }
 
   @override

@@ -1,0 +1,190 @@
+# Android delivery with Shorebird (prod flavor).
+#
+#   push to `main`  -> shorebird release android   (new store build, AAB)
+#   push to `patch-release` -> shorebird patch android (code push to an existing release)
+#
+# Version rules (from pubspec.yaml `version:`):
+#   - main:  bump the version before merging. Shorebird refuses to create a
+#            second Android release for a version that already exists.
+#   - patch-release: keep the SAME version as the release you are patching. The patch
+#            targets exactly that release.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   SHOREBIRD_TOKEN             output of `shorebird login:ci`
+#   ANDROID_KEYSTORE            base64 of the upload keystore (.jks)
+#   ANDROID_KEYSTORE_PASSWORD   keystore (store) password
+#   ANDROID_KEY_ALIAS           key alias
+#   ANDROID_KEY_PASSWORD        key password
+# Optional:
+#   PLAY_STORE_CONFIG_JSON      Google Play service account JSON. When set, the
+#                               release AAB is uploaded to the Play internal testing track.
+#
+# Play Store text (edit these files, not this workflow):
+#   play_store/release_name.txt          release name; `{version}` = pubspec version
+#   play_store/whatsnew/whatsnew-en-US   "What's new" notes, max 500 characters
+#                                        (add whatsnew-hi-IN etc. for more languages)
+
+name: Shorebird Android
+
+on:
+  push:
+    branches: [main, patch-release]
+  workflow_dispatch:
+
+# One delivery per branch at a time; never cancel a release or patch midway.
+concurrency:
+  group: shorebird-android-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FLAVOR: prod
+  TARGET: lib/main_prod.dart
+  PACKAGE_NAME: com.peers.peersunity
+
+jobs:
+  android:
+    name: ${{ github.ref_name == 'main' && 'Release' || 'Patch' }} Android (prod)
+    if: github.ref_name == 'main' || github.ref_name == 'patch-release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+      HAS_PLAY_ACCOUNT: ${{ secrets.PLAY_STORE_CONFIG_JSON != '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Check required secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=()
+          [ -n "$SHOREBIRD_TOKEN" ] || missing+=(SHOREBIRD_TOKEN)
+          [ -n "$KEYSTORE_B64" ]    || missing+=(ANDROID_KEYSTORE)
+          [ -n "$STORE_PASSWORD" ]  || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [ -n "$KEY_ALIAS" ]       || missing+=(ANDROID_KEY_ALIAS)
+          [ -n "$KEY_PASSWORD" ]    || missing+=(ANDROID_KEY_PASSWORD)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      # android/key.properties and the keystore are git-ignored; recreate them
+      # where android/app/build.gradle.kts reads them (plain storeFile/... keys).
+      - name: Restore signing config
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
+          {
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+
+      # The project caps Gradle at 1.5 GB, which has crashed builds with OOM.
+      # CI runners have more RAM; the user-level file overrides the project one.
+      - name: Give Gradle more memory
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+
+      - name: Read app version
+        id: version
+        run: |
+          version=$(grep -E '^version:' pubspec.yaml | head -1 | awk '{print $2}' | tr -d '\r')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read version from pubspec.yaml"
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "App version: $version"
+
+      - name: Shorebird release
+        if: github.ref_name == 'main'
+        run: |
+          shorebird release android \
+            --flavor "$FLAVOR" \
+            --target "$TARGET"
+
+      - name: Shorebird patch
+        if: github.ref_name == 'patch-release'
+        run: |
+          shorebird patch android \
+            --flavor "$FLAVOR" \
+            --target "$TARGET" \
+            --release-version "${{ steps.version.outputs.value }}"
+
+      - name: Upload release AAB
+        if: github.ref_name == 'main'
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-${{ env.FLAVOR }}-release-${{ steps.version.outputs.value }}
+          path: build/app/outputs/bundle/${{ env.FLAVOR }}Release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      # Release name comes from play_store/release_name.txt; `{version}` is
+      # replaced with the pubspec version. Falls back to a default name.
+      - name: Read Play release details
+        if: github.ref_name == 'main' && env.HAS_PLAY_ACCOUNT == 'true'
+        id: play
+        run: |
+          name_file=play_store/release_name.txt
+          if [ -s "$name_file" ]; then
+            name=$(head -1 "$name_file" | tr -d '\r')
+          else
+            name='Peers Global Unity {version}'
+          fi
+          name="${name//\{version\}/${{ steps.version.outputs.value }}}"
+          echo "release_name=$name" >> "$GITHUB_OUTPUT"
+          echo "Release name: $name"
+          for f in play_store/whatsnew/whatsnew-*; do
+            [ -f "$f" ] || continue
+            chars=$(tr -d '\r' < "$f" | wc -m)
+            echo "$f: $chars characters"
+            if [ "$chars" -gt 500 ]; then
+              echo "::error file=$f::Release notes are $chars characters; Google Play allows 500."
+              exit 1
+            fi
+          done
+
+      # Goes to the Internal testing track with the release notes in
+      # play_store/whatsnew/whatsnew-<locale> (e.g. whatsnew-en-US).
+      - name: Upload to Google Play (internal track)
+        if: github.ref_name == 'main' && env.HAS_PLAY_ACCOUNT == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_CONFIG_JSON }}
+          packageName: ${{ env.PACKAGE_NAME }}
+          releaseFiles: build/app/outputs/bundle/${{ env.FLAVOR }}Release/*.aab
+          track: internal
+          status: completed
+          releaseName: ${{ steps.play.outputs.release_name }}
+          whatsNewDirectory: ${{ hashFiles('play_store/whatsnew/*') != '' && 'play_store/whatsnew' || '' }}
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/key.properties
