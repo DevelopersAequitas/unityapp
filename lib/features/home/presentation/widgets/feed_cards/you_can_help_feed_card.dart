@@ -58,7 +58,8 @@ class YouCanHelpFeedCard extends StatelessWidget {
   }
 
   String? get _resolvedPhotoUrl {
-    final photo = askerPhotoUrl ??
+    final photo =
+        askerPhotoUrl ??
         (askItem?.askData != null && askItem!.askData!['creator'] is Map
             ? askItem!.askData!['creator']['photo_url']?.toString()
             : null) ??
@@ -76,7 +77,8 @@ class YouCanHelpFeedCard extends StatelessWidget {
       final creator = ask['creator'] is Map ? ask['creator'] as Map : {};
       final city = (creator['city'] ?? creator['location'])?.toString();
       if (city != null && city.isNotEmpty) return city;
-      if (askItem!.author?.companyName != null && askItem!.author!.companyName!.isNotEmpty) {
+      if (askItem!.author?.companyName != null &&
+          askItem!.author!.companyName!.isNotEmpty) {
         return askItem!.author!.companyName!;
       }
     }
@@ -97,16 +99,21 @@ class YouCanHelpFeedCard extends StatelessWidget {
     if (askSnippet != null && askSnippet!.isNotEmpty) return askSnippet!;
     if (askItem != null) {
       final ask = askItem!.askData ?? {};
-      final desc = (ask['description'] ?? ask['brief'] ?? ask['summary'] ?? '').toString().trim();
+      final desc = (ask['description'] ?? ask['brief'] ?? ask['summary'] ?? '')
+          .toString()
+          .trim();
       if (desc.isNotEmpty) return desc;
-      if (askItem!.contentText.isNotEmpty && askItem!.contentText != _resolvedTitle) {
+      if (askItem!.contentText.isNotEmpty &&
+          askItem!.contentText != _resolvedTitle) {
         return askItem!.contentText;
       }
     }
     return 'Looking for collaboration and domain expertise from a trusted peer.';
   }
 
-  void _handleTap(BuildContext context) {
+  String? get label => null;
+
+  void _handleTap(BuildContext context, {String? helpOption}) {
     if (onHelpTap != null) {
       onHelpTap!();
     } else {
@@ -118,6 +125,7 @@ class YouCanHelpFeedCard extends StatelessWidget {
           if (targetId.isNotEmpty) 'highlightAskId': targetId,
           if (targetId.isNotEmpty) 'askId': targetId,
           'openSpecificAsk': true,
+          if (helpOption != null) 'selectedHelpOption': helpOption,
         },
       );
     }
@@ -125,15 +133,19 @@ class YouCanHelpFeedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_resolvedAskId.isEmpty && askItem == null && (askTitle == null || askTitle!.isEmpty)) {
+    if (_resolvedAskId.isEmpty &&
+        askItem == null &&
+        (askTitle == null || askTitle!.isEmpty)) {
       return const SizedBox.shrink();
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryTextColor =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final primaryTextColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondaryTextColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
     final name = _resolvedAskerName;
     final photoUrl = _resolvedPhotoUrl;
     final circle = _resolvedCircle;
@@ -167,252 +179,321 @@ class YouCanHelpFeedCard extends StatelessWidget {
             Container(
               height: 3,
               width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: AppColor.brandGradient,
-              ),
+              decoration: const BoxDecoration(gradient: AppColor.brandGradient),
             ),
             Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-          // ── Post Card Header (Community Spotlight) ──
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFE11D48).withValues(alpha: 0.12),
-                ),
-                child: const Icon(
-                  Icons.handshake_outlined,
-                  color: Color(0xFFE11D48),
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Peer Collaboration Ask',
-                      style: AppTypography.titleSmall.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: primaryTextColor,
+                  // ── Post Card Header (Community Spotlight) ──
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(
+                            0xFFE11D48,
+                          ).withValues(alpha: 0.12),
+                        ),
+                        child: const Icon(
+                          Icons.handshake_outlined,
+                          color: Color(0xFFE11D48),
+                          size: 18,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Community Support',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: secondaryTextColor,
-                        fontWeight: FontWeight.w400,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Peer Collaboration Ask',
+                              style: AppTypography.titleSmall.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                color: primaryTextColor,
+                              ),
+                            ),
+                            Text(
+                              'Community Support',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: secondaryTextColor,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              if (onDismiss != null)
-                GestureDetector(
-                  onTap: onDismiss,
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 16,
-                      color: secondaryTextColor,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-
-          const SizedBox(height: 10),
-
-          // ── Post Body Text ──
-          Text(
-            '$name from $circle is looking for collaboration and peer guidance:',
-            style: TextStyle(
-              fontSize: 12.5,
-              color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-              height: 1.35,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // ── Inner Embedded Box (Ask Details) ──
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _handleTap(context),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColor.darkSurfaceSubtle
-                      : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-                    width: 0.8,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Asker Avatar
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColor.secondaryBlue.withValues(alpha: 0.12),
-                          ),
-                          child: ClipOval(
-                            child: photoUrl != null
-                                ? CachedNetworkImage(
-                                    imageUrl: photoUrl,
-                                    fit: BoxFit.cover,
-                                    errorWidget: (_, _, _) => _buildInitials(name),
-                                  )
-                                : _buildInitials(name),
+                      if (onDismiss != null)
+                        GestureDetector(
+                          onTap: onDismiss,
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4.0),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: secondaryTextColor,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                    ],
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  // ── Post Body Text ──
+                  Text(
+                    'Can you help $name with this?',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: isDark
+                          ? AppColor.darkTextPrimary
+                          : AppColor.lightTextPrimary,
+                      height: 1.35,
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // ── Inner Embedded Box (Ask Details) ──
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _handleTap(context, helpOption: label),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColor.darkSurfaceSubtle
+                              : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isDark
+                                ? AppColor.darkBorder
+                                : AppColor.lightBorder,
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                // Asker Avatar
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColor.secondaryBlue.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                  ),
+                                  child: ClipOval(
+                                    child: photoUrl != null
+                                        ? CachedNetworkImage(
+                                            imageUrl: photoUrl,
+                                            fit: BoxFit.cover,
+                                            errorWidget: (_, _, _) =>
+                                                _buildInitials(name),
+                                          )
+                                        : _buildInitials(name),
+                                  ),
                                 ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        name,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        circle,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          color: secondaryTextColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColor.secondaryBlue.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Seeking Collaboration',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      color: AppColor.secondaryBlue,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // Ask Title
+                            Text(
+                              title,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: primaryTextColor,
+                                height: 1.3,
                               ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+
+                            const SizedBox(height: 4),
+
+                            // Ask Snippet
+                            Text(
+                              snippet,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: secondaryTextColor,
+                                height: 1.35,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // ── Action Button with Brand Red-Blue Gradient ──
+                  Container(
+                    width: double.infinity,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      gradient: AppColor.brandGradient,
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF1D4ED8).withValues(alpha: 0.25),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _handleTap(context),
+                        borderRadius: BorderRadius.circular(8),
+                        child: const Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.handshake_outlined, color: Colors.white, size: 16),
+                              SizedBox(width: 6),
                               Text(
-                                circle,
+                                'I can help',
                                 style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: secondaryTextColor,
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2.5),
-                          decoration: BoxDecoration(
-                            color: AppColor.secondaryBlue.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'Seeking Collaboration',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              color: AppColor.secondaryBlue,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // Ask Title
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: primaryTextColor,
-                        height: 1.3,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
-
-                    const SizedBox(height: 4),
-
-                    // Ask Snippet
-                    Text(
-                      snippet,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: secondaryTextColor,
-                        height: 1.35,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // ── Action Button with Brand Red-Blue Gradient ──
-          Container(
-            width: double.infinity,
-            height: 38,
-            decoration: BoxDecoration(
-              gradient: AppColor.brandGradient,
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF1D4ED8).withValues(alpha: 0.25),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => _handleTap(context),
-                borderRadius: BorderRadius.circular(8),
-                child: const Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.reply_rounded, color: Colors.white, size: 16),
-                      SizedBox(width: 6),
-                      const Text(
-                        'Help Peer',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
                   ),
-                ),
+                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  ],
-),
-),
-);
+    );
+  }
+
+  Widget _buildHelpOptionChip(
+    BuildContext context, {
+    required String label,
+    required IconData icon,
+    bool isPrimary = false,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _handleTap(context, helpOption: label),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            gradient: isPrimary ? AppColor.brandGradient : null,
+            color: isPrimary
+                ? null
+                : (isDark
+                      ? AppColor.darkSurfaceSubtle
+                      : const Color(0xFFF1F5F9)),
+            borderRadius: BorderRadius.circular(20),
+            border: isPrimary
+                ? null
+                : Border.all(
+                    color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                    width: 0.9,
+                  ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: isPrimary ? Colors.white : AppColor.secondaryBlue,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: isPrimary
+                      ? Colors.white
+                      : (isDark
+                            ? AppColor.darkTextPrimary
+                            : AppColor.lightTextPrimary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildInitials(String name) {

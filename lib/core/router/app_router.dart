@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:unity_app/features/brand_partner/domain/entities/advertiser_payment_result_entity.dart';
 import 'package:unity_app/features/brand_partner/domain/entities/brand_partner_application_entity.dart';

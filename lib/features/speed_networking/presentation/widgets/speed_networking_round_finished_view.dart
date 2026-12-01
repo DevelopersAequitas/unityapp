@@ -37,7 +37,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
     final media = MediaQuery.sizeOf(context);
     final isMiniWindow =
         SpeedNetworkingPipService.instance.isInPip ||
-    (media.height < 520 && media.width < 340);
+        (media.height < 520 && media.width < 340);
 
     if (isMiniWindow) {
       // Clean, compact, perfectly-scaled mini view for Picture-in-Picture mode

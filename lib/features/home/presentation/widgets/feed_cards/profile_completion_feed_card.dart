@@ -1,7 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
+import 'package:unity_app/core/utils/media_url_utils.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity_app/features/profile/presentation/utils/profile_completeness_calculator.dart';
 
@@ -24,8 +26,9 @@ class ProfileCompletionFeedCard extends StatelessWidget {
   });
 
   int get _resolvedPercentage {
-    if (completionPercentage != null)
+    if (completionPercentage != null) {
       return completionPercentage!.clamp(0, 100);
+    }
     if (profile != null) {
       final res = ProfileCompletenessCalculator.calculate(profile!);
       return res.overallPercentage.clamp(0, 100);
@@ -75,7 +78,6 @@ class ProfileCompletionFeedCard extends StatelessWidget {
         ? AppColor.darkTextSecondary
         : AppColor.lightTextSecondary;
     final missing = _resolvedMissingSections;
-    final remaining = 100 - percent;
 
     return Container(
       width: double.infinity,
@@ -117,16 +119,31 @@ class ProfileCompletionFeedCard extends StatelessWidget {
                       Container(
                         width: 36,
                         height: 36,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(
-                            0xFFE11D48,
-                          ).withValues(alpha: 0.12),
+                          gradient: AppColor.brandGradient,
                         ),
-                        child: const Icon(
-                          Icons.trending_up_rounded,
-                          color: Color(0xFFE11D48),
-                          size: 18,
+                        padding: const EdgeInsets.all(2),
+                        child: ClipOval(
+                          child:
+                              (profile?.profilePhotoUrl != null &&
+                                  profile!.profilePhotoUrl!.isNotEmpty)
+                              ? CachedNetworkImage(
+                                  imageUrl: MediaUrlUtils.resolve(
+                                    profile!.profilePhotoUrl!,
+                                  ),
+                                  fit: BoxFit.cover,
+                                  errorWidget: (_, _, _) => const Icon(
+                                    Icons.person_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.person_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -135,20 +152,30 @@ class ProfileCompletionFeedCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Complete Your Profile',
+                              (profile?.displayName != null &&
+                                      profile!.displayName.trim().isNotEmpty)
+                                  ? profile!.displayName
+                                  : 'Complete Your Profile',
                               style: AppTypography.titleSmall.copyWith(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
                                 color: primaryTextColor,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              'Profile Strength · $percent% Complete',
+                              (profile?.companyName != null &&
+                                      profile!.companyName!.trim().isNotEmpty)
+                                  ? profile!.companyName!
+                                  : 'PeersGlobal Member',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 color: secondaryTextColor,
-                                fontWeight: FontWeight.w400,
+                                fontWeight: FontWeight.w500,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -172,17 +199,16 @@ class ProfileCompletionFeedCard extends StatelessWidget {
                   const SizedBox(height: 10),
 
                   // ── Post Body Text ──
-                  Text(
-                    'Complete your profile so fellow peers can understand your business, learn about your expertise, and collaborate with you.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: isDark
-                          ? AppColor.darkTextPrimary
-                          : AppColor.lightTextPrimary,
-                      height: 1.35,
-                    ),
-                  ),
-
+                  // Text(
+                  //   'Boost your PeersGlobal visibility — complete your profile to get matched faster.',
+                  //   style: TextStyle(
+                  //     fontSize: 12.5,
+                  //     color: isDark
+                  //         ? AppColor.darkTextPrimary
+                  //         : AppColor.lightTextPrimary,
+                  //     height: 1.35,
+                  //   ),
+                  // ),
                   const SizedBox(height: 12),
 
                   // ── Inner Embedded Box (Progress & Missing Sections) ──

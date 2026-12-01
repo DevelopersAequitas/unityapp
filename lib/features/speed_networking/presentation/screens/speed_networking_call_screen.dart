@@ -206,7 +206,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                       .read<SpeedNetworkingBloc>()
                       .add(const NextMatchRequested()),
                   onOpenBlockedPeers: () => _openBlockedPeers(context),
-                  onLeave: () => _confirmLeave(context),
+                  onLeave: () => context.read<SpeedNetworkingBloc>().add(
+                    const LeaveSpeedNetworkingSession(showSummary: true),
+                  ),
                 );
               }
               if (state is SpeedNetworkingWaitingRoom) {
@@ -217,7 +219,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   isPaused: state.isPaused,
                   message: state.message,
                   onOpenBlockedPeers: () => _openBlockedPeers(context),
-                  onLeave: () => _confirmLeave(context),
+                  onLeave: () => context.read<SpeedNetworkingBloc>().add(
+                    const LeaveSpeedNetworkingSession(showSummary: true),
+                  ),
                 );
               }
               if (state is SpeedNetworkingMatchPreview) {
@@ -237,7 +241,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                     BlockAndSkipPeer(peer: state.peer),
                   ),
                   onOpenBlockedPeers: () => _openBlockedPeers(context),
-                  onLeave: () => _confirmLeave(context),
+                  onLeave: () => context.read<SpeedNetworkingBloc>().add(
+                    const LeaveSpeedNetworkingSession(showSummary: true),
+                  ),
                 );
               }
               if (state is SpeedNetworkingInCall) {
@@ -259,7 +265,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onExtend: () => context.read<SpeedNetworkingBloc>().add(
                     const ExtendCallRequested(),
                   ),
-                  onLeave: () => _confirmLeave(context),
+                  onLeave: () => context.read<SpeedNetworkingBloc>().add(
+                    const LeaveSpeedNetworkingSession(showSummary: true),
+                  ),
                   onPip: () => SpeedNetworkingPipService.instance.enterPip(),
                 );
               }
@@ -274,7 +282,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onTakeBreak: (mins) => context
                       .read<SpeedNetworkingBloc>()
                       .add(StartBreak(durationMinutes: mins)),
-                  onLeave: () => _confirmLeave(context),
+                  onLeave: () => context.read<SpeedNetworkingBloc>().add(
+                    const LeaveSpeedNetworkingSession(showSummary: true),
+                  ),
                 );
               }
               if (state is SpeedNetworkingOnBreak) {
@@ -284,7 +294,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   message:
                       "We're looking for an available peer so you can continue building meaningful connections.",
                   onOpenBlockedPeers: () => _openBlockedPeers(context),
-                  onLeave: () => _confirmLeave(context),
+                  onLeave: () => context.read<SpeedNetworkingBloc>().add(
+                    const LeaveSpeedNetworkingSession(showSummary: true),
+                  ),
                 );
               }
               if (state is SpeedNetworkingCompleted) {

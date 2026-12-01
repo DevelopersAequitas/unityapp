@@ -1,4 +1,8 @@
+import 'dart:ui' as ui;
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:unity_app/core/di/app_dependencies.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/widgets/app_snack_bar.dart';
@@ -13,12 +17,14 @@ import 'speed_networking_summary_rewards_row.dart';
 /// Celebration creative, its Share action and the session rewards. Stateful
 /// only to own the capture [GlobalKey]; profile comes from [ProfileBloc].
 class SpeedNetworkingSummaryShareSection extends StatefulWidget {
+  final String eventId;
   final int meetingsCount;
   final int impactCount;
   final String formattedCoins;
 
   const SpeedNetworkingSummaryShareSection({
     super.key,
+    this.eventId = '',
     required this.meetingsCount,
     required this.impactCount,
     required this.formattedCoins,
@@ -33,6 +39,48 @@ class _SpeedNetworkingSummaryShareSectionState
     extends State<SpeedNetworkingSummaryShareSection> {
   final GlobalKey _cardKey = GlobalKey();
   bool _sharing = false;
+  bool _creativeUploaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _uploadCreativeSilently();
+    });
+  }
+
+  Future<void> _uploadCreativeSilently() async {
+    if (_creativeUploaded || widget.eventId.trim().isEmpty) return;
+    _creativeUploaded = true;
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      final boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+
+      final image = await boundary.toImage(pixelRatio: 2.5);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+      final bytes = byteData.buffer.asUint8List();
+
+      final formData = FormData.fromMap({
+        'creative_image': MultipartFile.fromBytes(
+          bytes,
+          filename: 'speed_networking_scorecard.png',
+        ),
+        'p2p_count': widget.meetingsCount,
+      });
+
+      final dioClient = context.read<AppDependencies>().dioClient;
+      await dioClient.dio.post(
+        '/speed-networking/events/${widget.eventId.trim()}/creative',
+        data: formData,
+      );
+    } catch (_) {
+      // Silent background upload; never block summary UI.
+    }
+  }
 
   /// Optional so the summary still renders where no provider exists (tests).
   ProfileBloc? get _profileBloc {
@@ -76,7 +124,7 @@ class _SpeedNetworkingSummaryShareSectionState
       ),
       const SizedBox(height: 12),
       PrimaryPillButton(
-        label: 'Share my achievement',
+        label: 'Share',
         icon: const Icon(
           Icons.ios_share_outlined,
           size: 20,

@@ -1,0 +1,248 @@
+# iOS delivery with Shorebird (prod flavor). Same branches as Android:
+#
+#   push to `main`          -> shorebird release ios  (new store build, IPA -> TestFlight)
+#   push to `patch-release` -> shorebird patch ios    (code push to an existing release)
+#
+# Version rules (from pubspec.yaml `version:`), same as Android:
+#   - main:  bump the version (and build number) before merging. Shorebird refuses
+#            a second iOS release for an existing version, and App Store Connect
+#            rejects a build number it has already received.
+#   - patch-release: keep the SAME version as the release you are patching.
+#
+# Signing: no certificates or provisioning profiles are stored in GitHub.
+# Shorebird builds an unsigned archive; Xcode then signs it at export with
+# automatic (cloud-managed) signing, authenticated by the App Store Connect API
+# key. The key must have the Admin role (needed for cloud-managed distribution
+# certificates) and the bundle IDs below must exist in the team's account.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   SHOREBIRD_TOKEN               output of `shorebird login:ci` (shared with Android)
+#   APP_STORE_CONNECT_API_KEY     contents of AuthKey_<KEYID>.p8 (raw text or base64)
+#   APP_STORE_CONNECT_ISSUER_ID   Issuer ID (App Store Connect > Users and Access > Integrations)
+#   PP_STORE_CONNECT_KEY_ID       Key ID of that API key. (APP_STORE_CONNECT_KEY_ID is
+#                                 also accepted if the secret is ever renamed.)
+#
+# App: com.brapps.pgu (+ widget extension com.brapps.pgu.SpeedCollaborationWidget),
+# team 5H86TZTW3A.
+
+name: Shorebird iOS
+
+on:
+  push:
+    branches: [main, patch-release]
+  workflow_dispatch:
+
+# One delivery per branch at a time; never cancel a release or patch midway.
+concurrency:
+  group: shorebird-ios-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FLAVOR: prod
+  TARGET: lib/main_prod.dart
+  TEAM_ID: 5H86TZTW3A
+  ARCHIVE_PATH: build/ios/archive/Runner.xcarchive
+  IPA_DIR: build/ios/ipa
+
+jobs:
+  ios:
+    name: ${{ github.ref_name == 'main' && 'Release' || 'Patch' }} iOS (prod)
+    if: github.ref_name == 'main' || github.ref_name == 'patch-release'
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID || secrets.PP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      # Patches only need the Shorebird token; releases also sign and upload.
+      - name: Check required secrets
+        env:
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          missing=()
+          [ -n "$SHOREBIRD_TOKEN" ] || missing+=(SHOREBIRD_TOKEN)
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            [ -n "$ASC_KEY" ]       || missing+=(APP_STORE_CONNECT_API_KEY)
+            [ -n "$ASC_ISSUER_ID" ] || missing+=(APP_STORE_CONNECT_ISSUER_ID)
+            [ -n "$ASC_KEY_ID" ]    || missing+=(PP_STORE_CONNECT_KEY_ID)
+          fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Read app version
+        id: version
+        run: |
+          version=$(grep -E '^version:' pubspec.yaml | head -1 | awk '{print $2}' | tr -d '\r')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read version from pubspec.yaml"
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "App version: $version"
+
+      # ---------------------------------------------------------------- patch
+      - name: Shorebird patch
+        if: github.ref_name == 'patch-release'
+        run: |
+          shorebird patch ios \
+            --flavor "$FLAVOR" \
+            --target "$TARGET" \
+            --release-version "${{ steps.version.outputs.value }}" \
+            --no-codesign
+
+      # -------------------------------------------------------------- release
+      # Saved where both xcodebuild (-authenticationKeyPath) and altool
+      # (~/.appstoreconnect/private_keys/AuthKey_<id>.p8) look for it.
+      - name: Install App Store Connect API key
+        if: github.ref_name == 'main'
+        env:
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          dir="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$dir"
+          key_file="$dir/AuthKey_${ASC_KEY_ID}.p8"
+          if printf '%s' "$ASC_KEY" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%s\n' "$ASC_KEY" > "$key_file"
+          else
+            printf '%s' "$ASC_KEY" | base64 --decode > "$key_file"
+          fi
+          if ! grep -q 'BEGIN PRIVATE KEY' "$key_file"; then
+            echo "::error::APP_STORE_CONNECT_API_KEY is not a .p8 private key (raw or base64)."
+            exit 1
+          fi
+          chmod 600 "$key_file"
+          echo "ASC_KEY_PATH=$key_file" >> "$GITHUB_ENV"
+
+      - name: Shorebird release (unsigned archive)
+        if: github.ref_name == 'main'
+        run: |
+          shorebird release ios \
+            --flavor "$FLAVOR" \
+            --target "$TARGET" \
+            --no-codesign
+          if [ ! -d "$ARCHIVE_PATH" ]; then
+            echo "::error::Expected archive not found at $ARCHIVE_PATH"
+            exit 1
+          fi
+
+      # An unsigned archive carries no entitlements, and Xcode's export takes
+      # them from the existing signature. Ad-hoc sign the bundle with the app's
+      # entitlements so push, associated domains and Sign in with Apple survive.
+      - name: Restore app entitlements in archive
+        if: github.ref_name == 'main'
+        run: |
+          app=$(find "$ARCHIVE_PATH/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
+          if [ -z "$app" ]; then
+            echo "::error::No .app inside $ARCHIVE_PATH"
+            exit 1
+          fi
+          sign() { codesign --force --sign - --timestamp=none "$@"; }
+          find "$app" -path '*/Frameworks/*' \( -name '*.framework' -o -name '*.dylib' \) -prune -print0 |
+            while IFS= read -r -d '' item; do sign "$item"; done
+          for ext in "$app"/PlugIns/*.appex; do
+            [ -d "$ext" ] && sign "$ext"
+          done
+          sign --entitlements ios/Runner/Runner.entitlements "$app"
+          codesign -d --entitlements - "$app"
+
+      - name: Write export options
+        if: github.ref_name == 'main'
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Sign and export IPA
+        if: github.ref_name == 'main'
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportPath "$IPA_DIR" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -la "$IPA_DIR"
+
+      # Fail before uploading if a capability went missing during signing.
+      - name: Verify signed entitlements
+        if: github.ref_name == 'main'
+        run: |
+          ipa=$(ls "$IPA_DIR"/*.ipa | head -1)
+          work="$RUNNER_TEMP/ipa-check"
+          rm -rf "$work" && mkdir -p "$work"
+          unzip -q "$ipa" -d "$work"
+          app=$(find "$work/Payload" -maxdepth 1 -name '*.app' | head -1)
+          ents=$(codesign -d --entitlements - --xml "$app" 2>/dev/null)
+          echo "$ents" | plutil -p - || true
+          for key in aps-environment com.apple.developer.associated-domains com.apple.developer.applesignin; do
+            if ! echo "$ents" | grep -q "<key>$key</key>"; then
+              echo "::error::Signed IPA is missing the '$key' entitlement."
+              exit 1
+            fi
+          done
+          if ! echo "$ents" | grep -A1 '<key>aps-environment</key>' | grep -q 'production'; then
+            echo "::error::aps-environment is not 'production' in the signed IPA."
+            exit 1
+          fi
+          echo "IPA ipa=$(basename "$ipa") entitlements OK"
+          echo "IPA_PATH=$ipa" >> "$GITHUB_ENV"
+
+      - name: Upload release IPA
+        if: github.ref_name == 'main'
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-${{ env.FLAVOR }}-ios-release-${{ steps.version.outputs.value }}
+          path: ${{ env.IPA_DIR }}/*.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      # Appears in TestFlight once Apple finishes processing (usually 10-30 min).
+      - name: Upload to TestFlight
+        if: github.ref_name == 'main'
+        run: |
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA_PATH" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Remove signing files
+        if: always()
+        run: rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/ipa-check"

@@ -115,50 +115,6 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
                 agoraService: agoraService,
               ),
             ),
-            if (state.isRemoteAudioMuted && state.remoteUid != null)
-              Positioned(
-                top: 68,
-                left: 16,
-                child: SafeArea(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.mic_off_rounded,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'is muted',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             Positioned(
               top: 68,
               right: 16,
@@ -180,6 +136,12 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
                   secondsRemaining: state.secondsRemaining,
                   onLeave: onLeave,
                   onPip: onPip,
+                  showExtendButton:
+                      state.secondsRemaining <= 60 &&
+                      state.secondsRemaining > 0 &&
+                      state.canExtend,
+                  isExtending: state.isExtending,
+                  onExtend: onExtend,
                 ),
               ),
             ),
@@ -207,9 +169,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
                             isVideoDisabled: state.isVideoDisabled,
                             isNextPeerLoading: state.isLeavingOrAdvancing,
                             secondsRemaining: state.secondsRemaining,
-                            showExtendButton:
-                                state.secondsRemaining <= 60 &&
-                                state.secondsRemaining > 0,
+                            showExtendButton: false,
                             canExtend: state.canExtend,
                             extendCooldownSeconds: state.extendCooldownSeconds,
                             isExtending: state.isExtending,
