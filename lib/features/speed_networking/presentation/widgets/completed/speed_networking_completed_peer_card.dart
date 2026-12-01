@@ -205,10 +205,49 @@ class SpeedNetworkingCompletedPeerCard extends StatelessWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.person_rounded, size: 13, color: AppColor.primaryBlue), const SizedBox(width: 3), Text('$impactScore', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: AppColor.primaryBlue))]),
               ),
             ]),
-            if (meetingNotes.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: noteBg, borderRadius: BorderRadius.circular(6), border: Border.all(color: noteBorder)), child: Row(children: [Icon(Icons.notes_outlined, size: 12, color: noteIconColor), const SizedBox(width: 4), Expanded(child: Text(meetingNotes, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: noteTextColor)))])),
-            ],
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: onTapMeetingNotes,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: noteBg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: noteBorder),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.notes_outlined, size: 13, color: noteIconColor),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        meetingNotes.isNotEmpty
+                            ? meetingNotes
+                            : 'Add meeting notes...',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: meetingNotes.isNotEmpty
+                              ? noteTextColor
+                              : textSecondary,
+                          fontStyle: meetingNotes.isEmpty
+                              ? FontStyle.italic
+                              : FontStyle.normal,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 15,
+                      color: AppColor.primaryBlue,
+                    ),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: _primaryBtn(isDark, textSecondary)),
@@ -250,12 +289,18 @@ class SpeedNetworkingCompletedPeerCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _btn(
-                  label: meetingNotes.isEmpty ? 'MEETING NOTES' : 'EDIT NOTES',
-                  icon: Icons.notes_outlined,
-                  color: noteBtnTextColor,
-                  border: noteBorder,
-                  bg: noteBg,
-                  onTap: onTapMeetingNotes,
+                  label: 'SCHEDULE MEET',
+                  icon: Icons.calendar_today_outlined,
+                  color: AppColor.primaryBlue,
+                  border: AppColor.primaryBlue.withValues(alpha: 0.45),
+                  bg: AppColor.primaryBlue.withValues(alpha: 0.06),
+                  onTap: () => Navigator.of(context).pushNamed(
+                    '/add-p2p-meeting',
+                    arguments: {
+                      'peerId': peer.id,
+                      'peerName': peer.name,
+                    },
+                  ),
                 ),
               ),
             ]),

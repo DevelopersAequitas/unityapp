@@ -87,7 +87,8 @@ class _SpeedNetworkingCompletedViewState
       profileUc ??= AppDependencies.instance.getMemberProfileUseCase;
     } catch (_) {}
     try {
-      notesUc ??= AppDependencies.instance.saveSpeedNetworkingMeetingNotesUseCase;
+      notesUc ??=
+          AppDependencies.instance.saveSpeedNetworkingMeetingNotesUseCase;
     } catch (_) {}
     try {
       connectUc ??= AppDependencies.instance.sendConnectionRequestUseCase;
@@ -124,24 +125,31 @@ class _SpeedNetworkingCompletedViewState
     super.dispose();
   }
 
-  String _formatCoins(int c) => c.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+  String _formatCoins(int c) => c.toString().replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (m) => '${m[1]},',
+  );
 
   PeerEntity _toPeer(PeerProfileEntity p, String status) => PeerEntity(
-        id: p.id,
-        displayName: p.name,
-        profilePhotoUrl: p.avatarUrl,
-        designation: p.designation,
-        companyName: p.company,
-        city: p.city,
-        category: p.industry,
-        connectionStatus: status,
-      );
+    id: p.id,
+    displayName: p.name,
+    profilePhotoUrl: p.avatarUrl,
+    designation: p.designation,
+    companyName: p.company,
+    city: p.city,
+    category: p.industry,
+    connectionStatus: status,
+  );
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return BlocProvider<SpeedNetworkingCompletedCubit>.value(
       value: _cubit,
@@ -161,165 +169,290 @@ class _SpeedNetworkingCompletedViewState
           ),
           body: SafeArea(
             top: false,
-            child: BlocBuilder<SpeedNetworkingCompletedCubit, SpeedNetworkingCompletedState>(
-              builder: (context, state) {
-                final peers = state.peers;
-                final localQualifying = peers.isNotEmpty
-                    ? peers.where((p) => p.isQualifiedForRewards).length
-                    : (widget.qualifyingPeersCount ??
-                        (widget.roundsCompleted > 0 ? widget.roundsCompleted : 0));
-                final impactCount = widget.lifeImpactEarned ?? localQualifying;
-                final coinsCount = widget.coinsEarned ?? (localQualifying * 3000);
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: ResponsiveContainer(
-                    maxWidth: 560,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SpeedNetworkingSummaryShareSection(
-                          eventId: widget.eventId,
-                          meetingsCount: localQualifying,
-                          impactCount: impactCount,
-                          formattedCoins: _formatCoins(coinsCount),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Note: A minimum 2-minute connection is required to log a P2P meeting and earn Life Impact and Coins.',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: textSecondary,
-                            height: 1.35,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text('Peers Joined (${peers.length})', style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500, color: textPrimary)),
-                        const SizedBox(height: 8),
-                        if (widget.isLoadingSummary && peers.isEmpty)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              color: isDark ? AppColor.darkSurface : AppColor.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+            child:
+                BlocBuilder<
+                  SpeedNetworkingCompletedCubit,
+                  SpeedNetworkingCompletedState
+                >(
+                  builder: (context, state) {
+                    final peers = state.peers;
+                    final localQualifying = peers.isNotEmpty
+                        ? peers.where((p) => p.isQualifiedForRewards).length
+                        : (widget.qualifyingPeersCount ??
+                              (widget.roundsCompleted > 0
+                                  ? widget.roundsCompleted
+                                  : 0));
+                    final impactCount =
+                        widget.lifeImpactEarned ?? localQualifying;
+                    final coinsCount =
+                        widget.coinsEarned ?? (localQualifying * 3000);
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: ResponsiveContainer(
+                        maxWidth: 560,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SpeedNetworkingSummaryShareSection(
+                              eventId: widget.eventId,
+                              meetingsCount: localQualifying,
+                              impactCount: impactCount,
+                              formattedCoins: _formatCoins(coinsCount),
                             ),
-                            child: Column(
-                              children: [
-                                const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColor.primaryBlue),
-                                ),
-                                const SizedBox(height: 12),
-                                Text('Loading your meeting summary...', textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
-                              ],
+                            const SizedBox(height: 12),
+                            Text(
+                              'Note: A minimum 2-minute connection is required to log a P2P meeting and earn Life Impact and Coins.',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: textSecondary,
+                                height: 1.35,
+                              ),
                             ),
-                          )
-                        else if (widget.summaryError != null && peers.isEmpty)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: isDark ? AppColor.darkSurface : AppColor.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Peer to Peer Meetings (${peers.length})',
+                              style: AppTypography.titleMedium.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: textPrimary,
+                              ),
                             ),
-                            child: Column(
-                              children: [
-                                const Icon(Icons.error_outline_rounded, size: 24, color: AppColor.error),
-                                const SizedBox(height: 8),
-                                Text(widget.summaryError!, textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
-                                if (widget.onRetrySummary != null) ...[
-                                  const SizedBox(height: 12),
-                                  OutlinedButton.icon(
-                                    onPressed: widget.onRetrySummary,
-                                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                                    label: const Text('Retry Summary'),
+                            const SizedBox(height: 8),
+                            if (widget.isLoadingSummary && peers.isEmpty)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColor.darkSurface
+                                      : AppColor.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isDark
+                                        ? AppColor.darkBorder
+                                        : AppColor.lightBorder,
                                   ),
-                                ],
-                              ],
-                            ),
-                          )
-                        else if (peers.isEmpty)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: isDark ? AppColor.darkSurface : AppColor.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(Icons.people_outline, size: 24, color: textSecondary),
-                                const SizedBox(height: 8),
-                                Text('No peers recorded for this networking event yet.', textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
-                              ],
-                            ),
-                          )
-                        else
-                          ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: peers.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 8),
-                            itemBuilder: (ctx, idx) => _buildCard(ctx, peers[idx], state),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.2,
+                                        color: AppColor.primaryBlue,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Loading your meeting summary...',
+                                      textAlign: TextAlign.center,
+                                      style: AppTypography.bodyLarge.copyWith(
+                                        color: textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (widget.summaryError != null &&
+                                peers.isEmpty)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColor.darkSurface
+                                      : AppColor.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isDark
+                                        ? AppColor.darkBorder
+                                        : AppColor.lightBorder,
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline_rounded,
+                                      size: 24,
+                                      color: AppColor.error,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      widget.summaryError!,
+                                      textAlign: TextAlign.center,
+                                      style: AppTypography.bodyLarge.copyWith(
+                                        color: textSecondary,
+                                      ),
+                                    ),
+                                    if (widget.onRetrySummary != null) ...[
+                                      const SizedBox(height: 12),
+                                      OutlinedButton.icon(
+                                        onPressed: widget.onRetrySummary,
+                                        icon: const Icon(
+                                          Icons.refresh_rounded,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Retry Summary'),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              )
+                            else if (peers.isEmpty)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColor.darkSurface
+                                      : AppColor.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isDark
+                                        ? AppColor.darkBorder
+                                        : AppColor.lightBorder,
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      Icons.people_outline,
+                                      size: 24,
+                                      color: textSecondary,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'No peers recorded for this networking event yet.',
+                                      textAlign: TextAlign.center,
+                                      style: AppTypography.bodyLarge.copyWith(
+                                        color: textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
+                              ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: peers.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (ctx, idx) =>
+                                    _buildCard(ctx, peers[idx], state),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildCard(BuildContext context, PeerProfileEntity peer, SpeedNetworkingCompletedState state) {
+  Widget _buildCard(
+    BuildContext context,
+    PeerProfileEntity peer,
+    SpeedNetworkingCompletedState state,
+  ) {
     final s = peer.connectionStatus.toLowerCase();
     final isConnected = s == 'connected' || s == 'approved' || s == 'accepted';
-    final isPending = s == 'pending' || s == 'pending_sent' || s == 'requested' || state.requestedPeerIds.contains(peer.id);
-    final isFollowing = state.followingPeerIds.contains(peer.id) || peer.isFollowing;
+    final isPending =
+        s == 'pending' ||
+        s == 'pending_sent' ||
+        s == 'requested' ||
+        state.requestedPeerIds.contains(peer.id);
+    final isFollowing =
+        state.followingPeerIds.contains(peer.id) || peer.isFollowing;
     final cubit = context.read<SpeedNetworkingCompletedCubit>();
 
     return SpeedNetworkingCompletedPeerCard(
       peer: peer,
-      impactScore: peer.impactScore > 0 ? peer.impactScore : (state.peerImpactScores[peer.id] ?? 0),
-      meetingNotes: state.peerMeetingNotes[peer.id] ?? (peer.meetingNotes ?? ''),
+      impactScore: peer.impactScore > 0
+          ? peer.impactScore
+          : (state.peerImpactScores[peer.id] ?? 0),
+      meetingNotes:
+          state.peerMeetingNotes[peer.id] ?? (peer.meetingNotes ?? ''),
       isConnected: isConnected,
       isRequested: isPending,
       isFollowing: isFollowing,
       onTapProfile: () => peer.id.isNotEmpty && !peer.id.startsWith('demo_')
-          ? Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peer.id)
-          : AppSnackBar.showInfo(context, 'Full profile is unavailable for demo peers.'),
+          ? Navigator.pushNamed(
+              context,
+              AppRoutes.peerProfile,
+              arguments: peer.id,
+            )
+          : AppSnackBar.showInfo(
+              context,
+              'Full profile is unavailable for demo peers.',
+            ),
       onTapPrimaryAction: () async {
         if (isConnected) {
-          ScheduleP2pMeetingSheet.show(context, initialPeer: _toPeer(peer, 'connected'), onSuccess: () => AppSnackBar.showSuccess(context, 'Meeting invitation sent to ${peer.name}'));
+          ScheduleP2pMeetingSheet.show(
+            context,
+            initialPeer: _toPeer(peer, 'connected'),
+            onSuccess: () => AppSnackBar.showSuccess(
+              context,
+              'Meeting invitation sent to ${peer.name}',
+            ),
+          );
           return;
         }
         if (isPending) return;
         await cubit.requestConnection(peer.id);
         if (context.mounted) {
-          AppSnackBar.showSuccess(context, 'Connection request sent to ${peer.name}');
+          AppSnackBar.showSuccess(
+            context,
+            'Connection request sent to ${peer.name}',
+          );
         }
       },
       onTapFollow: () async {
         final now = await cubit.toggleFollow(peer.id);
         if (context.mounted) {
-          AppSnackBar.showInfo(context, now ? 'Following ${peer.name}' : 'Unfollowed ${peer.name}');
+          AppSnackBar.showInfo(
+            context,
+            now ? 'Following ${peer.name}' : 'Unfollowed ${peer.name}',
+          );
         }
       },
       onTapMessage: () => peer.id.isNotEmpty && !peer.id.startsWith('demo_')
-          ? Navigator.pushNamed(context, AppRoutes.directChat, arguments: {'peer_id': peer.id, 'peer_name': peer.name, 'peer_avatar': peer.avatarUrl})
-          : AppSnackBar.showInfo(context, 'Direct chat is unavailable for demo peers.'),
-      onTapGiveReferral: () => Navigator.of(context).pushNamed(AppRoutes.addReferral, arguments: _toPeer(peer, peer.connectionStatus)),
+          ? Navigator.pushNamed(
+              context,
+              AppRoutes.directChat,
+              arguments: {
+                'peer_id': peer.id,
+                'peer_name': peer.name,
+                'peer_avatar': peer.avatarUrl,
+              },
+            )
+          : AppSnackBar.showInfo(
+              context,
+              'Direct chat is unavailable for demo peers.',
+            ),
+      onTapGiveReferral: () => Navigator.of(context).pushNamed(
+        AppRoutes.addReferral,
+        arguments: _toPeer(peer, peer.connectionStatus),
+      ),
       onTapMeetingNotes: () async {
-        final notes = await SpeedNetworkingMeetingNotesSheet.show(context, peerName: peer.name, initialNotes: state.peerMeetingNotes[peer.id] ?? (peer.meetingNotes ?? ''));
+        final notes = await SpeedNetworkingMeetingNotesSheet.show(
+          context,
+          peerName: peer.name,
+          initialNotes:
+              state.peerMeetingNotes[peer.id] ?? (peer.meetingNotes ?? ''),
+        );
         if (notes != null && context.mounted) {
           await cubit.saveMeetingNotes(peer: peer, notes: notes);
-          if (context.mounted) AppSnackBar.showSuccess(context, 'Meeting notes saved for ${peer.name}.');
+          if (context.mounted)
+            AppSnackBar.showSuccess(
+              context,
+              'Meeting notes saved for ${peer.name}.',
+            );
         }
       },
     );

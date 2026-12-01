@@ -80,8 +80,10 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
         ? AppConfig.current.logoPath
         : 'assets/logo/peers_global_logo.png';
 
-    final int displayInMeetingsCount =
+    final int rawInMeetingsCount =
         widget.peersInMeetingsCount ?? widget.attendeesCount;
+    final int displayInMeetingsCount =
+    rawInMeetingsCount < 1 ? 1 : rawInMeetingsCount;
     final String countHeadline = displayInMeetingsCount == 1
         ? 'Peer is currently in a meeting'
         : 'Peers are currently in meetings';

@@ -120,13 +120,36 @@ class _SpeedNetworkingPeerInfoSheetState
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppAvatar(
-            imageUrl: p.avatarUrl,
-            name: p.name,
-            size: 40,
-            showOnlineBadge: true,
-            isOnline: true,
-            isPro: true,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              AppAvatar(
+                imageUrl: p.avatarUrl,
+                name: p.name,
+                size: 40,
+                showOnlineBadge: true,
+                isOnline: true,
+                isPro: true,
+              ),
+              if (widget.isRemoteAudioMuted)
+                Positioned(
+                  top: -8,
+                  right: -6,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.black, width: 1.5),
+                    ),
+                    child: const Icon(
+                      Icons.mic_off_rounded,
+                      size: 13,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -175,39 +198,6 @@ class _SpeedNetworkingPeerInfoSheetState
                         ),
                       ),
                     ),
-                    // if (widget.isRemoteAudioMuted) ...[
-                    //   const SizedBox(width: 5),
-                    //   Container(
-                    //     padding: const EdgeInsets.symmetric(
-                    //       horizontal: 5,
-                    //       vertical: 1.5,
-                    //     ),
-                    //     decoration: BoxDecoration(
-                    //       color: const Color(0xFFEF4444).withValues(alpha: 0.9),
-                    //       borderRadius: BorderRadius.circular(4),
-                    //     ),
-                    //     child: const Row(
-                    //       mainAxisSize: MainAxisSize.min,
-                    // children: [
-                    //   Icon(
-                    //     Icons.mic_off_rounded,
-                    //     size: 9,
-                    //     color: Colors.white,
-                    //   ),
-                    //   SizedBox(width: 2),
-                    //   Text(
-                    //     'MUTED',
-                    //     style: TextStyle(
-                    //       fontSize: 8,
-                    //       fontWeight: FontWeight.w700,
-                    //       color: Colors.white,
-                    //       letterSpacing: 0.4,
-                    //     ),
-                    //   ),
-                    // ],
-                    //     ),
-                    //   ),
-                    // ],
                   ],
                 ),
                 if (p.city.trim().isNotEmpty)

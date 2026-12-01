@@ -124,7 +124,7 @@ class _SpeedNetworkingSummaryShareSectionState
       ),
       const SizedBox(height: 12),
       PrimaryPillButton(
-        label: 'Share my achievement',
+        label: 'Share',
         icon: const Icon(
           Icons.ios_share_outlined,
           size: 20,
