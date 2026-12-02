@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/events/domain/entities/event_registration_entity.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -57,6 +57,21 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.event.isSpeedNetworking ||
+        widget.event.actionButton?.isSpeedNetworking == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).pushReplacementNamed(
+          AppRoutes.speedNetworkingLobby,
+          arguments: {
+            'eventId': widget.event.eventId,
+            'initialEvent': speedNetworkingEventFromEventEntity(widget.event),
+          },
+        );
+      });
+      return;
+    }
+
     context.read<EventDetailBloc>().add(
       LoadEventDetailEvent(
         eventId: widget.event.eventId,
@@ -83,7 +98,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (!mounted) return;
 
       if (data != null) {
-        final bool hasSubmitted = data['has_submitted'] == true ||
+        final bool hasSubmitted =
+            data['has_submitted'] == true ||
             data['is_submitted'] == true ||
             data['has_feedback'] == true ||
             data['feedback'] != null ||
@@ -93,7 +109,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final fb = data['feedback'] is Map<String, dynamic>
               ? data['feedback'] as Map<String, dynamic>
               : data;
-          final rating = int.tryParse(fb['rating']?.toString() ?? '') ??
+          final rating =
+              int.tryParse(fb['rating']?.toString() ?? '') ??
               (fb['rating'] is num ? (fb['rating'] as num).toInt() : null);
 
           setState(() {
@@ -201,6 +218,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
     return BlocConsumer<EventDetailBloc, EventDetailState>(
       listener: (context, state) {
+        if (state.event != null &&
+            (state.event!.isSpeedNetworking ||
+                state.event!.actionButton?.isSpeedNetworking == true)) {
+          Navigator.of(context).pushReplacementNamed(
+            AppRoutes.speedNetworkingLobby,
+            arguments: {
+              'eventId': state.event!.eventId,
+              'initialEvent': speedNetworkingEventFromEventEntity(state.event!),
+            },
+          );
+          return;
+        }
         if (state.errorMessage != null) {
           AppSnackBar.showError(context, state.errorMessage!);
         }
@@ -441,7 +470,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               ),
               onJoinSpeedNetworking: () =>
                   _navigateToSpeedNetworking(currentEvent),
-              onGiveFeedback: (_isEventCompleted(currentEvent) && !_feedbackSubmitted)
+              onGiveFeedback:
+                  (_isEventCompleted(currentEvent) && !_feedbackSubmitted)
                   ? _showFeedbackModal
                   : null,
             ),
@@ -495,7 +525,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Future<void> _handleAttend(EventEntity event) async {
     if (event.isSpeedNetworking ||
         event.actionButton?.isSpeedNetworking == true ||
-        event.actionButton?.label.toLowerCase().contains('speed networking') == true ||
+        event.actionButton?.label.toLowerCase().contains('speed networking') ==
+            true ||
         event.actionButton?.label.toLowerCase().contains('speed networking') ==
             true) {
       _navigateToSpeedNetworking(event);
@@ -507,6 +538,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         final ticket = await repo.attendEvent(event.eventId);
         if (!mounted) return;
         AppSnackBar.showSuccess(context, 'Attendance confirmed!');
+        if (widget.event.isSpeedNetworking ||
+            widget.event.actionButton?.isSpeedNetworking == true) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).pushReplacementNamed(
+              AppRoutes.speedNetworkingLobby,
+              arguments: {
+                'eventId': widget.event.eventId,
+                'initialEvent': speedNetworkingEventFromEventEntity(
+                  widget.event,
+                ),
+              },
+            );
+          });
+          return;
+        }
+
         context.read<EventDetailBloc>().add(
           LoadEventDetailEvent(
             eventId: event.eventId,
@@ -553,6 +601,21 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ? event.occurrenceId.trim()
         : (context.read<EventDetailBloc>().state.event?.occurrenceId.trim() ??
               '');
+    if (widget.event.isSpeedNetworking ||
+        widget.event.actionButton?.isSpeedNetworking == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).pushReplacementNamed(
+          AppRoutes.speedNetworkingLobby,
+          arguments: {
+            'eventId': widget.event.eventId,
+            'initialEvent': speedNetworkingEventFromEventEntity(widget.event),
+          },
+        );
+      });
+      return;
+    }
+
     context.read<EventDetailBloc>().add(
       AttendEventEvent(eventId: event.eventId, occurrenceId: occId),
     );
@@ -567,7 +630,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         event.circleId ??
         (event.circleIds.isNotEmpty ? event.circleIds.first : null) ??
         event.circle?.id;
-    final isVisitorWithoutCircle = (!isInEventCircle && !hasAnyJoinedCircle) ||
+    final isVisitorWithoutCircle =
+        (!isInEventCircle && !hasAnyJoinedCircle) ||
         (event.userContext?.isGuest == true && !isInEventCircle);
 
     if (!isInEventCircle &&
@@ -652,6 +716,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     context,
                     'Join request sent to circle admin.',
                   );
+                  if (widget.event.isSpeedNetworking ||
+                      widget.event.actionButton?.isSpeedNetworking == true) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      Navigator.of(context).pushReplacementNamed(
+                        AppRoutes.speedNetworkingLobby,
+                        arguments: {
+                          'eventId': widget.event.eventId,
+                          'initialEvent': speedNetworkingEventFromEventEntity(
+                            widget.event,
+                          ),
+                        },
+                      );
+                    });
+                    return;
+                  }
+
                   context.read<EventDetailBloc>().add(
                     LoadEventDetailEvent(
                       eventId: event.eventId,
@@ -688,6 +769,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             ?.occurrenceId
                             .trim() ??
                         '');
+              if (widget.event.isSpeedNetworking ||
+                  widget.event.actionButton?.isSpeedNetworking == true) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  Navigator.of(context).pushReplacementNamed(
+                    AppRoutes.speedNetworkingLobby,
+                    arguments: {
+                      'eventId': widget.event.eventId,
+                      'initialEvent': speedNetworkingEventFromEventEntity(
+                        widget.event,
+                      ),
+                    },
+                  );
+                });
+                return;
+              }
+
               context.read<EventDetailBloc>().add(
                 AttendEventEvent(
                   eventId: event.eventId,
@@ -723,8 +821,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         final profile = context.read<ProfileBloc>().state.profile;
         final effectiveRefCode =
             (referralCode != null && referralCode.trim().isNotEmpty)
-                ? referralCode.trim()
-                : DeepLinkService.instance.queuedReferralCode;
+            ? referralCode.trim()
+            : DeepLinkService.instance.queuedReferralCode;
         final orderData = await repo.createEventPaymentOrder(
           currentEvent.eventId,
           referralCode: effectiveRefCode,
@@ -771,6 +869,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 context,
                 'Payment verified successfully!',
               );
+              if (widget.event.isSpeedNetworking ||
+                  widget.event.actionButton?.isSpeedNetworking == true) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  Navigator.of(context).pushReplacementNamed(
+                    AppRoutes.speedNetworkingLobby,
+                    arguments: {
+                      'eventId': widget.event.eventId,
+                      'initialEvent': speedNetworkingEventFromEventEntity(
+                        widget.event,
+                      ),
+                    },
+                  );
+                });
+                return;
+              }
+
               context.read<EventDetailBloc>().add(
                 LoadEventDetailEvent(
                   eventId: currentEvent.eventId,
@@ -802,10 +917,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               }
             } catch (e) {
               if (!mounted) return;
-              AppSnackBar.showError(
-                context,
-                'Payment verification failed: $e',
-              );
+              AppSnackBar.showError(context, 'Payment verification failed: $e');
             }
           },
           onError: (response) {
@@ -863,15 +975,30 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         prefillContact: prefill['contact']?.toString(),
         notes: notes,
         onSuccess: (response) {
-          debugPrint(
-            '🎯 [EVENT DETAIL] Razorpay Payment Success Triggered:',
-          );
+          debugPrint('🎯 [EVENT DETAIL] Razorpay Payment Success Triggered:');
           debugPrint('   - Reg ID: $regId');
           debugPrint('   - Order ID: ${response.orderId ?? orderId}');
           debugPrint('   - Payment ID: ${response.paymentId}');
           debugPrint('   - Signature: ${response.signature}');
           if (!mounted) return;
           _openedPaymentOrderId = null;
+          if (widget.event.isSpeedNetworking ||
+              widget.event.actionButton?.isSpeedNetworking == true) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              Navigator.of(context).pushReplacementNamed(
+                AppRoutes.speedNetworkingLobby,
+                arguments: {
+                  'eventId': widget.event.eventId,
+                  'initialEvent': speedNetworkingEventFromEventEntity(
+                    widget.event,
+                  ),
+                },
+              );
+            });
+            return;
+          }
+
           context.read<EventDetailBloc>().add(
             VerifyEventPaymentEvent(
               registrationId: regId,
@@ -918,6 +1045,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       }
 
       if (regId.isNotEmpty && mounted) {
+        if (widget.event.isSpeedNetworking ||
+            widget.event.actionButton?.isSpeedNetworking == true) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).pushReplacementNamed(
+              AppRoutes.speedNetworkingLobby,
+              arguments: {
+                'eventId': widget.event.eventId,
+                'initialEvent': speedNetworkingEventFromEventEntity(
+                  widget.event,
+                ),
+              },
+            );
+          });
+          return;
+        }
+
         context.read<EventDetailBloc>().add(PollPaymentStatusEvent(regId));
       }
       return;

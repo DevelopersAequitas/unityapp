@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -87,14 +87,10 @@ class NotificationRouterHelper {
           .trim();
       final nav = DeepLinkService.instance.navigatorKey.currentState ??
           Navigator.of(context);
-      if (eventId.isNotEmpty) {
-        nav.pushNamed(
-          AppRoutes.speedNetworkingEventDetails,
-          arguments: {'eventId': eventId},
-        );
-      } else {
-        nav.pushNamed(AppRoutes.speedNetworkingLobby);
-      }
+      nav.pushNamed(
+        AppRoutes.speedNetworkingLobby,
+        arguments: eventId.isNotEmpty ? {'eventId': eventId} : null,
+      );
       return;
     }
 
@@ -474,6 +470,28 @@ class NotificationRouterHelper {
 
     void routeToEvent({bool? forceFeedback}) {
       final eventId = extractEventId();
+      final eventTypeMeta = (meta['event_type'] ?? meta['eventType'] ?? '')
+          .toString()
+          .toLowerCase();
+      final eventCatMeta =
+          (meta['event_category'] ?? meta['eventCategory'] ?? '')
+              .toString()
+              .toLowerCase();
+      final isSpeedMeta = meta['is_speed_networking'] == true ||
+          meta['isSpeedNetworking'] == true ||
+          eventTypeMeta.contains('speed') ||
+          eventCatMeta.contains('speed');
+      if (isSpeedMeta ||
+          combinedLower.contains('speed networking') ||
+          combinedLower.contains('speed collaboration') ||
+          rawType.contains('speed_networking') ||
+          rawType.contains('speed_collab')) {
+        safePush(
+          AppRoutes.speedNetworkingLobby,
+          arguments: eventId.isNotEmpty ? {'eventId': eventId} : null,
+        );
+        return;
+      }
       final isFeedback = forceFeedback ??
           (normalizedDest.contains('feedback') ||
               rawType.contains('feedback') ||

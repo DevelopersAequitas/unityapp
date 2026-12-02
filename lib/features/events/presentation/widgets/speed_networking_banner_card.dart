@@ -17,9 +17,13 @@ class SpeedNetworkingBannerCard extends StatefulWidget {
   final String sectionTitle;
   final bool alwaysVisible;
   final bool showUpcoming;
-  final Future<SpeedNetworkingEventEntity?> Function()? fetchActiveEventOverride;
-  final Future<void> Function(BuildContext context, SpeedNetworkingEventEntity event)?
-      onJoinTapOverride;
+  final Future<SpeedNetworkingEventEntity?> Function()?
+  fetchActiveEventOverride;
+  final Future<void> Function(
+    BuildContext context,
+    SpeedNetworkingEventEntity event,
+  )?
+  onJoinTapOverride;
 
   const SpeedNetworkingBannerCard({
     super.key,
@@ -343,18 +347,12 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
       decoration: BoxDecoration(
         color: accent.withValues(alpha: isDark ? 0.2 : 0.12),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: accent.withValues(alpha: 0.35),
-          width: 0.8,
-        ),
+        border: Border.all(color: accent.withValues(alpha: 0.35), width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (leading != null) ...[
-            leading,
-            const SizedBox(width: 4),
-          ],
+          if (leading != null) ...[leading, const SizedBox(width: 4)],
           Text(
             label,
             style: TextStyle(
@@ -448,11 +446,15 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     if (diff.isNegative) return 'Starting soon';
     if (diff.inDays >= 1) {
       final remHours = diff.inHours % 24;
-      return remHours > 0 ? 'In ${diff.inDays}d ${remHours}h' : 'In ${diff.inDays}d';
+      return remHours > 0
+          ? 'In ${diff.inDays}d ${remHours}h'
+          : 'In ${diff.inDays}d';
     }
     if (diff.inHours >= 1) {
       final remMins = diff.inMinutes % 60;
-      return remMins > 0 ? 'In ${diff.inHours}h ${remMins}m' : 'In ${diff.inHours}h';
+      return remMins > 0
+          ? 'In ${diff.inHours}h ${remMins}m'
+          : 'In ${diff.inHours}h';
     }
     if (diff.inMinutes >= 1) {
       return 'In ${diff.inMinutes}m ${diff.inSeconds % 60}s';
@@ -519,9 +521,10 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                 child: Row(
                   children: [
                     FadeTransition(
-                      opacity: Tween<double>(begin: 0.35, end: 1.0).animate(
-                        _pulseController,
-                      ),
+                      opacity: Tween<double>(
+                        begin: 0.35,
+                        end: 1.0,
+                      ).animate(_pulseController),
                       child: Container(
                         width: 9,
                         height: 9,
@@ -592,7 +595,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            isEventRegistered ? 'Join Live' : 'Join',
+                            isEventRegistered ? 'Join Now' : 'Join',
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
@@ -834,7 +837,10 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                 Text(
                   event.title.isNotEmpty
                       ? event.title.replaceAll(
-                          RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+                          RegExp(
+                            r'speed[_\s-]*networking',
+                            caseSensitive: false,
+                          ),
                           'Speed Networking',
                         )
                       : 'Speed Networking',
@@ -949,7 +955,10 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                 Text(
                   event?.title.isNotEmpty == true
                       ? event!.title.replaceAll(
-                          RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+                          RegExp(
+                            r'speed[_\s-]*networking',
+                            caseSensitive: false,
+                          ),
                           'Speed Networking',
                         )
                       : 'Speed Networking',
@@ -967,10 +976,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
           ),
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 7,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [Color(0xFF6366F1), Color(0xFF4F46E5)],

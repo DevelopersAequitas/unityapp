@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -408,14 +408,10 @@ class DeepLinkService with WidgetsBindingObserver {
           (uri.queryParameters['event_id'] ?? uri.queryParameters['id'] ?? '')
               .trim();
       final nav = navigatorKey.currentState ?? Navigator.of(context);
-      if (eventId.isNotEmpty) {
-        nav.pushNamed(
-          AppRoutes.speedNetworkingEventDetails,
-          arguments: {'eventId': eventId},
-        );
-      } else {
-        nav.pushNamed(AppRoutes.speedNetworkingLobby);
-      }
+      nav.pushNamed(
+        AppRoutes.speedNetworkingLobby,
+        arguments: eventId.isNotEmpty ? {'eventId': eventId} : null,
+      );
       return;
     }
 

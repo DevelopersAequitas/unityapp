@@ -110,11 +110,18 @@ class _AskStep3PreviewScreenState extends State<AskStep3PreviewScreen> {
                 ),
                 const SizedBox(height: 8),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final w = constraints.maxWidth;
+                      final hPad = w < 380 ? 12.0 : (w > 600 ? 24.0 : 14.0);
+                      return SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 8),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 680),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                         AskPreviewCard(submission: finalSubmission),
                         const SizedBox(height: 14),
                         Text(
@@ -197,8 +204,12 @@ class _AskStep3PreviewScreenState extends State<AskStep3PreviewScreen> {
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 // Action Buttons
