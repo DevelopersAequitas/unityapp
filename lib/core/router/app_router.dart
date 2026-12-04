@@ -508,14 +508,28 @@ class AppRouter {
         );
       case AppRoutes.login:
         String? initialMessage;
+        String? initialEmail;
+        String? initialPhone;
+        String? initialCountryCode;
+        bool autoSendOtp = false;
         if (settings.arguments is Map) {
-          initialMessage =
-              (settings.arguments as Map)['message'] as String?;
+          final args = settings.arguments as Map;
+          initialMessage = args['message'] as String?;
+          initialEmail = args['email'] as String?;
+          initialPhone = args['phone'] as String?;
+          initialCountryCode = args['countryCode'] as String?;
+          autoSendOtp = args['autoSendOtp'] == true;
         } else if (settings.arguments is String) {
           initialMessage = settings.arguments as String;
         }
         return SmoothPageRoute.slideFade(
-          builder: (_) => LoginScreen(initialMessage: initialMessage),
+          builder: (_) => LoginScreen(
+            initialMessage: initialMessage,
+            initialEmail: initialEmail,
+            initialPhone: initialPhone,
+            initialCountryCode: initialCountryCode,
+            autoSendOtp: autoSendOtp,
+          ),
           settings: settings,
         );
       case AppRoutes.register:

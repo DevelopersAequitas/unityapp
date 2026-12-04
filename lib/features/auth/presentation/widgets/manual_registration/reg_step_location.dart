@@ -8,6 +8,7 @@ class RegStepLocation extends StatelessWidget {
   final TextEditingController locationController;
   final VoidCallback onNext;
   final VoidCallback? onSkip;
+  final VoidCallback? onTapField;
   final bool isLoading;
 
   const RegStepLocation({
@@ -15,6 +16,7 @@ class RegStepLocation extends StatelessWidget {
     required this.locationController,
     required this.onNext,
     this.onSkip,
+    this.onTapField,
     this.isLoading = false,
   });
 
@@ -46,13 +48,28 @@ class RegStepLocation extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        AppTextField(
-          controller: locationController,
-          hintText: 'City / Location',
-          prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => onNext(),
-        ),
+        if (onTapField != null)
+          GestureDetector(
+            onTap: isLoading ? null : onTapField,
+            behavior: HitTestBehavior.opaque,
+            child: AbsorbPointer(
+              child: AppTextField(
+                controller: locationController,
+                hintText: 'Select your city',
+                prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
+                suffixIcon:
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 22),
+              ),
+            ),
+          )
+        else
+          AppTextField(
+            controller: locationController,
+            hintText: 'City / Location',
+            prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => onNext(),
+          ),
         const Spacer(),
         PrimaryPillButton(
           label: 'Next',

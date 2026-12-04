@@ -1,4 +1,4 @@
-﻿package com.peers.peersunity
+package com.peers.peersunity
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -35,6 +35,8 @@ object SpeedCollabStickyHelper {
     private const val KEY_EVENT_ID = "event_id"
     private const val KEY_TITLE = "title"
     private const val KEY_END_TIME_MS = "end_time_ms"
+    private const val KEY_IS_LIVE = "is_live"
+    private const val KEY_IS_REGISTERED = "is_registered"
     private const val KEY_ALERTED_EVENT_ID = "alerted_event_id"
     private const val KEY_LAST_REPOST_MS = "last_repost_ms"
 
@@ -68,10 +70,12 @@ object SpeedCollabStickyHelper {
         eventId: String,
         title: String,
         endTimeMs: Long,
-        silent: Boolean = false
+        silent: Boolean = false,
+        isLive: Boolean = true,
+        isRegistered: Boolean = false
     ) {
         val now = System.currentTimeMillis()
-        if (endTimeMs > 0L && endTimeMs <= now) {
+        if (isLive && endTimeMs > 0L && endTimeMs <= now) {
             cancel(context)
             return
         }
@@ -82,26 +86,32 @@ object SpeedCollabStickyHelper {
         val prevEventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
         val prevTitle = prefs.getString(KEY_TITLE, "") ?: ""
         val prevEndTimeMs = prefs.getLong(KEY_END_TIME_MS, 0L)
+        val prevIsLive = prefs.getBoolean(KEY_IS_LIVE, true)
+        val prevIsRegistered = prefs.getBoolean(KEY_IS_REGISTERED, false)
         val alertedEventId = prefs.getString(KEY_ALERTED_EVENT_ID, "") ?: ""
 
-        // If the exact same live event notification is already visible in the tray,
+        // If the exact same event notification state is already visible in the tray,
         // do NOT re-post or re-notify on periodic polls / resume transitions.
         val isSameEvent = wasActive &&
             prevEventId == eventId &&
             prevTitle == cleanTitle &&
+            prevIsLive == isLive &&
+            prevIsRegistered == isRegistered &&
             abs(prevEndTimeMs - endTimeMs) < 15_000L
         if (isSameEvent && isNotificationCurrentlyVisible(context)) {
             return
         }
 
-        // Only play sound/banner on the first presentation for a given eventId.
-        val shouldSilence = silent || (eventId.isNotEmpty() && alertedEventId == eventId)
+        // Only play sound/banner on the first presentation for a given eventId (or when going live).
+        val shouldSilence = silent || (eventId.isNotEmpty() && alertedEventId == eventId && !(isLive && !prevIsLive))
 
         val editor = prefs.edit()
             .putBoolean(KEY_ACTIVE, true)
             .putString(KEY_EVENT_ID, eventId)
             .putString(KEY_TITLE, cleanTitle)
             .putLong(KEY_END_TIME_MS, endTimeMs)
+            .putBoolean(KEY_IS_LIVE, isLive)
+            .putBoolean(KEY_IS_REGISTERED, isRegistered)
         if (!shouldSilence && eventId.isNotEmpty()) {
             editor.putString(KEY_ALERTED_EVENT_ID, eventId)
         }
@@ -114,7 +124,9 @@ object SpeedCollabStickyHelper {
                 eventId = eventId,
                 title = cleanTitle,
                 endTimeMs = endTimeMs,
-                silent = shouldSilence
+                silent = shouldSilence,
+                isLive = isLive,
+                isRegistered = isRegistered
             )
             startedForeground = true
         } catch (_: Exception) {
@@ -129,7 +141,9 @@ object SpeedCollabStickyHelper {
                 eventId = eventId,
                 title = cleanTitle,
                 endTimeMs = endTimeMs,
-                silent = shouldSilence
+                silent = shouldSilence,
+                isLive = isLive,
+                isRegistered = isRegistered
             )
             try {
                 NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
@@ -145,7 +159,9 @@ object SpeedCollabStickyHelper {
         title: String,
         endTimeMs: Long,
         silent: Boolean,
-        useTimeoutAfter: Boolean = true
+        useTimeoutAfter: Boolean = true,
+        isLive: Boolean = true,
+        isRegistered: Boolean = false
     ): Notification {
         val now = System.currentTimeMillis()
         val cleanTitle = title.trim().ifEmpty { "Speed Networking" }
@@ -181,16 +197,36 @@ object SpeedCollabStickyHelper {
 
         val hasValidEnd = endTimeMs > now
         val remainingMs = if (hasValidEnd) {
-            (endTimeMs - now).coerceIn(5_000L, 28_800_000L)
+            (endTimeMs - now).coerceIn(5_000L, 86_400_000L)
         } else {
             0L
         }
 
+        val statusLabel = if (isLive) "LIVE NOW" else "TODAY"
+        val countdownPrefix = if (isLive) " · Ends in " else " · Starts in "
+        val ctaLabel = when {
+            isLive -> "Join Now"
+            isRegistered -> "Registered"
+            else -> "Register"
+        }
+
         val customView = RemoteViews(context.packageName, R.layout.notification_speed_collab_live).apply {
+            setTextViewText(R.id.tv_status_label, statusLabel)
+            setTextColor(
+                R.id.tv_status_label,
+                if (isLive) 0xFF10B981.toInt() else 0xFF1D4ED8.toInt()
+            )
             setTextViewText(R.id.tv_event_title, cleanTitle)
-            setOnClickPendingIntent(R.id.btn_join_live, tapPendingIntent)
+            setTextViewText(R.id.btn_join_live, ctaLabel)
+            if (isLive || !isRegistered) {
+                setOnClickPendingIntent(R.id.btn_join_live, tapPendingIntent)
+                setFloat(R.id.btn_join_live, "setAlpha", 1.0f)
+            } else {
+                setFloat(R.id.btn_join_live, "setAlpha", 0.50f)
+            }
             if (hasValidEnd) {
                 val baseElapsed = SystemClock.elapsedRealtime() + remainingMs
+                setTextViewText(R.id.tv_ends_in_label, countdownPrefix)
                 setViewVisibility(R.id.tv_ends_in_label, View.VISIBLE)
                 setViewVisibility(R.id.tv_countdown, View.VISIBLE)
                 setChronometer(R.id.tv_countdown, baseElapsed, "%s", true)
@@ -210,9 +246,10 @@ object SpeedCollabStickyHelper {
             NotificationCompat.PRIORITY_HIGH
         }
 
+        val contentTitle = if (isLive) "LIVE NOW · $cleanTitle" else "TODAY · $cleanTitle"
         val builder = NotificationCompat.Builder(context, targetChannelId)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("LIVE NOW · $cleanTitle")
+            .setContentTitle(contentTitle)
             .setContentText(cleanTitle)
             .setColor(0xFF1D4ED8.toInt())
             .setPriority(targetPriority)
@@ -230,7 +267,7 @@ object SpeedCollabStickyHelper {
             .setCustomContentView(customView)
             .setCustomBigContentView(customView)
 
-        if (useTimeoutAfter && hasValidEnd) {
+        if (useTimeoutAfter && isLive && hasValidEnd) {
             builder.setTimeoutAfter(remainingMs)
         }
 

@@ -1,16 +1,12 @@
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
-import '../bloc/auth_bloc.dart';
-import '../bloc/auth_event.dart';
 import 'social_auth_helper.dart';
 
 class GoogleAuthHelper {
@@ -155,14 +151,33 @@ class GoogleAuthHelper {
         if (response.user != null &&
             response.token != null &&
             response.token!.isNotEmpty) {
-          navContext.read<AuthBloc>().add(const AuthCheckRequested());
-          AppSnackBar.showSuccess(
+          final hasPhone =
+              response.user!.phone != null &&
+              response.user!.phone!.trim().isNotEmpty;
+          final result = hasPhone
+              ? SocialAuthResult.successExisting(
+                  user: response.user!,
+                  token: response.token!,
+                )
+              : SocialAuthResult(
+                  isSuccess: true,
+                  isExistingUser: false,
+                  user: response.user,
+                  sessionToken: response.token,
+                  socialUser: SocialAuthUser(
+                    provider: 'google',
+                    providerUserId: response.user!.id,
+                    email: response.user!.email,
+                    firstName: response.user!.firstName ?? '',
+                    lastName: response.user!.lastName ?? '',
+                    photoUrl: response.user!.avatarUrl,
+                    token: response.token,
+                  ),
+                );
+          await SocialAuthHelper.completeSocialSignIn(
             navContext,
-            'Welcome back, ${response.user!.name ?? "Member"}!',
-          );
-          Navigator.of(navContext).pushNamedAndRemoveUntil(
-            AppRoutes.home,
-            (route) => false,
+            result,
+            fallbackError: 'Google sign-in failed. Please try again.',
           );
         } else {
           final user = response.user;
@@ -175,9 +190,10 @@ class GoogleAuthHelper {
             photoUrl: user?.avatarUrl,
             token: response.token,
           );
-          Navigator.of(navContext).pushNamed(
-            AppRoutes.socialRegistration,
-            arguments: socialUser,
+          await SocialAuthHelper.completeSocialSignIn(
+            navContext,
+            SocialAuthResult.successNew(socialUser),
+            fallbackError: 'Google sign-in failed. Please try again.',
           );
         }
       }

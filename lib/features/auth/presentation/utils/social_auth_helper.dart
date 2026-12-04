@@ -17,6 +17,7 @@ import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/models/user_model.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
+import '../widgets/existing_account_dialog.dart';
 
 class SocialAuthUser {
   final String provider; // 'google', 'facebook', 'linkedin', 'apple'
@@ -616,24 +617,67 @@ class SocialAuthHelper {
     }
 
     if (result.isExistingUser && result.user != null) {
-      final sessionToken = result.sessionToken;
-      if (sessionToken != null && sessionToken.isNotEmpty) {
-        final store = HiveCacheStore();
-        final localDataSource = AuthLocalDataSourceImpl(cacheStore: store);
-        await localDataSource.saveAuthData(
-          user: result.user!,
-          token: sessionToken,
-        );
-      }
-      if (context.mounted) {
-        context.read<AuthBloc>().add(const AuthCheckRequested());
-        AppSnackBar.showSuccess(
-          context,
-          'Welcome back, ${result.user!.name ?? "Member"}!',
-        );
+      final existingUser = result.user!;
+      final accountInfo = ExistingAccountInfo.fromUserModel(existingUser);
+      final shouldLogin = await ExistingAccountDialog.show(
+        context,
+        message: 'An account already exists with this profile.',
+        account: accountInfo,
+        cancelLabel: 'Cancel',
+        loginLabel: 'Login',
+      );
+
+      if (!context.mounted) return;
+
+      if (shouldLogin == true) {
+        final email = existingUser.email.trim();
+        final phone = (existingUser.phone ?? '').trim();
+        if (email.isNotEmpty) {
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            AppRoutes.login,
+            (route) => route.isFirst,
+            arguments: {
+              'email': email,
+              'autoSendOtp': true,
+            },
+          );
+          return;
+        } else if (phone.isNotEmpty) {
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            AppRoutes.login,
+            (route) => route.isFirst,
+            arguments: {
+              'phone': phone.replaceAll(RegExp(r'[^\d]'), ''),
+              'autoSendOtp': true,
+            },
+          );
+          return;
+        }
+
+        // Fallback if neither email nor phone is present on user model
+        final sessionToken = result.sessionToken;
+        if (sessionToken != null && sessionToken.isNotEmpty) {
+          final store = HiveCacheStore();
+          final localDataSource = AuthLocalDataSourceImpl(cacheStore: store);
+          await localDataSource.saveAuthData(
+            user: existingUser,
+            token: sessionToken,
+          );
+        }
+        if (context.mounted) {
+          context.read<AuthBloc>().add(const AuthCheckRequested());
+          AppSnackBar.showSuccess(
+            context,
+            'Welcome back, ${existingUser.name ?? "Member"}!',
+          );
+          Navigator.of(
+            context,
+          ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+        }
+      } else {
         Navigator.of(
           context,
-        ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+        ).pushNamedAndRemoveUntil(AppRoutes.authOptions, (route) => route.isFirst);
       }
     } else if (result.socialUser != null) {
       final sessionToken = result.sessionToken ?? result.socialUser?.token;

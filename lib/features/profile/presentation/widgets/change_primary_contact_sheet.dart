@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/di/app_dependencies.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_phone_field.dart';
@@ -59,6 +60,8 @@ class ChangePrimaryContactSheet extends StatefulWidget {
     return showModalBottomSheet<PrimaryContactChangeResult>(
       context: context,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: Colors.transparent,
       builder: (_) {
         final sheet = ChangePrimaryContactSheet(
@@ -189,6 +192,31 @@ class _ChangePrimaryContactSheetState extends State<ChangePrimaryContactSheet> {
     }
   }
 
+  String _extractCleanErrorMessage(Object e, String fallback) {
+    if (e is ApiException) {
+      final data = e.data;
+      if (data is Map) {
+        final errors = data['errors'];
+        if (errors is Map && errors.isNotEmpty) {
+          for (final value in errors.values) {
+            if (value is List && value.isNotEmpty) {
+              final m = value.first.toString().trim();
+              if (m.isNotEmpty) return m;
+            } else if (value != null) {
+              final m = value.toString().trim();
+              if (m.isNotEmpty) return m;
+            }
+          }
+        }
+        final m = (data['message'] ?? data['error'])?.toString().trim();
+        if (m != null && m.isNotEmpty) return m;
+      }
+      if (e.message.trim().isNotEmpty) return e.message.trim();
+    }
+    final raw = e.toString().replaceFirst('Exception:', '').trim();
+    return raw.isNotEmpty ? raw : fallback;
+  }
+
   Future<void> _handleSendOtp({bool isResend = false}) async {
     if (_isBusy) return;
     final validationError = _validateStepOneInput();
@@ -237,8 +265,13 @@ class _ChangePrimaryContactSheetState extends State<ChangePrimaryContactSheet> {
       );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isBusy = false);
-      AppSnackBar.showError(context, e);
+      setState(() {
+        _isBusy = false;
+        _inlineError = _extractCleanErrorMessage(
+          e,
+          'Failed to send verification OTP. Please try again.',
+        );
+      });
     }
   }
 
@@ -286,36 +319,84 @@ class _ChangePrimaryContactSheetState extends State<ChangePrimaryContactSheet> {
 
     try {
       final repo = AppDependencies.instance.profileRepository;
-      final ProfileEntity updatedProfile;
+      ProfileEntity effectiveProfile;
 
       if (_isEmail) {
-        updatedProfile = await repo.verifyEmailChangeOtp(
+        effectiveProfile = await repo.verifyEmailChangeOtp(
           newEmail: _normalizedNewEmail,
           otp: otp,
         );
+        if ((effectiveProfile.email ?? '').trim().isEmpty) {
+          effectiveProfile = effectiveProfile.copyWith(email: _normalizedNewEmail);
+        }
         await _syncAuthCache(newEmail: _normalizedNewEmail);
       } else {
-        updatedProfile = await repo.verifyPhoneChangeOtp(
+        effectiveProfile = await repo.verifyPhoneChangeOtp(
           newPhone: _fullE164Phone,
           countryCode: _countryCode,
           otp: otp,
         );
+        if ((effectiveProfile.phone ?? '').trim().isEmpty) {
+          effectiveProfile = effectiveProfile.copyWith(phone: _fullE164Phone);
+        }
         await _syncAuthCache(newPhone: _fullE164Phone);
       }
 
-      profileBloc?.add(ProfileLocallyUpdated(updatedProfile));
+      profileBloc?.add(ProfileLocallyUpdated(effectiveProfile));
 
       if (!mounted) return;
       final result = PrimaryContactChangeResult(
-        updatedProfile: updatedProfile,
+        updatedProfile: effectiveProfile,
         verifiedValue: _isEmail ? _normalizedNewEmail : _rawPhoneDigits,
         countryCode: _isEmail ? null : _countryCode,
       );
       Navigator.of(context).pop(result);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isBusy = false);
-      AppSnackBar.showError(context, e);
+      setState(() {
+        _isBusy = false;
+        _inlineError = _extractCleanErrorMessage(
+          e,
+          'Invalid or expired OTP. Please try again.',
+        );
+      });
+    }
+  }
+
+  Future<void> _handleCloseAttempt() async {
+    if (_isBusy) return;
+    if (!_isOtpStep) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    final shouldClose = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Cancel Verification?'),
+        content: const Text(
+          'You have already requested an OTP. Are you sure you want to close?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Continue'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.error,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldClose == true && mounted) {
+      Navigator.of(context).pop();
     }
   }
 
@@ -332,12 +413,19 @@ class _ChangePrimaryContactSheetState extends State<ChangePrimaryContactSheet> {
     final hasCurrent = widget.currentValue.trim().isNotEmpty;
     final actionVerb = hasCurrent ? 'Change' : 'Add';
 
-    return SafeArea(
-      top: false,
-      minimum: EdgeInsets.only(
-        bottom: MediaQuery.viewPaddingOf(context).bottom,
-      ),
-      child: Container(
+    return PopScope(
+      canPop: !_isOtpStep,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleCloseAttempt();
+        }
+      },
+      child: SafeArea(
+        top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        child: Container(
         padding: EdgeInsets.fromLTRB(22, 14, 22, 22 + bottomInset),
         decoration: BoxDecoration(
           color: isDark ? AppColor.darkSurface : Colors.white,
@@ -434,6 +522,19 @@ class _ChangePrimaryContactSheetState extends State<ChangePrimaryContactSheet> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _isBusy ? null : _handleCloseAttempt,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: textSecondary,
                     ),
                   ),
                 ],
@@ -708,6 +809,7 @@ class _ChangePrimaryContactSheetState extends State<ChangePrimaryContactSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

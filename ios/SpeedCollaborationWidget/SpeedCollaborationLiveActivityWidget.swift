@@ -14,6 +14,8 @@ public struct SpeedCollaborationActivityAttributes: ActivityAttributes {
     public var endTimeEpochSeconds: Int
     public var participantsCount: Int
     public var isEnded: Bool
+    public var isLive: Bool
+    public var isRegistered: Bool
   }
 
   public var eventId: String
@@ -28,6 +30,7 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
     endDate: Date
   ) -> Bool {
     if context.state.isEnded { return true }
+    if !context.state.isLive { return false }
     if #available(iOS 16.2, *) {
       return context.isStale || Date() >= endDate
     }
@@ -69,7 +72,7 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
               .font(.caption2.weight(.semibold))
               .foregroundColor(isOver ? .secondary : Color(red: 0.06, green: 0.73, blue: 0.51))
             if !isOver {
-              Text("· Ends in")
+              Text(context.state.isLive ? "· Ends in" : "· Starts in")
                 .font(.caption2)
                 .foregroundColor(.secondary)
               Text(timerInterval: Date()...max(Date(), endDate), countsDown: true)
@@ -86,13 +89,20 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
 
         Spacer(minLength: 4)
 
-        Text(isOver ? "Ended" : "Join Live")
+        let ctaLabel: String = {
+          if isOver { return "Ended" }
+          if context.state.isLive { return "Join Now" }
+          return context.state.isRegistered ? "Registered" : "Register"
+        }()
+        let isMutedPill = isOver || (!context.state.isLive && context.state.isRegistered)
+
+        Text(ctaLabel)
           .font(.caption.weight(.semibold))
           .foregroundColor(.white)
           .padding(.horizontal, 12)
           .padding(.vertical, 7)
           .background(
-            isOver
+            isMutedPill
               ? LinearGradient(colors: [Color.gray.opacity(0.65), Color.gray.opacity(0.55)], startPoint: .leading, endPoint: .trailing)
               : LinearGradient(
                   colors: [Color(red: 0.11, green: 0.31, blue: 0.85), Color(red: 0.88, green: 0.11, blue: 0.28)],
@@ -119,7 +129,7 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
             Circle()
               .fill(isOver ? Color.gray : Color(red: 0.06, green: 0.73, blue: 0.51))
               .frame(width: 8, height: 8)
-            Text(isOver ? "ENDED" : "LIVE")
+            Text(isOver ? "ENDED" : (context.state.isLive ? "LIVE" : "TODAY"))
               .font(.caption2.weight(.bold))
               .foregroundColor(isOver ? .gray : Color(red: 0.06, green: 0.73, blue: 0.51))
           }
@@ -147,13 +157,19 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
                 .foregroundColor(.white.opacity(0.75))
             }
             Spacer()
-            Text(isOver ? "Ended" : "Join")
+            let expandedCta: String = {
+              if isOver { return "Ended" }
+              if context.state.isLive { return "Join Now" }
+              return context.state.isRegistered ? "Registered" : "Register"
+            }()
+            let expandedMuted = isOver || (!context.state.isLive && context.state.isRegistered)
+            Text(expandedCta)
               .font(.caption.weight(.semibold))
               .foregroundColor(.white)
               .padding(.horizontal, 12)
               .padding(.vertical, 6)
               .background(
-                isOver
+                expandedMuted
                   ? LinearGradient(colors: [Color.gray.opacity(0.65), Color.gray.opacity(0.55)], startPoint: .leading, endPoint: .trailing)
                   : LinearGradient(
                       colors: [Color(red: 0.11, green: 0.31, blue: 0.85), Color(red: 0.88, green: 0.11, blue: 0.28)],
@@ -170,7 +186,7 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
           Circle()
             .fill(isOver ? Color.gray : Color(red: 0.06, green: 0.73, blue: 0.51))
             .frame(width: 7, height: 7)
-          Text(isOver ? "ENDED" : "LIVE")
+          Text(isOver ? "ENDED" : (context.state.isLive ? "LIVE" : "TODAY"))
             .font(.caption2.weight(.bold))
             .foregroundColor(.white)
         }

@@ -8,6 +8,7 @@ import '../../../peers/presentation/bloc/peers_bloc.dart';
 import '../../../peers/presentation/bloc/peers_event.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../widgets/complete_business_profile_prompt.dart';
+import '../widgets/complete_contact_prompt.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
 import '../../../circles/presentation/bloc/circles_bloc.dart';
@@ -236,14 +237,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (profile != null &&
           CompleteBusinessProfilePrompt.isIncomplete(profile)) {
         if (!mounted) return false;
-        _hasQueuedOrDeepLinkEvent = true;
-        _floatingBadgeTimer?.cancel();
-        _autoOpenBadgeTimer?.cancel();
-        Navigator.of(context).pushNamed(
-          AppRoutes.profile,
-          arguments: {'promptBusinessDetails': true},
-        );
-        return true;
+        final shown = await CompleteBusinessProfilePrompt.maybeShow(context);
+        if (shown) {
+          _hasQueuedOrDeepLinkEvent = true;
+          _floatingBadgeTimer?.cancel();
+          _autoOpenBadgeTimer?.cancel();
+          return true;
+        }
+      }
+
+      if (mounted) {
+        final shownContact = await CompleteContactPrompt.maybeShow(context);
+        if (shownContact) {
+          _hasQueuedOrDeepLinkEvent = true;
+          _floatingBadgeTimer?.cancel();
+          _autoOpenBadgeTimer?.cancel();
+          return true;
+        }
       }
     } catch (_) {}
     return false;

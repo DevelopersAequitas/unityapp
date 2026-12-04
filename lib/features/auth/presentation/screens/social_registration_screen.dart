@@ -5,12 +5,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/datasources/location_remote_datasource.dart';
+import '../../../../core/models/city_entity.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/utils/first_registration_paywall_manager.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
+import '../../../../core/widgets/city_picker_sheet.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../profile/data/datasources/profile_remote_datasource.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -60,6 +63,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
 
   String _countryCode = '+91';
   String? _selectedDob;
+  CityEntity? _selectedCity;
   File? _profilePhotoFile;
   String? _remotePhotoUrl;
 
@@ -67,6 +71,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
   int _currentStep = 1;
   int _cooldownSeconds = 0;
   Timer? _cooldownTimer;
+  bool _isSendingOtp = false;
   bool _isVerifying = false;
   bool _isSavingPhoto = false;
   bool _isCreatingAccount = false;
@@ -82,6 +87,8 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
   List<CategoryItemEntity> _subCategories = [];
 
   final _remoteDataSource = AuthRemoteDataSourceImpl(dioClient: DioClient());
+  late final LocationRemoteDataSource _locationDataSource =
+      LocationRemoteDataSourceImpl(dioClient: _remoteDataSource.dioClient);
 
   String get _editedFirstName => _firstNameController.text.trim();
   String get _editedLastName => _lastNameController.text.trim();
@@ -279,13 +286,40 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     });
   }
 
+  Future<void> _pickCity() async {
+    final picked = await CityPickerSheet.show(
+      context,
+      dataSource: _locationDataSource,
+      selectedCityId: _selectedCity?.id,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedCity = picked;
+        _locationController.text = picked.label;
+      });
+    }
+  }
+
   Future<void> _onNextLocation() async {
     final loc = _editedLocation;
-    if (loc != null) {
+    if (loc != null || _selectedCity != null) {
       setState(() => _isUpdatingStep = true);
+      final city = _selectedCity;
+      final cityName = city != null
+          ? (city.name.isNotEmpty ? city.name : city.label)
+          : loc;
       await _updatePartialProfile({
-        'location': loc,
-        'address': loc,
+        if (city != null && city.id.isNotEmpty) 'city_id': city.id,
+        if (cityName != null && cityName.isNotEmpty) ...{
+          'city': cityName,
+          'city_of_residence': cityName,
+        },
+        if (city != null && city.state.isNotEmpty) 'state': city.state,
+        if (city != null && city.country.isNotEmpty) 'country': city.country,
+        if (loc != null) ...{
+          'location': loc,
+          'address': loc,
+        },
       });
       if (!mounted) return;
       setState(() => _isUpdatingStep = false);
@@ -310,24 +344,35 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     }
 
     final fullPhone = '+$_countryCode$digits'.replaceAll('++', '+');
+    setState(() => _isSendingOtp = true);
     try {
       await _remoteDataSource.dioClient.dio.post(
         ApiEndpoints.registerPhoneRequestOtp,
         data: {
           'phone': fullPhone,
           'mobile': fullPhone,
+          if (email.isNotEmpty) 'email': email,
           'country_code': _countryCode,
           'channel': 'whatsapp',
         },
       );
       _startCooldown();
       if (!mounted) return;
+      setState(() {
+        _isSendingOtp = false;
+        _currentStep = 5;
+      });
       AppSnackBar.showSuccess(context, 'OTP sent to WhatsApp: $fullPhone');
-      setState(() => _currentStep = 5);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      AppSnackBar.showError(context, 'Failed to send OTP. Please try again.');
-      setState(() => _currentStep = 5);
+      setState(() => _isSendingOtp = false);
+      await RegStepMobile.handleOtpRequestError(
+        context,
+        error: e,
+        phoneDigits: digits,
+        countryCode: _countryCode,
+        email: email,
+      );
     }
   }
 
@@ -557,7 +602,9 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
 
     setState(() => _isCreatingAccount = true);
     final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
-    final fullPhone = '+$_countryCode$digits'.replaceAll('++', '+');
+    final fullPhone = digits.isNotEmpty
+        ? '+$_countryCode$digits'.replaceAll('++', '+')
+        : '';
 
     try {
       final payload = {
@@ -566,8 +613,10 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
         'name': _editedFullName,
         if (_editedEmail.isNotEmpty) 'email': _editedEmail,
         'dob': _selectedDob ?? '2000-01-01',
-        'phone': fullPhone,
-        'mobile': fullPhone,
+        if (fullPhone.isNotEmpty) ...{
+          'phone': fullPhone,
+          'mobile': fullPhone,
+        },
         'company_name': companyName,
         if (_websiteController.text.trim().isNotEmpty)
           'website': _websiteController.text.trim(),
@@ -599,7 +648,9 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
         debugPrint('[SocialRegistrationScreen] /user/profile note: $err');
       }
 
-      await _persistSessionIfAvailable(phone: fullPhone);
+      await _persistSessionIfAvailable(
+        phone: fullPhone.isNotEmpty ? fullPhone : null,
+      );
 
       FirstRegistrationPaywallManager.markNewRegistrationCompleted();
 
@@ -660,6 +711,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
                         ),
                       3 => RegStepLocation(
                           locationController: _locationController,
+                          onTapField: _pickCity,
                           isLoading: _isUpdatingStep,
                           onNext: _onNextLocation,
                           onSkip: _onSkipLocation,
@@ -668,9 +720,13 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
                           phoneController: _phoneController,
                           emailController: _emailController,
                           countryCode: _countryCode,
+                          mode: RegContactMode.phone,
+                          allowEmailSwitch: false,
+                          isLoading: _isSendingOtp,
                           onCountryCodeChanged: (c) =>
                               setState(() => _countryCode = c),
                           onNext: _sendOtp,
+                          onSkip: () => setState(() => _currentStep = 6),
                         ),
                       5 => RegStepOtp(
                           otpController: _otpController,
