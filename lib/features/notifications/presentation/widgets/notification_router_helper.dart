@@ -2,11 +2,17 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/deep_link_service.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../business_deal/presentation/bloc/business_deals_event.dart';
+import '../../../membership/presentation/bloc/autopay_bloc.dart';
+import '../../../membership/presentation/bloc/autopay_event.dart';
 import '../../domain/entities/notification_entity.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
+import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../../referrals/presentation/bloc/referrals_event.dart';
 import '../../../testimonials/presentation/bloc/testimonials_event.dart';
 
@@ -19,6 +25,26 @@ class NotificationRouterHelper {
     BuildContext context,
     NotificationEntity notification,
   ) {
+    String currentUserId = '';
+    try {
+      final profileId =
+          context.read<ProfileBloc>().state.profile?.id.toString().trim();
+      if (profileId != null && profileId.isNotEmpty) {
+        currentUserId = profileId;
+      } else {
+        final authUserId =
+            context.read<AuthBloc>().state.user?.id.toString().trim();
+        if (authUserId != null && authUserId.isNotEmpty) {
+          currentUserId = authUserId;
+        }
+      }
+    } catch (_) {}
+
+    bool isOwnAccount(String peerId) {
+      if (peerId.isEmpty || currentUserId.isEmpty) return false;
+      return peerId.trim() == currentUserId;
+    }
+
     final meta = Map<String, dynamic>.from(notification.metaData ?? {});
 
     // Extract nested from_user or follow if they exist (handling Map or Stringified JSON)
@@ -466,6 +492,65 @@ class NotificationRouterHelper {
       }
     }
 
+    bool isPeersGlobalGenieAccount() {
+      final candidates = <String>[
+        notification.title,
+        notification.body,
+        notification.message,
+        meta['title']?.toString() ?? '',
+        meta['body']?.toString() ?? '',
+        meta['message']?.toString() ?? '',
+        meta['author_name']?.toString() ?? '',
+        meta['actor_name']?.toString() ?? '',
+        meta['member_name']?.toString() ?? '',
+        meta['user_name']?.toString() ?? '',
+        meta['sender_name']?.toString() ?? '',
+        meta['peer_name']?.toString() ?? '',
+        meta['profile_name']?.toString() ?? '',
+        fromUser?['name']?.toString() ?? '',
+        fromUser?['full_name']?.toString() ?? '',
+      ];
+      return candidates.any(
+        (c) => c.toLowerCase().contains('peers global genie'),
+      );
+    }
+
+    // Notifications for posts from Peers Global Genie (any env/ID) should open
+    // directly on the Timeline with auto-scroll instead of its member profile.
+    if (isPeersGlobalGenieAccount()) {
+      final postId = extractPostId();
+      if (postId.isNotEmpty) {
+        final isOpenComments = rawType == 'post_comment' ||
+            rawCategory == 'post_comment' ||
+            meta['comment_id'] != null;
+        safePush(
+          AppRoutes.home,
+          arguments: {
+            'highlightPostId': postId,
+            'postId': postId,
+            if (isOpenComments) 'openComments': true,
+          },
+        );
+        return;
+      }
+    }
+
+    // AutoPay notifications: open Membership screen & reload subscription + profile.
+    final autopaySubId =
+        (meta['autopay_subscription_id'] ?? '').toString().trim();
+    if (rawType.startsWith('autopay_') ||
+        rawCategory.startsWith('autopay_') ||
+        autopaySubId.isNotEmpty) {
+      try {
+        context.read<AutoPayBloc>().add(const AutoPayLoadRequested());
+      } catch (_) {}
+      try {
+        context.read<ProfileBloc>().add(const ProfileRefreshRequested());
+      } catch (_) {}
+      safePush(AppRoutes.membershipPaywall);
+      return;
+    }
+
     void routeToCertification() {
       final certType = (meta['certification_type'] ??
               meta['certificate_type'] ??
@@ -833,18 +918,22 @@ class NotificationRouterHelper {
       } else if (normalizedDest == '/profile' ||
           normalizedDest == '/my-profile') {
         final postId = extractPostId();
-        safePush(
-          AppRoutes.profile,
-          arguments: {
-            if (postId.isNotEmpty) 'highlightPostId': postId,
-            if (postId.isNotEmpty) 'postId': postId,
-          },
-        );
+        if (postId.isNotEmpty) {
+          safePush(
+            AppRoutes.home,
+            arguments: {
+              'highlightPostId': postId,
+              'postId': postId,
+            },
+          );
+        } else {
+          safePush(AppRoutes.profile);
+        }
         return;
       } else if (isPostRestored) {
         final postId = extractPostId();
         safePush(
-          AppRoutes.profile,
+          AppRoutes.home,
           arguments: {
             if (postId.isNotEmpty) 'highlightPostId': postId,
             if (postId.isNotEmpty) 'postId': postId,
@@ -866,7 +955,7 @@ class NotificationRouterHelper {
             rawCategory == 'post_comment' ||
             meta['comment_id'] != null;
 
-        // If it's a like or comment notification on my post, navigate to current user's profile
+        // If it's a like or comment notification on my post, scroll to it on Timeline
         if (rawType == 'post_like' ||
             rawType == 'post_comment' ||
             rawCategory == 'post_like' ||
@@ -876,9 +965,10 @@ class NotificationRouterHelper {
             meta['activity_type'] == 'post_like' ||
             meta['activity_type'] == 'post_comment') {
           safePush(
-            AppRoutes.profile,
+            AppRoutes.home,
             arguments: {
               if (postId.isNotEmpty) 'highlightPostId': postId,
+              if (postId.isNotEmpty) 'postId': postId,
               'openComments': isOpenComments,
             },
           );
@@ -886,7 +976,7 @@ class NotificationRouterHelper {
         }
 
         final peerId = extractPeerId();
-        if (peerId.isNotEmpty) {
+        if (peerId.isNotEmpty && !isOwnAccount(peerId)) {
           safePush(
             AppRoutes.peerProfile,
             arguments: {
@@ -896,9 +986,10 @@ class NotificationRouterHelper {
           );
         } else {
           safePush(
-            AppRoutes.profile,
+            AppRoutes.home,
             arguments: {
               if (postId.isNotEmpty) 'highlightPostId': postId,
+              if (postId.isNotEmpty) 'postId': postId,
               'openComments': isOpenComments,
             },
           );
@@ -910,7 +1001,19 @@ class NotificationRouterHelper {
           normalizedDest == '/member') {
         final peerId = extractPeerId();
         final postId = extractPostId();
-        if (peerId.isNotEmpty) {
+        if (peerId.isNotEmpty && isOwnAccount(peerId)) {
+          if (postId.isNotEmpty) {
+            safePush(
+              AppRoutes.home,
+              arguments: {
+                'highlightPostId': postId,
+                'postId': postId,
+              },
+            );
+          } else {
+            safePush(AppRoutes.profile);
+          }
+        } else if (peerId.isNotEmpty) {
           safePush(
             AppRoutes.peerProfile,
             arguments: {
@@ -1192,7 +1295,7 @@ class NotificationRouterHelper {
           normalizedDest == '/post') {
         final peerId = extractPeerId();
         final postId = extractPostId();
-        if (peerId.isNotEmpty) {
+        if (peerId.isNotEmpty && !isOwnAccount(peerId)) {
           safePush(
             AppRoutes.peerProfile,
             arguments: {
@@ -1201,7 +1304,13 @@ class NotificationRouterHelper {
             },
           );
         } else {
-          safePush(AppRoutes.home);
+          safePush(
+            AppRoutes.home,
+            arguments: {
+              if (postId.isNotEmpty) 'highlightPostId': postId,
+              if (postId.isNotEmpty) 'postId': postId,
+            },
+          );
         }
         return;
       } else if (normalizedDest == '/open-asks' ||
@@ -1417,7 +1526,7 @@ class NotificationRouterHelper {
     if (isPostRestored) {
       final postId = extractPostId();
       safePush(
-        AppRoutes.profile,
+        AppRoutes.home,
         arguments: {
           if (postId.isNotEmpty) 'highlightPostId': postId,
           if (postId.isNotEmpty) 'postId': postId,
@@ -1437,9 +1546,10 @@ class NotificationRouterHelper {
           rawCategory == 'post_comment' ||
           meta['comment_id'] != null;
       safePush(
-        AppRoutes.profile,
+        AppRoutes.home,
         arguments: {
           if (postId.isNotEmpty) 'highlightPostId': postId,
+          if (postId.isNotEmpty) 'postId': postId,
           'openComments': isOpenComments,
         },
       );
@@ -1681,7 +1791,7 @@ class NotificationRouterHelper {
         case 'post_approved':
           final postId = extractPostId();
           safePush(
-            AppRoutes.profile,
+            AppRoutes.home,
             arguments: {
               if (postId.isNotEmpty) 'highlightPostId': postId,
               if (postId.isNotEmpty) 'postId': postId,
@@ -1693,9 +1803,10 @@ class NotificationRouterHelper {
         case 'post_comment':
           final postId = extractPostId();
           safePush(
-            AppRoutes.profile,
+            AppRoutes.home,
             arguments: {
               if (postId.isNotEmpty) 'highlightPostId': postId,
+              if (postId.isNotEmpty) 'postId': postId,
               'openComments': rawType == 'post_comment' || meta['comment_id'] != null,
             },
           );
@@ -1709,7 +1820,7 @@ class NotificationRouterHelper {
         case 'share_post':
           final peerId = extractPeerId();
           final postId = extractPostId();
-          if (peerId.isNotEmpty) {
+          if (peerId.isNotEmpty && !isOwnAccount(peerId)) {
             safePush(
               AppRoutes.peerProfile,
               arguments: {
@@ -1718,7 +1829,13 @@ class NotificationRouterHelper {
               },
             );
           } else {
-            safePush(AppRoutes.home);
+            safePush(
+              AppRoutes.home,
+              arguments: {
+                if (postId.isNotEmpty) 'highlightPostId': postId,
+                if (postId.isNotEmpty) 'postId': postId,
+              },
+            );
           }
           break;
 

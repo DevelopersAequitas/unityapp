@@ -232,6 +232,7 @@ import '../../core/services/location_sync_service.dart';
 import '../../core/services/network_connectivity_service.dart';
 import '../../core/services/peers_realtime_sync_service.dart';
 import '../../core/services/user_presence_service.dart';
+import '../../features/membership/data/datasources/autopay_remote_datasource.dart';
 import '../../features/membership/data/datasources/membership_remote_datasource.dart';
 import '../../features/membership/data/repositories_impl/membership_repository_impl.dart';
 import '../../features/membership/domain/repositories/membership_repository.dart';
@@ -686,6 +687,7 @@ class AppDependencies {
   updateNotificationPreferencesUseCase;
 
   // Membership UseCases
+  final AutoPayRemoteDataSource autoPayRemoteDataSource;
   final GetMembershipPlansUseCase getMembershipPlansUseCase;
   final CreateMembershipPaymentOrderUseCase createMembershipPaymentOrderUseCase;
   final VerifyMembershipPaymentUseCase verifyMembershipPaymentUseCase;
@@ -964,6 +966,7 @@ class AppDependencies {
     required this.membershipRepository,
     required this.shortsRepository,
     required this.getIntroVideosUseCase,
+    required this.autoPayRemoteDataSource,
     required this.getMembershipPlansUseCase,
     required this.createMembershipPaymentOrderUseCase,
     required this.verifyMembershipPaymentUseCase,
@@ -1739,6 +1742,9 @@ class AppDependencies {
         UpdateNotificationPreferencesUseCase(menuRepository);
 
     // Membership Data Sources & Repositories
+    final autoPayRemoteDataSource = AutoPayRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
     final membershipRemoteDataSource = MembershipRemoteDataSourceImpl(
       dioClient: dioClient,
     );
@@ -2563,6 +2569,7 @@ class AppDependencies {
       checkPaymentStatusUseCase: checkPaymentStatusUseCase,
       getMyEventsWithQrUseCase: getMyEventsWithQrUseCase,
       membershipRepository: membershipRepository,
+      autoPayRemoteDataSource: autoPayRemoteDataSource,
       getMembershipPlansUseCase: getMembershipPlansUseCase,
       createMembershipPaymentOrderUseCase: createMembershipPaymentOrderUseCase,
       verifyMembershipPaymentUseCase: verifyMembershipPaymentUseCase,

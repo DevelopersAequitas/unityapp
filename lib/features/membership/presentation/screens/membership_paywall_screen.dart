@@ -14,6 +14,7 @@ import '../../../../core/widgets/offline_prompt_dialog.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
+import '../../domain/entities/autopay_entities.dart';
 import '../../domain/entities/membership_payment_order_entity.dart';
 import '../../domain/entities/membership_plan_entity.dart';
 import '../../domain/usecases/create_membership_payment_order_usecase.dart';
@@ -22,9 +23,13 @@ import '../../domain/usecases/get_subscription_history_usecase.dart';
 import '../../domain/usecases/initiate_plan_checkout_usecase.dart';
 import '../../domain/usecases/verify_checkout_status_usecase.dart';
 import '../../domain/usecases/verify_membership_payment_usecase.dart';
+import '../bloc/autopay_bloc.dart';
+import '../bloc/autopay_event.dart';
+import '../bloc/autopay_state.dart';
 import '../bloc/membership_bloc.dart';
 import '../bloc/membership_event.dart';
 import '../bloc/membership_state.dart';
+import '../widgets/autopay_membership_section.dart';
 import '../widgets/paywall/paywall_features_grid.dart';
 import '../widgets/paywall/paywall_footer_skyline.dart';
 import '../widgets/paywall/paywall_hero_section.dart';
@@ -66,12 +71,59 @@ class _PaywallViewState extends State<_PaywallView>
   bool _hasInitializedPage = false;
   String? _activeHostedPageId;
   String? _openedPaymentOrderId;
+  String? _openedAutoPaySessionId;
   bool _isWaitingForPayment = false;
+
+  void _openAutoPayRazorpayCheckout(AutoPayCheckoutSessionEntity session) {
+    if (_openedAutoPaySessionId == session.razorpaySubscriptionId) return;
+    _openedAutoPaySessionId = session.razorpaySubscriptionId;
+
+    RazorpayService.instance.openSubscriptionCheckout(
+      key: session.razorpayKeyId,
+      subscriptionId: session.razorpaySubscriptionId,
+      name: 'Peers Global Unity',
+      description:
+          '${session.planName}: ${session.recurringAmountText} ${session.frequencyText}',
+      allowedMethods: session.allowedMethods,
+      prefillName: session.prefillName,
+      prefillEmail: session.prefillEmail,
+      prefillContact: session.prefillContact,
+      onSuccess: (response) {
+        _openedAutoPaySessionId = null;
+        if (!mounted) return;
+        context.read<AutoPayBloc>().add(
+              AutoPayCheckoutSucceeded(
+                subscriptionId: session.subscriptionId,
+                razorpayPaymentId: response.paymentId ?? '',
+                razorpaySubscriptionId: session.razorpaySubscriptionId,
+                razorpaySignature: response.signature ?? '',
+              ),
+            );
+      },
+      onError: (response) {
+        _openedAutoPaySessionId = null;
+        if (!mounted) return;
+        context.read<AutoPayBloc>().add(
+              AutoPayCheckoutFailed(
+                subscriptionId: session.subscriptionId,
+                errorCode: response.code,
+                errorMessage: response.message,
+              ),
+            );
+      },
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        context.read<AutoPayBloc>().add(const AutoPayLoadRequested());
+      } catch (_) {}
+    });
   }
 
   @override
@@ -84,12 +136,17 @@ class _PaywallViewState extends State<_PaywallView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        _isWaitingForPayment &&
-        _activeHostedPageId != null) {
-      context.read<MembershipBloc>().add(
-        MembershipCheckoutStatusVerified(_activeHostedPageId!),
-      );
+    if (state == AppLifecycleState.resumed) {
+      try {
+        context.read<AutoPayBloc>().add(
+              const AutoPayLoadRequested(silent: true),
+            );
+      } catch (_) {}
+      if (_isWaitingForPayment && _activeHostedPageId != null) {
+        context.read<MembershipBloc>().add(
+          MembershipCheckoutStatusVerified(_activeHostedPageId!),
+        );
+      }
     }
   }
 
@@ -154,14 +211,21 @@ class _PaywallViewState extends State<_PaywallView>
     }
   }
 
-  void _handleChoosePlan(MembershipPlanEntity plan) {
-    HapticFeedback.mediumImpact();
-    if (!OfflineGuard.check(
-      context,
-      actionName: 'upgrade or renew membership',
-    )) {
-      return;
+  AutoPayPlanEntity? _findMatchingAutoPayPlan(
+    AutoPayState autoPayState,
+    String planId,
+  ) {
+    if (!autoPayState.enabled || autoPayState.blocked != null) return null;
+    final sub = autoPayState.currentSubscription;
+    final canStart = sub == null || sub.isEnded;
+    if (!canStart) return null;
+    for (final p in autoPayState.plans) {
+      if (p.membershipPlanId == planId) return p;
     }
+    return null;
+  }
+
+  void _startOneTimeCheckout(MembershipPlanEntity plan) {
     GstPromptSheet.ensureGstNumber(
       context,
       onProceed: (effectiveGst) {
@@ -174,6 +238,31 @@ class _PaywallViewState extends State<_PaywallView>
         );
       },
     );
+  }
+
+  Future<void> _handleChoosePlan(MembershipPlanEntity plan) async {
+    HapticFeedback.mediumImpact();
+    if (!OfflineGuard.check(
+      context,
+      actionName: 'upgrade or renew membership',
+    )) {
+      return;
+    }
+
+    AutoPayPlanEntity? matchingAutoPay;
+    try {
+      matchingAutoPay = _findMatchingAutoPayPlan(
+        context.read<AutoPayBloc>().state,
+        plan.id,
+      );
+    } catch (_) {}
+
+    if (matchingAutoPay != null) {
+      context.read<AutoPayBloc>().add(AutoPayDirectCheckoutRequested(plan.id));
+      return;
+    }
+
+    _startOneTimeCheckout(plan);
   }
 
   List<MembershipPlanEntity> _sortPlans(List<MembershipPlanEntity> plans) {
@@ -222,7 +311,22 @@ class _PaywallViewState extends State<_PaywallView>
           ),
         ],
       ),
-      body: BlocConsumer<MembershipBloc, MembershipState>(
+      body: BlocListener<AutoPayBloc, AutoPayState>(
+        listener: (context, autoPayState) {
+          if (autoPayState.checkoutSession != null) {
+            _openAutoPayRazorpayCheckout(autoPayState.checkoutSession!);
+          }
+          if (autoPayState.justUpdatedSubscription) {
+            try {
+              context.read<ProfileBloc>().add(const ProfileRefreshRequested());
+            } catch (_) {}
+          }
+          if (autoPayState.errorMessage != null &&
+              autoPayState.errorMessage!.isNotEmpty) {
+            AppSnackBar.showError(context, autoPayState.errorMessage!);
+          }
+        },
+        child: BlocConsumer<MembershipBloc, MembershipState>(
         listener: (context, state) {
           if (state.status == MembershipStatus.orderReady &&
               state.paymentOrder != null) {
@@ -365,16 +469,86 @@ class _PaywallViewState extends State<_PaywallView>
                               const SizedBox(height: 4),
                               const PaywallFeaturesGrid(),
                               const SizedBox(height: 16),
-                              _buildChoosePlanHeader(plans, isDark),
-                              const SizedBox(height: 10),
-                              _buildSideBySidePlansRow(
-                                context,
-                                plans,
-                                _selectedPageIndex,
-                                userPlanCode,
-                                isPro,
-                                isCreatingOrder: isCreatingOrder,
-                                isDark: isDark,
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: AutoPayMembershipSection(
+                                  existingPlanIds: plans
+                                      .map((p) => p.id)
+                                      .toSet(),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              BlocBuilder<AutoPayBloc, AutoPayState>(
+                                builder: (context, autoPayState) {
+                                  final elig =
+                                      autoPayState.manualRenewalEligibility;
+                                  if (!autoPayState.isManualPayAllowed &&
+                                      elig != null) {
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(14),
+                                        decoration: BoxDecoration(
+                                          color: AppColor.lightSurface,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: AppColor.lightBorder,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          elig.message ??
+                                              'AutoPay is on. Cancel it before paying manually.',
+                                          style: AppTypography.bodyMedium
+                                              .copyWith(
+                                            color: AppColor.lightTextSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _buildChoosePlanHeader(plans, isDark),
+                                      const SizedBox(height: 10),
+                                      _buildSideBySidePlansRow(
+                                        context,
+                                        plans,
+                                        _selectedPageIndex,
+                                        userPlanCode,
+                                        isPro,
+                                        isCreatingOrder: isCreatingOrder,
+                                        isDark: isDark,
+                                      ),
+                                      if (autoPayState.enabled &&
+                                          autoPayState.plans.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            10,
+                                            16,
+                                            0,
+                                          ),
+                                          child: Text(
+                                            'By continuing with AutoPay, you agree to our AutoPay policy. Automatic payments continue each billing period until cancelled.',
+                                            style: AppTypography.bodySmall
+                                                .copyWith(
+                                              color: isDark
+                                                  ? AppColor.darkTextSecondary
+                                                  : AppColor.lightTextSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
                               ),
                               const SizedBox(height: 16),
                             ],
@@ -395,12 +569,26 @@ class _PaywallViewState extends State<_PaywallView>
                         isCheckoutLoading: isCheckoutLoading,
                         isDark: isDark,
                       ),
+                    BlocBuilder<AutoPayBloc, AutoPayState>(
+                      builder: (context, autoPayState) {
+                        if (autoPayState.status == AutoPayStatus.busy ||
+                            autoPayState.isVerifying) {
+                          return _buildVerifyingOverlay(
+                            context,
+                            isCheckoutLoading: !autoPayState.isVerifying,
+                            isDark: isDark,
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
                   ],
                 ),
               ),
             ),
           );
         },
+      ),
       ),
     );
   }
@@ -739,7 +927,42 @@ class _PaywallViewState extends State<_PaywallView>
                                 // ),
                               ),
                             )
-                          : const SizedBox.shrink()),
+                          : Builder(
+                              builder: (context) {
+                                AutoPayPlanEntity? matchingAutoPay;
+                                try {
+                                  matchingAutoPay = _findMatchingAutoPayPlan(
+                                    context.watch<AutoPayBloc>().state,
+                                    plan.id,
+                                  );
+                                } catch (_) {}
+                                if (matchingAutoPay == null) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColor.primaryBlue.withValues(
+                                        alpha: isDark ? 0.2 : 0.1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Text(
+                                      'AutoPay',
+                                      style: TextStyle(
+                                        fontSize: 8.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColor.primaryBlue,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            )),
               ),
               const SizedBox(height: 8),
 

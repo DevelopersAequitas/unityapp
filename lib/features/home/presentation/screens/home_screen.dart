@@ -19,6 +19,8 @@ import '../../../events/presentation/widgets/speed_networking_banner_card.dart';
 import '../../../highlights/presentation/bloc/highlights_bloc.dart';
 import '../../../highlights/presentation/bloc/highlights_event.dart';
 import '../../../highlights/presentation/bloc/highlights_state.dart';
+import '../../../membership/presentation/bloc/autopay_bloc.dart';
+import '../../../membership/presentation/bloc/autopay_event.dart';
 import '../../../shorts/presentation/screens/shorts_screen.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -190,6 +192,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     // Initial fetch for Home feed & Ask flows
+    try {
+      context.read<AutoPayBloc>().add(const AutoPayLoadRequested(silent: true));
+    } catch (_) {}
     final homeBloc = context.read<HomeBloc>();
     if (homeBloc.state.status == HomeFeedStatus.initial) {
       homeBloc.add(const HomeFeedFetchRequested());
@@ -264,6 +269,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final isIncomplete = await _checkIncompleteProfileOnStartup();
     if (isIncomplete) return;
 
+    // 0b. New user just completed profile/onboarding: show paywall directly (closable)
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      final shouldShowPaywall =
+          await FirstRegistrationPaywallManager.shouldPresentPaywall(context);
+      if (shouldShowPaywall && mounted) {
+        await FirstRegistrationPaywallManager.markPaywallPresented(context);
+        if (mounted) {
+          await Navigator.of(context).pushNamed(AppRoutes.membershipPaywall);
+          if (!mounted) return;
+        }
+      }
+    }
+
     // 1. Dispatch pending push notification or deep link routes
     final hasPendingEvent = await DeepLinkService.instance
         .hasPendingQueuedEvent();
@@ -316,18 +334,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     await EventPopupService.instance.showEventPopupIfAvailable(context);
-
-    // 4. One-time post-registration paywall display for newly registered members
-    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-      final shouldShowPaywall =
-          await FirstRegistrationPaywallManager.shouldPresentPaywall(context);
-      if (shouldShowPaywall && mounted) {
-        await FirstRegistrationPaywallManager.markPaywallPresented(context);
-        if (mounted) {
-          Navigator.of(context).pushNamed(AppRoutes.membershipPaywall);
-        }
-      }
-    }
   }
 
   Future<void> _loadReferralConfig() async {
@@ -403,6 +409,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         context.read<NotificationsBloc>().add(
           const NotificationsRefreshRequested(),
         );
+        try {
+          context.read<AutoPayBloc>().add(
+                const AutoPayLoadRequested(silent: true),
+              );
+        } catch (_) {}
       }
     }
   }
@@ -455,7 +466,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _checkAndScrollToHighlightPost(List<TimelineItemEntity> items) {
+  void _checkAndScrollToHighlightPost(
+    List<TimelineItemEntity> items, {
+    int attempt = 0,
+  }) {
     if (_hasScrolledToTarget ||
         _activeHighlightPostId == null ||
         _activeHighlightPostId!.isEmpty) {
@@ -469,8 +483,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     final key = _postKeys[_activeHighlightPostId];
     if (key == null || key.currentContext == null) {
+      if (attempt >= 12) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _checkAndScrollToHighlightPost(items);
+        if (!mounted || _hasScrolledToTarget) return;
+        if (_scrollController.hasClients && targetIndex > 0) {
+          // Estimate an offset toward targetIndex so lazy list items are built.
+          final maxExtent = _scrollController.position.maxScrollExtent;
+          final estimatedOffset = (targetIndex * 360.0).clamp(0.0, maxExtent);
+          if ((_scrollController.offset - estimatedOffset).abs() > 40) {
+            _scrollController.jumpTo(estimatedOffset);
+          }
+        }
+        _checkAndScrollToHighlightPost(items, attempt: attempt + 1);
       });
       return;
     }

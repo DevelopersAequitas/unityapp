@@ -264,6 +264,25 @@ class ApiEndpoints {
       '/billing/checkout/$hostedPageId';
   static String billingCheckoutStatus(String hostedPageId) =>
       '/billing/checkout/$hostedPageId';
+
+  // AutoPay (Razorpay Subscriptions)
+  static const String autopayPlans = '/autopay/plans';
+  static String autopayPlanDetail(String planId) => '/autopay/plans/$planId';
+  static const String autopaySubscriptions = '/autopay/subscriptions';
+  static const String autopayCurrentSubscription =
+      '/autopay/subscriptions/current';
+  static String autopaySubscriptionDetail(String id) =>
+      '/autopay/subscriptions/$id';
+  static String autopayVerifySubscription(String id) =>
+      '/autopay/subscriptions/$id/verify';
+  static String autopayCancelSubscription(String id) =>
+      '/autopay/subscriptions/$id/cancel';
+  static String autopayPaymentMethodLink(String id) =>
+      '/autopay/subscriptions/$id/payment-method-link';
+  static const String autopayManualRenewalEligibility =
+      '/autopay/manual-renewal-eligibility';
+  static const String autopayPayments = '/autopay/payments';
+  static String autopayPaymentDetail(String id) => '/autopay/payments/$id';
   static const String subscriptionsHistory = '/billing/subscriptions-history';
   static const String billingInvoices = '/billing/invoices';
   static String billingInvoiceDetail(String invoiceId) =>
