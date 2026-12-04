@@ -121,7 +121,7 @@ class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
             defaultColor: defaultColor,
             circleBg: circleBg,
             isActive: _isLiked,
-            iconSize: 20,
+            iconSize: 23,
             onTap: _handleLikeTap,
             onCountTap: widget.onLikesCountTap ?? _handleLikeTap,
           ),
@@ -133,7 +133,7 @@ class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
             defaultColor: defaultColor,
             circleBg: circleBg,
             isActive: false,
-            iconSize: 20,
+            iconSize: 23,
             onTap: _handleCommentTap,
           ),
           const Spacer(),
@@ -146,7 +146,7 @@ class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
             defaultColor: defaultColor,
             circleBg: circleBg,
             isActive: _isSaved,
-            iconSize: 20,
+            iconSize: 23,
             onTap: _handleSaveTap,
           ),
           const SizedBox(width: 10),
@@ -161,7 +161,7 @@ class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(Icons.share_outlined, size: 20, color: defaultColor),
+              child: Icon(Icons.share_outlined, size: 23, color: defaultColor),
             ),
           ),
         ],
@@ -196,8 +196,7 @@ class _InteractionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isActive ? activeColor : defaultColor;
-    final bgColor =
-        isActive ? activeColor.withValues(alpha: 0.12) : circleBg;
+    final bgColor = isActive ? activeColor.withValues(alpha: 0.12) : circleBg;
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -208,10 +207,7 @@ class _InteractionButton extends StatelessWidget {
           child: Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
-              color: bgColor,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),

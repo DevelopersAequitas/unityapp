@@ -43,6 +43,8 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
   int _currentMediaIndex = 0;
   bool? _isLiked;
   int? _likesCount;
+  bool? _isSaved;
+  int? _savesCount;
 
   @override
   void didUpdateWidget(covariant TimelineStandardCard oldWidget) {
@@ -53,6 +55,25 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
       _isLiked = widget.item.isLikedByMe;
       _likesCount = widget.item.likesCount;
     }
+    if (oldWidget.item.id != widget.item.id ||
+        oldWidget.item.isSaved != widget.item.isSaved ||
+        oldWidget.item.savesCount != widget.item.savesCount) {
+      _isSaved = widget.item.isSaved;
+      _savesCount = widget.item.savesCount;
+    }
+  }
+
+  void _handleSaveTap() {
+    final currentSaved = _isSaved ?? widget.item.isSaved;
+    final currentCount = _savesCount ?? widget.item.savesCount;
+    setState(() {
+      _isSaved = !currentSaved;
+      _savesCount = (currentCount + (!currentSaved ? 1 : -1)).clamp(
+        0,
+        999999999,
+      );
+    });
+    widget.onSaveTap?.call();
   }
 
   void _handleLikeTap() {
@@ -358,13 +379,13 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
             child: TimelineInteractionBar(
               likesCount: _likesCount ?? item.likesCount,
               commentsCount: item.commentsCount,
-              savesCount: item.savesCount,
+              savesCount: _savesCount ?? item.savesCount,
               isLiked: _isLiked ?? item.isLikedByMe,
-              isSaved: item.isSaved,
+              isSaved: _isSaved ?? item.isSaved,
               onLikeTap: _handleLikeTap,
               onLikesCountTap: widget.onLikesCountTap,
               onCommentTap: widget.onCommentTap,
-              onSaveTap: widget.onSaveTap,
+              onSaveTap: _handleSaveTap,
               onShareTap: widget.onShareTap,
             ),
           ),
