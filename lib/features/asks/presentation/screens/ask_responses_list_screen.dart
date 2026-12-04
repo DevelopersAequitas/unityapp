@@ -541,97 +541,6 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                                 ),
                               ],
                             ),
-                            if (widget.askItem != null &&
-                                (widget.askItem!.flowCode == 'referral' ||
-                                    widget.askItem!.flowName
-                                        .toLowerCase()
-                                        .contains('referral') ||
-                                    (widget.flowName?.toLowerCase().contains(
-                                          'referral',
-                                        ) ??
-                                        false))) ...[
-                              const SizedBox(height: 8),
-                              InkWell(
-                                onTap: widget.askItem!.isReferralFinalStatus
-                                    ? () {
-                                        AppSnackBar.showInfo(
-                                          context,
-                                          'This referral is finalized as "${widget.askItem!.statusLabel}".',
-                                        );
-                                      }
-                                    : () {
-                                        ReferralStatusBottomSheet.showForAskItem(
-                                          context,
-                                          item: widget.askItem!,
-                                          onSelectStatus: (selected) {
-                                            context.read<MyAsksBloc>().add(
-                                              UpdateAskStatusRequested(
-                                                askId: widget.askItem!.id,
-                                                status: selected.name
-                                                    .toLowerCase()
-                                                    .replaceAll(' ', '_'),
-                                                statusId: selected.id,
-                                              ),
-                                            );
-                                            AppSnackBar.showSuccess(
-                                              context,
-                                              'Status updated to "${selected.name}"',
-                                            );
-                                          },
-                                        );
-                                      },
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColor.darkSurfaceSubtle
-                                        : const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: isDark
-                                          ? AppColor.darkBorder
-                                          : AppColor.lightBorder,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        widget.askItem!.isReferralFinalStatus
-                                            ? Icons.check_circle_outline_rounded
-                                            : Icons
-                                                  .swap_horizontal_circle_outlined,
-                                        size: 14,
-                                        color: AppColor.primaryBlue,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        'Referral Status: ${widget.askItem!.statusLabel.isNotEmpty ? widget.askItem!.statusLabel : 'Open'}',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColor.primaryBlue,
-                                        ),
-                                      ),
-                                      if (!widget
-                                          .askItem!
-                                          .isReferralFinalStatus) ...[
-                                        const SizedBox(width: 4),
-                                        const Icon(
-                                          Icons.edit_outlined,
-                                          size: 13,
-                                          color: AppColor.primaryBlue,
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
                             const SizedBox(height: 8),
                             Text(
                               displayTitle,
@@ -721,74 +630,53 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                       ),
                     )
                   else if (responses.isEmpty)
-                    if (widget.askItem != null &&
-                        (widget.askItem!.referralOf.isNotEmpty ||
-                            widget.askItem!.phone.isNotEmpty ||
-                            widget.askItem!.toUserName.isNotEmpty ||
-                            widget.askItem!.offeringInReturn.isNotEmpty ||
-                            widget.askItem!.authorName.isNotEmpty))
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                        sliver: SliverToBoxAdapter(
-                          child: _buildReferralLeadCardFromAskItem(
-                            widget.askItem!,
-                            isDark,
-                            isDark ? AppColor.darkSurface : Colors.white,
-                            isDark ? AppColor.darkBorder : AppColor.lightBorder,
-                            titleColor,
-                            bodyColor,
-                            displayTitle,
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColor.darkSurfaceSubtle
+                                      : const Color(0xFFF1F5F9),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.handshake_outlined,
+                                  size: 30,
+                                  color: Color(0xFF94A3B8),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                'No responses yet',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: titleColor,
+                                ),
+                              ),
+                              // const SizedBox(height: 6),
+                              // Text(
+                              //   'When peers express interest, refer contacts, or introduce fellow peers to your ask, they will appear here.',
+                              //   textAlign: TextAlign.center,
+                              //   style: TextStyle(
+                              //     fontSize: 13,
+                              //     color: subColor,
+                              //     height: 1.4,
+                              //   ),
+                              // ),
+                            ],
                           ),
                         ),
-                      )
-                    else
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 32),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 64,
-                                  height: 64,
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColor.darkSurfaceSubtle
-                                        : const Color(0xFFF1F5F9),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.handshake_outlined,
-                                    size: 30,
-                                    color: Color(0xFF94A3B8),
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                Text(
-                                  'No responses yet',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: titleColor,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'When peers express interest, refer contacts, or introduce fellow peers to your ask, they will appear here.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: subColor,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      )
+                      ),
+                    )
                   else
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),

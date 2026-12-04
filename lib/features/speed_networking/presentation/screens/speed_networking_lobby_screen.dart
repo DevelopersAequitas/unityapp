@@ -104,64 +104,68 @@ class _SpeedNetworkingLobbyScreenState
             showProfile: false,
           ),
           body: SafeArea(
-            child: BlocBuilder<SpeedNetworkingLobbyBloc, SpeedNetworkingLobbyState>(
-              bloc: _lobbyBloc,
-              builder: (context, state) {
-                if (state is SpeedNetworkingLobbyLoading ||
-                    state is SpeedNetworkingLobbyInitial) {
-                  if (widget.initialEvent != null) {
-                    return _buildContent(widget.initialEvent!);
-                  }
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            color: AppColor.primaryBlue,
-                          ),
+            child:
+                BlocBuilder<
+                  SpeedNetworkingLobbyBloc,
+                  SpeedNetworkingLobbyState
+                >(
+                  bloc: _lobbyBloc,
+                  builder: (context, state) {
+                    if (state is SpeedNetworkingLobbyLoading ||
+                        state is SpeedNetworkingLobbyInitial) {
+                      if (widget.initialEvent != null) {
+                        return _buildContent(widget.initialEvent!);
+                      }
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: AppColor.primaryBlue,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Loading Speed Networking details...',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Loading Speed Networking details...',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
+                      );
+                    }
 
-                if (state is SpeedNetworkingLobbyError) {
-                  if (widget.initialEvent != null) {
-                    return _buildContent(widget.initialEvent!);
-                  }
-                  return AppErrorView(
-                    message: state.message,
-                    onRetry: _fetchLobbyEvent,
-                  );
-                }
+                    if (state is SpeedNetworkingLobbyError) {
+                      if (widget.initialEvent != null) {
+                        return _buildContent(widget.initialEvent!);
+                      }
+                      return AppErrorView(
+                        message: state.message,
+                        onRetry: _fetchLobbyEvent,
+                      );
+                    }
 
-                if (state is SpeedNetworkingLobbyLoaded) {
-                  final event = state.event ?? widget.initialEvent;
-                  if (event == null) {
-                    return _buildEmptyView(
-                      context,
-                      message:
-                          'No Speed Networking details found at the moment.',
-                    );
-                  }
-                  return _buildContent(event);
-                }
-                return const SizedBox.shrink();
-              },
-            ),
+                    if (state is SpeedNetworkingLobbyLoaded) {
+                      final event = state.event ?? widget.initialEvent;
+                      if (event == null) {
+                        return _buildEmptyView(
+                          context,
+                          message:
+                              'No Speed Networking details found at the moment.',
+                        );
+                      }
+                      return _buildContent(event);
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
           ),
         ),
       ),
@@ -335,7 +339,8 @@ class _SpeedNetworkingLobbyScreenState
                 label: buttonLabel,
                 iconData: buttonIcon,
                 height: 48,
-                isLoading: _isJoining || _isVerifyingPayment || _isLoadingSummary,
+                isLoading:
+                    _isJoining || _isVerifyingPayment || _isLoadingSummary,
                 onPressed: isButtonEnabled ? () => _handleJoinTap(event) : null,
               ),
               if (helperText.isNotEmpty) ...[

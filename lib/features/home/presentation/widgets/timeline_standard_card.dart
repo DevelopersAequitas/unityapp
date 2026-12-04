@@ -39,9 +39,43 @@ class TimelineStandardCard extends StatefulWidget {
 class _TimelineStandardCardState extends State<TimelineStandardCard> {
   bool _showHeartAnimation = false;
   int _currentMediaIndex = 0;
+  bool? _isLiked;
+  int? _likesCount;
+
+  @override
+  void didUpdateWidget(covariant TimelineStandardCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.id != widget.item.id ||
+        oldWidget.item.isLikedByMe != widget.item.isLikedByMe ||
+        oldWidget.item.likesCount != widget.item.likesCount) {
+      _isLiked = widget.item.isLikedByMe;
+      _likesCount = widget.item.likesCount;
+    }
+  }
+
+  void _handleLikeTap() {
+    final currentLiked = _isLiked ?? widget.item.isLikedByMe;
+    final currentCount = _likesCount ?? widget.item.likesCount;
+    setState(() {
+      _isLiked = !currentLiked;
+      _likesCount = (currentCount + (!currentLiked ? 1 : -1)).clamp(
+        0,
+        999999999,
+      );
+    });
+    widget.onLikeTap?.call();
+  }
 
   void _handleDoubleTapLike() {
-    setState(() => _showHeartAnimation = true);
+    final currentLiked = _isLiked ?? widget.item.isLikedByMe;
+    final currentCount = _likesCount ?? widget.item.likesCount;
+    setState(() {
+      _showHeartAnimation = true;
+      if (!currentLiked) {
+        _isLiked = true;
+        _likesCount = currentCount + 1;
+      }
+    });
     if (!widget.item.isLikedByMe) {
       widget.onLikeTap?.call();
     }
@@ -49,7 +83,10 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
 
   double _resolveCarouselAspectRatio(TimelineItemEntity item) {
     for (final m in item.media) {
-      if (m.width != null && m.height != null && m.width! > 0 && m.height! > 0) {
+      if (m.width != null &&
+          m.height != null &&
+          m.width! > 0 &&
+          m.height! > 0) {
         return (m.width! / m.height!).clamp(0.6, 1.9).toDouble();
       }
     }
@@ -205,17 +242,17 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                 if (_showHeartAnimation)
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 650),
+                    duration: const Duration(milliseconds: 3500),
                     curve: Curves.easeOutBack,
                     onEnd: () {
                       if (mounted) setState(() => _showHeartAnimation = false);
                     },
                     builder: (context, value, child) {
-                      final scale = value <= 0.6
-                          ? (value / 0.6) * 1.3
-                          : 1.3 - ((value - 0.6) / 0.4) * 0.3;
-                      final opacity = value >= 0.75
-                          ? (1.0 - (value - 0.75) / 0.25).clamp(0.0, 1.0)
+                      final scale = value <= 0.35
+                          ? (value / 0.35) * 1.3
+                          : 1.3 - ((value - 0.35) / 0.65) * 0.3;
+                      final opacity = value >= 0.85
+                          ? (1.0 - (value - 0.85) / 0.15).clamp(0.0, 1.0)
                           : 1.0;
                       return Opacity(
                         opacity: opacity,
@@ -242,12 +279,12 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
             child: TimelineInteractionBar(
-              likesCount: item.likesCount,
+              likesCount: _likesCount ?? item.likesCount,
               commentsCount: item.commentsCount,
               savesCount: item.savesCount,
-              isLiked: item.isLikedByMe,
+              isLiked: _isLiked ?? item.isLikedByMe,
               isSaved: item.isSaved,
-              onLikeTap: widget.onLikeTap,
+              onLikeTap: _handleLikeTap,
               onLikesCountTap: widget.onLikesCountTap,
               onCommentTap: widget.onCommentTap,
               onSaveTap: widget.onSaveTap,
