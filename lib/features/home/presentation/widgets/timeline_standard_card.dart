@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../data/models/timeline_cards_config_model.dart';
 import '../../domain/entities/timeline_item_entity.dart';
 import 'genie_auto_wish_bar.dart';
 import 'mention_text_view.dart';
@@ -79,6 +81,74 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
     if (!widget.item.isLikedByMe) {
       widget.onLikeTap?.call();
     }
+  }
+
+  Widget _buildLeadershipBanner(
+    BuildContext context,
+    TimelineItemEntity item,
+    bool isDark,
+  ) {
+    final isAnnouncement = item.postType == 'leadership_winner';
+    final badgeText = isAnnouncement
+        ? 'New Leadership Role'
+        : 'Leadership Nominee';
+    final ctaText = isAnnouncement ? 'View Leadership' : 'View & Vote';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+      child: InkWell(
+        onTap: () => Navigator.of(context).pushNamed(AppRoutes.leadershipHub),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark
+                ? AppColor.primaryBlue.withValues(alpha: 0.16)
+                : AppColor.primaryBlue.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: AppColor.primaryBlue.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                isAnnouncement
+                    ? Icons.workspace_premium_rounded
+                    : Icons.how_to_vote_rounded,
+                size: 18,
+                color: AppColor.primaryBlue,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  badgeText,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.primaryBlue,
+                  ),
+                ),
+              ),
+              Text(
+                ctaText,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColor.primaryBlue,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 12,
+                color: AppColor.primaryBlue,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   double _resolveCarouselAspectRatio(TimelineItemEntity item) {
@@ -274,6 +344,13 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
               ],
             ),
           ),
+          if ((item.postType == 'leadership_nomination' ||
+                  item.postType == 'leadership_winner') &&
+              TimelineCardsConfigService
+                  .instance
+                  .currentConfig
+                  .leadershipOpportunitiesEnabled)
+            _buildLeadershipBanner(context, item, isDark),
           if (genieCelebration != null)
             GenieAutoWishBar(item: item, celebration: genieCelebration),
           Padding(

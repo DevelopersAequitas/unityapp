@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../features/leadership/presentation/screens/leadership_form2_screen.dart';
+import '../../features/leadership/presentation/screens/leadership_hub_screen.dart';
+import '../../features/leadership/presentation/screens/leadership_nomination_form_screen.dart';
+import '../../features/leadership/presentation/screens/leadership_nomination_tracker_screen.dart';
+import '../../features/leadership/presentation/screens/leadership_winner_history_screen.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:unity_app/features/brand_partner/domain/entities/advertiser_payment_result_entity.dart';
 import 'package:unity_app/features/brand_partner/domain/entities/brand_partner_application_entity.dart';
@@ -357,6 +362,11 @@ class AppRoutes {
   static const String submitTicket = '/submit-ticket';
   static const String ticketHistory = '/ticket-history';
   static const String speedNetworkingLobby = '/speed-networking';
+  static const String leadershipHub = '/leadership-hub';
+  static const String leadershipTracker = '/leadership-tracker';
+  static const String leadershipNominationForm = '/leadership-nomination-form';
+  static const String leadershipForm2 = '/leadership-form-2';
+  static const String leadershipWinnerHistory = '/leadership-winner-history';
   static const String speedNetworkingEventDetails = '/speed-networking/details';
   static const String speedNetworkingCall = '/speed-networking-call';
   static const String speedNetworkingHistory = '/speed-networking-history';
@@ -2873,6 +2883,43 @@ class AppRouter {
         return MaterialPageRoute(
           builder: (_) =>
               OrderDetailScreen(orderId: orderId, initialOrder: initialOrder),
+          settings: settings,
+        );
+      case AppRoutes.leadershipHub:
+        final map = settings.arguments is Map ? settings.arguments as Map : const {};
+        return MaterialPageRoute(
+          builder: (_) => LeadershipHubScreen(
+            campaignId: map['campaignId']?.toString(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.leadershipTracker:
+        final map = settings.arguments is Map ? settings.arguments as Map : const {};
+        return MaterialPageRoute(
+          builder: (_) => LeadershipNominationTrackerScreen(
+            nominationId: (map['nominationId'] ?? '').toString(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.leadershipNominationForm:
+        final map = settings.arguments is Map ? settings.arguments as Map : const {};
+        return MaterialPageRoute(
+          builder: (_) => LeadershipNominationFormScreen(
+            campaignId: map['campaignId']?.toString(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.leadershipForm2:
+        final map = settings.arguments is Map ? settings.arguments as Map : const {};
+        return MaterialPageRoute(
+          builder: (_) => LeadershipForm2Screen(
+            nominationId: (map['nominationId'] ?? '').toString(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.leadershipWinnerHistory:
+        return MaterialPageRoute(
+          builder: (_) => const LeadershipWinnerHistoryScreen(),
           settings: settings,
         );
       case AppRoutes.speedNetworkingLobby:

@@ -35,6 +35,7 @@ class TimelineCardsConfig {
   final bool impactTournamentEnabled;
   final bool peersStoreShowcaseEnabled;
   final bool inviteJoinedEnabled;
+  final bool leadershipOpportunitiesEnabled;
 
   const TimelineCardsConfig({
     this.profileCompletionEnabled = true,
@@ -60,6 +61,7 @@ class TimelineCardsConfig {
     this.impactTournamentEnabled = true,
     this.peersStoreShowcaseEnabled = true,
     this.inviteJoinedEnabled = true,
+    this.leadershipOpportunitiesEnabled = true,
   });
 
   @override
@@ -432,6 +434,10 @@ class TimelineCardsConfig {
       'referral_joined_enabled',
       'invite_celebration',
     ]);
+    final leadershipOppVal = findVal([
+      'leadership_opportunities_enabled',
+      'leadershipOpportunitiesEnabled',
+    ]);
 
     return TimelineCardsConfig(
       profileCompletionEnabled: parseBool(profileVal, true),
@@ -457,6 +463,7 @@ class TimelineCardsConfig {
       impactTournamentEnabled: parseBool(tournamentVal, true),
       peersStoreShowcaseEnabled: parseBool(storeVal, true),
       inviteJoinedEnabled: parseBool(inviteJoinedVal, true),
+      leadershipOpportunitiesEnabled: parseBool(leadershipOppVal, true),
     );
   }
 
@@ -484,6 +491,7 @@ class TimelineCardsConfig {
     'impact_tournament_enabled': impactTournamentEnabled,
     'peers_store_showcase_enabled': peersStoreShowcaseEnabled,
     'invite_joined_enabled': inviteJoinedEnabled,
+    'leadership_opportunities_enabled': leadershipOpportunitiesEnabled,
   };
 }
 
