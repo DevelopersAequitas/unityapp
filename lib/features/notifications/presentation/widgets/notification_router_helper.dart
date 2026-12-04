@@ -94,6 +94,36 @@ class NotificationRouterHelper {
       return;
     }
 
+    // 0b. Leadership Vote / Nomination Notification Tap
+    if (rawType == 'leadership_rejected') {
+      final nav = DeepLinkService.instance.navigatorKey.currentState ??
+          Navigator.of(context);
+      nav.pushNamed(AppRoutes.leadershipWinnerHistory);
+      return;
+    }
+    if (rawType == 'leadership_vote' ||
+        rawType == 'leadership_vote_received' ||
+        rawType.contains('leadership') ||
+        normalizedDest.contains('leadership')) {
+      final nominationId = (meta['nomination_id'] ??
+              meta['nominationId'] ??
+              notification.referenceId ??
+              '')
+          .toString()
+          .trim();
+      final nav = DeepLinkService.instance.navigatorKey.currentState ??
+          Navigator.of(context);
+      if (nominationId.isNotEmpty) {
+        nav.pushNamed(
+          AppRoutes.leadershipTracker,
+          arguments: {'nominationId': nominationId},
+        );
+      } else {
+        nav.pushNamed(AppRoutes.leadershipHub);
+      }
+      return;
+    }
+
     final combinedLower = [
       rawType,
       rawCategory,
