@@ -8,14 +8,26 @@ import '../../../../core/widgets/responsive_container.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
+import '../widgets/country_code_sheet.dart';
 import '../widgets/login_form_section.dart';
 import '../widgets/login_header.dart';
 import '../widgets/login_title_section.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? initialMessage;
+  final String? initialEmail;
+  final String? initialPhone;
+  final String? initialCountryCode;
+  final bool autoSendOtp;
 
-  const LoginScreen({super.key, this.initialMessage});
+  const LoginScreen({
+    super.key,
+    this.initialMessage,
+    this.initialEmail,
+    this.initialPhone,
+    this.initialCountryCode,
+    this.autoSendOtp = false,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -39,11 +51,42 @@ class _LoginScreenState extends State<LoginScreen> {
 
     _emailController.addListener(_onEmailChanged);
 
+    final prefillEmail = widget.initialEmail?.trim() ?? '';
+    final prefillPhone = widget.initialPhone?.trim() ?? '';
+
+    if (prefillEmail.isNotEmpty) {
+      _selectedChannel = 'email';
+      _emailController.text = prefillEmail;
+    } else if (prefillPhone.isNotEmpty) {
+      _selectedChannel = 'whatsapp';
+      _phoneController.text = prefillPhone;
+      final rawCode = widget.initialCountryCode?.trim() ?? '';
+      if (rawCode.isNotEmpty) {
+        final normalizedCode = rawCode.startsWith('+') ? rawCode : '+$rawCode';
+        _selectedDialCode = normalizedCode;
+        try {
+          final found = CountryCodeSheet.fallbackCountries.firstWhere(
+            (c) => c.dialCode == normalizedCode,
+          );
+          _selectedFlag = found.flag;
+        } catch (_) {
+          _selectedFlag = '🌐';
+        }
+      }
+    }
+
     if (widget.initialMessage != null &&
         widget.initialMessage!.trim().isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           AppSnackBar.showInfo(context, widget.initialMessage!.trim());
+        }
+      });
+    } else if (widget.autoSendOtp &&
+        (prefillEmail.isNotEmpty || prefillPhone.isNotEmpty)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _onSendOtp();
         }
       });
     }

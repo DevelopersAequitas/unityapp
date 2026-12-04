@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/cache/app_cache_keys.dart';
@@ -40,10 +41,10 @@ class CompleteBusinessProfilePrompt {
   static String _snoozeKey(String userId) =>
       'business_profile_prompt_snooze_until_$userId';
 
-  static Future<void> maybeShow(BuildContext context, {bool force = false}) async {
+  static Future<bool> maybeShow(BuildContext context, {bool force = false}) async {
     final fromSignup = showAfterSignup || force;
     showAfterSignup = false;
-    if (_shownThisSession && !fromSignup) return;
+    if (_shownThisSession && !fromSignup) return false;
 
     final bloc = context.read<ProfileBloc>();
     ProfileEntity? profile = bloc.state.profile;
@@ -54,25 +55,25 @@ class CompleteBusinessProfilePrompt {
             .firstWhere((p) => p != null)
             .timeout(const Duration(seconds: 12));
       } catch (_) {
-        return;
+        return false;
       }
     }
-    if (profile == null || !isIncomplete(profile)) return;
-    if (!context.mounted) return;
+    if (profile == null || !isIncomplete(profile)) return false;
+    if (!context.mounted) return false;
 
     final store = HiveCacheStore();
-    if (!fromSignup) {
+    if (!fromSignup && !kDebugMode) {
       try {
         final raw = await store.get<String>(
           AppCacheBoxes.authBox,
           _snoozeKey(profile.id),
         );
         final until = raw == null ? null : DateTime.tryParse(raw);
-        if (until != null && DateTime.now().isBefore(until)) return;
+        if (until != null && DateTime.now().isBefore(until)) return false;
       } catch (_) {}
     }
 
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     _shownThisSession = true;
 
     final goNow = await showModalBottomSheet<bool>(
@@ -97,6 +98,7 @@ class CompleteBusinessProfilePrompt {
         );
       } catch (_) {}
     }
+    return true;
   }
 }
 

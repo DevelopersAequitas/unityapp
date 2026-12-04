@@ -45,6 +45,8 @@ class ApiEndpoints {
   static const String register = '/auth/register';
   static const String registerPhoneRequestOtp = '/auth/register/phone/request-otp';
   static const String registerPhoneVerifyOtp = '/auth/register/phone/verify-otp';
+  static const String registerEmailRequestOtp = '/auth/register/email/request-otp';
+  static const String registerEmailVerifyOtp = '/auth/register/email/verify-otp';
   static const String linkedInAuthUrl = '/auth/linkedin/url';
   static const String linkedInProfile = '/auth/linkedin/profile';
   static const String linkedInLogin = '/auth/linkedin/login';

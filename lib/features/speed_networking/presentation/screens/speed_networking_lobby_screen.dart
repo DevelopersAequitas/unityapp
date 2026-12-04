@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -16,6 +16,7 @@ import '../../../../core/widgets/gst_prompt_sheet.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
+import '../../services/speed_collaboration_live_notification_service.dart';
 import '../bloc/speed_networking_lobby_bloc.dart';
 import '../bloc/speed_networking_lobby_event.dart';
 import '../bloc/speed_networking_lobby_state.dart';
@@ -516,6 +517,10 @@ class _SpeedNetworkingLobbyScreenState
               : 'Registered! Tap Join Speed Networking to enter now.',
         );
         if (event.id.isNotEmpty) {
+          unawaited(
+            SpeedCollaborationLiveNotificationService.instance
+                .markEventRegistered(event.id),
+          );
           _lobbyBloc.add(FetchSpeedNetworkingEventDetails(event.id));
         } else {
           _fetchLobbyEvent();
@@ -660,6 +665,10 @@ class _SpeedNetworkingLobbyScreenState
 
       if (ok) {
         if (event.id.isNotEmpty) {
+          unawaited(
+            SpeedCollaborationLiveNotificationService.instance
+                .markEventRegistered(event.id),
+          );
           _lobbyBloc.add(FetchSpeedNetworkingEventDetails(event.id));
         } else {
           _fetchLobbyEvent();

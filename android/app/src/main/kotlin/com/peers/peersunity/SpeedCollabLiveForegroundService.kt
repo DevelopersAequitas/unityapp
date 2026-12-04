@@ -1,4 +1,4 @@
-﻿package com.peers.peersunity
+package com.peers.peersunity
 
 import android.app.Service
 import android.content.Context
@@ -30,6 +30,8 @@ class SpeedCollabLiveForegroundService : Service() {
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Speed Networking"
         val endTimeMs = intent?.getLongExtra(EXTRA_END_TIME_MS, 0L) ?: 0L
         val silent = intent?.getBooleanExtra(EXTRA_SILENT, true) ?: true
+        val isLive = intent?.getBooleanExtra(EXTRA_IS_LIVE, true) ?: true
+        val isRegistered = intent?.getBooleanExtra(EXTRA_IS_REGISTERED, false) ?: false
 
         val notification = SpeedCollabStickyHelper.buildNotification(
             context = applicationContext,
@@ -37,7 +39,9 @@ class SpeedCollabLiveForegroundService : Service() {
             title = title,
             endTimeMs = endTimeMs,
             silent = silent,
-            useTimeoutAfter = false
+            useTimeoutAfter = false,
+            isLive = isLive,
+            isRegistered = isRegistered
         )
 
         val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -61,12 +65,17 @@ class SpeedCollabLiveForegroundService : Service() {
         }
 
         val now = System.currentTimeMillis()
-        if (action == ACTION_STOP || (endTimeMs > 0L && endTimeMs <= now)) {
+        if (action == ACTION_STOP || (isLive && endTimeMs > 0L && endTimeMs <= now)) {
             stopServiceNow()
             return START_NOT_STICKY
         }
 
-        scheduleAutoStop(endTimeMs, now)
+        if (isLive) {
+            scheduleAutoStop(endTimeMs, now)
+        } else {
+            autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
+            autoStopRunnable = null
+        }
         return START_NOT_STICKY
     }
 
@@ -107,6 +116,8 @@ class SpeedCollabLiveForegroundService : Service() {
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_END_TIME_MS = "extra_end_time_ms"
         private const val EXTRA_SILENT = "extra_silent"
+        private const val EXTRA_IS_LIVE = "extra_is_live"
+        private const val EXTRA_IS_REGISTERED = "extra_is_registered"
 
         @Volatile
         var isRunning: Boolean = false
@@ -117,7 +128,9 @@ class SpeedCollabLiveForegroundService : Service() {
             eventId: String,
             title: String,
             endTimeMs: Long,
-            silent: Boolean
+            silent: Boolean,
+            isLive: Boolean = true,
+            isRegistered: Boolean = false
         ) {
             val intent = Intent(context, SpeedCollabLiveForegroundService::class.java).apply {
                 action = ACTION_START
@@ -125,6 +138,8 @@ class SpeedCollabLiveForegroundService : Service() {
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_END_TIME_MS, endTimeMs)
                 putExtra(EXTRA_SILENT, silent)
+                putExtra(EXTRA_IS_LIVE, isLive)
+                putExtra(EXTRA_IS_REGISTERED, isRegistered)
             }
             ContextCompat.startForegroundService(context, intent)
         }

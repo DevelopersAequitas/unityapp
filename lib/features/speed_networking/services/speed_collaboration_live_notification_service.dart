@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -61,6 +61,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   String? _activeNotificationEventId;
   String? _activeNotificationTitle;
   int? _activeNotificationEndTimeMs;
+  bool? _activeNotificationIsLive;
+  bool? _activeNotificationIsRegistered;
   String? _iosFallbackNotifiedEventId;
   String? _lastSyncedLiveActivityToken;
   String? _lastSyncedPushToStartToken;
@@ -298,6 +300,24 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
+  bool _isSameLocalDay(DateTime a, DateTime b) {
+    final localA = a.toLocal();
+    final localB = b.toLocal();
+    return localA.year == localB.year &&
+        localA.month == localB.month &&
+        localA.day == localB.day;
+  }
+
+  /// Updates the active sticky notification & banner immediately after registration.
+  Future<void> markEventRegistered(String eventId) async {
+    final current = liveEventNotifier.value;
+    if (current != null && current.id == eventId && !current.isRegistered) {
+      await applyEventState(current.copyWith(isRegistered: true));
+    } else {
+      unawaited(syncActiveEvent());
+    }
+  }
+
   /// Evaluates [event] and transitions sticky notification / Live Activity state.
   Future<void> applyEventState(SpeedNetworkingEventEntity? event) async {
     _exactStartTimer?.cancel();
@@ -308,15 +328,19 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       return;
     }
 
+    final cleanTitle = event.title.trim().isNotEmpty
+        ? event.title.trim()
+        : 'Speed Networking';
+
     if (event.isStartedByTime) {
       liveEventNotifier.value = event;
       await _showOrUpdateLiveSticky(
         eventId: event.id,
-        title: event.title.trim().isNotEmpty
-            ? event.title.trim()
-            : 'Speed Networking',
+        title: cleanTitle,
         endTime: event.endDateTime,
         participantsCount: event.participantsCount,
+        isLive: true,
+        isRegistered: event.isRegistered,
       );
 
       // Schedule exact auto-clear the moment the event ends.
@@ -332,19 +356,32 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       return;
     }
 
-    // Event is upcoming — ensure no stale live sticky is active, and schedule
-    // an exact trigger when its start time arrives.
-    if (liveEventNotifier.value != null || _activeNotificationEventId != null) {
-      await clearLiveStickyNotification();
-    }
+    // Same-day upcoming event: show from start of day with countdown + Register / Registered
     final start = event.startDateTime;
-    if (start != null) {
-      final untilStart = start.difference(DateTime.now());
-      if (untilStart > Duration.zero && untilStart <= const Duration(hours: 6)) {
+    final now = DateTime.now();
+    if (start != null && _isSameLocalDay(start, now) && start.isAfter(now)) {
+      liveEventNotifier.value = event;
+      await _showOrUpdateLiveSticky(
+        eventId: event.id,
+        title: cleanTitle,
+        endTime: start,
+        participantsCount: event.participantsCount,
+        isLive: false,
+        isRegistered: event.isRegistered,
+      );
+
+      final untilStart = start.difference(now);
+      if (untilStart <= const Duration(hours: 24)) {
         _exactStartTimer = Timer(untilStart + const Duration(seconds: 1), () {
           unawaited(applyEventState(event));
         });
       }
+      return;
+    }
+
+    // Event is on a future day — keep sticky clear until that day starts.
+    if (liveEventNotifier.value != null || _activeNotificationEventId != null) {
+      await clearLiveStickyNotification();
     }
   }
 
@@ -453,12 +490,16 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     required String title,
     DateTime? endTime,
     int participantsCount = 0,
+    bool isLive = true,
+    bool isRegistered = false,
   }) async {
     final endMs = endTime?.millisecondsSinceEpoch ?? 0;
     final isSameEvent = _activeNotificationEventId == eventId;
     final isSameDetails =
         isSameEvent &&
         _activeNotificationTitle == title &&
+        _activeNotificationIsLive == isLive &&
+        _activeNotificationIsRegistered == isRegistered &&
         (_activeNotificationEndTimeMs == null
             ? endMs == 0
             : (endMs - _activeNotificationEndTimeMs!).abs() < 15000);
@@ -466,6 +507,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     _activeNotificationEventId = eventId;
     _activeNotificationTitle = title;
     _activeNotificationEndTimeMs = endMs;
+    _activeNotificationIsLive = isLive;
+    _activeNotificationIsRegistered = isRegistered;
 
     // 1. Android: Persistent ongoing sticky notification with live countdown
     if (!kIsWeb && Platform.isAndroid && !isSameDetails) {
@@ -475,22 +518,24 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
             eventId: eventId,
             title: title,
             endTime: endTime,
-            silent: isSameEvent,
+            silent: isSameEvent && !(isLive && _activeNotificationIsLive == false),
+            isLive: isLive,
+            isRegistered: isRegistered,
           );
     }
 
     // 2. iOS 16.1+: ActivityKit Live Activity (Lock Screen + Dynamic Island)
-    //    If Live Activity cannot start (e.g. Widget Extension target not yet
-    //    added in Xcode, iOS < 16.1, or Live Activities disabled in Settings),
-    //    automatically fall back to a Time-Sensitive iOS notification once per event.
     if (!kIsWeb && Platform.isIOS) {
       final startedLiveActivity = await _showOrUpdateIosLiveActivity(
         eventId: eventId,
         title: title,
         endTime: endTime,
         participantsCount: participantsCount,
+        isLive: isLive,
+        isRegistered: isRegistered,
       );
-      if (!startedLiveActivity && _iosFallbackNotifiedEventId != eventId) {
+      if (!startedLiveActivity &&
+          (_iosFallbackNotifiedEventId != eventId || !isSameDetails)) {
         _iosFallbackNotifiedEventId = eventId;
         await LocalNotificationService.instance.init();
         await LocalNotificationService.instance
@@ -498,6 +543,9 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
               eventId: eventId,
               title: title,
               endTime: endTime,
+              silent: isSameEvent,
+              isLive: isLive,
+              isRegistered: isRegistered,
             );
       }
     }
@@ -508,6 +556,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     required String title,
     DateTime? endTime,
     int participantsCount = 0,
+    bool isLive = true,
+    bool isRegistered = false,
   }) async {
     if (kIsWeb || !Platform.isIOS) return false;
     try {
@@ -518,9 +568,11 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
         {
           'event_id': eventId,
           'event_title': title,
-          'status_text': 'LIVE NOW',
+          'status_text': isLive ? 'LIVE NOW' : 'TODAY',
           'end_time_epoch_seconds': effectiveEnd.millisecondsSinceEpoch ~/ 1000,
           'participants_count': participantsCount,
+          'is_live': isLive,
+          'is_registered': isRegistered,
           'deep_link_url': eventId.isNotEmpty
               ? 'peersunity://speed-collaboration?event_id=$eventId'
               : 'peersunity://speed-collaboration',
@@ -539,6 +591,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     _activeNotificationEventId = null;
     _activeNotificationTitle = null;
     _activeNotificationEndTimeMs = null;
+    _activeNotificationIsLive = null;
+    _activeNotificationIsRegistered = null;
     _iosFallbackNotifiedEventId = null;
     if (liveEventNotifier.value != null) {
       liveEventNotifier.value = null;

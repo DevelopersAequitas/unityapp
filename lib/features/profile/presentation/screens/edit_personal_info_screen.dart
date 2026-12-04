@@ -101,9 +101,22 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
 
     if (initialPhone.isNotEmpty) {
       final digits = initialPhone.replaceAll(RegExp(r'\D'), '');
-      if (digits.length == 12 && digits.startsWith('91')) {
-        initialPhone = digits.substring(2);
-      } else if (digits.length > 10 && digits.startsWith('0')) {
+      final sortedCountries = [...CountryCodeSheet.fallbackCountries]
+        ..sort((a, b) => b.dialCode.length.compareTo(a.dialCode.length));
+      bool matchedCountry = false;
+      for (final country in sortedCountries) {
+        final dialDigits = country.dialCode.replaceAll(RegExp(r'\D'), '');
+        if (dialDigits.isNotEmpty &&
+            digits.startsWith(dialDigits) &&
+            digits.length > dialDigits.length + 5) {
+          _phoneCountryCode = country.dialCode;
+          _phoneCountryFlag = country.flag;
+          initialPhone = digits.substring(dialDigits.length);
+          matchedCountry = true;
+          break;
+        }
+      }
+      if (!matchedCountry && digits.length > 10 && digits.startsWith('0')) {
         initialPhone = digits.substring(1);
       }
     }
@@ -119,7 +132,8 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     _countryController = TextEditingController(text: p.country ?? '');
     _superpowerController = TextEditingController(text: p.superpower ?? '');
 
-    _gender = p.gender;
+    final normalizedGender = p.gender?.trim().toLowerCase();
+    _gender = _genderOptions.contains(normalizedGender) ? normalizedGender : null;
     if (p.dob != null && p.dob!.trim().isNotEmpty) {
       _dob = AppDateFormatter.parseFlexible(p.dob!);
     }
@@ -259,7 +273,7 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
       'last_name': _lastNameController.text.trim(),
       'display_name': _displayNameController.text.trim(),
       'secondary_mobile': _secondaryMobileController.text.trim(),
-      'gender': _gender,
+      if (_gender != null && _gender!.isNotEmpty) 'gender': _gender,
       'dob': parsedDob != null ? _formatIsoDate(parsedDob) : null,
       'anniversary_date': parsedAnniversary != null
           ? _formatIsoDate(parsedAnniversary)
