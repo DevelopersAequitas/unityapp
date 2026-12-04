@@ -178,6 +178,8 @@ class ProfileSavedPostsBloc extends Bloc<ProfileSavedPostsEvent, ProfileSavedPos
           return p.copyWith(isSaved: true);
         }).toList();
         emit(state.copyWith(posts: updatedPosts));
+      } else if (state.status == ProfileSavedPostsStatus.success) {
+        add(const ProfileSavedPostsRefreshRequested());
       }
     }
   }

@@ -746,12 +746,17 @@ class AppRouter {
             ? ((settings.arguments as Map)['promptBusinessDetails'] == true ||
                 (settings.arguments as Map)['prompt_business_details'] == true)
             : false;
+        final bool openSavedTab = settings.arguments is Map
+            ? ((settings.arguments as Map)['openSavedTab'] == true ||
+                (settings.arguments as Map)['tab'] == 'saved')
+            : false;
         return MaterialPageRoute(
           builder: (_) => ProfileScreen(
             highlightMembership: highlightMembership,
             highlightPostId: highlightPostId,
             openComments: openComments,
             promptBusinessDetails: promptBusinessDetails,
+            openSavedTab: openSavedTab,
           ),
           settings: settings,
         );

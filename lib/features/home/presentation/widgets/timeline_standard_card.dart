@@ -242,7 +242,7 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                 if (_showHeartAnimation)
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 3500),
+                    duration: const Duration(milliseconds: 700),
                     curve: Curves.easeOutBack,
                     onEnd: () {
                       if (mounted) setState(() => _showHeartAnimation = false);

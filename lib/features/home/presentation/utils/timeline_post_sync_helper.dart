@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/home/domain/entities/timeline_author_entity.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/saved_discovery_tip.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../peers/presentation/bloc/peer_profile_bloc.dart';
 import '../../../peers/presentation/bloc/peer_profile_event.dart';
@@ -91,6 +92,17 @@ class TimelinePostSyncHelper {
   static void toggleSave(BuildContext context, TimelineItemEntity item) {
     final currentSaved = item.isSaved;
     final newSaved = !currentSaved;
+
+    if (newSaved) {
+      SavedDiscoveryTip.showIfFirstTime(
+        context,
+        type: SavedTipType.post,
+        onViewTap: () => Navigator.of(context).pushNamed(
+          AppRoutes.profile,
+          arguments: {'openSavedTab': true},
+        ),
+      );
+    }
 
     bool apiTriggered = false;
 
