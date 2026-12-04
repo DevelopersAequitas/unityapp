@@ -203,13 +203,13 @@ class _LeadershipHubScreenState extends State<LeadershipHubScreen> {
         : (isRejected ? Colors.red : Colors.orange);
     return InkWell(
       onTap: () => _onMyNominationTap(n),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: isDark ? AppColor.darkSurface : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: AppColor.primaryBlue.withValues(alpha: 0.55),
             width: 1.2,
@@ -310,7 +310,7 @@ class _LeadershipHubScreenState extends State<LeadershipHubScreen> {
                 builder: (ctx) => AlertDialog(
                   title: const Text('Vote Already Cast'),
                   content: Text(
-                    'You have already voted for ${c.fullName}. 1 Member = 1 Vote per nominee.',
+                    'You have already voted for ${c.fullName}. 1 peer = 1 Vote per nominee.',
                   ),
                   actions: [
                     TextButton(
@@ -348,13 +348,13 @@ class _LeadershipHubScreenState extends State<LeadershipHubScreen> {
                 });
               },
             ),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: isDark ? AppColor.darkSurface : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
           ),
@@ -384,7 +384,7 @@ class _LeadershipHubScreenState extends State<LeadershipHubScreen> {
                   ),
                 ),
                 child: CircleAvatar(
-                  radius: 26,
+                  radius: 20,
                   backgroundImage: c.photoUrl.isNotEmpty
                       ? NetworkImage(c.photoUrl)
                       : null,
@@ -441,6 +441,52 @@ class _LeadershipHubScreenState extends State<LeadershipHubScreen> {
                       style: TextStyle(fontSize: 12, color: bodyColor),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if (c.category.isNotEmpty || c.impactScore > 0) ...[
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (c.category.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColor.darkSurfaceSubtle
+                                  : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              c.category,
+                              style: TextStyle(fontSize: 11, color: bodyColor),
+                            ),
+                          ),
+                        if (c.impactScore > 0)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.bolt_rounded,
+                                size: 13,
+                                color: Colors.amber,
+                              ),
+                              Text(
+                                'Impact ${c.impactScore}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: bodyColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
                     ),
                   ],
                   if (c.scopeName.isNotEmpty) ...[

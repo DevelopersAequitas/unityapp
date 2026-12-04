@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
@@ -155,56 +154,6 @@ class _LeadershipForm2ScreenState extends State<LeadershipForm2Screen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
-  }
-
-  void _fillTestData() {
-    setState(() {
-      _businessTypeCtrl.text = 'IT Services / Consulting';
-      _yearFoundedCtrl.text = '2018';
-      _turnoverBand = _kTurnoverBands[2];
-      _teamSizeCtrl.text = '25';
-      _achievementsCtrl.text =
-          '1. Scaled across 3 states\n2. 15+ enterprise clients\n3. State Innovation Award';
-      _leadershipRolesCtrl.text = 'VP, Chamber of Commerce (2021-2024)';
-      _largestCommunityCtrl.text = 'Led 40-member founder council';
-      _developedLeadersCtrl.text = 'Mentored 2 Circle Chairs';
-      _failureLearningCtrl.text =
-          'Learned to delegate early and set clear milestones';
-      _associationsCtrl.text = 'CII, FICCI, BNI';
-      _institutionsCtrl.text = 'Local University & Startup Incubator';
-      _sponsorsCtrl.text = 'Apex Tech & Metro Bank';
-      for (int i = 0; i < _benchControllers.length; i++) {
-        final m = _benchControllers[i];
-        m['name']!.text = 'Leader ${i + 1}';
-        m['mobile']!.text = '+91987654321$i';
-        m['city']!.text = 'Ahmedabad';
-        m['industry']!.text = 'Technology';
-        m['relationship']!.text = 'Business Colleague';
-        m['proposed_role']!.text = 'Industry Director';
-      }
-      _benchDeclaration = true;
-      _targetsCtrl.text =
-          '6M: 5 Circles, 120 Peers | 12M: 12 Circles, 350 Peers';
-      _first90Ctrl.text =
-          '1. Advisory council\n2. Regional convening\n3. Launch 2 Circles';
-      _fundingPlanCtrl.text = 'Self-funded via business operations';
-      _biggestRiskCtrl.text = 'Time management — mitigated via dedicated team';
-      _hoursPerWeekCtrl.text = '10-12 hours/week';
-      _competingCtrl.text = 'None';
-      _whyPeersCtrl.text = 'High-trust ethical peer collaboration';
-      _roleUnderstandingCtrl.text =
-          'Build and mentor sustainable local circles';
-      _tenureAccepted = true;
-      _ref1NameCtrl.text = 'Dr. Sunil Mehta';
-      _ref1RelCtrl.text = 'Business Mentor';
-      _ref1MobCtrl.text = '+919822001122';
-      _ref1YearsCtrl.text = '6';
-      _ref2NameCtrl.text = 'Sunita Trivedi';
-      _ref2RelCtrl.text = 'Chamber Director';
-      _ref2MobCtrl.text = '+919822003344';
-      _ref2YearsCtrl.text = '4';
-    });
-    AppSnackBar.showSuccess(context, 'Test data filled for all 4 steps!');
   }
 
   bool _validateCurrentStep() {
@@ -389,28 +338,6 @@ class _LeadershipForm2ScreenState extends State<LeadershipForm2Screen> {
               )
             : Column(
                 children: [
-                  if (kDebugMode)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _fillTestData,
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            'Fill Test Data',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.all(16),

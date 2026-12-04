@@ -27,6 +27,8 @@ class LeadershipNominationModel {
   final String submittedAt;
   final String rejectionReason;
   final String shareMessage;
+  final String category;
+  final int impactScore;
 
   const LeadershipNominationModel({
     required this.id,
@@ -57,6 +59,8 @@ class LeadershipNominationModel {
     this.submittedAt = '',
     this.rejectionReason = '',
     this.shareMessage = '',
+    this.category = '',
+    this.impactScore = 0,
   });
 
   factory LeadershipNominationModel.fromJson(Map<String, dynamic> json) {
@@ -100,6 +104,8 @@ class LeadershipNominationModel {
               '')
           .toString(),
       shareMessage: (json['share_message'] ?? '').toString(),
+      category: (json['category'] ?? json['industry'] ?? '').toString(),
+      impactScore: int.tryParse((json['impact_score'] ?? json['life_impact_score'] ?? 0).toString()) ?? 0,
     );
   }
 
