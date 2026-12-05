@@ -4,6 +4,7 @@ import '../cache/app_cache_keys.dart';
 import '../cache/hive_cache_store.dart';
 import '../network/dio_client.dart';
 import '../../features/auth/data/datasources/auth_remote_datasource.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import 'paywall_gate_helper.dart';
 
@@ -31,8 +32,16 @@ class FirstRegistrationPaywallManager {
       return false;
     }
 
-    final profile = context.read<ProfileBloc>().state.profile;
-    final userId = profile?.id ?? profile?.userId;
+    String? userId;
+    try {
+      final profile = context.read<ProfileBloc>().state.profile;
+      userId = profile?.id ?? profile?.userId;
+    } catch (_) {}
+    if (userId == null || userId.isEmpty) {
+      try {
+        userId = context.read<AuthBloc>().state.user?.id;
+      } catch (_) {}
+    }
     if (userId == null || userId.isEmpty) return false;
 
     final store = HiveCacheStore();
@@ -51,8 +60,16 @@ class FirstRegistrationPaywallManager {
     _hasPresentedInCurrentProcess = true;
     _pendingPaywallPresentation = false;
 
-    final profile = context.read<ProfileBloc>().state.profile;
-    final userId = profile?.id ?? profile?.userId;
+    String? userId;
+    try {
+      final profile = context.read<ProfileBloc>().state.profile;
+      userId = profile?.id ?? profile?.userId;
+    } catch (_) {}
+    if (userId == null || userId.isEmpty) {
+      try {
+        userId = context.read<AuthBloc>().state.user?.id;
+      } catch (_) {}
+    }
     if (userId != null && userId.isNotEmpty) {
       final store = HiveCacheStore();
       final cacheKey = 'has_shown_first_reg_paywall_$userId';

@@ -1,4 +1,4 @@
-﻿import 'ai_chat_message_model.dart';
+import 'ai_chat_message_model.dart';
 
 class AiChatActionEnricher {
   AiChatActionEnricher._();
@@ -33,8 +33,26 @@ class AiChatActionEnricher {
     if (a.contains('ask') || a.contains('requirement') || a.contains('collab')) {
       return '/post-ask';
     }
+    if (a.contains('tutorial') || a.contains('how_to') || a.contains('guide_video')) {
+      return '/tutorials';
+    }
+    if (a.contains('circular') || a.contains('announcement')) {
+      return '/circulars';
+    }
+    if (a.contains('event_video')) return '/event-videos';
+    if (a.contains('short')) return '/shorts';
+    if (a.contains('autopay') ||
+        a.contains('membership') ||
+        a.contains('paywall') ||
+        a.contains('subscription') ||
+        a.contains('upgrade')) {
+      return '/membership-paywall';
+    }
+    if (a.contains('coin_guideline')) return '/coin-guidelines';
+    if (a.contains('impact_guideline')) return '/impact-guidelines';
+    if (a.contains('notification')) return '/notifications';
     if (a.contains('support') || a.contains('ticket') || a.contains('help')) {
-      return '/submit-ticket';
+      return a.contains('ticket') ? '/submit-ticket' : '/help-support';
     }
     if (a.contains('store') || a.contains('shop')) return '/store';
     if (a.contains('leaderboard')) return '/leaderboard';
@@ -143,6 +161,20 @@ class AiChatActionEnricher {
         lower.contains('find peers') ||
         lower.contains('peers directory')) {
       addBtn('nav_peers', 'Explore Peers', '/peers');
+    }
+
+    if (lower.contains('tutorial') || lower.contains('how-to video')) {
+      addBtn('nav_tutorials', 'Watch Tutorials', '/tutorials');
+    }
+
+    if (lower.contains('circular')) {
+      addBtn('nav_circulars', 'View Circulars', '/circulars');
+    }
+
+    if (lower.contains('autopay') ||
+        lower.contains('pro membership') ||
+        lower.contains('upgrade membership')) {
+      addBtn('nav_membership', 'Membership & AutoPay', '/membership-paywall');
     }
 
     if (inferred.isEmpty &&
