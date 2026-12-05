@@ -333,30 +333,51 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                 if (_showHeartAnimation)
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 700),
-                    curve: Curves.easeOutBack,
+                    duration: const Duration(milliseconds: 1200),
+                    curve: Curves.easeOut,
                     onEnd: () {
                       if (mounted) setState(() => _showHeartAnimation = false);
                     },
                     builder: (context, value, child) {
-                      final scale = value <= 0.35
-                          ? (value / 0.35) * 1.3
-                          : 1.3 - ((value - 0.35) / 0.65) * 0.3;
-                      final opacity = value >= 0.85
-                          ? (1.0 - (value - 0.85) / 0.15).clamp(0.0, 1.0)
+                      // 0.00 - 0.20: fast springy pop-in (0 -> 1.28)
+                      // 0.20 - 0.35: settle bounce (1.28 -> 1.0)
+                      // 0.35 - 0.80: hold steady so user clearly feels the like
+                      // 0.80 - 1.00: smooth fade out + gentle shrink
+                      final double scale;
+                      if (value <= 0.20) {
+                        scale = Curves.easeOutBack.transform(value / 0.20) * 1.28;
+                      } else if (value <= 0.35) {
+                        final t = (value - 0.20) / 0.15;
+                        scale = 1.28 - (0.28 * Curves.easeInOut.transform(t));
+                      } else if (value <= 0.80) {
+                        scale = 1.0;
+                      } else {
+                        final t = (value - 0.80) / 0.20;
+                        scale = 1.0 - (0.25 * Curves.easeIn.transform(t));
+                      }
+
+                      final opacity = value >= 0.80
+                          ? (1.0 - (value - 0.80) / 0.20).clamp(0.0, 1.0)
                           : 1.0;
-                      return Opacity(
-                        opacity: opacity,
-                        child: Transform.scale(
-                          scale: scale.clamp(0.0, 1.4),
-                          child: const Icon(
-                            Icons.favorite_rounded,
-                            size: 90,
-                            color: Color(0xFFFF2554),
-                            shadows: [
-                              Shadow(color: Color(0x77FF2554), blurRadius: 28),
-                              Shadow(color: Colors.black45, blurRadius: 16),
-                            ],
+
+                      // Subtle 3D tilt during pop-in that settles to 0
+                      final tiltProgress = (1.0 - (value / 0.35).clamp(0.0, 1.0));
+                      final matrix = Matrix4.identity()
+                        ..setEntry(3, 2, 0.0018)
+                        ..rotateY(0.32 * tiltProgress)
+                        ..rotateX(-0.18 * tiltProgress)
+                        ..rotateZ(-0.08 * tiltProgress);
+
+                      return IgnorePointer(
+                        child: Opacity(
+                          opacity: opacity,
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: matrix,
+                            child: Transform.scale(
+                              scale: scale.clamp(0.0, 1.4),
+                              child: const _ThreeDHeart(),
+                            ),
                           ),
                         ),
                       );
@@ -395,6 +416,79 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
               item: item,
               onLikesCountTap: widget.onLikesCountTap,
               onCommentTap: widget.onCommentTap,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThreeDHeart extends StatelessWidget {
+  const _ThreeDHeart();
+
+  @override
+  Widget build(BuildContext context) {
+    const double size = 96;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // 3D depth extrusion + drop shadow
+          Transform.translate(
+            offset: const Offset(0, 5),
+            child: const Icon(
+              Icons.favorite_rounded,
+              size: size,
+              color: Color(0xFF9B0028),
+              shadows: [
+                Shadow(color: Color(0x88FF2554), blurRadius: 32),
+                Shadow(color: Colors.black54, blurRadius: 20, offset: Offset(0, 6)),
+              ],
+            ),
+          ),
+          // Main 3D-shaded gradient heart
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFFF7597),
+                Color(0xFFFF2554),
+                Color(0xFFD9043D),
+              ],
+              stops: [0.0, 0.45, 1.0],
+            ).createShader(bounds),
+            child: const Icon(
+              Icons.favorite_rounded,
+              size: size,
+              color: Colors.white,
+            ),
+          ),
+          // Glossy specular highlight on the upper-left lobe
+          Positioned(
+            top: 22,
+            left: 22,
+            child: Transform.rotate(
+              angle: -0.5,
+              child: Container(
+                width: 20,
+                height: 11,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.65),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],
