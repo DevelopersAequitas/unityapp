@@ -839,7 +839,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           await PushNotificationService.instance.getDeviceToken();
       String? verifiedPhotoUrl;
       if (photoUrl != null && photoUrl.trim().isNotEmpty) {
-        final check = await ProfilePhotoVerificationService(
+        final check = await ProfilePhotoVerificationService.forRegistration(
           dioClient: dioClient,
         ).verifyPhotoUrl(photoUrl.trim());
         if (check.isValid) {
@@ -902,7 +902,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           await PushNotificationService.instance.getDeviceToken();
       String? verifiedPhotoUrl;
       if (photoUrl != null && photoUrl.trim().isNotEmpty) {
-        final check = await ProfilePhotoVerificationService(
+        final check = await ProfilePhotoVerificationService.forRegistration(
           dioClient: dioClient,
         ).verifyPhotoUrl(photoUrl.trim());
         if (check.isValid) {

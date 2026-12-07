@@ -83,7 +83,8 @@ class RegStepMobile extends StatelessWidget {
 
   static bool isAlreadyInUseError(Object error, String message) {
     final lower = message.toLowerCase();
-    final hasConflictStatus = (error is DioException &&
+    final hasConflictStatus =
+        (error is DioException &&
             (error.response?.statusCode == 409 ||
                 (error.error is ApiException &&
                     (error.error as ApiException).statusCode == 409))) ||
@@ -128,7 +129,8 @@ class RegStepMobile extends StatelessWidget {
     final conflictField = dataMap?['conflict_field']?.toString().trim();
     final rawExisting = dataMap?['existing_user'];
 
-    final isEmailConflict = conflictField == 'email' ||
+    final isEmailConflict =
+        conflictField == 'email' ||
         (conflictField == null &&
             msg.toLowerCase().contains('email') &&
             (email ?? '').trim().isNotEmpty);
@@ -140,8 +142,9 @@ class RegStepMobile extends StatelessWidget {
         conflictField: conflictField,
       );
     } else {
-      final cleanCode =
-          countryCode.startsWith('+') ? countryCode : '+$countryCode';
+      final cleanCode = countryCode.startsWith('+')
+          ? countryCode
+          : '+$countryCode';
       account = ExistingAccountInfo(
         phone: phoneDigits.isNotEmpty ? '$cleanCode $phoneDigits'.trim() : '',
         email: (email ?? '').trim(),
@@ -158,10 +161,7 @@ class RegStepMobile extends StatelessWidget {
     if (shouldLogin == true && context.mounted) {
       final cleanEmail = (email ?? '').trim();
       final args = isEmailConflict && cleanEmail.isNotEmpty
-          ? <String, dynamic>{
-              'email': cleanEmail,
-              'autoSendOtp': true,
-            }
+          ? <String, dynamic>{'email': cleanEmail, 'autoSendOtp': true}
           : <String, dynamic>{
               'phone': phoneDigits,
               'countryCode': countryCode,
@@ -199,10 +199,12 @@ class RegStepMobile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
     final isEmailMode = mode == RegContactMode.email;
 
     return Column(
@@ -322,23 +324,26 @@ class RegStepMobile extends StatelessWidget {
           ),
         if (allowEmailSwitch && onToggleMode != null) ...[
           const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
+          Center(
+            child: Text(
+              'or',
+              style: AppTypography.bodySmall.copyWith(color: textSecondary),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
               onPressed: isLoading ? null : onToggleMode,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                isEmailMode
-                    ? 'Continue with Mobile Number'
-                    : 'Continue with Email',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColor.primaryBlue,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: textPrimary,
+                minimumSize: const Size(0, 48),
+                textStyle: AppTypography.bodyMedium.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
+              ),
+              child: Text(
+                isEmailMode ? 'Continue with  number' : 'Continue with email',
               ),
             ),
           ),

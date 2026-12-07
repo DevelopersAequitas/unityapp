@@ -344,7 +344,7 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
     });
 
     try {
-      final verification = await ProfilePhotoVerificationService(
+      final verification = await ProfilePhotoVerificationService.forRegistration(
         dioClient: _remoteDataSource.dioClient,
       ).verifyAndUploadProfilePhoto(file);
 
@@ -391,7 +391,7 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
     try {
       String? fileId = _verifiedPhotoFileId;
       if (fileId == null) {
-        final verification = await ProfilePhotoVerificationService(
+        final verification = await ProfilePhotoVerificationService.forRegistration(
           dioClient: _remoteDataSource.dioClient,
         ).verifyAndUploadProfilePhoto(_profilePhotoFile!);
 
