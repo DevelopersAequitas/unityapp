@@ -100,14 +100,14 @@ class CircleDetailHeader extends StatelessWidget {
                           errorBuilder: (context, error, stackTrace) => Container(
                             color: config.bgTint,
                             child: Center(
-                              child: Icon(config.icon, size: 28, color: config.tintColor),
+                              child: config.buildIcon(size: 42, color: config.tintColor),
                             ),
                           ),
                         )
                       : Container(
                           color: config.bgTint,
                           child: Center(
-                            child: Icon(config.icon, size: 28, color: config.tintColor),
+                            child: config.buildIcon(size: 42, color: config.tintColor),
                           ),
                         ),
                 ),

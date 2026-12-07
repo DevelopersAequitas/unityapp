@@ -64,24 +64,7 @@ class JoinRequestStatusHeader extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: config.tintColor,
-                  boxShadow: [
-                    BoxShadow(
-                      color: config.tintColor.withValues(alpha: 0.25),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Icon(config.icon, color: AppColor.white, size: 22),
-                ),
-              ),
+              config.buildIcon(size: 44, color: config.tintColor),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -57,24 +57,7 @@ class MyRequestCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: config.tintColor,
-                        boxShadow: [
-                          BoxShadow(
-                            color: config.tintColor.withValues(alpha: 0.25),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Icon(config.icon, color: AppColor.white, size: 20),
-                      ),
-                    ),
+                    config.buildIcon(size: 42, color: config.tintColor),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

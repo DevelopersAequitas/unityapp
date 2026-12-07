@@ -1,0 +1,11 @@
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="peers-icon">
+  <g stroke="#1D4ED8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 18V78"/>
+    <path d="M18 33H82"/>
+    <path d="M23 33 11 58H35ZM77 33 65 58H89Z" stroke-width="3.5"/>
+    <path d="M10 58H36C36 65 30 69 23 69C16 69 10 65 10 58ZM64 58H90C90 65 84 69 77 69C70 69 64 65 64 58Z" fill="#DBEAFE"/>
+    <path d="M35 84C35 79 39 76 44 76H56C61 76 65 79 65 84V88H35Z" fill="#EFF6FF"/>
+    <circle cx="50" cy="33" r="5.5" fill="#EFF6FF" stroke-width="3.5"/>
+    <circle cx="50" cy="16" r="6" fill="#E11D48" stroke="none"/>
+  </g>
+</svg>
