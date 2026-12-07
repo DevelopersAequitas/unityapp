@@ -55,11 +55,29 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
   bool _isSelectingYear = false;
 
   static const List<String> _monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
-  static const List<String> _weekDayLabels = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  static const List<String> _weekDayLabels = [
+    'Su',
+    'Mo',
+    'Tu',
+    'We',
+    'Th',
+    'Fr',
+    'Sa',
+  ];
 
   @override
   void initState() {
@@ -78,7 +96,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
     }
 
     _viewMonth = DateTime(_selectedDate.year, _selectedDate.month);
-    _manualInputController = TextEditingController(text: _formatSlashDate(_selectedDate));
+    _manualInputController = TextEditingController(
+      text: _formatSlashDate(_selectedDate),
+    );
   }
 
   @override
@@ -94,7 +114,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
   void _onManualChanged(String value) {
     if (value.trim().length >= 8) {
       final parsed = AppDateFormatter.parseFlexible(value.trim());
-      if (parsed != null && !parsed.isBefore(_firstDate) && !parsed.isAfter(_lastDate)) {
+      if (parsed != null &&
+          !parsed.isBefore(_firstDate) &&
+          !parsed.isAfter(_lastDate)) {
         setState(() {
           _selectedDate = parsed;
           _viewMonth = DateTime(parsed.year, parsed.month);
@@ -128,8 +150,12 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryTextColor = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondaryTextColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Dialog(
       backgroundColor: surfaceColor,
@@ -182,9 +208,7 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                     TextFormField(
                       controller: _manualInputController,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        DateAutoSlashInputFormatter(),
-                      ],
+                      inputFormatters: [DateAutoSlashInputFormatter()],
                       onChanged: _onManualChanged,
                       style: AppTypography.bodyMedium.copyWith(
                         color: textColor,
@@ -194,18 +218,25 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                       decoration: InputDecoration(
                         hintText: 'DD/MM/YYYY',
                         hintStyle: AppTypography.bodyMedium.copyWith(
-                          color: isDark ? AppColor.darkTextDisabled : AppColor.lightTextDisabled,
+                          color: isDark
+                              ? AppColor.darkTextDisabled
+                              : AppColor.lightTextDisabled,
                           letterSpacing: 1.2,
                         ),
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                         prefixIcon: const Icon(
                           Icons.edit_calendar_rounded,
                           size: 18,
                           color: AppColor.primaryBlue,
                         ),
                         filled: true,
-                        fillColor: isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle,
+                        fillColor: isDark
+                            ? AppColor.darkSurfaceSubtle
+                            : AppColor.lightSurfaceSubtle,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(color: borderColor),
@@ -216,7 +247,10 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColor.primaryBlue, width: 1.5),
+                          borderSide: const BorderSide(
+                            color: AppColor.primaryBlue,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
@@ -229,10 +263,14 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     InkWell(
-                      onTap: () => setState(() => _isSelectingYear = !_isSelectingYear),
+                      onTap: () =>
+                          setState(() => _isSelectingYear = !_isSelectingYear),
                       borderRadius: BorderRadius.circular(8),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 4,
+                        ),
                         child: Row(
                           children: [
                             Text(
@@ -245,7 +283,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                             ),
                             const SizedBox(width: 4),
                             Icon(
-                              _isSelectingYear ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded,
+                              _isSelectingYear
+                                  ? Icons.arrow_drop_up_rounded
+                                  : Icons.arrow_drop_down_rounded,
                               size: 20,
                               color: AppColor.primaryBlue,
                             ),
@@ -257,21 +297,33 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                       Row(
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                            icon: const Icon(
+                              Icons.chevron_left_rounded,
+                              size: 22,
+                            ),
                             color: secondaryTextColor,
                             padding: const EdgeInsets.all(4),
                             constraints: const BoxConstraints(),
-                            onPressed: _viewMonth.isAfter(DateTime(_firstDate.year, _firstDate.month))
+                            onPressed:
+                                _viewMonth.isAfter(
+                                  DateTime(_firstDate.year, _firstDate.month),
+                                )
                                 ? _previousMonth
                                 : null,
                           ),
                           const SizedBox(width: 8),
                           IconButton(
-                            icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                            icon: const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 22,
+                            ),
                             color: secondaryTextColor,
                             padding: const EdgeInsets.all(4),
                             constraints: const BoxConstraints(),
-                            onPressed: _viewMonth.isBefore(DateTime(_lastDate.year, _lastDate.month))
+                            onPressed:
+                                _viewMonth.isBefore(
+                                  DateTime(_lastDate.year, _lastDate.month),
+                                )
                                 ? _nextMonth
                                 : null,
                           ),
@@ -298,7 +350,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           side: BorderSide(color: borderColor),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                         child: Text(
                           'Cancel',
@@ -317,7 +371,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColor.primaryBlue.withValues(alpha: 0.25),
+                              color: AppColor.primaryBlue.withValues(
+                                alpha: 0.25,
+                              ),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -325,7 +381,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                         ),
                         child: ElevatedButton(
                           onPressed: () {
-                            final parsed = AppDateFormatter.parseFlexible(_manualInputController.text.trim());
+                            final parsed = AppDateFormatter.parseFlexible(
+                              _manualInputController.text.trim(),
+                            );
                             final dateToReturn = parsed ?? _selectedDate;
                             Navigator.of(context).pop(dateToReturn);
                           },
@@ -333,7 +391,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                             backgroundColor: Colors.transparent,
                             shadowColor: Colors.transparent,
                             padding: const EdgeInsets.symmetric(vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                           child: Text(
                             'Confirm',
@@ -356,10 +416,17 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
     );
   }
 
-  Widget _buildYearGrid(bool isDark, Color textColor, Color secondaryTextColor) {
+  Widget _buildYearGrid(
+    bool isDark,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
     final startYear = _firstDate.year;
     final endYear = _lastDate.year;
-    final years = List<int>.generate(endYear - startYear + 1, (i) => endYear - i);
+    final years = List<int>.generate(
+      endYear - startYear + 1,
+      (i) => endYear - i,
+    );
 
     return SizedBox(
       height: 220,
@@ -388,7 +455,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
               decoration: BoxDecoration(
                 color: isSelected
                     ? AppColor.primaryBlue
-                    : (isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle),
+                    : (isDark
+                          ? AppColor.darkSurfaceSubtle
+                          : AppColor.lightSurfaceSubtle),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -406,10 +475,15 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
     );
   }
 
-  Widget _buildCalendarGrid(bool isDark, Color textColor, Color secondaryTextColor) {
+  Widget _buildCalendarGrid(
+    bool isDark,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
     final firstDayOfMonth = DateTime(_viewMonth.year, _viewMonth.month, 1);
     final daysInMonth = DateTime(_viewMonth.year, _viewMonth.month + 1, 0).day;
-    final startWeekday = firstDayOfMonth.weekday % 7; // Sunday = 0, Monday = 1, ...
+    final startWeekday =
+        firstDayOfMonth.weekday % 7; // Sunday = 0, Monday = 1, ...
 
     final totalCells = startWeekday + daysInMonth;
     final rows = (totalCells / 7).ceil();
@@ -437,13 +511,13 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
 
         // Days Grid
         SizedBox(
-          height: rows * 34.0,
+          height: rows * 40.0,
           child: GridView.builder(
             physics: const NeverScrollableScrollPhysics(),
             itemCount: rows * 7,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              childAspectRatio: 1.2,
+              mainAxisExtent: 40,
             ),
             itemBuilder: (context, index) {
               if (index < startWeekday || index >= startWeekday + daysInMonth) {
@@ -451,13 +525,19 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
               }
 
               final dayNum = index - startWeekday + 1;
-              final cellDate = DateTime(_viewMonth.year, _viewMonth.month, dayNum);
+              final cellDate = DateTime(
+                _viewMonth.year,
+                _viewMonth.month,
+                dayNum,
+              );
 
-              final isSelected = cellDate.year == _selectedDate.year &&
+              final isSelected =
+                  cellDate.year == _selectedDate.year &&
                   cellDate.month == _selectedDate.month &&
                   cellDate.day == _selectedDate.day;
 
-              final isDisabled = cellDate.isBefore(_firstDate) || cellDate.isAfter(_lastDate);
+              final isDisabled =
+                  cellDate.isBefore(_firstDate) || cellDate.isAfter(_lastDate);
 
               return InkWell(
                 onTap: isDisabled ? null : () => _onDaySelected(cellDate),
@@ -465,7 +545,9 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                 child: Container(
                   margin: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColor.primaryBlue : Colors.transparent,
+                    color: isSelected
+                        ? AppColor.primaryBlue
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
@@ -475,9 +557,13 @@ class _AppDatePickerDialogState extends State<AppDatePickerDialog> {
                         color: isSelected
                             ? Colors.white
                             : (isDisabled
-                                ? (isDark ? AppColor.darkTextDisabled : AppColor.lightTextDisabled)
-                                : textColor),
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                                  ? (isDark
+                                        ? AppColor.darkTextDisabled
+                                        : AppColor.lightTextDisabled)
+                                  : textColor),
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                         fontSize: 12,
                       ),
                     ),
