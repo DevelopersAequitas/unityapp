@@ -77,8 +77,6 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
     if (_isSending || _hasWished) return;
     if (!OfflineGuard.check(context, actionName: 'send wishes')) return;
 
-    setState(() => _isSending = true);
-
     final celebration = widget.celebration;
     final postId = widget.item.id;
     final currentUserId = GenieCelebrationHelper.getCurrentUserId(context);
@@ -88,10 +86,19 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
     try {
       profileBloc = context.read<ProfileBloc>();
     } catch (_) {}
+
+    // Optimistic UI & real-time comment count update immediately on tap
+    setState(() {
+      _isSending = false;
+      _hasWished = true;
+    });
+    TimelinePostSyncHelper.incrementCommentCount(context, postId);
+    GenieCelebrationHelper.markPostWished(postId, userId: currentUserId);
+
     bool commentSent = false;
     bool dmSent = false;
 
-    // 1. Post wish comment with mention
+    // 1. Post wish/congrats comment with mention in background
     try {
       await addCommentUseCase(
         postId,
@@ -99,14 +106,11 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
         mentions: celebration.buildCommentMentions(),
       );
       commentSent = true;
-      if (mounted) {
-        TimelinePostSyncHelper.incrementCommentCount(context, postId);
-      }
     } catch (e) {
       debugPrint('[GenieAutoWish] Comment failed: $e');
     }
 
-    // 2. Send direct message to the celebrant via existing chat flow
+    // 2. Send direct message to the celebrant via existing chat flow in background
     if (celebration.hasTargetUserId) {
       try {
         debugPrint(
@@ -130,24 +134,15 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
     if (!mounted) return;
 
     if (commentSent || dmSent) {
-      await GenieCelebrationHelper.markPostWished(
-        postId,
-        userId: currentUserId,
-      );
-      if (!mounted) return;
-      setState(() {
-        _isSending = false;
-        _hasWished = true;
-      });
-
       final String message;
-      final actionWord = celebration.isWelcome ? 'Welcome congrats' : '${celebration.occasionLabel} wish';
+      final actionWord = celebration.isWelcome
+          ? 'Welcome congrats'
+          : '${celebration.occasionLabel} wish';
       if (commentSent && dmSent) {
         message =
             '${celebration.emoji} $actionWord commented & sent to ${celebration.targetName}!';
       } else if (commentSent) {
-        message =
-            '${celebration.emoji} $actionWord commented on the post!';
+        message = '${celebration.emoji} $actionWord commented on the post!';
       } else {
         message =
             '${celebration.emoji} $actionWord sent to ${celebration.targetName} in chat!';
@@ -162,7 +157,7 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
         postCelebrationType: celebration.type,
       );
     } else {
-      setState(() => _isSending = false);
+      setState(() => _hasWished = false);
       AppSnackBar.showError(
         context,
         'Could not send wish right now. Please try again.',
