@@ -28,7 +28,7 @@ name: Shorebird Android
 
 on:
   push:
-    branches: [main, patch-release]
+    branches: [mai, patch-release]
   workflow_dispatch:
 
 # One delivery per branch at a time; never cancel a release or patch midway.
