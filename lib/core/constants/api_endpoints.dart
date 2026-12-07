@@ -284,6 +284,16 @@ class ApiEndpoints {
       '/autopay/manual-renewal-eligibility';
   static const String autopayPayments = '/autopay/payments';
   static String autopayPaymentDetail(String id) => '/autopay/payments/$id';
+
+  // Dynamic Offers & Subscriptions
+  static const String offers = '/offers';
+  static String offerDetail(String offerId) => '/offers/$offerId';
+  static String claimOffer(String offerId) => '/offers/$offerId/claim';
+  static const String mySubscription = '/my-subscription';
+  static String changeSubscriptionPlan(String subscriptionId) =>
+      '/subscriptions/$subscriptionId/change-plan';
+  static String cancelOfferSubscription(String subscriptionId) =>
+      '/subscriptions/$subscriptionId/cancel';
   static const String subscriptionsHistory = '/billing/subscriptions-history';
   static const String billingInvoices = '/billing/invoices';
   static String billingInvoiceDetail(String invoiceId) =>

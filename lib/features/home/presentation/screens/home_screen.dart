@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../membership/presentation/widgets/offer_nudge.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/router/app_router.dart';
@@ -291,6 +292,8 @@ class _HomeScreenState extends State<HomeScreen>
       if (shouldShowPaywall && mounted) {
         await FirstRegistrationPaywallManager.markPaywallPresented(context);
         if (mounted) {
+          // The entry gate shows the offer flow when an offer is available,
+          // otherwise the regular plans paywall.
           await Navigator.of(context).pushNamed(AppRoutes.membershipPaywall);
           if (!mounted) return;
         }
@@ -351,6 +354,14 @@ class _HomeScreenState extends State<HomeScreen>
       return;
     }
     await EventPopupService.instance.showEventPopupIfAvailable(context);
+
+    // 4. Occasional reminder about the user's offer (cooldown + once/session).
+    if (!mounted ||
+        _shouldSuppressStartupFlows ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    await OfferNudgeService.maybeShowSheet(context);
   }
 
   Future<void> _loadReferralConfig() async {
@@ -992,6 +1003,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   const SliverToBoxAdapter(child: AiChatbotHomeBanner()),
+                  const SliverToBoxAdapter(child: OfferNudgeBanner()),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.only(bottom: 16),

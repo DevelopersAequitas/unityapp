@@ -12,10 +12,7 @@ import '../bloc/autopay_state.dart';
 import '../screens/autopay_payments_screen.dart';
 
 class AutoPayMembershipSection extends StatefulWidget {
-  const AutoPayMembershipSection({
-    super.key,
-    this.existingPlanIds = const {},
-  });
+  const AutoPayMembershipSection({super.key, this.existingPlanIds = const {}});
 
   final Set<String> existingPlanIds;
 
@@ -86,16 +83,18 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColor.primaryPink),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColor.primaryPink,
+            ),
             child: const Text('Cancel AutoPay'),
           ),
         ],
       ),
     );
     if (confirmed == true && context.mounted) {
-      context
-          .read<AutoPayBloc>()
-          .add(AutoPayCancelRequested(subscriptionId: sub.id));
+      context.read<AutoPayBloc>().add(
+        AutoPayCancelRequested(subscriptionId: sub.id),
+      );
     }
   }
 
@@ -124,13 +123,16 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
         }
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final surfaceColor =
-            isDark ? AppColor.darkSurface : AppColor.lightSurface;
+        final surfaceColor = isDark
+            ? AppColor.darkSurface
+            : AppColor.lightSurface;
         final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-        final textPrimary =
-            isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-        final textSecondary =
-            isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+        final textPrimary = isDark
+            ? AppColor.darkTextPrimary
+            : AppColor.lightTextPrimary;
+        final textSecondary = isDark
+            ? AppColor.darkTextSecondary
+            : AppColor.lightTextSecondary;
 
         if (state.status == AutoPayStatus.loading &&
             state.currentSubscription == null &&
@@ -143,13 +145,15 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
 
         final sub = state.currentSubscription;
         final showPlans =
-            sub == null || sub.isEnded; // abandoned, cancelled, completed, expired
+            sub == null ||
+            sub.isEnded; // abandoned, cancelled, completed, expired
         final unmatchedPlans = state.plans
             .where((p) => !widget.existingPlanIds.contains(p.membershipPlanId))
             .toList();
         final hasVisibleStatusCard =
             sub != null && sub.displayStatus != 'abandoned';
-        final hasContent = state.blocked != null ||
+        final hasContent =
+            state.blocked != null ||
             hasVisibleStatusCard ||
             (showPlans && unmatchedPlans.isNotEmpty);
 
@@ -162,9 +166,7 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
             children: [
               Text(
                 'AutoPay available on marked plans',
-                style: AppTypography.bodySmall.copyWith(
-                  color: textSecondary,
-                ),
+                style: AppTypography.bodySmall.copyWith(color: textSecondary),
               ),
               TextButton.icon(
                 onPressed: () {
@@ -267,19 +269,19 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
                           FilledButton(
                             onPressed: () {
                               context.read<AutoPayBloc>().add(
-                                    AutoPayDirectCheckoutRequested(
-                                      sub.membershipPlanId,
-                                    ),
-                                  );
+                                AutoPayDirectCheckoutRequested(
+                                  sub.membershipPlanId,
+                                ),
+                              );
                             },
                             child: const Text('Continue setup'),
                           ),
                         if (sub.isVerifying)
                           OutlinedButton(
                             onPressed: () {
-                              context
-                                  .read<AutoPayBloc>()
-                                  .add(AutoPaySubscriptionRefreshed(sub.id));
+                              context.read<AutoPayBloc>().add(
+                                AutoPaySubscriptionRefreshed(sub.id),
+                              );
                             },
                             child: const Text('Refresh'),
                           ),
@@ -287,8 +289,8 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
                           FilledButton(
                             onPressed: () {
                               context.read<AutoPayBloc>().add(
-                                    AutoPayPaymentMethodLinkRequested(sub.id),
-                                  );
+                                AutoPayPaymentMethodLinkRequested(sub.id),
+                              );
                             },
                             child: const Text('Update payment method'),
                           ),
@@ -308,9 +310,7 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
               const SizedBox(height: 12),
             ],
 
-            if (showPlans &&
-                state.blocked == null &&
-                unmatchedPlans.isNotEmpty)
+            if (showPlans && state.blocked == null && unmatchedPlans.isNotEmpty)
               ...unmatchedPlans.map(
                 (plan) => Container(
                   margin: const EdgeInsets.only(bottom: 10),
@@ -360,10 +360,10 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
                             ? null
                             : () {
                                 context.read<AutoPayBloc>().add(
-                                      AutoPayDirectCheckoutRequested(
-                                        plan.membershipPlanId,
-                                      ),
-                                    );
+                                  AutoPayDirectCheckoutRequested(
+                                    plan.membershipPlanId,
+                                  ),
+                                );
                               },
                         child: Text(
                           sub != null &&

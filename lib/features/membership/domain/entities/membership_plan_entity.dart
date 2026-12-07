@@ -87,7 +87,9 @@ class MembershipPlanEntity extends Equatable {
   /// Formatted GST amount (e.g. "₹2,700")
   String get formattedGstAmount {
     if (isFree) return '₹0';
-    final effectiveGst = gstAmount > 0 ? gstAmount : (price * (gstPercent / 100));
+    final effectiveGst = gstAmount > 0
+        ? gstAmount
+        : (price * (gstPercent / 100));
     final intVal = effectiveGst.round();
     final formatted = intVal.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -110,6 +112,25 @@ class MembershipPlanEntity extends Equatable {
     return '₹$formatted';
   }
 
+  /// Total payable including GST, as a number.
+  double get effectiveTotalAmount {
+    if (isFree) return 0.0;
+    if (totalAmount > 0) return totalAmount;
+    return price + (gstAmount > 0 ? gstAmount : (price * (gstPercent / 100)));
+  }
+
+  /// Per-month equivalent of the total payable (GST included), e.g. "₹2,950".
+  String get formattedMonthlyInclGst {
+    if (isFree) return 'Free';
+    final months = effectiveMonths < 1 ? 1 : effectiveMonths;
+    final intVal = (effectiveTotalAmount / months).round();
+    final formatted = intVal.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+    return '₹$formatted';
+  }
+
   /// Tenure duration in months (1, 6, 12, etc.)
   int get effectiveMonths {
     if (durationMonths != null && durationMonths! > 0) return durationMonths!;
@@ -120,9 +141,18 @@ class MembershipPlanEntity extends Equatable {
       return (durationDays / 30).round().clamp(1, 48);
     }
     final lower = name.toLowerCase();
-    if (lower.contains('1-month') || lower.contains('1 month') || planCode == '012') return 1;
-    if (lower.contains('6-month') || lower.contains('6 month') || lower.contains('6 months')) return 6;
-    if (lower.contains('2-year') || lower.contains('2 year') || planCode == '014') return 24;
+    if (lower.contains('1-month') ||
+        lower.contains('1 month') ||
+        planCode == '012')
+      return 1;
+    if (lower.contains('6-month') ||
+        lower.contains('6 month') ||
+        lower.contains('6 months'))
+      return 6;
+    if (lower.contains('2-year') ||
+        lower.contains('2 year') ||
+        planCode == '014')
+      return 24;
     if (lower.contains('year') || planCode == '013') return 12;
     return intervalCount > 1 ? intervalCount : 1;
   }

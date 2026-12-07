@@ -21,9 +21,9 @@ class _AutoPayPaymentsScreenState extends State<AutoPayPaymentsScreen> {
   @override
   void initState() {
     super.initState();
-    context
-        .read<AutoPayBloc>()
-        .add(const AutoPayPaymentsLoadRequested(page: 1));
+    context.read<AutoPayBloc>().add(
+      const AutoPayPaymentsLoadRequested(page: 1),
+    );
   }
 
   String _formatDateTime(String? iso) {
@@ -62,21 +62,19 @@ class _AutoPayPaymentsScreenState extends State<AutoPayPaymentsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor =
-        isDark ? AppColor.darkBackground : AppColor.lightScaffoldBg;
+    final bgColor = isDark ? AppColor.darkBackground : AppColor.lightScaffoldBg;
     final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Scaffold(
       backgroundColor: bgColor,
-      appBar: const AppCommonBar(
-        title: 'AutoPay History',
-        showBack: true,
-      ),
+      appBar: const AppCommonBar(title: 'AutoPay History', showBack: true),
       body: ResponsiveContainer(
         child: BlocBuilder<AutoPayBloc, AutoPayState>(
           builder: (context, state) {
@@ -87,9 +85,9 @@ class _AutoPayPaymentsScreenState extends State<AutoPayPaymentsScreen> {
             if (state.payments.isEmpty) {
               return RefreshIndicator(
                 onRefresh: () async {
-                  context
-                      .read<AutoPayBloc>()
-                      .add(const AutoPayPaymentsLoadRequested(page: 1));
+                  context.read<AutoPayBloc>().add(
+                    const AutoPayPaymentsLoadRequested(page: 1),
+                  );
                 },
                 child: ListView(
                   children: [
@@ -115,9 +113,9 @@ class _AutoPayPaymentsScreenState extends State<AutoPayPaymentsScreen> {
 
             return RefreshIndicator(
               onRefresh: () async {
-                context
-                    .read<AutoPayBloc>()
-                    .add(const AutoPayPaymentsLoadRequested(page: 1));
+                context.read<AutoPayBloc>().add(
+                  const AutoPayPaymentsLoadRequested(page: 1),
+                );
               },
               child: ListView.separated(
                 padding: const EdgeInsets.all(16),
@@ -132,18 +130,19 @@ class _AutoPayPaymentsScreenState extends State<AutoPayPaymentsScreen> {
                             ? null
                             : () {
                                 context.read<AutoPayBloc>().add(
-                                      AutoPayPaymentsLoadRequested(
-                                        page: state.paymentsPage + 1,
-                                        loadMore: true,
-                                      ),
-                                    );
+                                  AutoPayPaymentsLoadRequested(
+                                    page: state.paymentsPage + 1,
+                                    loadMore: true,
+                                  ),
+                                );
                               },
                         child: state.isLoadingPayments
                             ? const SizedBox(
                                 height: 18,
                                 width: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Text('Load more'),
                       ),

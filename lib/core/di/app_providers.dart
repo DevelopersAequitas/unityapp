@@ -223,7 +223,9 @@ import '../../features/store/presentation/bloc/wishlist/store_wishlist_event.dar
 import '../../features/ai_chatbot/presentation/bloc/ai_chatbot_bloc.dart';
 import '../../features/ai_chatbot/presentation/bloc/ai_chatbot_event.dart';
 import '../../features/membership/data/datasources/autopay_remote_datasource.dart';
+import '../../features/membership/data/datasources/offers_remote_datasource.dart';
 import '../../features/membership/presentation/bloc/autopay_bloc.dart';
+import '../../features/membership/presentation/bloc/offers_bloc.dart';
 import 'app_dependencies.dart';
 
 class AppProviders extends StatelessWidget {
@@ -432,6 +434,9 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<AutoPayRemoteDataSource>.value(
           value: dependencies.autoPayRemoteDataSource,
+        ),
+        RepositoryProvider<OffersRemoteDataSource>.value(
+          value: dependencies.offersRemoteDataSource,
         ),
         RepositoryProvider<GetMembershipPlansUseCase>.value(
           value: dependencies.getMembershipPlansUseCase,
@@ -1135,6 +1140,11 @@ class AppProviders extends StatelessWidget {
           BlocProvider<AutoPayBloc>(
             create: (_) => AutoPayBloc(
               dataSource: dependencies.autoPayRemoteDataSource,
+            ),
+          ),
+          BlocProvider<OffersBloc>(
+            create: (_) => OffersBloc(
+              dataSource: dependencies.offersRemoteDataSource,
             ),
           ),
           BlocProvider<StoreMembershipBloc>(

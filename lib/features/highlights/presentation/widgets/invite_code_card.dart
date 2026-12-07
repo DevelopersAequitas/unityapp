@@ -138,33 +138,6 @@ class InviteCodeCard extends StatelessWidget {
               ),
             ],
           ),
-          // const SizedBox(height: 6),
-          // Container(
-          //   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          //   decoration: BoxDecoration(
-          //     color: AppColor.primaryBlue.withValues(alpha: 0.06),
-          //     borderRadius: BorderRadius.circular(6),
-          //   ),
-          //   child: Row(
-          //     children: [
-          //       const Icon(Icons.verified_rounded,
-          //           size: 13, color: AppColor.primaryBlue),
-          //       const SizedBox(width: 6),
-          //       Expanded(
-          //         child: Text(
-          //           'Join using my code to get 7 days full access of Peers Global',
-          //           style: TextStyle(
-          //             fontSize: 10,
-          //             fontWeight: FontWeight.w500,
-          //             color: isDark
-          //                 ? AppColor.darkTextSecondary
-          //                 : AppColor.primaryBlue,
-          //           ),
-          //         ),
-          //       ),
-          //     ],
-          //   ),
-          // ),
         ],
       ),
     );

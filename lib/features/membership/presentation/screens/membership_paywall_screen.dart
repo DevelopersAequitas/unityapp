@@ -29,10 +29,13 @@ import '../bloc/autopay_state.dart';
 import '../bloc/membership_bloc.dart';
 import '../bloc/membership_event.dart';
 import '../bloc/membership_state.dart';
+import '../bloc/offers_bloc.dart';
+import '../bloc/offers_event.dart';
+import '../bloc/offers_state.dart';
 import '../widgets/autopay_membership_section.dart';
+import '../widgets/dynamic_offer_card_section.dart';
 import '../widgets/paywall/paywall_features_grid.dart';
-import '../widgets/paywall/paywall_footer_skyline.dart';
-import '../widgets/paywall/paywall_hero_section.dart';
+import '../widgets/paywall/paywall_plans_section.dart';
 
 class MembershipPaywallScreen extends StatelessWidget {
   const MembershipPaywallScreen({super.key});
@@ -65,8 +68,6 @@ class _PaywallView extends StatefulWidget {
 
 class _PaywallViewState extends State<_PaywallView>
     with WidgetsBindingObserver {
-  final ScrollController _scrollController = ScrollController();
-  final ScrollController _plansScrollController = ScrollController();
   int _selectedPageIndex = 1;
   bool _hasInitializedPage = false;
   String? _activeHostedPageId;
@@ -92,24 +93,24 @@ class _PaywallViewState extends State<_PaywallView>
         _openedAutoPaySessionId = null;
         if (!mounted) return;
         context.read<AutoPayBloc>().add(
-              AutoPayCheckoutSucceeded(
-                subscriptionId: session.subscriptionId,
-                razorpayPaymentId: response.paymentId ?? '',
-                razorpaySubscriptionId: session.razorpaySubscriptionId,
-                razorpaySignature: response.signature ?? '',
-              ),
-            );
+          AutoPayCheckoutSucceeded(
+            subscriptionId: session.subscriptionId,
+            razorpayPaymentId: response.paymentId ?? '',
+            razorpaySubscriptionId: session.razorpaySubscriptionId,
+            razorpaySignature: response.signature ?? '',
+          ),
+        );
       },
       onError: (response) {
         _openedAutoPaySessionId = null;
         if (!mounted) return;
         context.read<AutoPayBloc>().add(
-              AutoPayCheckoutFailed(
-                subscriptionId: session.subscriptionId,
-                errorCode: response.code,
-                errorMessage: response.message,
-              ),
-            );
+          AutoPayCheckoutFailed(
+            subscriptionId: session.subscriptionId,
+            errorCode: response.code,
+            errorMessage: response.message,
+          ),
+        );
       },
     );
   }
@@ -123,14 +124,15 @@ class _PaywallViewState extends State<_PaywallView>
       try {
         context.read<AutoPayBloc>().add(const AutoPayLoadRequested());
       } catch (_) {}
+      try {
+        context.read<OffersBloc>().add(const OffersLoadRequested());
+      } catch (_) {}
     });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _scrollController.dispose();
-    _plansScrollController.dispose();
     super.dispose();
   }
 
@@ -139,8 +141,11 @@ class _PaywallViewState extends State<_PaywallView>
     if (state == AppLifecycleState.resumed) {
       try {
         context.read<AutoPayBloc>().add(
-              const AutoPayLoadRequested(silent: true),
-            );
+          const AutoPayLoadRequested(silent: true),
+        );
+      } catch (_) {}
+      try {
+        context.read<OffersBloc>().add(const OffersLoadRequested(silent: true));
       } catch (_) {}
       if (_isWaitingForPayment && _activeHostedPageId != null) {
         context.read<MembershipBloc>().add(
@@ -311,6 +316,7 @@ class _PaywallViewState extends State<_PaywallView>
           ),
         ],
       ),
+      bottomNavigationBar: _buildCheckoutBar(userPlanCode, isPro),
       body: BlocListener<AutoPayBloc, AutoPayState>(
         listener: (context, autoPayState) {
           if (autoPayState.checkoutSession != null) {
@@ -327,846 +333,343 @@ class _PaywallViewState extends State<_PaywallView>
           }
         },
         child: BlocConsumer<MembershipBloc, MembershipState>(
-        listener: (context, state) {
-          if (state.status == MembershipStatus.orderReady &&
-              state.paymentOrder != null) {
-            _openRazorpayCheckout(state.paymentOrder!, state.selectedPlan);
-          } else if (state.status == MembershipStatus.checkoutReady &&
-              state.checkoutSession != null) {
-            _handleCheckout(
-              state.checkoutSession!.checkoutUrl,
-              state.checkoutSession!.hostedPageId,
-            );
-          } else if (state.status == MembershipStatus.verificationSuccess) {
-            _isWaitingForPayment = false;
-            _activeHostedPageId = null;
-            AppSnackBar.showSuccess(
-              context,
-              '🎉 Membership payment confirmed! Welcome to Peers Pro.',
-            );
-
-            // 1. Instant real-time local update to ProfileBloc so UI updates without any delay
-            final currentProfile = context.read<ProfileBloc>().state.profile;
-            if (currentProfile != null) {
-              final subStatus = state.subscriptionStatus;
-              final planCode =
-                  subStatus?.zohoPlanCode ??
-                  state.selectedPlan?.planCode ??
-                  currentProfile.zohoPlanCode ??
-                  '012';
-              final updated = currentProfile.copyWith(
-                isPro: true,
-                membershipStatus:
-                    (subStatus?.membershipStatus != null &&
-                        subStatus!.membershipStatus.isNotEmpty)
-                    ? subStatus.membershipStatus
-                    : 'Only Unity Peer',
-                membershipStatusLabel:
-                    (subStatus?.membershipStatus != null &&
-                        subStatus!.membershipStatus.isNotEmpty)
-                    ? subStatus.membershipStatus
-                    : 'Only Unity Peer',
-                membershipStartsAt:
-                    subStatus?.membershipStartsAt?.toIso8601String() ??
-                    currentProfile.membershipStartsAt,
-                membershipEndsAt:
-                    subStatus?.membershipEndsAt?.toIso8601String() ??
-                    currentProfile.membershipEndsAt,
-                zohoPlanCode: planCode,
-                zohoSubscriptionId:
-                    subStatus?.zohoSubscriptionId ??
-                    currentProfile.zohoSubscriptionId,
+          listener: (context, state) {
+            if (state.status == MembershipStatus.orderReady &&
+                state.paymentOrder != null) {
+              _openRazorpayCheckout(state.paymentOrder!, state.selectedPlan);
+            } else if (state.status == MembershipStatus.checkoutReady &&
+                state.checkoutSession != null) {
+              _handleCheckout(
+                state.checkoutSession!.checkoutUrl,
+                state.checkoutSession!.hostedPageId,
               );
-              context.read<ProfileBloc>().add(ProfileLocallyUpdated(updated));
-            }
+            } else if (state.status == MembershipStatus.verificationSuccess) {
+              _isWaitingForPayment = false;
+              _activeHostedPageId = null;
+              AppSnackBar.showSuccess(
+                context,
+                '🎉 Membership payment confirmed! Welcome to Peers Pro.',
+              );
 
-            // 2. Force network refresh to fetch and cache the authoritative updated profile from backend
-            context.read<ProfileBloc>().add(
-              const ProfileFetchRequested(forceRefresh: true),
-            );
-            context.read<MembershipBloc>().add(
-              const MembershipPlansFetchRequested(),
-            );
-          } else if (state.status == MembershipStatus.verificationFailed) {
-            _isWaitingForPayment = false;
-            if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
-              AppSnackBar.showError(context, state.errorMessage!);
-            }
-          } else if (state.status == MembershipStatus.error) {
-            _isWaitingForPayment = false;
-            if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
-              AppSnackBar.showError(context, state.errorMessage!);
-            }
-          }
-        },
-        builder: (context, state) {
-          final rawPlans = state.plans;
-          final plans = _sortPlans(rawPlans);
-          final isLoading =
-              (state.status == MembershipStatus.initial ||
-                  state.status == MembershipStatus.loading) &&
-              plans.isEmpty;
-          final isCreatingOrder =
-              state.status == MembershipStatus.creatingOrder;
-          final isCheckoutLoading =
-              state.status == MembershipStatus.checkoutLoading ||
-              isCreatingOrder;
-          final isVerifying = state.status == MembershipStatus.verifying;
+              // 1. Instant real-time local update to ProfileBloc so UI updates without any delay
+              final currentProfile = context.read<ProfileBloc>().state.profile;
+              if (currentProfile != null) {
+                final subStatus = state.subscriptionStatus;
+                final planCode =
+                    subStatus?.zohoPlanCode ??
+                    state.selectedPlan?.planCode ??
+                    currentProfile.zohoPlanCode ??
+                    '012';
+                final updated = currentProfile.copyWith(
+                  isPro: true,
+                  membershipStatus:
+                      (subStatus?.membershipStatus != null &&
+                          subStatus!.membershipStatus.isNotEmpty)
+                      ? subStatus.membershipStatus
+                      : 'Only Unity Peer',
+                  membershipStatusLabel:
+                      (subStatus?.membershipStatus != null &&
+                          subStatus!.membershipStatus.isNotEmpty)
+                      ? subStatus.membershipStatus
+                      : 'Only Unity Peer',
+                  membershipStartsAt:
+                      subStatus?.membershipStartsAt?.toIso8601String() ??
+                      currentProfile.membershipStartsAt,
+                  membershipEndsAt:
+                      subStatus?.membershipEndsAt?.toIso8601String() ??
+                      currentProfile.membershipEndsAt,
+                  zohoPlanCode: planCode,
+                  zohoSubscriptionId:
+                      subStatus?.zohoSubscriptionId ??
+                      currentProfile.zohoSubscriptionId,
+                );
+                context.read<ProfileBloc>().add(ProfileLocallyUpdated(updated));
+              }
 
-          // Automatically focus popular/annual plan on initial load
-          if (!_hasInitializedPage && plans.isNotEmpty) {
-            final annualIndex = plans.indexWhere(
-              (p) =>
-                  p.isPopular ||
-                  p.effectiveMonths == 12 ||
-                  p.planCode == '013' ||
-                  (p.name.toLowerCase().contains('year') &&
-                      !p.name.toLowerCase().contains('2')),
-            );
-            final targetIdx = annualIndex != -1
-                ? annualIndex
-                : (plans.length > 1 ? 1 : 0);
-            _hasInitializedPage = true;
-            _selectedPageIndex = targetIdx;
-          }
-
-          if (isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColor.primaryBlue,
-              ),
-            );
-          }
-
-          if (state.status == MembershipStatus.error && plans.isEmpty) {
-            return AppErrorView(
-              screenName: 'Membership Paywall',
-              message: state.errorMessage,
-              onRetry: () => context.read<MembershipBloc>().add(
+              // 2. Force network refresh to fetch and cache the authoritative updated profile from backend
+              context.read<ProfileBloc>().add(
+                const ProfileFetchRequested(forceRefresh: true),
+              );
+              context.read<MembershipBloc>().add(
                 const MembershipPlansFetchRequested(),
-              ),
-            );
-          }
+              );
+            } else if (state.status == MembershipStatus.verificationFailed) {
+              _isWaitingForPayment = false;
+              if (state.errorMessage != null &&
+                  state.errorMessage!.isNotEmpty) {
+                AppSnackBar.showError(context, state.errorMessage!);
+              }
+            } else if (state.status == MembershipStatus.error) {
+              _isWaitingForPayment = false;
+              if (state.errorMessage != null &&
+                  state.errorMessage!.isNotEmpty) {
+                AppSnackBar.showError(context, state.errorMessage!);
+              }
+            }
+          },
+          builder: (context, state) {
+            final rawPlans = state.plans;
+            final plans = _sortPlans(rawPlans);
+            final isLoading =
+                (state.status == MembershipStatus.initial ||
+                    state.status == MembershipStatus.loading) &&
+                plans.isEmpty;
+            final isCreatingOrder =
+                state.status == MembershipStatus.creatingOrder;
+            final isCheckoutLoading =
+                state.status == MembershipStatus.checkoutLoading ||
+                isCreatingOrder;
+            final isVerifying = state.status == MembershipStatus.verifying;
 
-          return Container(
-            color: isDark ? AppColor.darkBackground : AppColor.white,
-            child: SafeArea(
-              top: false,
-              bottom: false,
-              child: ResponsiveContainer(
-                child: Stack(
-                  children: [
-                    CustomScrollView(
-                      controller: _scrollController,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const PaywallHeroSection(),
-                              const SizedBox(height: 4),
-                              const PaywallFeaturesGrid(),
-                              const SizedBox(height: 16),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: AutoPayMembershipSection(
-                                  existingPlanIds: plans
-                                      .map((p) => p.id)
-                                      .toSet(),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              BlocBuilder<AutoPayBloc, AutoPayState>(
-                                builder: (context, autoPayState) {
-                                  final elig =
-                                      autoPayState.manualRenewalEligibility;
-                                  if (!autoPayState.isManualPayAllowed &&
-                                      elig != null) {
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                      ),
-                                      child: Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.all(14),
-                                        decoration: BoxDecoration(
-                                          color: AppColor.lightSurface,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: AppColor.lightBorder,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          elig.message ??
-                                              'AutoPay is on. Cancel it before paying manually.',
-                                          style: AppTypography.bodyMedium
-                                              .copyWith(
-                                            color: AppColor.lightTextSecondary,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      _buildChoosePlanHeader(plans, isDark),
-                                      const SizedBox(height: 10),
-                                      _buildSideBySidePlansRow(
-                                        context,
-                                        plans,
-                                        _selectedPageIndex,
-                                        userPlanCode,
-                                        isPro,
-                                        isCreatingOrder: isCreatingOrder,
-                                        isDark: isDark,
-                                      ),
-                                      if (autoPayState.enabled &&
-                                          autoPayState.plans.isNotEmpty)
-                                        Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                            16,
-                                            10,
-                                            16,
-                                            0,
-                                          ),
-                                          child: Text(
-                                            'By continuing with AutoPay, you agree to our AutoPay policy. Automatic payments continue each billing period until cancelled.',
-                                            style: AppTypography.bodySmall
-                                                .copyWith(
-                                              color: isDark
-                                                  ? AppColor.darkTextSecondary
-                                                  : AppColor.lightTextSecondary,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 16),
-                            ],
-                          ),
-                        ),
-                        const SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: PaywallFooterSkyline(),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (isCheckoutLoading || isVerifying)
-                      _buildVerifyingOverlay(
-                        context,
-                        isCheckoutLoading: isCheckoutLoading,
-                        isDark: isDark,
-                      ),
-                    BlocBuilder<AutoPayBloc, AutoPayState>(
-                      builder: (context, autoPayState) {
-                        if (autoPayState.status == AutoPayStatus.busy ||
-                            autoPayState.isVerifying) {
-                          return _buildVerifyingOverlay(
-                            context,
-                            isCheckoutLoading: !autoPayState.isVerifying,
-                            isDark: isDark,
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ],
+            // Automatically focus popular/annual plan on initial load
+            if (!_hasInitializedPage && plans.isNotEmpty) {
+              final annualIndex = plans.indexWhere(isBestDealPlan);
+              final targetIdx = annualIndex != -1
+                  ? annualIndex
+                  : (plans.length > 1 ? 1 : 0);
+              _hasInitializedPage = true;
+              _selectedPageIndex = targetIdx;
+            }
+
+            if (isLoading) {
+              return const Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColor.primaryBlue,
                 ),
-              ),
-            ),
-          );
-        },
-      ),
-      ),
-    );
-  }
+              );
+            }
 
-  Widget _buildChoosePlanHeader(List<MembershipPlanEntity> plans, bool isDark) {
-    final textPri = isDark
-        ? AppColor.darkTextPrimary
-        : AppColor.lightTextPrimary;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'Choose Your Plan',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: textPri,
-            ),
-          ),
-          if (plans.length > 3)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-              decoration: BoxDecoration(
-                color: const Color(0xFF6366F1).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.swipe_rounded, size: 13, color: Color(0xFF6366F1)),
-                  SizedBox(width: 4),
-                  Text(
-                    'Swipe for more',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF6366F1),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSideBySidePlansRow(
-    BuildContext context,
-    List<MembershipPlanEntity> sortedPlans,
-    int selectedIndex,
-    String? userPlanCode,
-    bool isPro, {
-    required bool isCreatingOrder,
-    required bool isDark,
-  }) {
-    if (sortedPlans.isEmpty) return const SizedBox.shrink();
-
-    final textPri = isDark
-        ? AppColor.darkTextPrimary
-        : AppColor.lightTextPrimary;
-    final textSec = isDark
-        ? AppColor.darkTextSecondary
-        : AppColor.lightTextSecondary;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth;
-        final contentWidth = availableWidth - 24;
-
-        // Dynamic responsiveness:
-        // When contentWidth allows >= 105px per card, all plans fit side-by-side evenly.
-        // If there are more plans (4, 5+) or screen width is narrow (< 105px per card),
-        // it seamlessly switches to horizontal scroll with 115-130px cards and peek,
-        // guaranteeing ZERO RenderFlex overflow on ANY screen size (from 320px to 1000px+).
-        final bool shouldScroll =
-            sortedPlans.length > 1 && (contentWidth / sortedPlans.length) < 105;
-
-        if (!shouldScroll) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: List.generate(sortedPlans.length, (index) {
-                  final plan = sortedPlans[index];
-                  final isSelected = selectedIndex == index;
-                  final isAnnual =
-                      plan.isPopular ||
-                      plan.effectiveMonths == 12 ||
-                      plan.planCode == '013' ||
-                      (plan.name.toLowerCase().contains('year') &&
-                          !plan.name.toLowerCase().contains('2'));
-                  final isCurrentPlan =
-                      isPro &&
-                      (userPlanCode == plan.planCode ||
-                          userPlanCode == plan.id ||
-                          (userPlanCode == null && plan.planCode == '012'));
-
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        left: index == 0 ? 0 : 4,
-                        right: index == sortedPlans.length - 1 ? 0 : 4,
-                      ),
-                      child: _buildPlanCardItem(
-                        context,
-                        plan: plan,
-                        index: index,
-                        isSelected: isSelected,
-                        isCurrentPlan: isCurrentPlan,
-                        isAnnual: isAnnual,
-                        isDark: isDark,
-                        isCreatingOrder: isCreatingOrder,
-                        textPri: textPri,
-                        textSec: textSec,
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-          );
-        } else {
-          // Smooth side-by-side row with optimal card width and peek
-          final cardWidth = (contentWidth / 2.7).clamp(115.0, 130.0);
-
-          return SingleChildScrollView(
-            controller: _plansScrollController,
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: List.generate(sortedPlans.length, (index) {
-                  final plan = sortedPlans[index];
-                  final isSelected = selectedIndex == index;
-                  final isAnnual =
-                      plan.isPopular ||
-                      plan.effectiveMonths == 12 ||
-                      plan.planCode == '013' ||
-                      (plan.name.toLowerCase().contains('year') &&
-                          !plan.name.toLowerCase().contains('2'));
-                  final isCurrentPlan =
-                      isPro &&
-                      (userPlanCode == plan.planCode ||
-                          userPlanCode == plan.id ||
-                          (userPlanCode == null && plan.planCode == '012'));
-
-                  return Padding(
-                    padding: EdgeInsets.only(
-                      right: index == sortedPlans.length - 1 ? 0 : 8,
-                    ),
-                    child: SizedBox(
-                      width: cardWidth,
-                      child: _buildPlanCardItem(
-                        context,
-                        plan: plan,
-                        index: index,
-                        isSelected: isSelected,
-                        isCurrentPlan: isCurrentPlan,
-                        isAnnual: isAnnual,
-                        isDark: isDark,
-                        isCreatingOrder: isCreatingOrder,
-                        textPri: textPri,
-                        textSec: textSec,
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-          );
-        }
-      },
-    );
-  }
-
-  Widget _buildPlanCardItem(
-    BuildContext context, {
-    required MembershipPlanEntity plan,
-    required int index,
-    required bool isSelected,
-    required bool isCurrentPlan,
-    required bool isAnnual,
-    required bool isDark,
-    required bool isCreatingOrder,
-    required Color textPri,
-    required Color textSec,
-  }) {
-    final cardBg = isDark ? AppColor.darkSurface : Colors.white;
-
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _selectedPageIndex = index);
-        context.read<MembershipBloc>().add(MembershipPlanSelected(plan));
-        if (_plansScrollController.hasClients) {
-          final targetOffset = (index * 130.0 - 40.0).clamp(
-            0.0,
-            _plansScrollController.position.maxScrollExtent,
-          );
-          _plansScrollController.animateTo(
-            targetOffset,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
-          );
-        }
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          // 2-stop gradient border for selected card
-          gradient: isSelected
-              ? const LinearGradient(
-                  colors: [Color(0xFF6366F1), Color(0xFFA855F7)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          boxShadow: [
-            BoxShadow(
-              color: isSelected
-                  ? const Color(0xFF6366F1).withValues(alpha: 0.22)
-                  : Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-              blurRadius: isSelected ? 14 : 4,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        padding: EdgeInsets.all(isSelected ? 1.8 : 0),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(isSelected ? 14.2 : 16),
-            border: isSelected
-                ? null
-                : Border.all(
-                    color: isDark
-                        ? AppColor.darkBorder
-                        : const Color(0xFFE2E8F0),
-                    width: 1.0,
-                  ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 1. Plan Title directly from backend (No extra 'Pro' added)
-              Text(
-                plan.name.trim(),
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected
-                      ? const Color(0xFF4F46E5)
-                      : (isDark
-                            ? const Color(0xFFE2E8F0)
-                            : const Color(0xFF334155)),
-                  height: 1.25,
+            if (state.status == MembershipStatus.error && plans.isEmpty) {
+              return AppErrorView(
+                screenName: 'Membership Paywall',
+                message: state.errorMessage,
+                onRetry: () => context.read<MembershipBloc>().add(
+                  const MembershipPlansFetchRequested(),
                 ),
-              ),
-              const SizedBox(height: 5),
+              );
+            }
 
-              // 2. Micro-pill badge (Current / ✦ Most Popular)
-              SizedBox(
-                height: 18,
-                child: isCurrentPlan
-                    ? Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFF10B981,
-                            ).withValues(alpha: isDark ? 0.2 : 0.1),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: const Color(
-                                0xFF10B981,
-                              ).withValues(alpha: 0.3),
-                              width: 0.6,
-                            ),
-                          ),
-                          child: const Text(
-                            'Current Plan',
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF10B981),
-                            ),
-                          ),
-                        ),
-                      )
-                    : (isAnnual
-                          ? Center(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                // decoration: BoxDecoration(
-                                //   color: isDark
-                                //       ? const Color(
-                                //           0xFF6366F1,
-                                //         ).withValues(alpha: 0.2)
-                                //       : const Color(0xFFEEF2FF),
-                                //   borderRadius: BorderRadius.circular(10),
-                                //   border: Border.all(
-                                //     color: const Color(
-                                //       0xFF6366F1,
-                                //     ).withValues(alpha: isDark ? 0.45 : 0.25),
-                                //     width: 0.6,
-                                //   ),
-                                // ),
-                                // child: const Text(
-                                //   '✦ Most Popular',
-                                //   style: TextStyle(
-                                //     fontSize: 8.5,
-                                //     fontWeight: FontWeight.w700,
-                                //     color: Color(0xFF4F46E5),
-                                //     letterSpacing: 0.2,
-                                //   ),
-                                // ),
-                              ),
-                            )
-                          : Builder(
-                              builder: (context) {
-                                AutoPayPlanEntity? matchingAutoPay;
-                                try {
-                                  matchingAutoPay = _findMatchingAutoPayPlan(
-                                    context.watch<AutoPayBloc>().state,
-                                    plan.id,
-                                  );
-                                } catch (_) {}
-                                if (matchingAutoPay == null) {
-                                  return const SizedBox.shrink();
-                                }
-                                return Center(
-                                  child: Container(
+            return Container(
+              color: isDark ? AppColor.darkBackground : AppColor.white,
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: ResponsiveContainer(
+                  child: Stack(
+                    children: [
+                      LayoutBuilder(
+                        builder: (context, constraints) => Align(
+                          alignment: Alignment.topCenter,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.topCenter,
+                            child: SizedBox(
+                              width: constraints.maxWidth,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 4),
+                                  const PaywallFeaturesGrid(),
+                                  const SizedBox(height: 16),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    child: DynamicOfferCardSection(),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
+                                      horizontal: 16,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: AppColor.primaryBlue.withValues(
-                                        alpha: isDark ? 0.2 : 0.1,
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Text(
-                                      'AutoPay',
-                                      style: TextStyle(
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColor.primaryBlue,
-                                      ),
+                                    child: AutoPayMembershipSection(
+                                      existingPlanIds: plans
+                                          .map((p) => p.id)
+                                          .toSet(),
                                     ),
                                   ),
-                                );
-                              },
-                            )),
-              ),
-              const SizedBox(height: 8),
-
-              // 3. Balanced Monthly Price (Full size ₹ + Amount together)
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      plan.formattedMonthlyPrice,
-                      style: TextStyle(
-                        fontSize: 18.5,
-                        fontWeight: FontWeight.w600,
-                        color: isSelected
-                            ? const Color(0xFF4F46E5)
-                            : (isDark
-                                  ? const Color(0xFFE2E8F0)
-                                  : const Color(0xFF334155)),
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      '/month',
-                      style: TextStyle(
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.w500,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : const Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // 4. Embedded Choose plan button with rich gradient for selected
-              SizedBox(
-                width: double.infinity,
-                height: 34,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: isSelected
-                        ? const LinearGradient(
-                            colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          )
-                        : null,
-                    color: isSelected
-                        ? null
-                        : (isDark
-                              ? Colors.white.withValues(alpha: 0.06)
-                              : const Color(0xFFF8FAFC)),
-                    borderRadius: BorderRadius.circular(10),
-                    border: isSelected
-                        ? null
-                        : Border.all(
-                            color: isDark
-                                ? const Color(0xFF334155)
-                                : const Color(0xFFE2E8F0),
-                            width: 0.8,
-                          ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF6366F1,
-                              ).withValues(alpha: 0.35),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: ElevatedButton(
-                    onPressed: isCreatingOrder
-                        ? null
-                        : () => _handleChoosePlan(plan),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      foregroundColor: Colors.white,
-                      shadowColor: Colors.transparent,
-                      elevation: 0,
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: (isCreatingOrder && isSelected)
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              isCurrentPlan ? 'Current Plan' : 'Choose Plan',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: isSelected
-                                    ? Colors.white
-                                    : (isDark
-                                          ? const Color(0xFFCBD5E1)
-                                          : const Color(0xFF475569)),
+                                  const SizedBox(height: 16),
+                                  BlocBuilder<OffersBloc, OffersState>(
+                                    builder: (context, offersState) {
+                                      final hasActiveOffer =
+                                          offersState.primaryOffer != null &&
+                                          offersState
+                                              .primaryOffer!
+                                              .isEligible &&
+                                          offersState
+                                                  .mySubscription
+                                                  ?.hasLiveSubscription !=
+                                              true;
+                                      if (hasActiveOffer) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return BlocBuilder<
+                                        AutoPayBloc,
+                                        AutoPayState
+                                      >(
+                                        builder: (context, autoPayState) {
+                                          final elig = autoPayState
+                                              .manualRenewalEligibility;
+                                          if (!autoPayState
+                                                  .isManualPayAllowed &&
+                                              elig != null) {
+                                            return Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 16,
+                                                  ),
+                                              child: Container(
+                                                width: double.infinity,
+                                                padding: const EdgeInsets.all(
+                                                  14,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColor.lightSurface,
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                  border: Border.all(
+                                                    color: AppColor.lightBorder,
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  elig.message ??
+                                                      'AutoPay is on. Cancel it before paying manually.',
+                                                  style: AppTypography
+                                                      .bodyMedium
+                                                      .copyWith(
+                                                        color: AppColor
+                                                            .lightTextSecondary,
+                                                      ),
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                          final autoPayIds = <String>{
+                                            for (final p in plans)
+                                              if (_findMatchingAutoPayPlan(
+                                                    autoPayState,
+                                                    p.id,
+                                                  ) !=
+                                                  null)
+                                                p.id,
+                                          };
+                                          return PaywallPlansSection(
+                                            plans: plans,
+                                            selectedIndex: _selectedPageIndex,
+                                            userPlanCode: userPlanCode,
+                                            isPro: isPro,
+                                            autoPayPlanIds: autoPayIds,
+                                            onSelect: (i) {
+                                              setState(
+                                                () => _selectedPageIndex = i,
+                                              );
+                                              context
+                                                  .read<MembershipBloc>()
+                                                  .add(
+                                                    MembershipPlanSelected(
+                                                      plans[i],
+                                                    ),
+                                                  );
+                                            },
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
                               ),
                             ),
                           ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPlanFeaturesChecklist(
-    BuildContext context,
-    List<MembershipPlanEntity> sortedPlans,
-    int selectedIndex, {
-    required bool isDark,
-  }) {
-    if (sortedPlans.isEmpty) return const SizedBox.shrink();
-    final plan = selectedIndex < sortedPlans.length
-        ? sortedPlans[selectedIndex]
-        : sortedPlans.first;
-
-    final cardBg = isDark ? AppColor.darkSurface : Colors.white;
-    final borderColor = isDark ? AppColor.darkBorder : const Color(0xFFE2E8F0);
-    final textPri = isDark
-        ? AppColor.darkTextPrimary
-        : AppColor.lightTextPrimary;
-
-    final features = plan.resolvedFeatures;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: borderColor),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${plan.name.trim()} Features',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: textPri,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Column(
-              children: features.map((feature) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: Color(0xFF10B981),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          feature,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: textPri,
-                          ),
                         ),
+                      ),
+                      if (isCheckoutLoading || isVerifying)
+                        _buildVerifyingOverlay(
+                          context,
+                          isCheckoutLoading: isCheckoutLoading,
+                          isDark: isDark,
+                        ),
+                      BlocBuilder<AutoPayBloc, AutoPayState>(
+                        builder: (context, autoPayState) {
+                          if (autoPayState.status == AutoPayStatus.busy ||
+                              autoPayState.isVerifying) {
+                            return _buildVerifyingOverlay(
+                              context,
+                              isCheckoutLoading: !autoPayState.isVerifying,
+                              isDark: isDark,
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
+                      BlocBuilder<OffersBloc, OffersState>(
+                        builder: (context, offersState) {
+                          if (offersState.status == OffersStatus.busy ||
+                              offersState.isConfirmingPayment) {
+                            return _buildVerifyingOverlay(
+                              context,
+                              isCheckoutLoading:
+                                  !offersState.isConfirmingPayment,
+                              isDark: isDark,
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
                       ),
                     ],
                   ),
-                );
-              }).toList(),
-            ),
-          ],
+                ),
+              ),
+            );
+          },
         ),
       ),
+    );
+  }
+
+  Widget _buildCheckoutBar(String? userPlanCode, bool isPro) {
+    return BlocBuilder<MembershipBloc, MembershipState>(
+      builder: (context, state) {
+        final plans = _sortPlans(state.plans);
+        if (plans.isEmpty) return const SizedBox.shrink();
+        return BlocBuilder<OffersBloc, OffersState>(
+          builder: (context, offersState) {
+            final hasActiveOffer =
+                offersState.primaryOffer != null &&
+                offersState.primaryOffer!.isEligible &&
+                offersState.mySubscription?.hasLiveSubscription != true;
+            if (hasActiveOffer) return const SizedBox.shrink();
+            return BlocBuilder<AutoPayBloc, AutoPayState>(
+              builder: (context, autoPayState) {
+                if (!autoPayState.isManualPayAllowed &&
+                    autoPayState.manualRenewalEligibility != null) {
+                  return const SizedBox.shrink();
+                }
+                final plan =
+                    plans[_selectedPageIndex.clamp(0, plans.length - 1)];
+                final busy =
+                    state.status == MembershipStatus.creatingOrder ||
+                    state.status == MembershipStatus.checkoutLoading ||
+                    state.status == MembershipStatus.verifying;
+                return PaywallCheckoutBar(
+                  plan: plan,
+                  isCurrentPlan: isCurrentUserPlan(
+                    plan,
+                    isPro: isPro,
+                    userPlanCode: userPlanCode,
+                  ),
+                  isBusy: busy,
+                  showAutoPayNote:
+                      _findMatchingAutoPayPlan(autoPayState, plan.id) != null,
+                  onPressed: () => _handleChoosePlan(plan),
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 

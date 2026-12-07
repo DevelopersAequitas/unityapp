@@ -10,7 +10,8 @@ import 'membership_state.dart';
 
 class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
   final GetMembershipPlansUseCase getMembershipPlansUseCase;
-  final CreateMembershipPaymentOrderUseCase? createMembershipPaymentOrderUseCase;
+  final CreateMembershipPaymentOrderUseCase?
+  createMembershipPaymentOrderUseCase;
   final VerifyMembershipPaymentUseCase? verifyMembershipPaymentUseCase;
   final InitiatePlanCheckoutUseCase initiatePlanCheckoutUseCase;
   final VerifyCheckoutStatusUseCase verifyCheckoutStatusUseCase;
@@ -42,18 +43,22 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
     emit(state.copyWith(status: MembershipStatus.loading));
     try {
       final plans = await getMembershipPlansUseCase();
-      final defaultPlan = plans.where((p) => p.isPopular).firstOrNull ??
-          plans.firstOrNull;
-      emit(state.copyWith(
-        status: MembershipStatus.loaded,
-        plans: plans,
-        selectedPlan: defaultPlan,
-      ));
+      final defaultPlan =
+          plans.where((p) => p.isPopular).firstOrNull ?? plans.firstOrNull;
+      emit(
+        state.copyWith(
+          status: MembershipStatus.loaded,
+          plans: plans,
+          selectedPlan: defaultPlan,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: MembershipStatus.error,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: MembershipStatus.error,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
@@ -71,15 +76,20 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
         membershipPlanId: event.membershipPlanId,
         gstNumber: event.gstNumber,
       );
-      emit(state.copyWith(
-        status: MembershipStatus.orderReady,
-        paymentOrder: order,
-      ));
+      emit(
+        state.copyWith(
+          status: MembershipStatus.orderReady,
+          paymentOrder: order,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: MembershipStatus.error,
-        errorMessage: 'Failed to create membership order: ${e.toString().replaceFirst('Exception: ', '')}',
-      ));
+      emit(
+        state.copyWith(
+          status: MembershipStatus.error,
+          errorMessage:
+              'Failed to create membership order: ${e.toString().replaceFirst('Exception: ', '')}',
+        ),
+      );
     }
   }
 
@@ -96,15 +106,20 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
         signature: event.signature,
         gstNumber: event.gstNumber,
       );
-      emit(state.copyWith(
-        status: MembershipStatus.verificationSuccess,
-        subscriptionStatus: subStatus,
-      ));
+      emit(
+        state.copyWith(
+          status: MembershipStatus.verificationSuccess,
+          subscriptionStatus: subStatus,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: MembershipStatus.verificationFailed,
-        errorMessage: 'Payment verification failed: ${e.toString().replaceFirst('Exception: ', '')}',
-      ));
+      emit(
+        state.copyWith(
+          status: MembershipStatus.verificationFailed,
+          errorMessage:
+              'Payment verification failed: ${e.toString().replaceFirst('Exception: ', '')}',
+        ),
+      );
     }
   }
 
@@ -115,15 +130,19 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
     emit(state.copyWith(status: MembershipStatus.checkoutLoading));
     try {
       final session = await initiatePlanCheckoutUseCase(event.planCode);
-      emit(state.copyWith(
-        status: MembershipStatus.checkoutReady,
-        checkoutSession: session,
-      ));
+      emit(
+        state.copyWith(
+          status: MembershipStatus.checkoutReady,
+          checkoutSession: session,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: MembershipStatus.error,
-        errorMessage: 'Unable to start checkout. Please try again.',
-      ));
+      emit(
+        state.copyWith(
+          status: MembershipStatus.error,
+          errorMessage: 'Unable to start checkout. Please try again.',
+        ),
+      );
     }
   }
 
@@ -140,30 +159,37 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
       try {
         final status = await verifyCheckoutStatusUseCase(event.hostedPageId);
         if (status.isSuccessful) {
-          emit(state.copyWith(
-            status: MembershipStatus.verificationSuccess,
-            subscriptionStatus: status,
-          ));
+          emit(
+            state.copyWith(
+              status: MembershipStatus.verificationSuccess,
+              subscriptionStatus: status,
+            ),
+          );
           return;
         }
 
         if (attempt < maxAttempts) {
           await Future.delayed(delayBetweenAttempts);
         } else {
-          emit(state.copyWith(
-            status: MembershipStatus.verificationFailed,
-            subscriptionStatus: status,
-            errorMessage: 'Payment is being processed by the gateway and will reflect shortly.',
-          ));
+          emit(
+            state.copyWith(
+              status: MembershipStatus.verificationFailed,
+              subscriptionStatus: status,
+              errorMessage:
+                  'Payment is being processed by the gateway and will reflect shortly.',
+            ),
+          );
         }
       } catch (e) {
         if (attempt < maxAttempts) {
           await Future.delayed(delayBetweenAttempts);
         } else {
-          emit(state.copyWith(
-            status: MembershipStatus.verificationFailed,
-            errorMessage: 'Could not verify payment status with gateway.',
-          ));
+          emit(
+            state.copyWith(
+              status: MembershipStatus.verificationFailed,
+              errorMessage: 'Could not verify payment status with gateway.',
+            ),
+          );
         }
       }
     }

@@ -84,7 +84,8 @@ import '../../features/circles/presentation/screens/circles_screen.dart';
 import '../../features/circles/presentation/screens/build_circle_screen.dart';
 import '../../features/circles/presentation/screens/circle_request_detail_screen.dart';
 import '../../features/circles/presentation/screens/join_request_status_screen.dart';
-import '../../features/membership/presentation/screens/membership_paywall_screen.dart';
+import '../../features/membership/presentation/screens/first_offer_paywall_screen.dart';
+import '../../features/membership/presentation/screens/membership_paywall_entry.dart';
 import '../../features/testimonials/presentation/screens/add_testimonial_screen.dart';
 import '../../features/testimonials/presentation/screens/peer_testimonials_screen.dart';
 import '../../features/testimonials/presentation/bloc/testimonials_event.dart';
@@ -240,6 +241,7 @@ class AppRoutes {
   static const String createPost = '/create-post';
   static const String notifications = '/notifications';
   static const String membershipPaywall = '/membership-paywall';
+  static const String firstOfferPaywall = '/first-offer-paywall';
   static const String testimonials = '/testimonials';
   static const String peerTestimonials = '/peer-testimonials';
   static const String addTestimonial = '/add-testimonial';
@@ -754,11 +756,12 @@ class AppRouter {
         }
         final bool promptBusinessDetails = settings.arguments is Map
             ? ((settings.arguments as Map)['promptBusinessDetails'] == true ||
-                (settings.arguments as Map)['prompt_business_details'] == true)
+                  (settings.arguments as Map)['prompt_business_details'] ==
+                      true)
             : false;
         final bool openSavedTab = settings.arguments is Map
             ? ((settings.arguments as Map)['openSavedTab'] == true ||
-                (settings.arguments as Map)['tab'] == 'saved')
+                  (settings.arguments as Map)['tab'] == 'saved')
             : false;
         return MaterialPageRoute(
           builder: (_) => ProfileScreen(
@@ -1116,9 +1119,17 @@ class AppRouter {
           ),
           settings: settings,
         );
-      case AppRoutes.membershipPaywall:
+      case AppRoutes.firstOfferPaywall:
         return MaterialPageRoute(
-          builder: (_) => const MembershipPaywallScreen(),
+          builder: (_) => const FirstOfferPaywallScreen(),
+          settings: settings,
+        );
+      case AppRoutes.membershipPaywall:
+        final skipOffer =
+            settings.arguments is Map &&
+            (settings.arguments as Map)['skipOffer'] == true;
+        return MaterialPageRoute(
+          builder: (_) => MembershipPaywallEntry(skipOffer: skipOffer),
           settings: settings,
         );
       case AppRoutes.testimonials:
@@ -2905,15 +2916,18 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.leadershipHub:
-        final map = settings.arguments is Map ? settings.arguments as Map : const {};
+        final map = settings.arguments is Map
+            ? settings.arguments as Map
+            : const {};
         return MaterialPageRoute(
-          builder: (_) => LeadershipHubScreen(
-            campaignId: map['campaignId']?.toString(),
-          ),
+          builder: (_) =>
+              LeadershipHubScreen(campaignId: map['campaignId']?.toString()),
           settings: settings,
         );
       case AppRoutes.leadershipTracker:
-        final map = settings.arguments is Map ? settings.arguments as Map : const {};
+        final map = settings.arguments is Map
+            ? settings.arguments as Map
+            : const {};
         return MaterialPageRoute(
           builder: (_) => LeadershipNominationTrackerScreen(
             nominationId: (map['nominationId'] ?? '').toString(),
@@ -2921,7 +2935,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.leadershipNominationForm:
-        final map = settings.arguments is Map ? settings.arguments as Map : const {};
+        final map = settings.arguments is Map
+            ? settings.arguments as Map
+            : const {};
         return MaterialPageRoute(
           builder: (_) => LeadershipNominationFormScreen(
             campaignId: map['campaignId']?.toString(),
@@ -2929,7 +2945,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.leadershipForm2:
-        final map = settings.arguments is Map ? settings.arguments as Map : const {};
+        final map = settings.arguments is Map
+            ? settings.arguments as Map
+            : const {};
         return MaterialPageRoute(
           builder: (_) => LeadershipForm2Screen(
             nominationId: (map['nominationId'] ?? '').toString(),
@@ -2971,8 +2989,7 @@ class AppRouter {
             ? settings.arguments as Map
             : const {};
         final eventId = map['eventId']?.toString() ?? '';
-        final eventTitle =
-            map['eventTitle']?.toString() ?? 'Speed Networking';
+        final eventTitle = map['eventTitle']?.toString() ?? 'Speed Networking';
         return MaterialPageRoute(
           builder: (_) => SpeedNetworkingCallScreen(
             eventId: eventId,

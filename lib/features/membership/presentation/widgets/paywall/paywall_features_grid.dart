@@ -10,7 +10,9 @@ class PaywallFeaturesGrid extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColor.darkSurface : AppColor.white;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final primaryText = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final primaryText = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
     final features = [
       _FeatureItem(
@@ -102,7 +104,9 @@ class PaywallFeaturesGrid extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: isDark ? item.color.withValues(alpha: 0.15) : item.bg,
+                      color: isDark
+                          ? item.color.withValues(alpha: 0.15)
+                          : item.bg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Center(
@@ -131,7 +135,9 @@ class PaywallFeaturesGrid extends StatelessWidget {
                           item.subtitle,
                           style: AppTypography.bodySmall.copyWith(
                             fontSize: 9.5,
-                            color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                            color: isDark
+                                ? AppColor.darkTextSecondary
+                                : AppColor.lightTextSecondary,
                             height: 1.15,
                           ),
                           maxLines: 1,

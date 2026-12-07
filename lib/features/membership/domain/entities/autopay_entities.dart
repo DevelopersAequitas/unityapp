@@ -17,10 +17,10 @@ class AutoPayException implements Exception {
   final Map<String, dynamic>? data;
 
   bool get hideAutoPay => const [
-        'autopay_not_installed',
-        'autopay_disabled',
-        'gateway_not_configured',
-      ].contains(errorCode);
+    'autopay_not_installed',
+    'autopay_disabled',
+    'gateway_not_configured',
+  ].contains(errorCode);
 
   bool get isTermsChanged => errorCode == 'terms_changed';
   bool get isAlreadySubscribed => errorCode == 'already_subscribed';
@@ -60,12 +60,12 @@ class AutoPayOfferEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        type,
-        startReason,
-        durationDays,
-        upfrontAmountPaise,
-        endsAt,
-      ];
+    type,
+    startReason,
+    durationDays,
+    upfrontAmountPaise,
+    endsAt,
+  ];
 }
 
 class AutoPayPlanEntity extends Equatable {
@@ -115,34 +115,31 @@ class AutoPayPlanEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        membershipPlanId,
-        planName,
-        currency,
-        recurringAmountPaise,
-        recurringAmountText,
-        gstPercent,
-        frequencyText,
-        period,
-        billingInterval,
-        planMonths,
-        offer,
-        todayAmountPaise,
-        todayNote,
-        firstFullChargeAt,
-        gracePeriodDays,
-        allowedMethods,
-        termsVersion,
-        termsText,
-        consentText,
-        quoteHash,
-      ];
+    membershipPlanId,
+    planName,
+    currency,
+    recurringAmountPaise,
+    recurringAmountText,
+    gstPercent,
+    frequencyText,
+    period,
+    billingInterval,
+    planMonths,
+    offer,
+    todayAmountPaise,
+    todayNote,
+    firstFullChargeAt,
+    gracePeriodDays,
+    allowedMethods,
+    termsVersion,
+    termsText,
+    consentText,
+    quoteHash,
+  ];
 }
 
 class AutoPayBlockedEntity extends Equatable {
-  const AutoPayBlockedEntity({
-    required this.code,
-    required this.message,
-  });
+  const AutoPayBlockedEntity({required this.code, required this.message});
 
   final String code; // region_not_supported, circle_fee_pending
   final String message;
@@ -217,29 +214,29 @@ class AutoPayCheckoutSessionEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        subscriptionId,
-        status,
-        razorpayKeyId,
-        razorpaySubscriptionId,
-        planName,
-        todayAmountPaise,
-        todayNote,
-        recurringAmountPaise,
-        recurringAmountText,
-        currency,
-        frequencyText,
-        startReason,
-        offerType,
-        offerEndsAt,
-        firstFullChargeAt,
-        allowedMethods,
-        termsVersion,
-        consentText,
-        expiresAt,
-        prefillName,
-        prefillEmail,
-        prefillContact,
-      ];
+    subscriptionId,
+    status,
+    razorpayKeyId,
+    razorpaySubscriptionId,
+    planName,
+    todayAmountPaise,
+    todayNote,
+    recurringAmountPaise,
+    recurringAmountText,
+    currency,
+    frequencyText,
+    startReason,
+    offerType,
+    offerEndsAt,
+    firstFullChargeAt,
+    allowedMethods,
+    termsVersion,
+    consentText,
+    expiresAt,
+    prefillName,
+    prefillEmail,
+    prefillContact,
+  ];
 }
 
 class AutoPaySubscriptionEntity extends Equatable {
@@ -302,11 +299,11 @@ class AutoPaySubscriptionEntity extends Equatable {
   final String? createdAt;
 
   bool get isEnded => const [
-        'abandoned',
-        'cancelled',
-        'completed',
-        'expired',
-      ].contains(displayStatus);
+    'abandoned',
+    'cancelled',
+    'completed',
+    'expired',
+  ].contains(displayStatus);
 
   bool get isPendingSetup => displayStatus == 'pending_authorization';
   bool get isVerifying => displayStatus == 'verifying';
@@ -321,34 +318,34 @@ class AutoPaySubscriptionEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        membershipPlanId,
-        planName,
-        razorpaySubscriptionId,
-        status,
-        displayStatus,
-        isFinal,
-        startReason,
-        offerType,
-        upfrontAmountPaise,
-        recurringAmountPaise,
-        recurringAmountText,
-        currency,
-        frequencyText,
-        offerEndsAt,
-        firstFullChargeAt,
-        nextChargeAt,
-        nextChargeAmountPaise,
-        paidThrough,
-        accessEndsAt,
-        graceEndsAt,
-        paymentMethod,
-        cancelAtCycleEnd,
-        cancelledAt,
-        canCancel,
-        canUpdatePaymentMethod,
-        createdAt,
-      ];
+    id,
+    membershipPlanId,
+    planName,
+    razorpaySubscriptionId,
+    status,
+    displayStatus,
+    isFinal,
+    startReason,
+    offerType,
+    upfrontAmountPaise,
+    recurringAmountPaise,
+    recurringAmountText,
+    currency,
+    frequencyText,
+    offerEndsAt,
+    firstFullChargeAt,
+    nextChargeAt,
+    nextChargeAmountPaise,
+    paidThrough,
+    accessEndsAt,
+    graceEndsAt,
+    paymentMethod,
+    cancelAtCycleEnd,
+    cancelledAt,
+    canCancel,
+    canUpdatePaymentMethod,
+    createdAt,
+  ];
 }
 
 class AutoPayPaymentEntity extends Equatable {
@@ -396,24 +393,24 @@ class AutoPayPaymentEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        subscriptionId,
-        planName,
-        type,
-        status,
-        amountPaise,
-        amountText,
-        currency,
-        method,
-        razorpayPaymentId,
-        paidAt,
-        failedAt,
-        failureCategory,
-        failureMessage,
-        coversFrom,
-        coversUntil,
-        zohoInvoiceId,
-      ];
+    id,
+    subscriptionId,
+    planName,
+    type,
+    status,
+    amountPaise,
+    amountText,
+    currency,
+    method,
+    razorpayPaymentId,
+    paidAt,
+    failedAt,
+    failureCategory,
+    failureMessage,
+    coversFrom,
+    coversUntil,
+    zohoInvoiceId,
+  ];
 }
 
 class AutoPayPaymentsPageEntity extends Equatable {
@@ -456,11 +453,11 @@ class AutoPayManualRenewalEligibilityEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        allowed,
-        reason,
-        action,
-        message,
-        subscriptionId,
-        nextChargeAt,
-      ];
+    allowed,
+    reason,
+    action,
+    message,
+    subscriptionId,
+    nextChargeAt,
+  ];
 }

@@ -14,10 +14,7 @@ import '../bloc/autopay_event.dart';
 import '../bloc/autopay_state.dart';
 
 class AutoPayConsentScreen extends StatefulWidget {
-  const AutoPayConsentScreen({
-    super.key,
-    required this.initialQuote,
-  });
+  const AutoPayConsentScreen({super.key, required this.initialQuote});
 
   final AutoPayPlanEntity initialQuote;
 
@@ -53,24 +50,24 @@ class _AutoPayConsentScreenState extends State<AutoPayConsentScreen> {
         _openedSessionId = null;
         if (!mounted) return;
         context.read<AutoPayBloc>().add(
-              AutoPayCheckoutSucceeded(
-                subscriptionId: session.subscriptionId,
-                razorpayPaymentId: response.paymentId ?? '',
-                razorpaySubscriptionId: session.razorpaySubscriptionId,
-                razorpaySignature: response.signature ?? '',
-              ),
-            );
+          AutoPayCheckoutSucceeded(
+            subscriptionId: session.subscriptionId,
+            razorpayPaymentId: response.paymentId ?? '',
+            razorpaySubscriptionId: session.razorpaySubscriptionId,
+            razorpaySignature: response.signature ?? '',
+          ),
+        );
       },
       onError: (response) {
         _openedSessionId = null;
         if (!mounted) return;
         context.read<AutoPayBloc>().add(
-              AutoPayCheckoutFailed(
-                subscriptionId: session.subscriptionId,
-                errorCode: response.code,
-                errorMessage: response.message,
-              ),
-            );
+          AutoPayCheckoutFailed(
+            subscriptionId: session.subscriptionId,
+            errorCode: response.code,
+            errorMessage: response.message,
+          ),
+        );
       },
     );
   }
@@ -78,14 +75,15 @@ class _AutoPayConsentScreenState extends State<AutoPayConsentScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor =
-        isDark ? AppColor.darkBackground : AppColor.lightScaffoldBg;
+    final bgColor = isDark ? AppColor.darkBackground : AppColor.lightScaffoldBg;
     final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return BlocConsumer<AutoPayBloc, AutoPayState>(
       listener: (context, state) {
@@ -126,10 +124,7 @@ class _AutoPayConsentScreenState extends State<AutoPayConsentScreen> {
 
         return Scaffold(
           backgroundColor: bgColor,
-          appBar: AppCommonBar(
-            title: _quote.planName,
-            showBack: true,
-          ),
+          appBar: AppCommonBar(title: _quote.planName, showBack: true),
           body: ResponsiveContainer(
             child: Stack(
               children: [
@@ -171,9 +166,9 @@ class _AutoPayConsentScreenState extends State<AutoPayConsentScreen> {
                         onPressed: isBusy
                             ? null
                             : () {
-                                context
-                                    .read<AutoPayBloc>()
-                                    .add(AutoPayAuthorizeRequested(_quote));
+                                context.read<AutoPayBloc>().add(
+                                  AutoPayAuthorizeRequested(_quote),
+                                );
                               },
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColor.primaryBlue,
@@ -198,10 +193,9 @@ class _AutoPayConsentScreenState extends State<AutoPayConsentScreen> {
                 ),
                 if (isBusy)
                   Container(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .scrim
-                        .withValues(alpha: 0.35),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.scrim.withValues(alpha: 0.35),
                     child: Center(
                       child: Card(
                         color: surfaceColor,

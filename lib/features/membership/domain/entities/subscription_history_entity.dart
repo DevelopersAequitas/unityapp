@@ -23,12 +23,12 @@ class SubscriptionHistoryEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        planId,
-        planName,
-        startsAt,
-        endsAt,
-        status,
-        isCirclePayment,
-      ];
+    id,
+    planId,
+    planName,
+    startsAt,
+    endsAt,
+    status,
+    isCirclePayment,
+  ];
 }

@@ -57,24 +57,33 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
       bool hideAll = false;
 
       await Future.wait([
-        dataSource.getCurrentSubscription().then((v) {
-          current = v;
-        }).catchError((e) {
-          if (e is AutoPayException && e.hideAutoPay) hideAll = true;
-          debugPrint('[AutoPayBloc] current error: $e');
-        }),
-        dataSource.getManualRenewalEligibility().then((v) {
-          eligibility = v;
-        }).catchError((e) {
-          if (e is AutoPayException && e.hideAutoPay) hideAll = true;
-          debugPrint('[AutoPayBloc] eligibility error: $e');
-        }),
-        dataSource.getPlans().then((v) {
-          plansResp = v;
-        }).catchError((e) {
-          if (e is AutoPayException && e.hideAutoPay) hideAll = true;
-          debugPrint('[AutoPayBloc] plans error: $e');
-        }),
+        dataSource
+            .getCurrentSubscription()
+            .then((v) {
+              current = v;
+            })
+            .catchError((e) {
+              if (e is AutoPayException && e.hideAutoPay) hideAll = true;
+              debugPrint('[AutoPayBloc] current error: $e');
+            }),
+        dataSource
+            .getManualRenewalEligibility()
+            .then((v) {
+              eligibility = v;
+            })
+            .catchError((e) {
+              if (e is AutoPayException && e.hideAutoPay) hideAll = true;
+              debugPrint('[AutoPayBloc] eligibility error: $e');
+            }),
+        dataSource
+            .getPlans()
+            .then((v) {
+              plansResp = v;
+            })
+            .catchError((e) {
+              if (e is AutoPayException && e.hideAutoPay) hideAll = true;
+              debugPrint('[AutoPayBloc] plans error: $e');
+            }),
       ]);
 
       if (hideAll || (plansResp != null && !plansResp!.enabled)) {
@@ -128,12 +137,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
     try {
       final quote = await dataSource.getPlan(event.planId);
       _idempotencyKey = null;
-      emit(
-        state.copyWith(
-          status: AutoPayStatus.ready,
-          selectedQuote: quote,
-        ),
-      );
+      emit(state.copyWith(status: AutoPayStatus.ready, selectedQuote: quote));
     } on AutoPayException catch (e) {
       if (e.hideAutoPay) {
         emit(
@@ -145,10 +149,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
         );
       } else {
         emit(
-          state.copyWith(
-            status: AutoPayStatus.error,
-            errorMessage: e.message,
-          ),
+          state.copyWith(status: AutoPayStatus.error, errorMessage: e.message),
         );
       }
     } catch (e) {
@@ -186,10 +187,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
           idempotencyKey: _idempotencyKey!,
         );
         emit(
-          state.copyWith(
-            status: AutoPayStatus.ready,
-            checkoutSession: session,
-          ),
+          state.copyWith(status: AutoPayStatus.ready, checkoutSession: session),
         );
       } on AutoPayException catch (e) {
         if (!e.isBusy) {
@@ -230,10 +228,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
           return;
         }
         emit(
-          state.copyWith(
-            status: AutoPayStatus.error,
-            errorMessage: e.message,
-          ),
+          state.copyWith(status: AutoPayStatus.error, errorMessage: e.message),
         );
       }
     } on AutoPayException catch (e) {
@@ -294,10 +289,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
         idempotencyKey: _idempotencyKey!,
       );
       emit(
-        state.copyWith(
-          status: AutoPayStatus.ready,
-          checkoutSession: session,
-        ),
+        state.copyWith(status: AutoPayStatus.ready, checkoutSession: session),
       );
     } on AutoPayException catch (e) {
       if (!e.isBusy) {
@@ -337,10 +329,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
       }
 
       emit(
-        state.copyWith(
-          status: AutoPayStatus.error,
-          errorMessage: e.message,
-        ),
+        state.copyWith(status: AutoPayStatus.error, errorMessage: e.message),
       );
     } catch (_) {
       // Keep _idempotencyKey so network retry reuses the same key.
@@ -354,7 +343,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
   }
 
   Future<T> _retryNetworkOnly<T>(Future<T> Function() call) async {
-    for (var attempt = 1;; attempt++) {
+    for (var attempt = 1; ; attempt++) {
       try {
         return await call();
       } on AutoPayException {
@@ -438,10 +427,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
     Emitter<AutoPayState> emit,
   ) async {
     emit(
-      state.copyWith(
-        status: AutoPayStatus.busy,
-        clearCheckoutSession: true,
-      ),
+      state.copyWith(status: AutoPayStatus.busy, clearCheckoutSession: true),
     );
     try {
       final sub = await dataSource.getSubscription(event.subscriptionId);
@@ -483,10 +469,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
       );
     } on AutoPayException catch (e) {
       emit(
-        state.copyWith(
-          status: AutoPayStatus.error,
-          errorMessage: e.message,
-        ),
+        state.copyWith(status: AutoPayStatus.error, errorMessage: e.message),
       );
     } catch (_) {
       emit(
@@ -524,10 +507,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
       );
     } on AutoPayException catch (e) {
       emit(
-        state.copyWith(
-          status: AutoPayStatus.error,
-          errorMessage: e.message,
-        ),
+        state.copyWith(status: AutoPayStatus.error, errorMessage: e.message),
       );
     } catch (_) {
       emit(
@@ -561,18 +541,10 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
         );
         return;
       }
-      emit(
-        state.copyWith(
-          status: AutoPayStatus.ready,
-          paymentMethodUrl: url,
-        ),
-      );
+      emit(state.copyWith(status: AutoPayStatus.ready, paymentMethodUrl: url));
     } on AutoPayException catch (e) {
       emit(
-        state.copyWith(
-          status: AutoPayStatus.error,
-          errorMessage: e.message,
-        ),
+        state.copyWith(status: AutoPayStatus.error, errorMessage: e.message),
       );
     } catch (_) {
       emit(
@@ -603,12 +575,7 @@ class AutoPayBloc extends Bloc<AutoPayEvent, AutoPayState> {
         ),
       );
     } on AutoPayException catch (e) {
-      emit(
-        state.copyWith(
-          isLoadingPayments: false,
-          errorMessage: e.message,
-        ),
-      );
+      emit(state.copyWith(isLoadingPayments: false, errorMessage: e.message));
     } catch (_) {
       emit(
         state.copyWith(

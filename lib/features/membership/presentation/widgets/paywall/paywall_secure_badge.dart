@@ -10,8 +10,12 @@ class PaywallSecureBadge extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColor.darkSurface : AppColor.white;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final primaryText = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryText = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final primaryText = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondaryText = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -72,7 +76,9 @@ class PaywallSecureBadge extends StatelessWidget {
           Icon(
             Icons.chevron_right_rounded,
             size: 20,
-            color: isDark ? AppColor.darkTextTertiary : AppColor.lightTextTertiary,
+            color: isDark
+                ? AppColor.darkTextTertiary
+                : AppColor.lightTextTertiary,
           ),
         ],
       ),

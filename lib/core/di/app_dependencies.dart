@@ -234,6 +234,7 @@ import '../../core/services/peers_realtime_sync_service.dart';
 import '../../core/services/user_presence_service.dart';
 import '../../features/membership/data/datasources/autopay_remote_datasource.dart';
 import '../../features/membership/data/datasources/membership_remote_datasource.dart';
+import '../../features/membership/data/datasources/offers_remote_datasource.dart';
 import '../../features/membership/data/repositories_impl/membership_repository_impl.dart';
 import '../../features/membership/domain/repositories/membership_repository.dart';
 import '../../features/membership/domain/usecases/get_membership_plans_usecase.dart';
@@ -688,6 +689,7 @@ class AppDependencies {
 
   // Membership UseCases
   final AutoPayRemoteDataSource autoPayRemoteDataSource;
+  final OffersRemoteDataSource offersRemoteDataSource;
   final GetMembershipPlansUseCase getMembershipPlansUseCase;
   final CreateMembershipPaymentOrderUseCase createMembershipPaymentOrderUseCase;
   final VerifyMembershipPaymentUseCase verifyMembershipPaymentUseCase;
@@ -967,6 +969,7 @@ class AppDependencies {
     required this.shortsRepository,
     required this.getIntroVideosUseCase,
     required this.autoPayRemoteDataSource,
+    required this.offersRemoteDataSource,
     required this.getMembershipPlansUseCase,
     required this.createMembershipPaymentOrderUseCase,
     required this.verifyMembershipPaymentUseCase,
@@ -1743,6 +1746,9 @@ class AppDependencies {
 
     // Membership Data Sources & Repositories
     final autoPayRemoteDataSource = AutoPayRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final offersRemoteDataSource = OffersRemoteDataSourceImpl(
       dioClient: dioClient,
     );
     final membershipRemoteDataSource = MembershipRemoteDataSourceImpl(
@@ -2570,6 +2576,7 @@ class AppDependencies {
       getMyEventsWithQrUseCase: getMyEventsWithQrUseCase,
       membershipRepository: membershipRepository,
       autoPayRemoteDataSource: autoPayRemoteDataSource,
+      offersRemoteDataSource: offersRemoteDataSource,
       getMembershipPlansUseCase: getMembershipPlansUseCase,
       createMembershipPaymentOrderUseCase: createMembershipPaymentOrderUseCase,
       verifyMembershipPaymentUseCase: verifyMembershipPaymentUseCase,

@@ -31,7 +31,10 @@ abstract class AutoPayRemoteDataSource {
   });
   Future<String> getPaymentMethodLink(String subscriptionId);
   Future<AutoPayManualRenewalEligibilityEntity> getManualRenewalEligibility();
-  Future<AutoPayPaymentsPageEntity> getPayments({int page = 1, int perPage = 20});
+  Future<AutoPayPaymentsPageEntity> getPayments({
+    int page = 1,
+    int perPage = 20,
+  });
   Future<AutoPayPaymentEntity> getPayment(String paymentId);
 }
 
@@ -170,7 +173,9 @@ class AutoPayRemoteDataSourceImpl implements AutoPayRemoteDataSource {
   Future<AutoPaySubscriptionEntity> getSubscription(
     String subscriptionId,
   ) async {
-    final data = await _get(ApiEndpoints.autopaySubscriptionDetail(subscriptionId));
+    final data = await _get(
+      ApiEndpoints.autopaySubscriptionDetail(subscriptionId),
+    );
     return AutoPaySubscriptionModel.fromJson(data);
   }
 
@@ -190,13 +195,15 @@ class AutoPayRemoteDataSourceImpl implements AutoPayRemoteDataSource {
 
   @override
   Future<String> getPaymentMethodLink(String subscriptionId) async {
-    final data = await _get(ApiEndpoints.autopayPaymentMethodLink(subscriptionId));
+    final data = await _get(
+      ApiEndpoints.autopayPaymentMethodLink(subscriptionId),
+    );
     return data['url']?.toString() ?? '';
   }
 
   @override
   Future<AutoPayManualRenewalEligibilityEntity>
-      getManualRenewalEligibility() async {
+  getManualRenewalEligibility() async {
     final data = await _get(ApiEndpoints.autopayManualRenewalEligibility);
     return AutoPayManualRenewalEligibilityModel.fromJson(data);
   }
@@ -208,10 +215,7 @@ class AutoPayRemoteDataSourceImpl implements AutoPayRemoteDataSource {
   }) async {
     final data = await _get(
       ApiEndpoints.autopayPayments,
-      queryParameters: {
-        'page': page,
-        'per_page': perPage.clamp(1, 50),
-      },
+      queryParameters: {'page': page, 'per_page': perPage.clamp(1, 50)},
     );
     return AutoPayPaymentsPageModel.fromJson(data);
   }

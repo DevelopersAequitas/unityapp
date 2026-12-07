@@ -109,10 +109,7 @@ class AutoPayPlanModel extends AutoPayPlanEntity {
 }
 
 class AutoPayBlockedModel extends AutoPayBlockedEntity {
-  const AutoPayBlockedModel({
-    required super.code,
-    required super.message,
-  });
+  const AutoPayBlockedModel({required super.code, required super.message});
 
   factory AutoPayBlockedModel.fromJson(Map<String, dynamic> json) {
     return AutoPayBlockedModel(
@@ -134,15 +131,16 @@ class AutoPayPlansResponseModel extends AutoPayPlansResponseEntity {
     final plansRaw = json['plans'];
     final plans = plansRaw is List
         ? plansRaw
-            .whereType<Map>()
-            .map((e) => AutoPayPlanModel.fromJson(e.cast<String, dynamic>()))
-            .toList()
+              .whereType<Map>()
+              .map((e) => AutoPayPlanModel.fromJson(e.cast<String, dynamic>()))
+              .toList()
         : const <AutoPayPlanModel>[];
 
     return AutoPayPlansResponseModel(
       enabled: _asBool(json['enabled'], false),
-      blocked:
-          blockedMap != null ? AutoPayBlockedModel.fromJson(blockedMap) : null,
+      blocked: blockedMap != null
+          ? AutoPayBlockedModel.fromJson(blockedMap)
+          : null,
       plans: plans,
     );
   }
@@ -332,11 +330,11 @@ class AutoPayPaymentsPageModel extends AutoPayPaymentsPageEntity {
     final itemsRaw = json['items'];
     final items = itemsRaw is List
         ? itemsRaw
-            .whereType<Map>()
-            .map(
-              (e) => AutoPayPaymentModel.fromJson(e.cast<String, dynamic>()),
-            )
-            .toList()
+              .whereType<Map>()
+              .map(
+                (e) => AutoPayPaymentModel.fromJson(e.cast<String, dynamic>()),
+              )
+              .toList()
         : const <AutoPayPaymentModel>[];
     final pagination =
         (json['pagination'] as Map?)?.cast<String, dynamic>() ?? const {};

@@ -65,11 +65,11 @@ class AutoPayCheckoutSucceeded extends AutoPayEvent {
 
   @override
   List<Object?> get props => [
-        subscriptionId,
-        razorpayPaymentId,
-        razorpaySubscriptionId,
-        razorpaySignature,
-      ];
+    subscriptionId,
+    razorpayPaymentId,
+    razorpaySubscriptionId,
+    razorpaySignature,
+  ];
 }
 
 /// Razorpay Checkout closed or failed; query server for real state.
@@ -99,10 +99,7 @@ class AutoPaySubscriptionRefreshed extends AutoPayEvent {
 
 /// Cancels AutoPay subscription.
 class AutoPayCancelRequested extends AutoPayEvent {
-  const AutoPayCancelRequested({
-    required this.subscriptionId,
-    this.reason,
-  });
+  const AutoPayCancelRequested({required this.subscriptionId, this.reason});
 
   final String subscriptionId;
   final String? reason;
@@ -122,10 +119,7 @@ class AutoPayPaymentMethodLinkRequested extends AutoPayEvent {
 
 /// Loads paginated AutoPay payment history.
 class AutoPayPaymentsLoadRequested extends AutoPayEvent {
-  const AutoPayPaymentsLoadRequested({
-    this.page = 1,
-    this.loadMore = false,
-  });
+  const AutoPayPaymentsLoadRequested({this.page = 1, this.loadMore = false});
 
   final int page;
   final bool loadMore;

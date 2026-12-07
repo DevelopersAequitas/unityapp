@@ -93,8 +93,9 @@ class AutoPayState extends Equatable {
       manualRenewalEligibility: clearEligibility
           ? null
           : (manualRenewalEligibility ?? this.manualRenewalEligibility),
-      selectedQuote:
-          clearSelectedQuote ? null : (selectedQuote ?? this.selectedQuote),
+      selectedQuote: clearSelectedQuote
+          ? null
+          : (selectedQuote ?? this.selectedQuote),
       termsChangedQuote: clearTermsChangedQuote
           ? null
           : (termsChangedQuote ?? this.termsChangedQuote),
@@ -111,31 +112,32 @@ class AutoPayState extends Equatable {
       isVerifying: isVerifying ?? this.isVerifying,
       justUpdatedSubscription:
           justUpdatedSubscription ?? this.justUpdatedSubscription,
-      errorMessage:
-          clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
+      errorMessage: clearErrorMessage
+          ? null
+          : (errorMessage ?? this.errorMessage),
       infoMessage: clearInfoMessage ? null : (infoMessage ?? this.infoMessage),
     );
   }
 
   @override
   List<Object?> get props => [
-        status,
-        enabled,
-        blocked,
-        plans,
-        currentSubscription,
-        manualRenewalEligibility,
-        selectedQuote,
-        termsChangedQuote,
-        checkoutSession,
-        paymentMethodUrl,
-        payments,
-        paymentsPage,
-        paymentsLastPage,
-        isLoadingPayments,
-        isVerifying,
-        justUpdatedSubscription,
-        errorMessage,
-        infoMessage,
-      ];
+    status,
+    enabled,
+    blocked,
+    plans,
+    currentSubscription,
+    manualRenewalEligibility,
+    selectedQuote,
+    termsChangedQuote,
+    checkoutSession,
+    paymentMethodUrl,
+    payments,
+    paymentsPage,
+    paymentsLastPage,
+    isLoadingPayments,
+    isVerifying,
+    justUpdatedSubscription,
+    errorMessage,
+    infoMessage,
+  ];
 }

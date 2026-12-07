@@ -14,13 +14,19 @@ class MembershipPaymentOrderModel extends MembershipPaymentOrderEntity {
     super.gstNumber,
   });
 
-  factory MembershipPaymentOrderModel.fromJson(Map<String, dynamic> json, {String? gstNumber}) {
+  factory MembershipPaymentOrderModel.fromJson(
+    Map<String, dynamic> json, {
+    String? gstNumber,
+  }) {
     final data = (json['data'] is Map<String, dynamic>)
         ? json['data'] as Map<String, dynamic>
         : json;
 
-    final orderId = (data['order_id'] ?? data['id'] ?? data['razorpay_order_id'] ?? '').toString();
-    final keyId = (data['key_id'] ?? data['key'] ?? data['razorpay_key'] ?? '').toString();
+    final orderId =
+        (data['order_id'] ?? data['id'] ?? data['razorpay_order_id'] ?? '')
+            .toString();
+    final keyId = (data['key_id'] ?? data['key'] ?? data['razorpay_key'] ?? '')
+        .toString();
     final amount = num.tryParse(data['amount']?.toString() ?? '0') ?? 0;
     final currency = (data['currency'] ?? 'INR').toString();
     final name = data['name']?.toString();
