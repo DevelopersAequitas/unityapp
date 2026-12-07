@@ -134,7 +134,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
 
   Future<void> _verifyInitialSocialPhoto(String url) async {
     try {
-      final check = await ProfilePhotoVerificationService(
+      final check = await ProfilePhotoVerificationService.forRegistration(
         dioClient: _remoteDataSource.dioClient,
       ).verifyPhotoUrl(url);
       if (!mounted) return;
@@ -498,7 +498,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     });
 
     try {
-      final verification = await ProfilePhotoVerificationService(
+      final verification = await ProfilePhotoVerificationService.forRegistration(
         dioClient: _remoteDataSource.dioClient,
       ).verifyAndUploadProfilePhoto(file);
 
@@ -538,7 +538,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       try {
         String? fileId = _verifiedPhotoFileId;
         if (fileId == null) {
-          final verification = await ProfilePhotoVerificationService(
+          final verification = await ProfilePhotoVerificationService.forRegistration(
             dioClient: _remoteDataSource.dioClient,
           ).verifyAndUploadProfilePhoto(_profilePhotoFile!);
 
@@ -575,7 +575,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     } else if (_remotePhotoUrl != null && _remotePhotoUrl!.isNotEmpty) {
       setState(() => _isSavingPhoto = true);
       try {
-        final check = await ProfilePhotoVerificationService(
+        final check = await ProfilePhotoVerificationService.forRegistration(
           dioClient: _remoteDataSource.dioClient,
         ).verifyPhotoUrl(_remotePhotoUrl!);
         if (!mounted) return;

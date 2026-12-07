@@ -822,15 +822,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
           await _persistDraftPhoto(file.path) ?? File(file.path);
 
       if (!context.mounted) return;
+      final photoService = ProfilePhotoVerificationService.forRegistration();
       AppSnackBar.showInfo(
         context,
-        'Verifying photo quality...',
+        photoService.skipsVerification
+            ? 'Uploading photo...'
+            : 'Verifying photo quality...',
       );
 
       try {
-        final verification =
-            await ProfilePhotoVerificationService()
-                .verifyAndUploadProfilePhoto(
+        final verification = await photoService.verifyAndUploadProfilePhoto(
           persistentFile,
         );
 
@@ -850,7 +851,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _autoSaveDraft();
         AppSnackBar.showSuccess(
           context,
-          'Profile photo verified & selected.',
+          photoService.skipsVerification
+              ? 'Profile photo selected.'
+              : 'Profile photo verified & selected.',
         );
       } catch (_) {
         if (context.mounted) {

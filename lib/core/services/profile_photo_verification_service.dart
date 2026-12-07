@@ -30,9 +30,23 @@ class ProfilePhotoVerificationResult {
 /// using the backend AI prompt flow endpoint without exposing any internal AI terms to users.
 class ProfilePhotoVerificationService {
   final DioClient _dioClient;
+  final bool _isRegistration;
+
+  // Turn this off to restore AI photo checks during dev registration.
+  static const bool _skipDevRegistrationPhotoVerification = false;
 
   ProfilePhotoVerificationService({DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+      : _dioClient = dioClient ?? DioClient(),
+        _isRegistration = false;
+
+  ProfilePhotoVerificationService.forRegistration({DioClient? dioClient})
+      : _dioClient = dioClient ?? DioClient(),
+        _isRegistration = true;
+
+  bool get skipsVerification =>
+      _isRegistration &&
+      _skipDevRegistrationPhotoVerification &&
+      AppEnvironment.isDevEnvironmentActive;
 
   /// 1st: Runs the verification check directly on the file via the AI prompt flow.
   /// 2nd: If valid, uploads the file to backend storage.
@@ -45,7 +59,10 @@ class ProfilePhotoVerificationService {
   }) async {
     try {
       // Step 1: 1st check via Gemini AI flow before uploading to permanent storage
-      onProgress?.call(0.2, 'Verifying photo...');
+      final skipVerification = skipsVerification;
+      if (!skipVerification) {
+        onProgress?.call(0.2, 'Verifying photo...');
+      }
 
       final checkResult = await verifyPhotoFile(file);
 
@@ -105,7 +122,10 @@ class ProfilePhotoVerificationService {
           ? uploadedFileUrl
           : '${AppEnvironment.baseUrl}/files/$uploadedFileId';
 
-      onProgress?.call(1.0, 'Photo verified & uploaded');
+      onProgress?.call(
+        1.0,
+        skipVerification ? 'Photo uploaded' : 'Photo verified & uploaded',
+      );
 
       return ProfilePhotoVerificationResult(
         isValid: true,
@@ -153,6 +173,9 @@ class ProfilePhotoVerificationService {
     final trimmed = imageUrl.trim();
     if (trimmed.isEmpty) {
       return (isValid: false, reason: 'Please provide a valid profile photo.');
+    }
+    if (skipsVerification) {
+      return (isValid: true, reason: 'Photo accepted.');
     }
     try {
       final response = await _dioClient.dio.post(
@@ -204,6 +227,9 @@ class ProfilePhotoVerificationService {
           isValid: false,
           reason: 'Selected photo file is empty. Please choose another photo.',
         );
+      }
+      if (skipsVerification) {
+        return (isValid: true, reason: 'Photo accepted.');
       }
 
       final lowerPath = file.path.toLowerCase();
