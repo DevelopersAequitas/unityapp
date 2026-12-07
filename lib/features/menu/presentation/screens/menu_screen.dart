@@ -6,6 +6,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/invite_share_helper.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
@@ -50,10 +51,16 @@ class _MenuScreenState extends State<MenuScreen> {
   Future<void> _handleLogout() async {
     final confirmed = await MenuLogoutDialog.show(context);
     if (confirmed == true && mounted) {
-      context.read<AuthBloc>().add(const AuthLogoutRequested());
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil(AppRoutes.welcome, (route) => false);
+      final auth = context.read<AuthBloc>();
+      final navigator = Navigator.of(context);
+      final signedOut = auth.stream.firstWhere(
+        (state) => state is AuthUnauthenticated,
+      );
+      auth.add(const AuthLogoutRequested());
+      await signedOut;
+      if (navigator.mounted) {
+        navigator.pushNamedAndRemoveUntil(AppRoutes.welcome, (_) => false);
+      }
     }
   }
 

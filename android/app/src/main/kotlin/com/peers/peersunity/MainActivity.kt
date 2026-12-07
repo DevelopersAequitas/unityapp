@@ -1,4 +1,4 @@
-﻿package com.peers.peersunity
+package com.peers.peersunity
 
 import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
@@ -38,12 +38,16 @@ class MainActivity : FlutterActivity() {
                         val title = call.argument<String>("title") ?: "Speed Networking"
                         val endTimeMs = (call.argument<Number>("end_time_ms")?.toLong()) ?: 0L
                         val silent = call.argument<Boolean>("silent") ?: false
+                        val isLive = call.argument<Boolean>("is_live") ?: true
+                        val isRegistered = call.argument<Boolean>("is_registered") ?: false
                         SpeedCollabStickyHelper.show(
                             context = applicationContext,
                             eventId = eventId,
                             title = title,
                             endTimeMs = endTimeMs,
-                            silent = silent
+                            silent = silent,
+                            isLive = isLive,
+                            isRegistered = isRegistered
                         )
                         result.success(true)
                     }

@@ -8,6 +8,7 @@ import '../../../../core/widgets/auth_ambient_background.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../domain/entities/category_item_entity.dart';
 import '../widgets/company_onboarding/onboarding_category_step.dart';
@@ -30,9 +31,11 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
 
   int _currentStep = 1;
   bool _isLoading = false;
+  bool _isSuggestingSector = false;
   List<CategoryItemEntity> _sectors = [];
   List<CategoryItemEntity> _categories = [];
   CategoryItemEntity? _selectedSector;
+  CategoryItemEntity? _suggestedSector;
   CategoryItemEntity? _selectedCategory;
 
   @override
@@ -85,6 +88,85 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
       return;
     }
     setState(() => _currentStep = 2);
+    _suggestSectorWithPgGenie(
+      company: company,
+      designation: _designationController.text.trim(),
+    );
+  }
+
+  Future<void> _suggestSectorWithPgGenie({
+    required String company,
+    required String designation,
+  }) async {
+    if (_isSuggestingSector) return;
+    setState(() => _isSuggestingSector = true);
+
+    try {
+      String userName = '';
+      String userEmail = '';
+      try {
+        final profile = context.read<ProfileBloc>().state.profile;
+        userName = profile?.displayName ?? '';
+        userEmail = profile?.email ?? '';
+        if (userName.isEmpty || userEmail.isEmpty) {
+          final authUser = context.read<AuthBloc>().state.user;
+          if (userName.isEmpty) userName = authUser?.name ?? '';
+          if (userEmail.isEmpty) userEmail = authUser?.email ?? '';
+        }
+      } catch (_) {}
+
+      final descParts = <String>[
+        if (userName.isNotEmpty) 'Name: $userName',
+        if (userEmail.isNotEmpty) 'Email: $userEmail',
+        if (designation.isNotEmpty) 'Designation: $designation',
+      ];
+
+      final suggestion = await _remoteDataSource.suggestCategory(
+        companyName: company,
+        designation: designation.isNotEmpty ? designation : null,
+        description: descParts.isNotEmpty ? descParts.join('. ') : null,
+      );
+
+      if (!mounted || suggestion == null) return;
+      if (_sectors.isEmpty) {
+        await _loadSectors();
+      }
+      if (!mounted || _sectors.isEmpty) return;
+
+      CategoryItemEntity? matched;
+      final targetId = suggestion.mainCategoryId;
+      final targetName = suggestion.mainCategoryName.trim().toLowerCase();
+
+      if (targetId != null) {
+        for (final s in _sectors) {
+          if (s.id.toString() == targetId.toString()) {
+            matched = s;
+            break;
+          }
+        }
+      }
+      if (matched == null && targetName.isNotEmpty) {
+        for (final s in _sectors) {
+          final sName = s.name.trim().toLowerCase();
+          if (sName == targetName ||
+              sName.contains(targetName) ||
+              targetName.contains(sName)) {
+            matched = s;
+            break;
+          }
+        }
+      }
+
+      if (matched != null && mounted) {
+        setState(() {
+          _suggestedSector = matched;
+          _selectedSector ??= matched;
+        });
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _isSuggestingSector = false);
+    }
   }
 
   void _onSectorSelected(CategoryItemEntity sector) {
@@ -177,9 +259,11 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                       2 => OnboardingSectorStep(
                           sectors: _sectors,
                           selectedSectorId: _selectedSector?.id,
+                          suggestedSectorId: _suggestedSector?.id,
                           onSectorSelected: _onSectorSelected,
                           onNext: _onNextSector,
                           isLoading: _isLoading,
+                          isSuggesting: _isSuggestingSector,
                         ),
                       _ => OnboardingCategoryStep(
                           categories: _categories,

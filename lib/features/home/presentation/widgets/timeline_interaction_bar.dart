@@ -97,6 +97,9 @@ class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
     final defaultColor = isDark
         ? AppColor.darkTextSecondary
         : AppColor.lightTextSecondary;
+    final circleBg = isDark
+        ? AppColor.darkSurfaceSubtle
+        : const Color(0xFFF1F5F9);
     final dividerColor = isDark
         ? AppColor.darkBorder.withValues(alpha: 0.6)
         : AppColor.lightBorder.withValues(alpha: 0.7);
@@ -116,21 +119,21 @@ class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
             count: _likesCount,
             activeColor: AppColor.primaryPink,
             defaultColor: defaultColor,
+            circleBg: circleBg,
             isActive: _isLiked,
-            iconSize: 24,
-            iconPadding: const EdgeInsets.fromLTRB(0, 6, 4, 6),
+            iconSize: 23,
             onTap: _handleLikeTap,
             onCountTap: widget.onLikesCountTap ?? _handleLikeTap,
           ),
-          const SizedBox(width: 18),
+          const SizedBox(width: 12),
           _InteractionButton(
             icon: Icons.chat_bubble_outline_rounded,
             count: _commentsCount,
             activeColor: AppColor.primaryBlue,
             defaultColor: defaultColor,
+            circleBg: circleBg,
             isActive: false,
-            iconSize: 24,
-            iconPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            iconSize: 23,
             onTap: _handleCommentTap,
           ),
           const Spacer(),
@@ -141,18 +144,24 @@ class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
             count: _savesCount,
             activeColor: AppColor.primaryBlue,
             defaultColor: defaultColor,
+            circleBg: circleBg,
             isActive: _isSaved,
-            iconSize: 24,
-            iconPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            iconSize: 23,
             onTap: _handleSaveTap,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           InkWell(
             onTap: widget.onShareTap,
             borderRadius: BorderRadius.circular(20),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 0, 6),
-              child: Icon(Icons.share_outlined, size: 24, color: defaultColor),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: circleBg,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.share_outlined, size: 23, color: defaultColor),
             ),
           ),
         ],
@@ -166,9 +175,9 @@ class _InteractionButton extends StatelessWidget {
   final int? count;
   final Color activeColor;
   final Color defaultColor;
+  final Color circleBg;
   final bool isActive;
   final double iconSize;
-  final EdgeInsetsGeometry iconPadding;
   final VoidCallback? onTap;
   final VoidCallback? onCountTap;
 
@@ -177,9 +186,9 @@ class _InteractionButton extends StatelessWidget {
     this.count,
     required this.activeColor,
     required this.defaultColor,
+    required this.circleBg,
     required this.isActive,
-    this.iconSize = 24,
-    this.iconPadding = const EdgeInsets.all(5),
+    this.iconSize = 20,
     this.onTap,
     this.onCountTap,
   });
@@ -187,6 +196,7 @@ class _InteractionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isActive ? activeColor : defaultColor;
+    final bgColor = isActive ? activeColor.withValues(alpha: 0.12) : circleBg;
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -194,8 +204,11 @@ class _InteractionButton extends StatelessWidget {
         InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: iconPadding,
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+            alignment: Alignment.center,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               transitionBuilder: (child, animation) =>
@@ -214,7 +227,7 @@ class _InteractionButton extends StatelessWidget {
             onTap: onCountTap ?? onTap,
             borderRadius: BorderRadius.circular(8),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+              padding: const EdgeInsets.fromLTRB(6, 6, 4, 6),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 transitionBuilder: (child, animation) =>

@@ -29,12 +29,12 @@ class SubscriptionStatusEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        isPro,
-        membershipStatus,
-        membershipStartsAt,
-        membershipEndsAt,
-        zohoSubscriptionId,
-        zohoPlanCode,
-        hostedPageStatus,
-      ];
+    isPro,
+    membershipStatus,
+    membershipStartsAt,
+    membershipEndsAt,
+    zohoSubscriptionId,
+    zohoPlanCode,
+    hostedPageStatus,
+  ];
 }

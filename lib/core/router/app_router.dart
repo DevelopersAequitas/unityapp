@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../features/leadership/presentation/screens/leadership_form2_screen.dart';
+import '../../features/leadership/presentation/screens/leadership_hub_screen.dart';
+import '../../features/leadership/presentation/screens/leadership_nomination_form_screen.dart';
+import '../../features/leadership/presentation/screens/leadership_nomination_tracker_screen.dart';
+import '../../features/leadership/presentation/screens/leadership_winner_history_screen.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:unity_app/features/brand_partner/domain/entities/advertiser_payment_result_entity.dart';
 import 'package:unity_app/features/brand_partner/domain/entities/brand_partner_application_entity.dart';
@@ -79,7 +84,8 @@ import '../../features/circles/presentation/screens/circles_screen.dart';
 import '../../features/circles/presentation/screens/build_circle_screen.dart';
 import '../../features/circles/presentation/screens/circle_request_detail_screen.dart';
 import '../../features/circles/presentation/screens/join_request_status_screen.dart';
-import '../../features/membership/presentation/screens/membership_paywall_screen.dart';
+import '../../features/membership/presentation/screens/first_offer_paywall_screen.dart';
+import '../../features/membership/presentation/screens/membership_paywall_entry.dart';
 import '../../features/testimonials/presentation/screens/add_testimonial_screen.dart';
 import '../../features/testimonials/presentation/screens/peer_testimonials_screen.dart';
 import '../../features/testimonials/presentation/bloc/testimonials_event.dart';
@@ -235,6 +241,7 @@ class AppRoutes {
   static const String createPost = '/create-post';
   static const String notifications = '/notifications';
   static const String membershipPaywall = '/membership-paywall';
+  static const String firstOfferPaywall = '/first-offer-paywall';
   static const String testimonials = '/testimonials';
   static const String peerTestimonials = '/peer-testimonials';
   static const String addTestimonial = '/add-testimonial';
@@ -357,6 +364,11 @@ class AppRoutes {
   static const String submitTicket = '/submit-ticket';
   static const String ticketHistory = '/ticket-history';
   static const String speedNetworkingLobby = '/speed-networking';
+  static const String leadershipHub = '/leadership-hub';
+  static const String leadershipTracker = '/leadership-tracker';
+  static const String leadershipNominationForm = '/leadership-nomination-form';
+  static const String leadershipForm2 = '/leadership-form-2';
+  static const String leadershipWinnerHistory = '/leadership-winner-history';
   static const String speedNetworkingEventDetails = '/speed-networking/details';
   static const String speedNetworkingCall = '/speed-networking-call';
   static const String speedNetworkingHistory = '/speed-networking-history';
@@ -508,14 +520,28 @@ class AppRouter {
         );
       case AppRoutes.login:
         String? initialMessage;
+        String? initialEmail;
+        String? initialPhone;
+        String? initialCountryCode;
+        bool autoSendOtp = false;
         if (settings.arguments is Map) {
-          initialMessage =
-              (settings.arguments as Map)['message'] as String?;
+          final args = settings.arguments as Map;
+          initialMessage = args['message'] as String?;
+          initialEmail = args['email'] as String?;
+          initialPhone = args['phone'] as String?;
+          initialCountryCode = args['countryCode'] as String?;
+          autoSendOtp = args['autoSendOtp'] == true;
         } else if (settings.arguments is String) {
           initialMessage = settings.arguments as String;
         }
         return SmoothPageRoute.slideFade(
-          builder: (_) => LoginScreen(initialMessage: initialMessage),
+          builder: (_) => LoginScreen(
+            initialMessage: initialMessage,
+            initialEmail: initialEmail,
+            initialPhone: initialPhone,
+            initialCountryCode: initialCountryCode,
+            autoSendOtp: autoSendOtp,
+          ),
           settings: settings,
         );
       case AppRoutes.register:
@@ -730,7 +756,12 @@ class AppRouter {
         }
         final bool promptBusinessDetails = settings.arguments is Map
             ? ((settings.arguments as Map)['promptBusinessDetails'] == true ||
-                (settings.arguments as Map)['prompt_business_details'] == true)
+                  (settings.arguments as Map)['prompt_business_details'] ==
+                      true)
+            : false;
+        final bool openSavedTab = settings.arguments is Map
+            ? ((settings.arguments as Map)['openSavedTab'] == true ||
+                  (settings.arguments as Map)['tab'] == 'saved')
             : false;
         return MaterialPageRoute(
           builder: (_) => ProfileScreen(
@@ -738,6 +769,7 @@ class AppRouter {
             highlightPostId: highlightPostId,
             openComments: openComments,
             promptBusinessDetails: promptBusinessDetails,
+            openSavedTab: openSavedTab,
           ),
           settings: settings,
         );
@@ -1087,9 +1119,17 @@ class AppRouter {
           ),
           settings: settings,
         );
-      case AppRoutes.membershipPaywall:
+      case AppRoutes.firstOfferPaywall:
         return MaterialPageRoute(
-          builder: (_) => const MembershipPaywallScreen(),
+          builder: (_) => const FirstOfferPaywallScreen(),
+          settings: settings,
+        );
+      case AppRoutes.membershipPaywall:
+        final skipOffer =
+            settings.arguments is Map &&
+            (settings.arguments as Map)['skipOffer'] == true;
+        return MaterialPageRoute(
+          builder: (_) => MembershipPaywallEntry(skipOffer: skipOffer),
           settings: settings,
         );
       case AppRoutes.testimonials:
@@ -2875,6 +2915,50 @@ class AppRouter {
               OrderDetailScreen(orderId: orderId, initialOrder: initialOrder),
           settings: settings,
         );
+      case AppRoutes.leadershipHub:
+        final map = settings.arguments is Map
+            ? settings.arguments as Map
+            : const {};
+        return MaterialPageRoute(
+          builder: (_) =>
+              LeadershipHubScreen(campaignId: map['campaignId']?.toString()),
+          settings: settings,
+        );
+      case AppRoutes.leadershipTracker:
+        final map = settings.arguments is Map
+            ? settings.arguments as Map
+            : const {};
+        return MaterialPageRoute(
+          builder: (_) => LeadershipNominationTrackerScreen(
+            nominationId: (map['nominationId'] ?? '').toString(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.leadershipNominationForm:
+        final map = settings.arguments is Map
+            ? settings.arguments as Map
+            : const {};
+        return MaterialPageRoute(
+          builder: (_) => LeadershipNominationFormScreen(
+            campaignId: map['campaignId']?.toString(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.leadershipForm2:
+        final map = settings.arguments is Map
+            ? settings.arguments as Map
+            : const {};
+        return MaterialPageRoute(
+          builder: (_) => LeadershipForm2Screen(
+            nominationId: (map['nominationId'] ?? '').toString(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.leadershipWinnerHistory:
+        return MaterialPageRoute(
+          builder: (_) => const LeadershipWinnerHistoryScreen(),
+          settings: settings,
+        );
       case AppRoutes.speedNetworkingLobby:
         final parsed = _parseSpeedNetworkingArgs(settings.arguments);
         if (parsed.hasTarget) {
@@ -2905,8 +2989,7 @@ class AppRouter {
             ? settings.arguments as Map
             : const {};
         final eventId = map['eventId']?.toString() ?? '';
-        final eventTitle =
-            map['eventTitle']?.toString() ?? 'Speed Networking';
+        final eventTitle = map['eventTitle']?.toString() ?? 'Speed Networking';
         return MaterialPageRoute(
           builder: (_) => SpeedNetworkingCallScreen(
             eventId: eventId,

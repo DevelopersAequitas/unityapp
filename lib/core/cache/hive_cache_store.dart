@@ -68,10 +68,13 @@ class HiveCacheStore implements CacheStore {
     if (raw == null) return null;
 
     if (raw is String && T != String) {
-      try {
-        final dynamic decoded = jsonDecode(raw);
-        if (decoded is T) return decoded;
-      } catch (_) {}
+      final trimmed = raw.trimLeft();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          final dynamic decoded = jsonDecode(raw);
+          if (decoded is T) return decoded;
+        } catch (_) {}
+      }
     }
 
     if (raw is T) return raw;

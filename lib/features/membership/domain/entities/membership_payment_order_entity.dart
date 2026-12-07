@@ -27,15 +27,15 @@ class MembershipPaymentOrderEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        orderId,
-        amount,
-        currency,
-        keyId,
-        name,
-        description,
-        prefillName,
-        prefillEmail,
-        prefillContact,
-        gstNumber,
-      ];
+    orderId,
+    amount,
+    currency,
+    keyId,
+    name,
+    description,
+    prefillName,
+    prefillEmail,
+    prefillContact,
+    gstNumber,
+  ];
 }

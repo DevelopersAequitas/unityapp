@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
 import '../../../../../core/utils/app_image_picker_helper.dart';
+import '../../../../../core/widgets/pg_genie_status_banner.dart';
 import '../../../../../core/widgets/pressable_scale.dart';
 import '../../../../../core/widgets/primary_pill_button.dart';
 
@@ -13,8 +14,11 @@ class RegStepProfilePhoto extends StatelessWidget {
   final ValueChanged<File?> onPhotoChanged;
   final VoidCallback? onRemovePhoto;
   final VoidCallback onNext;
-  final VoidCallback onSkip;
+  final VoidCallback? onSkip;
   final bool isLoading;
+  final bool isVerifying;
+  final String? errorText;
+  final bool isMandatory;
 
   const RegStepProfilePhoto({
     super.key,
@@ -23,8 +27,11 @@ class RegStepProfilePhoto extends StatelessWidget {
     required this.onPhotoChanged,
     this.onRemovePhoto,
     required this.onNext,
-    required this.onSkip,
+    this.onSkip,
     this.isLoading = false,
+    this.isVerifying = false,
+    this.errorText,
+    this.isMandatory = true,
   });
 
   Future<void> _pickPhoto(BuildContext context) async {
@@ -158,14 +165,15 @@ class RegStepProfilePhoto extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Action text below avatar
         Center(
           child: TextButton(
-            onPressed: isLoading ? null : () => _pickPhoto(context),
+            onPressed: (isLoading || isVerifying) ? null : () => _pickPhoto(context),
             child: Text(
-              hasAnyPhoto
-                  ? 'Change photo'
-                  : 'Choose from gallery or camera',
+              isVerifying
+                  ? 'PG Genie is verifying your photo...'
+                  : hasAnyPhoto
+                      ? 'Change photo'
+                      : 'Choose from gallery or camera',
               style: AppTypography.bodySmall.copyWith(
                 color: AppColor.primaryBlue,
                 fontWeight: FontWeight.w500,
@@ -173,7 +181,27 @@ class RegStepProfilePhoto extends StatelessWidget {
             ),
           ),
         ),
-        if (hasAnyPhoto)
+        if (isVerifying) ...[
+          const SizedBox(height: 10),
+          const PgGenieStatusBanner(
+            message: 'PG Genie is verifying your photo...',
+            isAnimating: true,
+          ),
+        ],
+        if (errorText != null && errorText!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              errorText!,
+              textAlign: TextAlign.center,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColor.primaryPink,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+        if (hasAnyPhoto && !isVerifying)
           Center(
             child: TextButton(
               onPressed: isLoading
@@ -185,7 +213,7 @@ class RegStepProfilePhoto extends StatelessWidget {
               child: Text(
                 'Remove photo',
                 style: AppTypography.bodySmall.copyWith(
-                  color: const Color(0xFFEF4444),
+                  color: AppColor.primaryPink,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -196,26 +224,34 @@ class RegStepProfilePhoto extends StatelessWidget {
 
         // Continue Button
         PrimaryPillButton(
-          label: isLoading ? 'Saving...' : 'Continue',
-          onPressed: isLoading ? null : onNext,
-          showArrow: !isLoading,
+          label: isVerifying
+              ? 'PG Genie is verifying...'
+              : isLoading
+                  ? 'Saving...'
+                  : 'Continue',
+          onPressed: (isLoading || isVerifying || (isMandatory && !hasAnyPhoto))
+              ? null
+              : onNext,
+          showArrow: !isLoading && !isVerifying,
         ),
         const SizedBox(height: 8),
 
-        // Skip Button
-        Center(
-          child: TextButton(
-            onPressed: isLoading ? null : onSkip,
-            child: Text(
-              'Skip for now',
-              style: AppTypography.bodySmall.copyWith(
-                color: textSecondary,
-                fontWeight: FontWeight.w500,
+        if (!isMandatory && onSkip != null) ...[
+          Center(
+            child: TextButton(
+              onPressed: isLoading ? null : onSkip,
+              child: Text(
+                'Skip for now',
+                style: AppTypography.bodySmall.copyWith(
+                  color: textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 8),
       ],
     );
   }

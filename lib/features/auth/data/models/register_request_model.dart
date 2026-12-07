@@ -29,9 +29,11 @@ class RegisterRequestModel {
   final double? latitude;
   final double? longitude;
   final String? phoneVerificationToken;
+  final String? emailVerificationToken;
 
   const RegisterRequestModel({
     this.phoneVerificationToken,
+    this.emailVerificationToken,
     required this.firstName,
     required this.lastName,
     required this.email,
@@ -192,6 +194,11 @@ class RegisterRequestModel {
         phoneVerificationToken!.trim().isNotEmpty) {
       map['phone_verification_token'] = phoneVerificationToken;
       map['phone_verified'] = 1;
+    }
+    if (emailVerificationToken != null &&
+        emailVerificationToken!.trim().isNotEmpty) {
+      map['email_verification_token'] = emailVerificationToken;
+      map['email_verified'] = 1;
     }
     if (companyName.trim().isNotEmpty) {
       map['company_name'] = companyName;

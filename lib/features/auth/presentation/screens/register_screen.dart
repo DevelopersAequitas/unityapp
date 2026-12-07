@@ -1,3 +1,4 @@
+import '../../../../core/utils/first_registration_paywall_manager.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -106,7 +107,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     final queuedRef = DeepLinkService.instance.queuedReferralCode;
-    final initialRef = (widget.initialReferralCode != null &&
+    final initialRef =
+        (widget.initialReferralCode != null &&
             widget.initialReferralCode!.trim().isNotEmpty)
         ? widget.initialReferralCode!.trim()
         : queuedRef;
@@ -142,13 +144,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _loadCachedReferralCode() async {
     try {
-      final code = await HiveCacheStore().get<String>(
-        AppCacheBoxes.authBox,
-        'pending_event_referral_code',
-      ) ?? await HiveCacheStore().get<String>(
-        AppCacheBoxes.authBox,
-        'pending_referral_code',
-      );
+      final code =
+          await HiveCacheStore().get<String>(
+            AppCacheBoxes.authBox,
+            'pending_event_referral_code',
+          ) ??
+          await HiveCacheStore().get<String>(
+            AppCacheBoxes.authBox,
+            'pending_referral_code',
+          );
       if (code != null && code.trim().isNotEmpty && mounted) {
         final cleanCode = code.trim().toUpperCase();
         if (_form.referral.text.trim().isEmpty) {
@@ -162,7 +166,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       // Fallback (especially on iOS): check if a referral link/code was copied to clipboard
       if (mounted && _form.referral.text.trim().isEmpty) {
-        final clipCode = await DeferredReferralService.instance.checkClipboardReferral();
+        final clipCode = await DeferredReferralService.instance
+            .checkClipboardReferral();
         if (clipCode != null && clipCode.trim().isNotEmpty && mounted) {
           final cleanClipCode = clipCode.trim().toUpperCase();
           if (_form.referral.text.trim().isEmpty) {
@@ -202,7 +207,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _autoSaveDraft() {
     if (!_isDraftLoaded) return;
-    final isOther = _isOtherCategory ||
+    final isOther =
+        _isOtherCategory ||
         (_categoryName != null &&
             (_categoryName!.trim().toLowerCase() == 'other' ||
                 _categoryName!.trim().toLowerCase() == 'others'));
@@ -271,7 +277,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void _submitStep1(BuildContext context) {
     FocusScope.of(context).unfocus();
     final isLinkedIn = widget.linkedInProfile != null;
-    final alreadyVerified = !isLinkedIn &&
+    final alreadyVerified =
+        !isLinkedIn &&
         _verifiedPhoneKey == _currentPhoneKey &&
         (_phoneVerificationToken?.isNotEmpty ?? false);
     context.read<RegisterBloc>().add(
@@ -291,7 +298,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         // Normal signup is a single step: create the account right away.
         // LinkedIn signup keeps its existing 2-step flow.
         registerImmediately: widget.linkedInProfile == null,
-        phoneVerificationToken: alreadyVerified ? _phoneVerificationToken : null,
+        phoneVerificationToken: alreadyVerified
+            ? _phoneVerificationToken
+            : null,
         referralCode: _form.referral.text.trim().isNotEmpty
             ? _form.referral.text.trim()
             : null,
@@ -312,7 +321,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    final isOther = _isOtherCategory ||
+    final isOther =
+        _isOtherCategory ||
         (_categoryName != null &&
             (_categoryName!.trim().toLowerCase() == 'other' ||
                 _categoryName!.trim().toLowerCase() == 'others'));
@@ -434,7 +444,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     RegisterState state,
   ) async {
     if (_mainCategoryId == null) {
-      AppSnackBar.showInfo(context, 'Please select Industry / Interests first.');
+      AppSnackBar.showInfo(
+        context,
+        'Please select Industry / Interests first.',
+      );
       await _pickMainCategory(context, state);
       if (_mainCategoryId == null || !context.mounted) return;
     }
@@ -451,7 +464,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       selectedId: _isOtherCategory ? 'other' : _categoryId,
     );
     if (picked != null) {
-      final isOther = picked.isOther ||
+      final isOther =
+          picked.isOther ||
           picked.id == 'other' ||
           picked.name.trim().toLowerCase() == 'other' ||
           picked.name.trim().toLowerCase() == 'others';
@@ -491,10 +505,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final effectiveCompany = company.isNotEmpty
         ? company
         : (designation.isNotEmpty
-            ? designation
-            : (lp != null && lp.firstName.isNotEmpty
-                ? '${lp.firstName} ${lp.lastName} Services'
-                : ''));
+              ? designation
+              : (lp != null && lp.firstName.isNotEmpty
+                    ? '${lp.firstName} ${lp.lastName} Services'
+                    : ''));
 
     if (effectiveCompany.isEmpty && designation.isEmpty) {
       if (showSnackbar && mounted) {
@@ -681,7 +695,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _categoryName = draft.businessCategoryName;
       }
       _isOtherCategory = draft.isOtherCategory;
-      if (draft.otherCategoryName != null && draft.otherCategoryName!.isNotEmpty) {
+      if (draft.otherCategoryName != null &&
+          draft.otherCategoryName!.isNotEmpty) {
         _form.otherCategory.text = draft.otherCategoryName!;
       }
       _latitude = draft.latitude;
@@ -727,7 +742,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _isDraftLoaded = true;
     }
 
-    if (state.mainCategories.isNotEmpty && _aiSuggestion != null && !_isAiApplied) {
+    if (state.mainCategories.isNotEmpty &&
+        _aiSuggestion != null &&
+        !_isAiApplied) {
       _applyAiSuggestion(showSuccessToast: false);
     }
 
@@ -756,13 +773,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
           DeepLinkService.instance.queuedOccurrenceId ?? '';
       DeepLinkService.instance.clearQueue();
 
+      FirstRegistrationPaywallManager.markNewRegistrationCompleted();
       context.read<AuthBloc>().add(const AuthCheckRequested());
 
       if (pendingEventId != null && pendingEventId.trim().isNotEmpty) {
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          AppRoutes.home,
-          (route) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
         Navigator.of(context).pushNamed(
           AppRoutes.eventDetail,
           arguments: EventEntity(
@@ -787,32 +804,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _selectCity(BuildContext context) async {
-                            final sel = await RegisterFormControllers.pickCity(
-                              context,
-                              dataSource: _locationDataSource,
-                              selectedCityId: _selectedCityId,
-                            );
-                            if (sel != null) {
-                              setState(() {
-                                _selectedCityId = sel.id;
-                                _selectedCity = sel.label;
-                              });
-                              _autoSaveDraft();
-                            }
-                          }
+    final sel = await RegisterFormControllers.pickCity(
+      context,
+      dataSource: _locationDataSource,
+      selectedCityId: _selectedCityId,
+    );
+    if (sel != null) {
+      setState(() {
+        _selectedCityId = sel.id;
+        _selectedCity = sel.label;
+      });
+      _autoSaveDraft();
+    }
+  }
+
   Future<void> _selectDob(BuildContext context) async {
-                            final sel =
-                                await RegisterFormControllers.pickDateOfBirth(
-                                  context,
-                                  initialDate: AppDateFormatter.parseFlexible(
-                                    _selectedDob,
-                                  ),
-                                );
-                            if (sel != null) {
-                              setState(() => _selectedDob = sel);
-                              _autoSaveDraft();
-                            }
-                          }
+    final sel = await RegisterFormControllers.pickDateOfBirth(
+      context,
+      initialDate: AppDateFormatter.parseFlexible(_selectedDob),
+    );
+    if (sel != null) {
+      setState(() => _selectedDob = sel);
+      _autoSaveDraft();
+    }
+  }
+
   Future<void> _selectPhoto(BuildContext context) async {
     final file = await AppImagePickerHelper.pickProfilePhoto(context);
     if (file != null && context.mounted) {
@@ -822,15 +838,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
           await _persistDraftPhoto(file.path) ?? File(file.path);
 
       if (!context.mounted) return;
+      final photoService = ProfilePhotoVerificationService.forRegistration();
       AppSnackBar.showInfo(
         context,
-        'Verifying photo quality...',
+        photoService.skipsVerification
+            ? 'Uploading photo...'
+            : 'Verifying photo quality...',
       );
 
       try {
-        final verification =
-            await ProfilePhotoVerificationService()
-                .verifyAndUploadProfilePhoto(
+        final verification = await photoService.verifyAndUploadProfilePhoto(
           persistentFile,
         );
 
@@ -845,21 +862,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
           return;
         }
 
-        setState(() => _profilePhotoId =
-            verification.fileId ?? persistentFile.path);
+        setState(
+          () => _profilePhotoId = verification.fileId ?? persistentFile.path,
+        );
         _autoSaveDraft();
         AppSnackBar.showSuccess(
           context,
-          'Profile photo verified & selected.',
+          photoService.skipsVerification
+              ? 'Profile photo selected.'
+              : 'Profile photo verified & selected.',
         );
       } catch (_) {
         if (context.mounted) {
           setState(() => _profilePhotoId = persistentFile.path);
           _autoSaveDraft();
-          AppSnackBar.showSuccess(
-            context,
-            'Profile photo selected.',
-          );
+          AppSnackBar.showSuccess(context, 'Profile photo selected.');
         }
       }
     }
@@ -957,63 +974,66 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: widget.linkedInProfile == null
                             ? _buildSingleStepForm(context, state)
                             : RegisterStepSwitcher(
-                          pageController: _pageController,
-                          state: state,
-                          isLoading: state.status == RegisterStatus.submitting,
-                          firstNameController: _form.firstName,
-                          lastNameController: _form.lastName,
-                          emailController: _form.email,
-                          phoneController: _form.phone,
-                          countryCode: _form.countryCode,
-                          onCountryCodeChanged: (c) {
-                            setState(() => _form.countryCode = c);
-                            _autoSaveDraft();
-                          },
-                          companyNameController: _form.companyName,
-                          designationController: _form.designation,
-                          companyAddressController: _form.companyAddress,
-                          otherCategoryController: _form.otherCategory,
-                          referralController: _form.referral,
-                          mainCategoryName: _mainCategoryName,
-                          categoryName: _categoryName,
-                          isOtherCategory: _isOtherCategory,
-                          city: _selectedCity,
-                          dob: _selectedDob,
-                          profilePhotoPath: _profilePhotoId,
-                          isLinkedIn: widget.linkedInProfile != null,
-                          latitude: _latitude,
-                          longitude: _longitude,
-                          aiSuggestion: _aiSuggestion,
-                          isAiSuggesting: _isAiSuggesting,
-                          onSuggestWithAi: _suggestCategoryWithGemini,
-                          onApplyAiSuggestion: _applyAiSuggestion,
-                          isAiApplied: _isAiApplied,
-                          onSelectMainCategory: () =>
-                              _pickMainCategory(context, state),
-                          onSelectCategory: () =>
-                              _pickSubCategory(context, state),
-                          onSelectCity: () => _selectCity(context),
-                          onSelectDob: () => _selectDob(context),
-                          onSelectPhoto: () => _selectPhoto(context),
-                          onPickLocation: () => _pickLocation(context),
-                          onValidateReferral: () {
-                            final code = _form.referral.text.trim();
-                            if (code.isNotEmpty) {
-                              context.read<RegisterBloc>().add(
-                                RegisterReferralCodeValidationRequested(code),
-                              );
-                            }
-                          },
-                          onClearReferral: () {
-                            _form.referral.clear();
-                            context.read<RegisterBloc>().add(
-                              const RegisterReferralCodeCleared(),
-                            );
-                            _autoSaveDraft();
-                          },
-                          onContinueStep1: () => _submitStep1(context),
-                          onCreateAccount: () => _submitStep2(context),
-                        ),
+                                pageController: _pageController,
+                                state: state,
+                                isLoading:
+                                    state.status == RegisterStatus.submitting,
+                                firstNameController: _form.firstName,
+                                lastNameController: _form.lastName,
+                                emailController: _form.email,
+                                phoneController: _form.phone,
+                                countryCode: _form.countryCode,
+                                onCountryCodeChanged: (c) {
+                                  setState(() => _form.countryCode = c);
+                                  _autoSaveDraft();
+                                },
+                                companyNameController: _form.companyName,
+                                designationController: _form.designation,
+                                companyAddressController: _form.companyAddress,
+                                otherCategoryController: _form.otherCategory,
+                                referralController: _form.referral,
+                                mainCategoryName: _mainCategoryName,
+                                categoryName: _categoryName,
+                                isOtherCategory: _isOtherCategory,
+                                city: _selectedCity,
+                                dob: _selectedDob,
+                                profilePhotoPath: _profilePhotoId,
+                                isLinkedIn: widget.linkedInProfile != null,
+                                latitude: _latitude,
+                                longitude: _longitude,
+                                aiSuggestion: _aiSuggestion,
+                                isAiSuggesting: _isAiSuggesting,
+                                onSuggestWithAi: _suggestCategoryWithGemini,
+                                onApplyAiSuggestion: _applyAiSuggestion,
+                                isAiApplied: _isAiApplied,
+                                onSelectMainCategory: () =>
+                                    _pickMainCategory(context, state),
+                                onSelectCategory: () =>
+                                    _pickSubCategory(context, state),
+                                onSelectCity: () => _selectCity(context),
+                                onSelectDob: () => _selectDob(context),
+                                onSelectPhoto: () => _selectPhoto(context),
+                                onPickLocation: () => _pickLocation(context),
+                                onValidateReferral: () {
+                                  final code = _form.referral.text.trim();
+                                  if (code.isNotEmpty) {
+                                    context.read<RegisterBloc>().add(
+                                      RegisterReferralCodeValidationRequested(
+                                        code,
+                                      ),
+                                    );
+                                  }
+                                },
+                                onClearReferral: () {
+                                  _form.referral.clear();
+                                  context.read<RegisterBloc>().add(
+                                    const RegisterReferralCodeCleared(),
+                                  );
+                                  _autoSaveDraft();
+                                },
+                                onContinueStep1: () => _submitStep1(context),
+                                onCreateAccount: () => _submitStep2(context),
+                              ),
                       ),
                     ],
                   ),

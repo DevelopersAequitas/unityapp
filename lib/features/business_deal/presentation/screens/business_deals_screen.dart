@@ -208,7 +208,7 @@ class _BusinessDealsViewState extends State<_BusinessDealsView> {
       return BusinessDealEmptyState(
         tab: activeTab,
         searchQuery: state.searchQuery,
-        onActionTap: _openAddBusinessDeal,
+        // No inline button: the floating Add button is always shown here.
       );
     }
 

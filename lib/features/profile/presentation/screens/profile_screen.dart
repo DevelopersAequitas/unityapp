@@ -54,6 +54,7 @@ class ProfileScreen extends StatelessWidget {
   final String? highlightPostId;
   final bool openComments;
   final bool promptBusinessDetails;
+  final bool openSavedTab;
 
   const ProfileScreen({
     super.key,
@@ -61,6 +62,7 @@ class ProfileScreen extends StatelessWidget {
     this.highlightPostId,
     this.openComments = false,
     this.promptBusinessDetails = false,
+    this.openSavedTab = false,
   });
 
   @override
@@ -76,6 +78,7 @@ class ProfileScreen extends StatelessWidget {
         highlightPostId: highlightPostId,
         openComments: openComments,
         promptBusinessDetails: promptBusinessDetails,
+        openSavedTab: openSavedTab,
       ),
     );
   }
@@ -86,12 +89,14 @@ class _ProfileView extends StatefulWidget {
   final String? highlightPostId;
   final bool openComments;
   final bool promptBusinessDetails;
+  final bool openSavedTab;
 
   const _ProfileView({
     this.highlightMembership = false,
     this.highlightPostId,
     this.openComments = false,
     this.promptBusinessDetails = false,
+    this.openSavedTab = false,
   });
 
   @override
@@ -99,7 +104,7 @@ class _ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<_ProfileView> {
-  ProfileTab _selectedTab = ProfileTab.posts;
+  late ProfileTab _selectedTab;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _membershipCardKey = GlobalKey();
   bool _hasScrolledToMembership = false;
@@ -107,6 +112,7 @@ class _ProfileViewState extends State<_ProfileView> {
   @override
   void initState() {
     super.initState();
+    _selectedTab = widget.openSavedTab ? ProfileTab.saved : ProfileTab.posts;
     context.read<ProfileBloc>().add(const ProfileFetchRequested());
     if (widget.promptBusinessDetails) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

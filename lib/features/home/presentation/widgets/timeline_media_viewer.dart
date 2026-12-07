@@ -241,7 +241,7 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
             child: _loadingBox(context),
           ),
           errorWidget: (_, _, _) => SizedBox(
-            height: 220,
+            height: 120,
             width: double.infinity,
             child: _errorBox(context),
           ),
@@ -425,10 +425,24 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
     return Container(
       color: isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle,
       child: const Center(
-        child: Icon(
-          Icons.broken_image_outlined,
-          size: 40,
-          color: AppColor.lightTextDisabled,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.hide_image_outlined,
+              size: 28,
+              color: AppColor.lightTextDisabled,
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Image unavailable',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColor.lightTextTertiary,
+              ),
+            ),
+          ],
         ),
       ),
     );

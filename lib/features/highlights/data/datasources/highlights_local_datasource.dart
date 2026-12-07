@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../models/highlight_section_model.dart';
 
 abstract class HighlightsLocalDataSource {
@@ -10,6 +10,13 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
   Future<List<HighlightSectionModel>> getHighlightSections() async {
     return const [
       // Category 1: Highlights
+      HighlightSectionModel(
+        id: 'leadership_selection',
+        title: 'Leadership Opportunities',
+        category: 'Highlights',
+        icon: Icons.how_to_vote_rounded,
+        accentColor: Color(0xFF2563EB),
+      ),
       HighlightSectionModel(
         id: 'peers_store',
         title: 'Peers Store',

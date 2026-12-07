@@ -22,12 +22,21 @@ import 'package:geolocator/geolocator.dart';
 import '../bloc/near_me_bloc.dart';
 import '../bloc/near_me_event.dart';
 import 'peer_requests_screen.dart';
-import '../widgets/peers_bottom_nav_bar.dart';
+import '../../../../core/widgets/sub_tab_strip.dart';
 
 class MyPeersScreen extends StatefulWidget {
   final int initialTabIndex;
   final String? initialSearchQuery;
-  const MyPeersScreen({super.key, this.initialTabIndex = 0, this.initialSearchQuery});
+
+  /// True when shown as a tab inside Home: no own app bar (Home's app bar
+  /// and search are used) and no own Scaffold.
+  final bool embedded;
+  const MyPeersScreen({
+    super.key,
+    this.initialTabIndex = 0,
+    this.initialSearchQuery,
+    this.embedded = false,
+  });
 
   @override
   State<MyPeersScreen> createState() => _MyPeersScreenState();
@@ -38,14 +47,18 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   late int _activeTab;
-  late final Set<int> _visitedTabs;
+  late final PageController _pageController;
+  // Matches (card swipes) and Near Me (map drags) use horizontal gestures
+  // themselves, so page swiping is off while one of them is the settled tab.
+  bool _swipeLocked = false;
   bool _isSearching = false;
 
   @override
   void initState() {
     super.initState();
     _activeTab = widget.initialTabIndex.clamp(0, 4);
-    _visitedTabs = {_activeTab};
+    _pageController = PageController(initialPage: _activeTab);
+    _swipeLocked = _locksSwipe(_activeTab);
     _scrollController.addListener(_onScroll);
     final bloc = context.read<PeersBloc>();
     if (widget.initialSearchQuery != null &&
@@ -69,14 +82,38 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     }
   }
 
-  void _onTabSelected(int index) {
-    setState(() {
-      _activeTab = index;
-      _visitedTabs.add(index);
-    });
+  static bool _locksSwipe(int tab) => tab == 3 || tab == 4;
+
+  void _selectTab(int index) {
+    if (index == _activeTab) return;
+    setState(() => _activeTab = index);
     if (index == 4) {
       _handleNearMeSelection();
     }
+  }
+
+  /// Tab tapped in the strip: slide to neighbours, jump further away so the
+  /// tabs in between aren't built (and don't fetch) on the way.
+  void _onTabSelected(int index) {
+    final from = _activeTab;
+    _selectTab(index);
+    if (!_pageController.hasClients) return;
+    if ((index - from).abs() == 1) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _pageController.jumpToPage(index);
+    }
+  }
+
+  bool _onPageScrollEnd(ScrollEndNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.horizontal) return false;
+    final lock = _locksSwipe(_activeTab);
+    if (lock != _swipeLocked) setState(() => _swipeLocked = lock);
+    return false;
   }
 
   Future<void> _handleNearMeSelection() async {
@@ -118,6 +155,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     _searchDebounce?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _pageController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -158,8 +196,70 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     }
   }
 
+  static const List<SubTabItem> _tabs = [
+    SubTabItem(
+      value: 0,
+      label: 'All',
+      icon: Icons.people_outline_rounded,
+      activeIcon: Icons.people_rounded,
+    ),
+    SubTabItem(value: 1, label: 'Connections', icon: Icons.link_rounded),
+    SubTabItem(
+      value: 2,
+      label: 'Requests',
+      icon: Icons.person_add_outlined,
+      activeIcon: Icons.person_add_rounded,
+    ),
+    SubTabItem(
+      value: 3,
+      label: 'Matches',
+      icon: Icons.auto_awesome_outlined,
+      activeIcon: Icons.auto_awesome_rounded,
+    ),
+    SubTabItem(
+      value: 4,
+      label: 'Near Me',
+      icon: Icons.location_on_outlined,
+      activeIcon: Icons.location_on_rounded,
+    ),
+  ];
+
+  Widget _buildBody() {
+    return ResponsiveContainer(
+      child: Column(
+        children: [
+          SubTabStrip(
+            items: _tabs,
+            selected: _activeTab,
+            onSelected: _onTabSelected,
+          ),
+          Expanded(
+            child: NotificationListener<ScrollEndNotification>(
+              onNotification: _onPageScrollEnd,
+              child: PageView(
+                controller: _pageController,
+                physics: _swipeLocked
+                    ? const NeverScrollableScrollPhysics()
+                    : const PageScrollPhysics(),
+                onPageChanged: _selectTab,
+                children: [
+                  KeepAlivePage(child: _buildAllPeersTab()),
+                  const KeepAlivePage(child: ConnectionsScreen(isTab: true)),
+                  const KeepAlivePage(child: PeerRequestsScreen(isTab: true)),
+                  const KeepAlivePage(child: MatchesScreen(isTab: true)),
+                  const KeepAlivePage(child: NearMeScreen(isTab: true)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.embedded) return _buildBody();
     return AppGradientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -195,37 +295,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           },
           onBackTap: () => Navigator.of(context).pop(),
         ),
-        bottomNavigationBar: PeersBottomNavBar(
-          selectedIndex: _activeTab,
-          onItemSelected: _onTabSelected,
-        ),
-        body: ResponsiveContainer(
-          child: Column(
-            children: [
-              const PeersInviteHeaderCard(),
-              Expanded(
-                child: IndexedStack(
-                  index: _activeTab,
-                  children: [
-                    _buildAllPeersTab(),
-                    _visitedTabs.contains(1)
-                        ? const ConnectionsScreen(isTab: true)
-                        : const SizedBox.shrink(),
-                    _visitedTabs.contains(2)
-                        ? const PeerRequestsScreen(isTab: true)
-                        : const SizedBox.shrink(),
-                    _visitedTabs.contains(3)
-                        ? const MatchesScreen(isTab: true)
-                        : const SizedBox.shrink(),
-                    _visitedTabs.contains(4)
-                        ? const NearMeScreen(isTab: true)
-                        : const SizedBox.shrink(),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        body: _buildBody(),
       ),
     );
   }
@@ -264,6 +334,8 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
+              // Scrolls away with the list so peers get the full screen.
+              const SliverToBoxAdapter(child: PeersInviteHeaderCard()),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 0, bottom: 4),
@@ -281,7 +353,8 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                   // ),
                 ),
               ),
-              if ((state.status == PeersStatus.loading || state.isLoadingMore) &&
+              if ((state.status == PeersStatus.loading ||
+                      state.isLoadingMore) &&
                   state.peers.isEmpty)
                 const SliverToBoxAdapter(child: PeersSkeletonLoader())
               else if (state.status == PeersStatus.failure &&
@@ -319,9 +392,9 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Center(
                           child: TextButton(
-                            onPressed: () => context
-                                .read<PeersBloc>()
-                                .add(const PeersLoadMoreRequested()),
+                            onPressed: () => context.read<PeersBloc>().add(
+                              const PeersLoadMoreRequested(),
+                            ),
                             child: const Text(
                               'Load more peers',
                               style: TextStyle(

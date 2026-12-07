@@ -38,6 +38,7 @@ class ApiEndpoints {
   static const String syncMobileVersion = '/user/mobile-version';
 
   static const String login = '/auth/login';
+  static const String logout = '/auth/logout';
   static const String requestOtp = '/auth/request-otp';
   static const String verifyOtp = '/auth/verify-otp';
   static const String requestWhatsappOtp = '/auth/request-whatsapp-otp';
@@ -45,6 +46,8 @@ class ApiEndpoints {
   static const String register = '/auth/register';
   static const String registerPhoneRequestOtp = '/auth/register/phone/request-otp';
   static const String registerPhoneVerifyOtp = '/auth/register/phone/verify-otp';
+  static const String registerEmailRequestOtp = '/auth/register/email/request-otp';
+  static const String registerEmailVerifyOtp = '/auth/register/email/verify-otp';
   static const String linkedInAuthUrl = '/auth/linkedin/url';
   static const String linkedInProfile = '/auth/linkedin/profile';
   static const String linkedInLogin = '/auth/linkedin/login';
@@ -262,6 +265,35 @@ class ApiEndpoints {
       '/billing/checkout/$hostedPageId';
   static String billingCheckoutStatus(String hostedPageId) =>
       '/billing/checkout/$hostedPageId';
+
+  // AutoPay (Razorpay Subscriptions)
+  static const String autopayPlans = '/autopay/plans';
+  static String autopayPlanDetail(String planId) => '/autopay/plans/$planId';
+  static const String autopaySubscriptions = '/autopay/subscriptions';
+  static const String autopayCurrentSubscription =
+      '/autopay/subscriptions/current';
+  static String autopaySubscriptionDetail(String id) =>
+      '/autopay/subscriptions/$id';
+  static String autopayVerifySubscription(String id) =>
+      '/autopay/subscriptions/$id/verify';
+  static String autopayCancelSubscription(String id) =>
+      '/autopay/subscriptions/$id/cancel';
+  static String autopayPaymentMethodLink(String id) =>
+      '/autopay/subscriptions/$id/payment-method-link';
+  static const String autopayManualRenewalEligibility =
+      '/autopay/manual-renewal-eligibility';
+  static const String autopayPayments = '/autopay/payments';
+  static String autopayPaymentDetail(String id) => '/autopay/payments/$id';
+
+  // Dynamic Offers & Subscriptions
+  static const String offers = '/offers';
+  static String offerDetail(String offerId) => '/offers/$offerId';
+  static String claimOffer(String offerId) => '/offers/$offerId/claim';
+  static const String mySubscription = '/my-subscription';
+  static String changeSubscriptionPlan(String subscriptionId) =>
+      '/subscriptions/$subscriptionId/change-plan';
+  static String cancelOfferSubscription(String subscriptionId) =>
+      '/subscriptions/$subscriptionId/cancel';
   static const String subscriptionsHistory = '/billing/subscriptions-history';
   static const String billingInvoices = '/billing/invoices';
   static String billingInvoiceDetail(String invoiceId) =>

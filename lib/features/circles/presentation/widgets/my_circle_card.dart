@@ -160,15 +160,11 @@ class _MyCircleCardState extends State<MyCircleCard> {
                     height: 46,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Center(
-                      child: Icon(
-                        config.icon,
-                        size: 24,
-                        color: config.tintColor,
-                      ),
+                      child: config.buildIcon(size: 34, color: config.tintColor),
                     ),
                   )
                 : Center(
-                    child: Icon(config.icon, size: 24, color: config.tintColor),
+                    child: config.buildIcon(size: 34, color: config.tintColor),
                   ),
           ),
         ),

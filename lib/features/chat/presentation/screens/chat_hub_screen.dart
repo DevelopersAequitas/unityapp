@@ -415,11 +415,13 @@ class _ChatHubScreenState extends State<ChatHubScreen>
         final allCircles = _resolveAllMyCircles(state.myCircles, profile);
 
         if (allCircles.isEmpty) {
-          return const ChatEmptyView(
+          return ChatEmptyView(
             icon: Icons.groups_rounded,
             title: 'No Joined Circles',
             subtitle:
                 'Join circles to participate in group discussions with circle members.',
+            actionLabel: 'Explore Circles',
+            onAction: () => Navigator.pushNamed(context, AppRoutes.circles),
           );
         }
         return RefreshIndicator(

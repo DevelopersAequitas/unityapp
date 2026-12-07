@@ -48,6 +48,9 @@ class HighlightsNavigationHandler {
     final id = item.id.toLowerCase().trim();
 
     switch (id) {
+      case 'leadership_selection':
+        Navigator.of(context).pushNamed(AppRoutes.leadershipHub);
+        break;
       case 'peers_store':
       case 'store':
       case 'redeem_store':

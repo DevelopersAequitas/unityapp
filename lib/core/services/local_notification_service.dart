@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
@@ -309,12 +309,14 @@ class LocalNotificationService {
     DateTime? endTime,
     bool isBackgroundIsolate = false,
     bool silent = false,
+    bool isLive = true,
+    bool isRegistered = false,
   }) async {
     await init(requestPermissions: !isBackgroundIsolate);
 
     final now = DateTime.now();
     final hasValidEnd = endTime != null && endTime.isAfter(now);
-    final timeoutAfterMs = hasValidEnd
+    final timeoutAfterMs = (isLive && hasValidEnd)
         ? endTime.difference(now).inMilliseconds.clamp(5000, 28800000)
         : null;
     final cleanTitle =
@@ -334,6 +336,8 @@ class LocalNotificationService {
           'title': cleanTitle,
           'end_time_ms': hasValidEnd ? endTime.millisecondsSinceEpoch : 0,
           'silent': silent,
+          'is_live': isLive,
+          'is_registered': isRegistered,
         });
         if (shown == true) return;
       } catch (e) {
@@ -343,8 +347,15 @@ class LocalNotificationService {
       }
     }
 
-    const bodyText =
-        'Speed Networking is live! Join 1-on-1 collaboration now.';
+    final bodyText = isLive
+        ? 'Speed Networking is live! Join 1-on-1 collaboration now.'
+        : (isRegistered
+            ? 'You are registered ✓ · Starts soon.'
+            : 'Speed Networking starts today! Tap to register.');
+    final statusBadge = isLive ? 'LIVE NOW' : 'TODAY';
+    final actionLabel = isLive
+        ? 'Join Now'
+        : (isRegistered ? 'Registered ✓' : 'Register');
 
     final androidDetails = AndroidNotificationDetails(
       _speedCollabLiveChannelId,
@@ -355,11 +366,11 @@ class LocalNotificationService {
       ongoing: true,
       autoCancel: false,
       onlyAlertOnce: true,
-      silent: false,
+      silent: silent,
       // FLAG_ONGOING_EVENT (2) | FLAG_NO_CLEAR (32)
       additionalFlags: Int32List.fromList(<int>[2, 32]),
       color: const Color(0xFF1D4ED8),
-      subText: 'LIVE NOW',
+      subText: statusBadge,
       category: AndroidNotificationCategory.event,
       visibility: NotificationVisibility.public,
       showWhen: hasValidEnd,
@@ -369,17 +380,18 @@ class LocalNotificationService {
       timeoutAfter: timeoutAfterMs,
       styleInformation: BigTextStyleInformation(
         bodyText,
-        contentTitle: 'LIVE NOW · $cleanTitle',
+        contentTitle: '$statusBadge · $cleanTitle',
         summaryText: 'Peers Global · Speed Networking',
       ),
       icon: '@mipmap/ic_launcher',
-      actions: const <AndroidNotificationAction>[
-        AndroidNotificationAction(
-          'join_speed_collab_live',
-          'Join Live',
-          showsUserInterface: true,
-          cancelNotification: false,
-        ),
+      actions: <AndroidNotificationAction>[
+        if (isLive || !isRegistered)
+          AndroidNotificationAction(
+            'join_speed_collab_live',
+            actionLabel,
+            showsUserInterface: true,
+            cancelNotification: false,
+          ),
       ],
     );
 

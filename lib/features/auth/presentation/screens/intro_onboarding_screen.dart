@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
-import '../../../../core/widgets/auth_ambient_background.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../widgets/intro_onboarding/intro_nav_bar.dart';
 import '../widgets/intro_onboarding/intro_page_item.dart';
@@ -20,22 +20,22 @@ class _IntroOnboardingScreenState extends State<IntroOnboardingScreen> {
   static const List<({String image, String title, String description})>
   _pages = [
     (
-      image: 'assets/icons-svg/collaboration_2d.svg',
-      title: 'Business Matchmaking & Asks',
+      image: 'assets/onboarding/Speed Networking_ Vishal Parmar Call.png',
+      title: 'Meet Decision-Makers, Live',
       description:
-          'Exchange verified requirements, collaborate on closed business deals, and unlock trusted opportunities across chapters.',
+          'Curated 1-on-1 video networking rounds—real conversations, zero cold DMs.',
     ),
     (
-      image: 'assets/icons-svg/speed_networking_2d.svg',
-      title: 'Speed Networking & Circles',
+      image: 'assets/onboarding/Polished Matches and Nearby Peers App UI.jpg',
+      title: 'Swipe to Match, Discover Nearby',
       description:
-          'Connect face-to-face in live virtual 1-on-1 networking rounds and collaborate within focused industry chapters.',
+          'Swipe to match with verified peers or spot founders around you to meet.',
     ),
     (
-      image: 'assets/icons-svg/impact_score_2d.svg',
-      title: 'Track Impact & Recognition',
+      image: 'assets/onboarding/Business Deal Closed Showcase.jpg',
+      title: 'Build Proof, Earn Recognition',
       description:
-          'Quantify closed business revenue, earn Peers Coins, elevate your impact score, and gain community standing.',
+          'Earn verified testimonials, climb the leaderboard, and collect Peers Coins.',
     ),
   ];
 
@@ -62,37 +62,44 @@ class _IntroOnboardingScreenState extends State<IntroOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.lightBackground,
-      body: AuthAmbientBackground(
-        child: SafeArea(
-          child: ResponsiveContainer(
-            child: Column(
-              children: [
-                Expanded(
-                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: _pages.length,
-                    onPageChanged: (idx) => setState(() => _currentPage = idx),
-                    itemBuilder: (context, index) {
-                      final item = _pages[index];
-                      return IntroPageItem(
-                        imageAsset: item.image,
-                        title: item.title,
-                        description: item.description,
-                      );
-                    },
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppColor.lightBackground,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: _pages.length,
+                onPageChanged: (idx) => setState(() => _currentPage = idx),
+                itemBuilder: (context, index) {
+                  final item = _pages[index];
+                  return IntroPageItem(
+                    imageAsset: item.image,
+                    title: item.title,
+                    description: item.description,
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                top: false,
+                child: ResponsiveContainer(
+                  child: IntroNavBar(
+                    currentPage: _currentPage,
+                    totalPages: _pages.length,
+                    onNext: _onNext,
+                    onSkip: _navigateToAuthOptions,
                   ),
                 ),
-                IntroNavBar(
-                  currentPage: _currentPage,
-                  totalPages: _pages.length,
-                  onNext: _onNext,
-                  onSkip: _navigateToAuthOptions,
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

@@ -202,14 +202,22 @@ class _CategoryTileState extends State<CategoryTile>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        width: 42,
-                        height: 42,
+                        width: 56,
+                        height: 56,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accent,
+                          color: isDark
+                              ? const Color(0xFF1E2433)
+                              : const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : const Color(0xFFE2E8F0)
+                                    .withValues(alpha: 0.9),
+                          ),
                         ),
                         child: Center(
-                          child: Icon(config.icon, size: 20, color: AppColor.white),
+                          child: config.buildIcon(size: 46, color: accent),
                         ),
                       ),
                       const SizedBox(height: 8),

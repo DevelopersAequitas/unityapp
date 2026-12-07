@@ -120,6 +120,7 @@ flutter:
   assets:
     - shorebird.yaml
     - assets/images/
+    - assets/onboarding/
     - assets/animationes/
     - assets/icons-svg/
     - assets/logo/

@@ -54,7 +54,9 @@ class CreatePostScreen extends StatefulWidget {
     try {
       jpgBytes = await _renderOrientedJpegViaImagePackage(bytes, turns);
     } catch (e) {
-      debugPrint('Image package orientation/rotation failed, using UI fallback: $e');
+      debugPrint(
+        'Image package orientation/rotation failed, using UI fallback: $e',
+      );
     }
 
     if (jpgBytes == null) {
@@ -93,7 +95,9 @@ class CreatePostScreen extends StatefulWidget {
       image = frame.image;
 
       if (image.width <= 0 || image.height <= 0) {
-        throw StateError('Invalid image dimensions: ${image.width}x${image.height}');
+        throw StateError(
+          'Invalid image dimensions: ${image.width}x${image.height}',
+        );
       }
 
       final isSwapped = turns == 1 || turns == 3;
@@ -101,13 +105,17 @@ class CreatePostScreen extends StatefulWidget {
       final rotatedHeight = isSwapped ? image.width : image.height;
 
       const maxDimension = 1920;
-      final largestDim =
-          rotatedWidth > rotatedHeight ? rotatedWidth : rotatedHeight;
-      final double scale =
-          largestDim > maxDimension ? maxDimension / largestDim : 1.0;
+      final largestDim = rotatedWidth > rotatedHeight
+          ? rotatedWidth
+          : rotatedHeight;
+      final double scale = largestDim > maxDimension
+          ? maxDimension / largestDim
+          : 1.0;
       final targetWidth = (rotatedWidth * scale).round().clamp(1, maxDimension);
-      final targetHeight =
-          (rotatedHeight * scale).round().clamp(1, maxDimension);
+      final targetHeight = (rotatedHeight * scale).round().clamp(
+        1,
+        maxDimension,
+      );
 
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
@@ -127,10 +135,13 @@ class CreatePostScreen extends StatefulWidget {
 
       picture = recorder.endRecording();
       renderedImage = await picture.toImage(targetWidth, targetHeight);
-      final byteData =
-          await renderedImage.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final byteData = await renderedImage.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
       if (byteData == null) {
-        throw StateError('Failed to extract raw RGBA bytes from rendered image');
+        throw StateError(
+          'Failed to extract raw RGBA bytes from rendered image',
+        );
       }
 
       final rawRgba = byteData.buffer.asUint8List(
@@ -313,7 +324,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final startIndex = _mentionQueryStartIndex;
     if (startIndex < 0 || startIndex >= text.length) return;
 
-    final cursor = selection.baseOffset > startIndex ? selection.baseOffset : text.length;
+    final cursor = selection.baseOffset > startIndex
+        ? selection.baseOffset
+        : text.length;
     final beforeMention = text.substring(0, startIndex);
     final afterMention = text.substring(cursor);
 
@@ -391,7 +404,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         maxDuration: const Duration(minutes: 1),
       );
       if (picked == null) return;
-      await _processSelectedVideo(File(picked.path), maxAllowedSeconds: 60, isRecorded: true);
+      await _processSelectedVideo(
+        File(picked.path),
+        maxAllowedSeconds: 60,
+        isRecorded: true,
+      );
     } catch (e) {
       if (mounted) AppSnackBar.showError(context, 'Failed to record video: $e');
     }
@@ -403,7 +420,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       final picker = ImagePicker();
       final picked = await picker.pickVideo(source: ImageSource.gallery);
       if (picked == null) return;
-      await _processSelectedVideo(File(picked.path), maxAllowedSeconds: 120, isRecorded: false);
+      await _processSelectedVideo(
+        File(picked.path),
+        maxAllowedSeconds: 120,
+        isRecorded: false,
+      );
     } catch (e) {
       if (mounted) AppSnackBar.showError(context, 'Failed to select video: $e');
     }
@@ -491,10 +512,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       try {
         final postId = widget.editPost!.id;
         try {
-          context.read<HomeBloc>().add(HomePostEdited(postId: postId, contentText: text));
+          context.read<HomeBloc>().add(
+            HomePostEdited(postId: postId, contentText: text),
+          );
         } catch (_) {}
         try {
-          context.read<ProfilePostsBloc>().add(ProfilePostEdited(postId: postId, contentText: text));
+          context.read<ProfilePostsBloc>().add(
+            ProfilePostEdited(postId: postId, contentText: text),
+          );
         } catch (_) {}
 
         if (mounted) {
@@ -512,11 +537,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     // ── CREATE MODE ────────────────────────────────────────────────────────
     if (text.isEmpty && !hasMedia) {
-      AppSnackBar.showInfo(context, 'Please write a description or attach media to post.');
+      AppSnackBar.showInfo(
+        context,
+        'Please write a description or attach media to post.',
+      );
       return;
     }
 
-    if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to create and publish posts.')) {
+    if (!PaywallGateHelper.checkPro(
+      context,
+      message: 'Upgrade to Pro to create and publish posts.',
+    )) {
       return;
     }
 
@@ -549,7 +580,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             if (mounted) {
               setState(() {
                 _uploadProgress = progress;
-                _statusText = 'Uploading media (${(progress * 100).toInt()}%)...';
+                _statusText =
+                    'Uploading media (${(progress * 100).toInt()}%)...';
               });
             }
           },
@@ -569,7 +601,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           mentionsPayload.add({
             'id': peer.id,
             'name': mentionName,
-            if (peer.profilePhotoUrl != null && peer.profilePhotoUrl!.isNotEmpty) 'profile_photo_url': peer.profilePhotoUrl,
+            if (peer.profilePhotoUrl != null &&
+                peer.profilePhotoUrl!.isNotEmpty)
+              'profile_photo_url': peer.profilePhotoUrl,
           });
         }
       }
@@ -587,7 +621,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
         } catch (_) {}
         try {
-          context.read<ProfilePostsBloc>().add(const ProfilePostsRefreshRequested());
+          context.read<ProfilePostsBloc>().add(
+            const ProfilePostsRefreshRequested(),
+          );
         } catch (_) {}
         Navigator.of(context).pop(true);
       }
@@ -599,13 +635,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
-  Widget _buildMentionSuggestionsList(bool isDark, Color surfaceColor, Color primaryTextColor) {
+  Widget _buildMentionSuggestionsList(
+    bool isDark,
+    Color surfaceColor,
+    Color primaryTextColor,
+  ) {
     if (_mentionSuggestions.isEmpty && !_isSearchingMentions) {
       return const SizedBox.shrink();
     }
 
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final secondaryTextColor = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final secondaryTextColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Container(
       constraints: const BoxConstraints(maxHeight: 220),
@@ -630,7 +672,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
             child: Row(
               children: [
-                const Icon(Icons.alternate_email_rounded, size: 14, color: AppColor.primaryBlue),
+                const Icon(
+                  Icons.alternate_email_rounded,
+                  size: 14,
+                  color: AppColor.primaryBlue,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'Matching Peers',
@@ -681,7 +727,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 shrinkWrap: true,
                 padding: EdgeInsets.zero,
                 itemCount: _mentionSuggestions.length,
-                separatorBuilder: (context, index) => Divider(height: 1, thickness: 0.5, color: borderColor.withValues(alpha: 0.5)),
+                separatorBuilder: (context, index) => Divider(
+                  height: 1,
+                  thickness: 0.5,
+                  color: borderColor.withValues(alpha: 0.5),
+                ),
                 itemBuilder: (context, index) {
                   final peer = _mentionSuggestions[index];
                   final subtitle = [
@@ -692,7 +742,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   return InkWell(
                     onTap: () => _selectMentionPeer(peer),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       child: Row(
                         children: [
                           AppAvatar(
@@ -721,7 +774,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     ),
                                     if (peer.isVerified) ...[
                                       const SizedBox(width: 4),
-                                      const Icon(Icons.verified_rounded, size: 13, color: AppColor.primaryBlue),
+                                      const Icon(
+                                        Icons.verified_rounded,
+                                        size: 13,
+                                        color: AppColor.primaryBlue,
+                                      ),
                                     ],
                                   ],
                                 ),
@@ -740,7 +797,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               ],
                             ),
                           ),
-                          const Icon(Icons.north_west_rounded, size: 14, color: AppColor.primaryBlue),
+                          const Icon(
+                            Icons.north_west_rounded,
+                            size: 14,
+                            color: AppColor.primaryBlue,
+                          ),
                         ],
                       ),
                     ),
@@ -758,7 +819,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColor.darkBackground : AppColor.lightScaffoldBg;
     final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
-    final primaryTextColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final primaryTextColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
     final profileState = context.watch<ProfileBloc>().state;
 
@@ -788,10 +851,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 onPressed: _isSubmitting ? null : _handleSubmit,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColor.primaryBlue,
-                  disabledBackgroundColor: AppColor.primaryBlue.withValues(alpha: 0.5),
+                  disabledBackgroundColor: AppColor.primaryBlue.withValues(
+                    alpha: 0.5,
+                  ),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                   elevation: 0,
                 ),
                 child: _isSubmitting
@@ -800,7 +867,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
                         ),
                       )
                     : Text(
@@ -823,7 +892,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 LinearProgressIndicator(
                   value: _uploadProgress > 0 ? _uploadProgress : null,
                   backgroundColor: AppColor.primaryBlue.withValues(alpha: 0.2),
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColor.primaryBlue),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColor.primaryBlue,
+                  ),
                   minHeight: 3,
                 ),
               Expanded(
@@ -832,7 +903,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CreatePostUserHeader(profile: profileState.profile, isDark: isDark),
+                      CreatePostUserHeader(
+                        profile: profileState.profile,
+                        isDark: isDark,
+                      ),
                       const SizedBox(height: 16),
                       TextField(
                         controller: _contentController,
@@ -840,11 +914,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         maxLines: null,
                         minLines: 4,
                         enabled: !_isSubmitting,
-                        style: AppTypography.bodyMedium.copyWith(color: primaryTextColor),
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: primaryTextColor,
+                        ),
                         decoration: InputDecoration(
-                          hintText: "What do you want to share with peers? (Use @ to mention)",
+                          hintText:
+                              "What do you want to share with peers? (Use @ to mention)",
                           hintStyle: AppTypography.bodyMedium.copyWith(
-                            color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextDisabled,
+                            color: isDark
+                                ? AppColor.darkTextSecondary
+                                : AppColor.lightTextDisabled,
                           ),
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.zero,
@@ -881,7 +960,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   ),
                 ),
               ),
-              _buildMentionSuggestionsList(isDark, surfaceColor, primaryTextColor),
+              _buildMentionSuggestionsList(
+                isDark,
+                surfaceColor,
+                primaryTextColor,
+              ),
               CreatePostBottomBar(
                 isSubmitting: _isSubmitting,
                 isDark: isDark,
@@ -905,7 +988,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               color: Colors.black.withValues(alpha: 0.3),
               alignment: Alignment.center,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 20,
+                ),
                 decoration: BoxDecoration(
                   color: surfaceColor,
                   borderRadius: BorderRadius.circular(16),
@@ -925,7 +1011,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       height: 36,
                       child: CircularProgressIndicator(
                         strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColor.primaryBlue),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColor.primaryBlue,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),

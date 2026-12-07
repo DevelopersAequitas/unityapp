@@ -149,6 +149,105 @@ class RazorpayService {
     }
   }
 
+  /// Opens Razorpay Checkout for an AutoPay subscription authorization.
+  ///
+  /// Per AutoPay spec: sends `subscription_id` (never `amount` or `order_id`),
+  /// and restricts visible payment methods via `config.display.hide` when
+  /// [allowedMethods] is provided.
+  void openSubscriptionCheckout({
+    required String key,
+    required String subscriptionId,
+    required String name,
+    required String description,
+    List<String> allowedMethods = const [],
+    String? prefillName,
+    String? prefillEmail,
+    String? prefillContact,
+    required RazorpaySuccessCallback onSuccess,
+    required RazorpayErrorCallback onError,
+    RazorpayWalletCallback? onWallet,
+  }) {
+    if (key.isEmpty || subscriptionId.isEmpty) {
+      debugPrint(
+        '[RazorpayService] ❌ Missing key or subscription_id for AutoPay checkout.',
+      );
+      onError(
+        PaymentFailureResponse(
+          0,
+          'AutoPay checkout configuration is missing from server response.',
+          null,
+        ),
+      );
+      return;
+    }
+
+    final now = DateTime.now();
+    if (_isCheckoutActive &&
+        _lastOpenTime != null &&
+        now.difference(_lastOpenTime!).inMilliseconds < 1500) {
+      debugPrint(
+        '[RazorpayService] ⚠️ Subscription checkout debounced (< 1.5s).',
+      );
+      return;
+    }
+
+    init();
+    _isCheckoutActive = true;
+    _lastOpenTime = now;
+    _activeOrderId = subscriptionId;
+    _onSuccess = onSuccess;
+    _onError = onError;
+    _onWallet = onWallet;
+
+    final hiddenMethods = [
+      for (final m in const ['card', 'upi', 'emandate'])
+        if (!allowedMethods.contains(m)) {'method': m},
+    ];
+
+    final options = <String, dynamic>{
+      'key': key,
+      'subscription_id': subscriptionId,
+      'name': name,
+      'description': description,
+      'timeout': 300,
+      'prefill': {
+        if (prefillContact != null && prefillContact.isNotEmpty)
+          'contact': prefillContact,
+        if (prefillEmail != null && prefillEmail.isNotEmpty)
+          'email': prefillEmail,
+        if (prefillName != null && prefillName.isNotEmpty)
+          'name': prefillName,
+      },
+      if (allowedMethods.isNotEmpty && hiddenMethods.isNotEmpty)
+        'config': {
+          'display': {
+            'hide': hiddenMethods,
+            'preferences': {'show_default_blocks': true},
+          },
+        },
+    };
+
+    debugPrint(
+      '💳 [RazorpayService] Opening AutoPay subscription checkout: subscriptionId=$subscriptionId, allowedMethods=$allowedMethods',
+    );
+
+    try {
+      _razorpay!.open(options);
+    } catch (e) {
+      debugPrint('[RazorpayService] Open subscription checkout error: $e');
+      _isCheckoutActive = false;
+      _activeOrderId = null;
+      _lastOpenTime = null;
+      onError(
+        PaymentFailureResponse(
+          0,
+          'Failed to open Razorpay checkout: $e',
+          null,
+        ),
+      );
+    }
+  }
+
   /// Recommended entry point for any new/future Razorpay payment flow.
   ///
   /// Ensures GSTIN is checked/prompted (asking "Is this payment for a business?"

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../widgets/my_qr_code_view.dart';
@@ -50,6 +51,12 @@ class _PeersQrScreenState extends State<PeersQrScreen>
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness:
+              isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        ),
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_rounded,

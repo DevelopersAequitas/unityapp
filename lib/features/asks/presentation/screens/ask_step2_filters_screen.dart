@@ -415,12 +415,23 @@ class _AskStep2FiltersScreenState extends State<AskStep2FiltersScreen> {
             ),
             const SizedBox(height: 4),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: _buildFilterSections(config),
-                ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  final hPad = w < 380 ? 12.0 : (w > 600 ? 24.0 : 14.0);
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 6),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: _buildFilterSections(config),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
             AskBottomButton(

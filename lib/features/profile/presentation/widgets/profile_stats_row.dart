@@ -53,7 +53,9 @@ class ProfileStatsRow extends StatelessWidget {
           _buildCell(
             context,
             _formatCount(profile.lifeImpactedCount),
-            'Lives Impacted',
+            // Two short lines instead of one shrunken line, so this label
+            // keeps the same font size as its neighbours.
+            'Lives\nImpacted',
             onTap: () => Navigator.pushNamed(context, AppRoutes.lifeImpact),
           ),
           _buildDivider(),
@@ -148,7 +150,11 @@ class ProfileStatsRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColor.lightBorder),
       ),
-      child: Row(children: children),
+      // Top-aligned so counts stay on one line even when a label wraps.
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     );
   }
 
@@ -174,16 +180,23 @@ class ProfileStatsRow extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColor.lightTextTertiary,
-            fontSize: 9,
-            height: 1.1,
+        // One line, scaled down if needed, so every cell keeps the same
+        // height and the counts stay aligned across the row.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColor.lightTextTertiary,
+                fontSize: 9,
+                height: 1.1,
+              ),
+              maxLines: label.contains('\n') ? 2 : 1,
+              textAlign: TextAlign.center,
+            ),
           ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
         ),
       ],
     );
@@ -203,6 +216,11 @@ class ProfileStatsRow extends StatelessWidget {
   }
 
   Widget _buildDivider() {
-    return Container(height: 18, width: 1, color: AppColor.lightBorder);
+    return Container(
+      height: 18,
+      width: 1,
+      margin: const EdgeInsets.only(top: 6),
+      color: AppColor.lightBorder,
+    );
   }
 }

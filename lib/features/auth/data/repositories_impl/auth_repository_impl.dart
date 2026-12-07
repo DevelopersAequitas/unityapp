@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:unity_app/features/auth/data/models/register_request_model.dart';
 
 import '../../domain/entities/auth_token_entity.dart';
@@ -260,6 +263,27 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> clearAuth() async {
     await localDataSource.clearAuthData();
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      final session = await localDataSource.getAuthData();
+      final token = session.token?.trim();
+      if (token != null && token.isNotEmpty) {
+        unawaited(_revokeSession(token));
+      }
+    } finally {
+      await clearAuth();
+    }
+  }
+
+  Future<void> _revokeSession(String token) async {
+    try {
+      await remoteDataSource.logout(token);
+    } catch (_) {
+      debugPrint('[Auth] Server sign-out could not be confirmed.');
+    }
   }
 
   @override

@@ -115,8 +115,12 @@ class _HomeTimelineFeedState extends State<HomeTimelineFeed> {
         return TimelineCard(
           item: item,
           autoPlay: widget.autoPlay,
-          onLikeTap: () => widget.onLikeTap?.call(item.id, item.isLikedByMe),
-          onSaveTap: () => widget.onSaveTap?.call(item.id, item.isSaved),
+          onLikeTap: widget.onLikeTap != null
+              ? () => widget.onLikeTap!(item.id, item.isLikedByMe)
+              : null,
+          onSaveTap: widget.onSaveTap != null
+              ? () => widget.onSaveTap!(item.id, item.isSaved)
+              : null,
         );
       },
     );

@@ -64,13 +64,13 @@ class MembershipState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        plans,
-        selectedPlan,
-        paymentOrder,
-        checkoutSession,
-        subscriptionStatus,
-        history,
-        errorMessage,
-      ];
+    status,
+    plans,
+    selectedPlan,
+    paymentOrder,
+    checkoutSession,
+    subscriptionStatus,
+    history,
+    errorMessage,
+  ];
 }

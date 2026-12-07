@@ -7,13 +7,9 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/cache/hive_cache_store.dart';
-import '../../data/datasources/auth_local_datasource.dart';
-import '../bloc/auth_bloc.dart';
-import '../bloc/auth_event.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../widgets/linkedin_auth_sheet.dart';
+import 'social_auth_helper.dart';
 
 class LinkedInAuthHelper {
   LinkedInAuthHelper._();
@@ -218,22 +214,15 @@ class LinkedInAuthHelper {
               user.email.isNotEmpty ? user.email : profile.email,
               phone: user.phone ?? profile.phone,
             );
-            final localDataSource = AuthLocalDataSourceImpl(cacheStore: HiveCacheStore());
-            await localDataSource.saveAuthData(
-              user: user,
-              token: token,
-            );
             if (navContext.mounted) {
-              navContext.read<AuthBloc>().add(const AuthCheckRequested());
-              AppSnackBar.showSuccess(
+              await SocialAuthHelper.completeSocialSignIn(
                 navContext,
-                'Welcome back, ${(user.name?.isNotEmpty ?? false) ? user.name : profile.fullName}!',
-              );
-              final nav = DeepLinkService.instance.navigatorKey.currentState ??
-                  (navContext.mounted ? Navigator.of(navContext) : null);
-              nav?.pushNamedAndRemoveUntil(
-                AppRoutes.home,
-                (route) => false,
+                SocialAuthResult.successExisting(
+                  user: user,
+                  token: token,
+                ),
+                fallbackError:
+                    'LinkedIn sign-in was interrupted. Please try again.',
               );
               return;
             }
@@ -243,19 +232,56 @@ class LinkedInAuthHelper {
         }
       }
 
-      if (navContext.mounted) {
-        AppSnackBar.showSuccess(
-          navContext,
-          'LinkedIn connected! Pre-filling your details...',
-        );
+      // New LinkedIn user: ensure session token if backend supports creating account on loginWithLinkedIn
+      String? sessionToken = profile.token;
+      String? createdUserId = profile.linkedinId;
+      if (sessionToken == null || sessionToken.isEmpty) {
+        try {
+          final authResponse = await remoteDataSource.loginWithLinkedIn(
+            code: cleanCode,
+            redirectUri: defaultRedirectUri,
+          );
+          if (authResponse.token != null && authResponse.token!.isNotEmpty) {
+            sessionToken = authResponse.token;
+          }
+          if (authResponse.user?.id.isNotEmpty == true) {
+            createdUserId = authResponse.user!.id;
+          }
+        } catch (e) {
+          debugPrint('[LinkedInAuthHelper] loginWithLinkedIn for new user note: $e');
+        }
       }
 
-      final nav = DeepLinkService.instance.navigatorKey.currentState ??
-          (navContext.mounted ? Navigator.of(navContext) : null);
-      nav?.pushNamed(
-        AppRoutes.linkedInRegister,
-        arguments: {'linkedInProfile': profile},
+      final socialUser = SocialAuthUser(
+        provider: 'linkedin',
+        providerUserId: createdUserId ?? '',
+        email: profile.email,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        photoUrl: profile.avatar,
+        dob: profile.dob,
+        location: profile.city,
+        token: sessionToken,
       );
+
+      if (navContext.mounted) {
+        await SocialAuthHelper.completeSocialSignIn(
+          navContext,
+          SocialAuthResult(
+            isSuccess: true,
+            isExistingUser: false,
+            sessionToken: sessionToken,
+            socialUser: socialUser,
+          ),
+          fallbackError: 'LinkedIn sign-in was interrupted. Please try again.',
+        );
+      } else {
+        final nav = DeepLinkService.instance.navigatorKey.currentState;
+        nav?.pushNamed(
+          AppRoutes.socialRegistration,
+          arguments: socialUser,
+        );
+      }
     } catch (e) {
       final navContext = DeepLinkService.instance.navigatorKey.currentContext ?? context;
       if (context.mounted) {

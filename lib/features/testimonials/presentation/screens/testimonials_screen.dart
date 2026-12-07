@@ -201,7 +201,7 @@ class _TestimonialsViewState extends State<_TestimonialsView> {
       return TestimonialEmptyState(
         tab: activeTab,
         searchQuery: state.searchQuery,
-        onActionTap: _openAddTestimonial,
+        // No inline button: the floating Add button is always shown here.
       );
     }
     return TestimonialListView(

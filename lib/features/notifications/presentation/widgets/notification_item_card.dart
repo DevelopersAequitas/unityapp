@@ -91,7 +91,7 @@ class NotificationItemCard extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                             color: titleColor,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
