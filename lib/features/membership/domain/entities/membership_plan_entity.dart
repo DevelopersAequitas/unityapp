@@ -123,7 +123,9 @@ class MembershipPlanEntity extends Equatable {
   String get formattedMonthlyInclGst {
     if (isFree) return 'Free';
     final months = effectiveMonths < 1 ? 1 : effectiveMonths;
-    final intVal = (effectiveTotalAmount / months).round();
+    final v = effectiveTotalAmount / months;
+    if (v < 100 && v != v.roundToDouble()) return '₹${v.toStringAsFixed(2)}';
+    final intVal = v.round();
     final formatted = intVal.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
       (Match m) => '${m[1]},',

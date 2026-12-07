@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/cache/app_cache_keys.dart';
@@ -48,7 +47,7 @@ class CompleteContactPrompt {
     if (!missingPhone && !missingEmail) return false;
 
     final store = HiveCacheStore();
-    if (!kDebugMode) {
+    {
       try {
         final raw = await store.get<String>(
           AppCacheBoxes.authBox,
@@ -66,6 +65,15 @@ class CompleteContactPrompt {
         ? PrimaryContactChangeType.phone
         : PrimaryContactChangeType.email;
 
+    // Once per 24 hours, whatever the user chooses.
+    try {
+      await store.set(
+        AppCacheBoxes.authBox,
+        _snoozeKey(profile.id),
+        DateTime.now().add(const Duration(hours: 24)).toIso8601String(),
+      );
+    } catch (_) {}
+
     final verifyNow = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -79,14 +87,6 @@ class CompleteContactPrompt {
         type: type,
         currentValue: '',
       );
-    } else {
-      try {
-        await store.set(
-          AppCacheBoxes.authBox,
-          _snoozeKey(profile.id),
-          DateTime.now().add(const Duration(days: 1)).toIso8601String(),
-        );
-      } catch (_) {}
     }
 
     return true;

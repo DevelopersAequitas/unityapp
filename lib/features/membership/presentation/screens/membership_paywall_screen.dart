@@ -33,6 +33,7 @@ import '../bloc/offers_bloc.dart';
 import '../bloc/offers_event.dart';
 import '../bloc/offers_state.dart';
 import '../widgets/autopay_membership_section.dart';
+import '../widgets/manage_subscription_section.dart';
 import '../widgets/dynamic_offer_card_section.dart';
 import '../widgets/paywall/paywall_features_grid.dart';
 import '../widgets/paywall/paywall_plans_section.dart';
@@ -295,7 +296,7 @@ class _PaywallViewState extends State<_PaywallView>
     return Scaffold(
       backgroundColor: isDark ? AppColor.darkBackground : AppColor.white,
       appBar: AppCommonBar(
-        title: 'Peers Pro Membership',
+        title: 'Peers Pro',
         showBack: true,
         showSearch: false,
         showNotifications: false,
@@ -471,114 +472,185 @@ class _PaywallViewState extends State<_PaywallView>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const SizedBox(height: 4),
-                                  const PaywallFeaturesGrid(),
-                                  const SizedBox(height: 16),
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                    ),
-                                    child: DynamicOfferCardSection(),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                    ),
-                                    child: AutoPayMembershipSection(
-                                      existingPlanIds: plans
-                                          .map((p) => p.id)
-                                          .toSet(),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  BlocBuilder<OffersBloc, OffersState>(
-                                    builder: (context, offersState) {
-                                      final hasActiveOffer =
-                                          offersState.primaryOffer != null &&
-                                          offersState
-                                              .primaryOffer!
-                                              .isEligible &&
-                                          offersState
-                                                  .mySubscription
-                                                  ?.hasLiveSubscription !=
-                                              true;
-                                      if (hasActiveOffer) {
-                                        return const SizedBox.shrink();
+                                  BlocBuilder<AutoPayBloc, AutoPayState>(
+                                    builder: (context, apState) {
+                                      if (hasManageableSubscription(apState)) {
+                                        return ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            minHeight:
+                                                constraints.maxHeight - 4,
+                                          ),
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              const PaywallFeaturesGrid(),
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 16,
+                                                    ),
+                                                child:
+                                                    ManageSubscriptionSection(
+                                                      plans: plans,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
                                       }
-                                      return BlocBuilder<
-                                        AutoPayBloc,
-                                        AutoPayState
-                                      >(
-                                        builder: (context, autoPayState) {
-                                          final elig = autoPayState
-                                              .manualRenewalEligibility;
-                                          if (!autoPayState
-                                                  .isManualPayAllowed &&
-                                              elig != null) {
-                                            return Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
+                                      return ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          minHeight: constraints.maxHeight - 4,
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const PaywallFeaturesGrid(),
+                                            Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const Padding(
+                                                  padding: EdgeInsets.symmetric(
                                                     horizontal: 16,
                                                   ),
-                                              child: Container(
-                                                width: double.infinity,
-                                                padding: const EdgeInsets.all(
-                                                  14,
+                                                  child:
+                                                      DynamicOfferCardSection(),
                                                 ),
-                                                decoration: BoxDecoration(
-                                                  color: AppColor.lightSurface,
-                                                  borderRadius:
-                                                      BorderRadius.circular(12),
-                                                  border: Border.all(
-                                                    color: AppColor.lightBorder,
-                                                  ),
-                                                ),
-                                                child: Text(
-                                                  elig.message ??
-                                                      'AutoPay is on. Cancel it before paying manually.',
-                                                  style: AppTypography
-                                                      .bodyMedium
-                                                      .copyWith(
-                                                        color: AppColor
-                                                            .lightTextSecondary,
+                                                const SizedBox(height: 12),
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 16,
+                                                      ),
+                                                  child:
+                                                      AutoPayMembershipSection(
+                                                        existingPlanIds: plans
+                                                            .map((p) => p.id)
+                                                            .toSet(),
                                                       ),
                                                 ),
-                                              ),
-                                            );
-                                          }
-                                          final autoPayIds = <String>{
-                                            for (final p in plans)
-                                              if (_findMatchingAutoPayPlan(
-                                                    autoPayState,
-                                                    p.id,
-                                                  ) !=
-                                                  null)
-                                                p.id,
-                                          };
-                                          return PaywallPlansSection(
-                                            plans: plans,
-                                            selectedIndex: _selectedPageIndex,
-                                            userPlanCode: userPlanCode,
-                                            isPro: isPro,
-                                            autoPayPlanIds: autoPayIds,
-                                            onSelect: (i) {
-                                              setState(
-                                                () => _selectedPageIndex = i,
-                                              );
-                                              context
-                                                  .read<MembershipBloc>()
-                                                  .add(
-                                                    MembershipPlanSelected(
-                                                      plans[i],
-                                                    ),
-                                                  );
-                                            },
-                                          );
-                                        },
+                                                const SizedBox(height: 16),
+                                                BlocBuilder<
+                                                  OffersBloc,
+                                                  OffersState
+                                                >(
+                                                  builder: (context, offersState) {
+                                                    final hasActiveOffer =
+                                                        offersState
+                                                                .primaryOffer !=
+                                                            null &&
+                                                        offersState
+                                                            .primaryOffer!
+                                                            .isEligible &&
+                                                        offersState
+                                                                .mySubscription
+                                                                ?.hasLiveSubscription !=
+                                                            true;
+                                                    if (hasActiveOffer) {
+                                                      return const SizedBox.shrink();
+                                                    }
+                                                    return BlocBuilder<
+                                                      AutoPayBloc,
+                                                      AutoPayState
+                                                    >(
+                                                      builder: (context, autoPayState) {
+                                                        final elig = autoPayState
+                                                            .manualRenewalEligibility;
+                                                        if (!autoPayState
+                                                                .isManualPayAllowed &&
+                                                            elig != null) {
+                                                          return Padding(
+                                                            padding:
+                                                                const EdgeInsets.symmetric(
+                                                                  horizontal:
+                                                                      16,
+                                                                ),
+                                                            child: Container(
+                                                              width: double
+                                                                  .infinity,
+                                                              padding:
+                                                                  const EdgeInsets.all(
+                                                                    14,
+                                                                  ),
+                                                              decoration: BoxDecoration(
+                                                                color: AppColor
+                                                                    .lightSurface,
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      12,
+                                                                    ),
+                                                                border: Border.all(
+                                                                  color: AppColor
+                                                                      .lightBorder,
+                                                                ),
+                                                              ),
+                                                              child: Text(
+                                                                elig.message ??
+                                                                    'AutoPay is on. Cancel it before paying manually.',
+                                                                style: AppTypography
+                                                                    .bodyMedium
+                                                                    .copyWith(
+                                                                      color: AppColor
+                                                                          .lightTextSecondary,
+                                                                    ),
+                                                              ),
+                                                            ),
+                                                          );
+                                                        }
+                                                        final autoPayIds = <String>{
+                                                          for (final p in plans)
+                                                            if (_findMatchingAutoPayPlan(
+                                                                  autoPayState,
+                                                                  p.id,
+                                                                ) !=
+                                                                null)
+                                                              p.id,
+                                                        };
+                                                        return PaywallPlansSection(
+                                                          plans: plans,
+                                                          selectedIndex:
+                                                              _selectedPageIndex,
+                                                          userPlanCode:
+                                                              userPlanCode,
+                                                          isPro: isPro,
+                                                          autoPayPlanIds:
+                                                              autoPayIds,
+                                                          onSelect: (i) {
+                                                            setState(
+                                                              () =>
+                                                                  _selectedPageIndex =
+                                                                      i,
+                                                            );
+                                                            context
+                                                                .read<
+                                                                  MembershipBloc
+                                                                >()
+                                                                .add(
+                                                                  MembershipPlanSelected(
+                                                                    plans[i],
+                                                                  ),
+                                                                );
+                                                          },
+                                                        );
+                                                      },
+                                                    );
+                                                  },
+                                                ),
+                                                const SizedBox(height: 16),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
                                       );
                                     },
                                   ),
-                                  const SizedBox(height: 16),
                                 ],
                               ),
                             ),
@@ -643,6 +715,9 @@ class _PaywallViewState extends State<_PaywallView>
             if (hasActiveOffer) return const SizedBox.shrink();
             return BlocBuilder<AutoPayBloc, AutoPayState>(
               builder: (context, autoPayState) {
+                if (hasManageableSubscription(autoPayState)) {
+                  return const SizedBox.shrink();
+                }
                 if (!autoPayState.isManualPayAllowed &&
                     autoPayState.manualRenewalEligibility != null) {
                   return const SizedBox.shrink();

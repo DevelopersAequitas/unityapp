@@ -35,7 +35,9 @@ class AppErrorHandler {
         final method = error.requestOptions.method;
         final path = error.requestOptions.uri.path;
         final data = error.response?.data;
-        final detail = data != null ? '$data' : (error.message ?? error.type.name);
+        final detail = data != null
+            ? '$data'
+            : (error.message ?? error.type.name);
         raw = '[${status ?? error.type.name} $method $path] $detail';
       }
     } else if (error is String) {
@@ -45,8 +47,12 @@ class AppErrorHandler {
     }
     if (raw.isEmpty) return '[DEV] Unknown empty error';
     final normalized = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
-    final prefixed = normalized.startsWith('[') ? normalized : '[DEV] $normalized';
-    return prefixed.length > 420 ? '${prefixed.substring(0, 417)}...' : prefixed;
+    final prefixed = normalized.startsWith('[')
+        ? normalized
+        : '[DEV] $normalized';
+    return prefixed.length > 420
+        ? '${prefixed.substring(0, 417)}...'
+        : prefixed;
   }
 
   static const List<String> _developerJargon = [
@@ -184,20 +190,33 @@ class AppErrorHandler {
 
     // Try extracting JSON message if whole string or part is JSON-like
     if (text.contains('{"') || text.contains("{'")) {
-      final jsonMsgMatch = RegExp(r'"message"\s*:\s*"([^"]+)"').firstMatch(text);
+      final jsonMsgMatch = RegExp(
+        r'"message"\s*:\s*"([^"]+)"',
+      ).firstMatch(text);
       if (jsonMsgMatch != null && jsonMsgMatch.group(1) != null) {
         return _sanitizeMessage(jsonMsgMatch.group(1)!);
       }
-      final jsonErrorMatch = RegExp(r'"error"\s*:\s*"([^"]+)"').firstMatch(text);
+      final jsonErrorMatch = RegExp(
+        r'"error"\s*:\s*"([^"]+)"',
+      ).firstMatch(text);
       if (jsonErrorMatch != null && jsonErrorMatch.group(1) != null) {
         return _sanitizeMessage(jsonErrorMatch.group(1)!);
       }
     }
 
     // Strip common Exception prefixes
-    text = text.replaceFirst(RegExp(r'^Exception:\s*', caseSensitive: false), '');
-    text = text.replaceFirst(RegExp(r'^FormatException:\s*', caseSensitive: false), '');
-    text = text.replaceFirst(RegExp(r'^ClientException:\s*', caseSensitive: false), '');
+    text = text.replaceFirst(
+      RegExp(r'^Exception:\s*', caseSensitive: false),
+      '',
+    );
+    text = text.replaceFirst(
+      RegExp(r'^FormatException:\s*', caseSensitive: false),
+      '',
+    );
+    text = text.replaceFirst(
+      RegExp(r'^ClientException:\s*', caseSensitive: false),
+      '',
+    );
 
     // Handle DioException text representations
     if (text.toLowerCase().contains('dioexception')) {
@@ -226,7 +245,8 @@ class AppErrorHandler {
           lower.contains('internal server error')) {
         return 'Server is temporarily unavailable. Please try again later.';
       }
-      if (lower.contains('method is not supported') || lower.contains('method not allowed')) {
+      if (lower.contains('method is not supported') ||
+          lower.contains('method not allowed')) {
         return 'Action cannot be completed at this time.';
       }
 
@@ -256,7 +276,8 @@ class AppErrorHandler {
       return 'No internet connection. Please check your network and try again.';
     }
 
-    if (lower.contains('formatexception') || lower.contains('unexpected character')) {
+    if (lower.contains('formatexception') ||
+        lower.contains('unexpected character')) {
       return 'Something went wrong while processing data. Please try again.';
     }
 
@@ -275,7 +296,9 @@ class AppErrorHandler {
 
     // If message is too long (like an HTML dump), return fallback
     if (text.length > 150) {
-      if (text.contains('<html') || text.contains('<!doctype') || text.contains('stack trace:')) {
+      if (text.contains('<html') ||
+          text.contains('<!doctype') ||
+          text.contains('stack trace:')) {
         return 'Server error occurred. Please try again.';
       }
       return '${text.substring(0, 147)}...';

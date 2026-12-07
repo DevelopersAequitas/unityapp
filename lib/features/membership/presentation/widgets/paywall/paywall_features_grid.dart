@@ -8,8 +8,6 @@ class PaywallFeaturesGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColor.darkSurface : AppColor.white;
-    final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
     final primaryText = isDark
         ? AppColor.darkTextPrimary
         : AppColor.lightTextPrimary;
@@ -59,33 +57,11 @@ class PaywallFeaturesGrid extends StatelessWidget {
       ),
     ];
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 0.8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Peers Global Pro Benefits',
-            style: AppTypography.titleSmall.copyWith(
-              fontWeight: FontWeight.w600,
-              fontSize: 14.5,
-              color: primaryText,
-            ),
-          ),
-          const SizedBox(height: 14),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

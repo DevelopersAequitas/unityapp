@@ -554,7 +554,8 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
     final callbackRequests = _ownerMetrics?.callbackRequests ?? 0;
     final inquiries = _ownerMetrics?.safeInquiries.isNotEmpty == true
         ? _ownerMetrics!.safeInquiries
-        : (_ownerDashboard?.safeInquiries ?? const <BrandPartnerInquiryEntity>[]);
+        : (_ownerDashboard?.safeInquiries ??
+              const <BrandPartnerInquiryEntity>[]);
 
     return Container(
       decoration: BoxDecoration(
@@ -719,7 +720,9 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                         Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                            color: const Color(
+                              0xFF2563EB,
+                            ).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(7),
                           ),
                           child: const Icon(
@@ -851,8 +854,9 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF10B981)
-                                        .withValues(alpha: 0.12),
+                                    color: const Color(
+                                      0xFF10B981,
+                                    ).withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
                                   child: Text(
@@ -879,8 +883,9 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: isDark
-                                      ? const Color(0xFF0F172A)
-                                          .withValues(alpha: 0.5)
+                                      ? const Color(
+                                          0xFF0F172A,
+                                        ).withValues(alpha: 0.5)
                                       : const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(7),
                                 ),
@@ -903,13 +908,16 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                             Row(
                               children: [
                                 if (inq.phone.isNotEmpty) ...[
-                                  Icon(Icons.phone_rounded,
-                                      size: 12, color: textSec),
+                                  Icon(
+                                    Icons.phone_rounded,
+                                    size: 12,
+                                    color: textSec,
+                                  ),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: GestureDetector(
-                                      onLongPress: () => _copyToClipboard(
-                                          context, inq.phone),
+                                      onLongPress: () =>
+                                          _copyToClipboard(context, inq.phone),
                                       child: Text(
                                         inq.phone,
                                         style: TextStyle(
@@ -924,13 +932,16 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                                 ],
                                 if (inq.email.isNotEmpty) ...[
                                   const SizedBox(width: 8),
-                                  Icon(Icons.mail_outline_rounded,
-                                      size: 12, color: textSec),
+                                  Icon(
+                                    Icons.mail_outline_rounded,
+                                    size: 12,
+                                    color: textSec,
+                                  ),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: GestureDetector(
-                                      onLongPress: () => _copyToClipboard(
-                                          context, inq.email),
+                                      onLongPress: () =>
+                                          _copyToClipboard(context, inq.email),
                                       child: Text(
                                         inq.email,
                                         style: TextStyle(
@@ -1124,8 +1135,12 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
     required bool isDark,
   }) {
     final btnBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final btnBorder = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-    final textColor = isDark ? AppColor.darkTextPrimary : const Color(0xFF0F172A);
+    final btnBorder = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFE2E8F0);
+    final textColor = isDark
+        ? AppColor.darkTextPrimary
+        : const Color(0xFF0F172A);
 
     return Expanded(
       child: Material(
@@ -1189,8 +1204,18 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
       if (diff.inDays < 7) return '${diff.inDays}d ago';
 
       const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       final month = months[dt.month - 1];
       final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;

@@ -17,10 +17,7 @@ class PaywallGateHelper {
   /// Checks if the current user is a Pro member.
   /// If not, navigates directly to the Membership Paywall.
   /// Returns `true` if user is Pro, `false` otherwise.
-  static bool checkPro(
-    BuildContext context, {
-    String? message,
-  }) {
+  static bool checkPro(BuildContext context, {String? message}) {
     if (isPro(context)) return true;
     Navigator.pushNamed(context, AppRoutes.membershipPaywall);
     return false;

@@ -244,6 +244,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<bool> _checkIncompleteProfileOnStartup() async {
     if (!mounted || _shouldSuppressStartupFlows) return false;
+    var shownAny = false;
     try {
       final bloc = context.read<ProfileBloc>();
       var profile = bloc.state.profile;
@@ -258,23 +259,19 @@ class _HomeScreenState extends State<HomeScreen>
       if (profile != null &&
           CompleteBusinessProfilePrompt.isIncomplete(profile)) {
         if (!mounted) return false;
-        final shown = await CompleteBusinessProfilePrompt.maybeShow(context);
-        if (shown) {
-          _hasQueuedOrDeepLinkEvent = true;
-          _floatingBadgeTimer?.cancel();
-          _autoOpenBadgeTimer?.cancel();
-          return true;
-        }
+        shownAny = await CompleteBusinessProfilePrompt.maybeShow(context);
       }
 
+      // Then ask for whichever contact (phone / email) is still unverified.
       if (mounted) {
         final shownContact = await CompleteContactPrompt.maybeShow(context);
-        if (shownContact) {
-          _hasQueuedOrDeepLinkEvent = true;
-          _floatingBadgeTimer?.cancel();
-          _autoOpenBadgeTimer?.cancel();
-          return true;
-        }
+        shownAny = shownAny || shownContact;
+      }
+      if (shownAny) {
+        _hasQueuedOrDeepLinkEvent = true;
+        _floatingBadgeTimer?.cancel();
+        _autoOpenBadgeTimer?.cancel();
+        return true;
       }
     } catch (_) {}
     return false;

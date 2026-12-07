@@ -25,7 +25,20 @@ class FirstRegistrationPaywallManager {
   /// Strictly false for returning users, app restarts, session refresh, or existing Pro members.
   static Future<bool> shouldPresentPaywall(BuildContext context) async {
     if (_hasPresentedInCurrentProcess) return false;
-    if (!_pendingPaywallPresentation) return false;
+    if (!_pendingPaywallPresentation) {
+      // Not flagged locally (e.g. other signup path / app restarted right
+      // after registering): let the server decide.
+      try {
+        final should = await AuthRemoteDataSourceImpl(
+          dioClient: DioClient(),
+        ).checkFirstRegistrationPaywallStatus();
+        if (!should) return false;
+        _pendingPaywallPresentation = true;
+      } catch (_) {
+        return false;
+      }
+      if (!context.mounted) return false;
+    }
 
     // If user is already Pro, never display paywall
     if (PaywallGateHelper.isPro(context)) {

@@ -87,8 +87,8 @@ class InviteShareHelper {
     final cleanCode = (referralCode != null && referralCode.trim().isNotEmpty)
         ? referralCode.trim()
         : ((fallbackId != null && fallbackId.trim().isNotEmpty)
-            ? fallbackId.trim()
-            : getCurrentReferralCode());
+              ? fallbackId.trim()
+              : getCurrentReferralCode());
     final link = referralUrl ?? getReferralUrl(cleanCode);
     final effectiveCode = cleanCode.isNotEmpty ? cleanCode : 'PEERS';
 
@@ -190,10 +190,7 @@ class InviteShareHelper {
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
       )..layout(maxWidth: width - 80);
-      titlePainter.paint(
-        canvas,
-        Offset((width - titlePainter.width) / 2, 65),
-      );
+      titlePainter.paint(canvas, Offset((width - titlePainter.width) / 2, 65));
 
       // Subtitle
       final subPainter = TextPainter(
@@ -209,10 +206,7 @@ class InviteShareHelper {
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
       )..layout(maxWidth: width - 80);
-      subPainter.paint(
-        canvas,
-        Offset((width - subPainter.width) / 2, 100),
-      );
+      subPainter.paint(canvas, Offset((width - subPainter.width) / 2, 100));
 
       double qrTop = 145;
       if (displayName != null && displayName.trim().isNotEmpty) {
@@ -228,10 +222,7 @@ class InviteShareHelper {
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.center,
         )..layout(maxWidth: width - 80);
-        namePainter.paint(
-          canvas,
-          Offset((width - namePainter.width) / 2, 130),
-        );
+        namePainter.paint(canvas, Offset((width - namePainter.width) / 2, 130));
         qrTop = 168;
       }
 
@@ -356,11 +347,7 @@ class InviteShareHelper {
     List<XFile>? files;
     if (qrFile != null && await qrFile.exists()) {
       files = [
-        XFile(
-          qrFile.path,
-          mimeType: 'image/png',
-          name: 'peers_qr_card.png',
-        ),
+        XFile(qrFile.path, mimeType: 'image/png', name: 'peers_qr_card.png'),
       ];
     }
 
