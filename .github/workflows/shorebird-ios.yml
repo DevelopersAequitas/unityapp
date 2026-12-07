@@ -29,13 +29,13 @@ name: Shorebird iOS
 
 on:
   push:
-    branches: [mai, patch-release]
+    branches: [main, patch-release]
   workflow_dispatch:
 
 # One delivery per branch at a time; never cancel a release or patch midway.
 concurrency:
   group: shorebird-ios-${{ github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: false 
 
 permissions:
   contents: read
