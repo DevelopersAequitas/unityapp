@@ -5,17 +5,16 @@ import '../../../../../core/theme/app_typography.dart';
 class PaywallTopBar extends StatelessWidget {
   final VoidCallback onBackTap;
 
-  const PaywallTopBar({
-    super.key,
-    required this.onBackTap,
-  });
+  const PaywallTopBar({super.key, required this.onBackTap});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final iconBg = isDark ? AppColor.darkSurface : AppColor.white;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

@@ -8,11 +8,13 @@ class CheckoutSessionModel extends CheckoutSessionEntity {
 
   factory CheckoutSessionModel.fromJson(Map<String, dynamic> json) {
     return CheckoutSessionModel(
-      hostedPageId: json['hostedpage_id']?.toString() ??
+      hostedPageId:
+          json['hostedpage_id']?.toString() ??
           json['hosted_page_id']?.toString() ??
           json['id']?.toString() ??
           '',
-      checkoutUrl: json['checkout_url']?.toString() ??
+      checkoutUrl:
+          json['checkout_url']?.toString() ??
           json['url']?.toString() ??
           json['payment_url']?.toString() ??
           '',
@@ -20,9 +22,6 @@ class CheckoutSessionModel extends CheckoutSessionEntity {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'hostedpage_id': hostedPageId,
-      'checkout_url': checkoutUrl,
-    };
+    return {'hostedpage_id': hostedPageId, 'checkout_url': checkoutUrl};
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
 import '../../../../../core/widgets/app_text_field.dart';
+import '../../../../../core/widgets/pg_genie_status_banner.dart';
 import '../../../../../core/widgets/pressable_scale.dart';
 import '../../../../../core/widgets/primary_pill_button.dart';
 import '../../../domain/entities/category_item_entity.dart';
@@ -9,17 +10,21 @@ import '../../../domain/entities/category_item_entity.dart';
 class OnboardingSectorStep extends StatefulWidget {
   final List<CategoryItemEntity> sectors;
   final dynamic selectedSectorId;
+  final dynamic suggestedSectorId;
   final ValueChanged<CategoryItemEntity> onSectorSelected;
   final VoidCallback onNext;
   final bool isLoading;
+  final bool isSuggesting;
 
   const OnboardingSectorStep({
     super.key,
     required this.sectors,
     required this.selectedSectorId,
+    this.suggestedSectorId,
     required this.onSectorSelected,
     required this.onNext,
     this.isLoading = false,
+    this.isSuggesting = false,
   });
 
   @override
@@ -45,10 +50,21 @@ class _OnboardingSectorStepState extends State<OnboardingSectorStep> {
   }
 
   List<CategoryItemEntity> get _filteredList {
-    if (_search.isEmpty) return widget.sectors;
-    return widget.sectors
-        .where((s) => s.name.toLowerCase().contains(_search))
-        .toList();
+    final base = _search.isEmpty
+        ? List<CategoryItemEntity>.from(widget.sectors)
+        : widget.sectors
+            .where((s) => s.name.toLowerCase().contains(_search))
+            .toList();
+    if (_search.isEmpty && widget.suggestedSectorId != null) {
+      final idx = base.indexWhere(
+        (s) => s.id.toString() == widget.suggestedSectorId.toString(),
+      );
+      if (idx > 0) {
+        final item = base.removeAt(idx);
+        base.insert(0, item);
+      }
+    }
+    return base;
   }
 
   @override
@@ -79,7 +95,17 @@ class _OnboardingSectorStepState extends State<OnboardingSectorStep> {
             fontWeight: FontWeight.w400,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        if (widget.isSuggesting || widget.suggestedSectorId != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: PgGenieStatusBanner(
+              message: widget.isSuggesting
+                  ? 'PG Genie is finding the best sector for your profile...'
+                  : 'PG Genie suggests this sector as per your profile',
+              isAnimating: widget.isSuggesting,
+            ),
+          ),
         AppTextField(
           controller: _searchController,
           hintText: 'Search sectors...',
@@ -104,6 +130,9 @@ class _OnboardingSectorStepState extends State<OnboardingSectorStep> {
                         final s = items[index];
                         final isSelected = widget.selectedSectorId != null &&
                             widget.selectedSectorId.toString() ==
+                                s.id.toString();
+                        final isSuggested = widget.suggestedSectorId != null &&
+                            widget.suggestedSectorId.toString() ==
                                 s.id.toString();
 
                         return PressableScale(
@@ -140,13 +169,37 @@ class _OnboardingSectorStepState extends State<OnboardingSectorStep> {
                                       : FontWeight.w400,
                                 ),
                               ),
-                              trailing: isSelected
-                                  ? const Icon(
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (isSuggested)
+                                    Container(
+                                      margin: const EdgeInsets.only(right: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColor.primaryBlue
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        'PG Genie',
+                                        style: AppTypography.labelSmall.copyWith(
+                                          color: AppColor.primaryBlue,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  if (isSelected)
+                                    const Icon(
                                       Icons.check_circle_rounded,
                                       color: AppColor.primaryBlue,
                                       size: 20,
-                                    )
-                                  : null,
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         );

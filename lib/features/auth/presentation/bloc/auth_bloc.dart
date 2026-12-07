@@ -64,7 +64,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         final isValid = await validateSessionUseCase();
         if (!isValid) {
           debugPrint('🔒 [AUTH] Token expired or account deleted. Routing to login.');
-          await logoutUseCase();
+          await logoutUseCase.clearExpiredSession();
           AppEnvironment.resetToDefault();
           UserPresenceService.instance.markOfflineAndStop();
           emit(const AuthUnauthenticated(wasSessionExpired: true));

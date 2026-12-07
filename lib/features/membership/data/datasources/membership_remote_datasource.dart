@@ -149,7 +149,9 @@ class MembershipRemoteDataSourceImpl implements MembershipRemoteDataSource {
     final data = response.data;
     if (data is Map<String, dynamic>) {
       if (data['data'] is Map<String, dynamic>) {
-        return CheckoutSessionModel.fromJson(data['data'] as Map<String, dynamic>);
+        return CheckoutSessionModel.fromJson(
+          data['data'] as Map<String, dynamic>,
+        );
       }
       return CheckoutSessionModel.fromJson(data);
     }
@@ -157,7 +159,9 @@ class MembershipRemoteDataSourceImpl implements MembershipRemoteDataSource {
   }
 
   @override
-  Future<SubscriptionStatusModel> verifyCheckoutStatus(String hostedPageId) async {
+  Future<SubscriptionStatusModel> verifyCheckoutStatus(
+    String hostedPageId,
+  ) async {
     // 1. Try GET /billing/hostedpages/$hostedPageId/sync
     try {
       final syncResponse = await dioClient.dio.get(
@@ -232,7 +236,9 @@ class MembershipRemoteDataSourceImpl implements MembershipRemoteDataSource {
       final history = await getSubscriptionHistory();
       final hasActive = history.any((h) => h.status.toLowerCase() == 'active');
       if (hasActive) {
-        final latest = history.firstWhere((h) => h.status.toLowerCase() == 'active');
+        final latest = history.firstWhere(
+          (h) => h.status.toLowerCase() == 'active',
+        );
         return SubscriptionStatusModel(
           isPro: true,
           membershipStatus: 'Only Unity Peer',

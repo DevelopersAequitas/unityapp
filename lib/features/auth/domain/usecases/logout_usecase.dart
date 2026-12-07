@@ -5,5 +5,7 @@ class LogoutUseCase {
 
   const LogoutUseCase(this._repository);
 
-  Future<void> call() => _repository.clearAuth();
+  Future<void> call() => _repository.logout();
+
+  Future<void> clearExpiredSession() => _repository.clearAuth();
 }

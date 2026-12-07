@@ -63,6 +63,7 @@ abstract class AuthRepository {
   Future<({UserEntity? user, AuthTokenEntity? token})> getCachedAuth();
 
   Future<void> clearAuth();
+  Future<void> logout();
 
   Future<bool> validateSession();
 }

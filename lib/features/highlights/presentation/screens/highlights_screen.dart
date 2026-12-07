@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_error_view.dart';
 import '../bloc/highlights_bloc.dart';
 import '../bloc/highlights_event.dart';
 import '../bloc/highlights_state.dart';
+import '../../../home/data/models/timeline_cards_config_model.dart';
 import '../widgets/highlights_navigation_handler.dart';
 import '../widgets/highlights_sections_grid.dart';
 
@@ -27,6 +28,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
   @override
   void initState() {
     super.initState();
+    TimelineCardsConfigService.instance.fetchConfig();
     final bloc = context.read<HighlightsBloc>();
     if (bloc.state.status == HighlightsStatus.initial) {
       bloc.add(const HighlightsFetchRequested());
@@ -95,9 +97,9 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
               ),
               body: RefreshIndicator(
                 color: AppColor.primaryBlue,
-                onRefresh: () async => context
-                    .read<HighlightsBloc>()
-                    .add(const HighlightsRefreshRequested()),
+                onRefresh: () async => context.read<HighlightsBloc>().add(
+                  const HighlightsRefreshRequested(),
+                ),
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(top: 14),
@@ -106,7 +108,9 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
                     children: [
                       _buildBody(state),
 
-                      SizedBox(height: 24 + MediaQuery.of(context).padding.bottom),
+                      SizedBox(
+                        height: 24 + MediaQuery.of(context).padding.bottom,
+                      ),
                     ],
                   ),
                 ),
@@ -138,11 +142,22 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       return _buildEmptySearchState();
     }
 
-    return HighlightsSectionsGrid(
-      sections: state.filteredSections,
-      isSearching: _isSearching,
-      onSectionTap: (item) =>
-          HighlightsNavigationHandler.handleTap(context, item),
+    return ValueListenableBuilder<TimelineCardsConfig>(
+      valueListenable: TimelineCardsConfigService.instance.configNotifier,
+      builder: (context, config, _) {
+        final visibleSections = config.leadershipOpportunitiesEnabled
+            ? state.filteredSections
+            : state.filteredSections
+                  .where((s) => s.id != 'leadership_selection')
+                  .toList();
+
+        return HighlightsSectionsGrid(
+          sections: visibleSections,
+          isSearching: _isSearching,
+          onSectionTap: (item) =>
+              HighlightsNavigationHandler.handleTap(context, item),
+        );
+      },
     );
   }
 

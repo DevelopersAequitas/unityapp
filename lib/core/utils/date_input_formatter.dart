@@ -18,7 +18,7 @@ class DateAutoSeparatorInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final text = newValue.text;
-    
+
     // Extract only digits
     final clean = text.replaceAll(RegExp(r'\D'), '');
     if (clean.isEmpty) {
@@ -47,7 +47,8 @@ class DateAutoSeparatorInputFormatter extends TextInputFormatter {
 
     int newCursor = 0;
     int currentDigits = 0;
-    while (newCursor < formatted.length && currentDigits < digitCountBeforeCursor) {
+    while (newCursor < formatted.length &&
+        currentDigits < digitCountBeforeCursor) {
       if (RegExp(r'\d').hasMatch(formatted[newCursor])) {
         currentDigits++;
       }
@@ -56,7 +57,9 @@ class DateAutoSeparatorInputFormatter extends TextInputFormatter {
 
     return TextEditingValue(
       text: formatted,
-      selection: TextSelection.collapsed(offset: newCursor.clamp(0, formatted.length)),
+      selection: TextSelection.collapsed(
+        offset: newCursor.clamp(0, formatted.length),
+      ),
     );
   }
 }

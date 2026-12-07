@@ -14,8 +14,8 @@ class PostShareHelper {
     final link = AppEnvironment.getPostDeepLink(item.id);
     final content = item.contentText.isNotEmpty
         ? (item.contentText.length > 140
-            ? '${item.contentText.substring(0, 140)}...'
-            : item.contentText)
+              ? '${item.contentText.substring(0, 140)}...'
+              : item.contentText)
         : '';
     final footer = InviteShareHelper.getInviteFooter();
 
@@ -42,9 +42,13 @@ class PostShareHelper {
 
     try {
       final tempDir = await getTemporaryDirectory();
-      final isVideo = media.isVideo || mediaUrl.endsWith('.mp4') || mediaUrl.contains('/video');
+      final isVideo =
+          media.isVideo ||
+          mediaUrl.endsWith('.mp4') ||
+          mediaUrl.contains('/video');
       final ext = isVideo ? 'mp4' : 'jpg';
-      final fileName = 'share_${item.id.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')}.$ext';
+      final fileName =
+          'share_${item.id.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')}.$ext';
       final filePath = '${tempDir.path}/$fileName';
       final file = File(filePath);
 

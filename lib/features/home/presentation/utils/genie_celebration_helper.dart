@@ -9,7 +9,7 @@ import '../../../profile/domain/entities/profile_entity.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/timeline_item_entity.dart';
 
-enum GenieCelebrationType { birthday, anniversary }
+enum GenieCelebrationType { birthday, anniversary, welcome }
 
 class GenieCelebrationInfo {
   final GenieCelebrationType type;
@@ -24,11 +24,13 @@ class GenieCelebrationInfo {
 
   bool get isBirthday => type == GenieCelebrationType.birthday;
   bool get isAnniversary => type == GenieCelebrationType.anniversary;
+  bool get isWelcome => type == GenieCelebrationType.welcome;
   bool get hasTargetUserId =>
       targetUserId != null && targetUserId!.trim().isNotEmpty;
 
-  String get emoji => isBirthday ? '🎂' : '🎉';
-  String get occasionLabel => isBirthday ? 'Birthday' : 'Anniversary';
+  String get emoji => isBirthday ? '🎂' : (isWelcome ? '🎊' : '🎉');
+  String get occasionLabel =>
+      isBirthday ? 'Birthday' : (isWelcome ? 'Welcome' : 'Anniversary');
 
   /// Comment text with clickable structured mention `@[Name](userId)`
   /// so `MentionTextView` renders it as a clickable peer mention.
@@ -38,6 +40,9 @@ class GenieCelebrationInfo {
         : targetName;
     if (isBirthday) {
       return '🎂 Happy Birthday, $mentionToken! Wishing you a wonderful year ahead filled with happiness, good health, and continued success! 🎉✨';
+    }
+    if (isWelcome) {
+      return '🎊 Welcome to Peers Global, $mentionToken! Wishing you great connections, collaborations, and continued success ahead! 🎉✨';
     }
     return '🎉 Happy Anniversary, $mentionToken! Wishing you many more years of happiness, growth, and great milestones ahead! ✨';
   }
@@ -57,6 +62,9 @@ class GenieCelebrationInfo {
   String buildDirectMessageContent() {
     if (isBirthday) {
       return '🎂 Happy Birthday, $targetName! Wishing you a fantastic year ahead filled with joy, good health, and great success! 🎉✨';
+    }
+    if (isWelcome) {
+      return '🎊 Welcome to Peers Global, $targetName! Wishing you great connections, collaborations, and continued success ahead! 🎉✨';
     }
     return '🎉 Happy Anniversary, $targetName! Wishing you continued happiness, growth, and many more wonderful milestones ahead! ✨';
   }
@@ -85,6 +93,11 @@ class GenieCelebrationHelper {
 
   static final RegExp _anniversaryNameRegex = RegExp(
     r'happy\s+(?:work\s+|wedding\s+|business\s+)?anniversary[,\s]+([A-Za-z][A-Za-z\s.\x27-]{1,45}?)(?:[!.,\n]|$)',
+    caseSensitive: false,
+  );
+
+  static final RegExp _welcomeNameRegex = RegExp(
+    r'(?:welcome(?:\s+to\s+peers\s*global)?[,\s]+|warm\s+welcome\s+to\s+)([A-Za-z][A-Za-z\s.\x27-]{1,45}?)(?:[!.,\n]|$)',
     caseSensitive: false,
   );
 
@@ -138,6 +151,7 @@ class GenieCelebrationHelper {
     ProfileEntity profile,
     GenieCelebrationType postType,
   ) {
+    if (postType == GenieCelebrationType.welcome) return null;
     final otherType = postType == GenieCelebrationType.birthday
         ? GenieCelebrationType.anniversary
         : GenieCelebrationType.birthday;
@@ -278,14 +292,19 @@ class GenieCelebrationHelper {
 
     if (postType == 'birthday' ||
         postType == 'anniversary' ||
+        postType == 'welcome' ||
         postType == 'genie_birthday' ||
         postType == 'genie_anniversary' ||
+        postType == 'genie_welcome' ||
+        postType == 'welcome_peer' ||
         postType == 'celebration') {
       return true;
     }
 
     if (lowerTags.contains('genie_birthday') ||
         lowerTags.contains('genie_anniversary') ||
+        lowerTags.contains('genie_welcome') ||
+        lowerTags.contains('welcome_peer') ||
         lowerTags.contains('genie_celebration')) {
       return true;
     }
@@ -316,6 +335,18 @@ class GenieCelebrationHelper {
         lowerText.contains('wedding anniversary') ||
         lowerText.contains('anniversary')) {
       return GenieCelebrationType.anniversary;
+    }
+
+    if (postType.contains('welcome') ||
+        lowerTags.contains('welcome') ||
+        lowerTags.contains('genie_welcome') ||
+        lowerTags.contains('welcome_peer') ||
+        lowerText.contains('welcome to peers global') ||
+        lowerText.contains('welcome to peersglobal') ||
+        lowerText.contains('warm welcome') ||
+        lowerText.contains('welcome our newest') ||
+        lowerText.contains('welcome')) {
+      return GenieCelebrationType.welcome;
     }
 
     return null;
@@ -390,7 +421,9 @@ class GenieCelebrationHelper {
     // 3. Fallback: extract celebrant name from greeting text
     final regex = type == GenieCelebrationType.birthday
         ? _birthdayNameRegex
-        : _anniversaryNameRegex;
+        : (type == GenieCelebrationType.welcome
+            ? _welcomeNameRegex
+            : _anniversaryNameRegex);
     final nameMatch = regex.firstMatch(item.contentText);
     final extractedName = nameMatch?.group(1)?.trim();
     if (extractedName != null && extractedName.isNotEmpty) {

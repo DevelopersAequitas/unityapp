@@ -1,3 +1,4 @@
+import '../../../../core/utils/first_registration_paywall_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
@@ -64,8 +65,8 @@ class _LinkedInCompleteProfileScreenState
       _referralController.text = cleanRef;
       DeepLinkService.instance.clearQueuedReferralCode();
       context.read<RegisterBloc>().add(
-            RegisterReferralCodeValidationRequested(cleanRef),
-          );
+        RegisterReferralCodeValidationRequested(cleanRef),
+      );
     } else {
       context.read<RegisterBloc>().add(const RegisterReferralCodeCleared());
     }
@@ -90,8 +91,8 @@ class _LinkedInCompleteProfileScreenState
     final company = _companyController.text.trim().isNotEmpty
         ? _companyController.text.trim()
         : (lp.companyName?.trim() ??
-            lp.headline?.trim() ??
-            '${lp.firstName} Services');
+              lp.headline?.trim() ??
+              '${lp.firstName} Services');
 
     setState(() => _isAiSuggesting = true);
     final res = await _coordinator.detectCategory(
@@ -183,31 +184,33 @@ class _LinkedInCompleteProfileScreenState
       return;
     }
 
-    final isOther = _isOtherCategory ||
+    final isOther =
+        _isOtherCategory ||
         (_categoryName != null &&
             (_categoryName!.trim().toLowerCase() == 'other' ||
                 _categoryName!.trim().toLowerCase() == 'others'));
 
     context.read<RegisterBloc>().add(
-          RegisterLinkedInSubmitted(
-            companyName: company,
-            designation: null,
-            mainCategoryId: _mainCategoryId,
-            mainCategoryName: _mainCategoryName,
-            categoryId: isOther ? null : _categoryId,
-            categoryName: isOther ? 'Other' : _categoryName,
-            isOtherCategory: isOther,
-            otherCategoryName:
-                isOther ? _otherCategoryController.text.trim() : null,
-            referralCode: _referralController.text.trim().isNotEmpty
-                ? _referralController.text.trim()
-                : null,
-            profilePhotoUrl: widget.linkedInProfile.avatar,
-            linkedInCode: widget.linkedInProfile.code,
-            linkedInToken: widget.linkedInProfile.token,
-            linkedInRedirectUri: widget.linkedInProfile.redirectUri,
-          ),
-        );
+      RegisterLinkedInSubmitted(
+        companyName: company,
+        designation: null,
+        mainCategoryId: _mainCategoryId,
+        mainCategoryName: _mainCategoryName,
+        categoryId: isOther ? null : _categoryId,
+        categoryName: isOther ? 'Other' : _categoryName,
+        isOtherCategory: isOther,
+        otherCategoryName: isOther
+            ? _otherCategoryController.text.trim()
+            : null,
+        referralCode: _referralController.text.trim().isNotEmpty
+            ? _referralController.text.trim()
+            : null,
+        profilePhotoUrl: widget.linkedInProfile.avatar,
+        linkedInCode: widget.linkedInProfile.code,
+        linkedInToken: widget.linkedInProfile.token,
+        linkedInRedirectUri: widget.linkedInProfile.redirectUri,
+      ),
+    );
   }
 
   void _onStateChanged(BuildContext context, RegisterState state) {
@@ -218,8 +221,9 @@ class _LinkedInCompleteProfileScreenState
       );
       if (m != null) {
         setState(() {
-          _categoryId =
-              m.id is int ? m.id as int : int.tryParse(m.id.toString());
+          _categoryId = m.id is int
+              ? m.id as int
+              : int.tryParse(m.id.toString());
           _categoryName = m.name;
           _pendingSubCategoryName = null;
         });
@@ -234,11 +238,11 @@ class _LinkedInCompleteProfileScreenState
       final eId = DeepLinkService.instance.queuedEventId;
       final occId = DeepLinkService.instance.queuedOccurrenceId ?? '';
       DeepLinkService.instance.clearQueue();
+      FirstRegistrationPaywallManager.markNewRegistrationCompleted();
       context.read<AuthBloc>().add(const AuthCheckRequested());
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.home,
-        (r) => false,
-      );
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil(AppRoutes.home, (r) => false);
       if (eId != null && eId.trim().isNotEmpty) {
         Navigator.of(context).pushNamed(
           AppRoutes.eventDetail,
@@ -291,7 +295,8 @@ class _LinkedInCompleteProfileScreenState
                               const SizedBox(height: 16),
                               LinkedInBusinessForm(
                                 companyNameController: _companyController,
-                                otherCategoryController: _otherCategoryController,
+                                otherCategoryController:
+                                    _otherCategoryController,
                                 referralController: _referralController,
                                 mainCategoryName: _mainCategoryName,
                                 categoryName: _categoryName,
@@ -309,17 +314,17 @@ class _LinkedInCompleteProfileScreenState
                                   final c = _referralController.text.trim();
                                   if (c.isNotEmpty) {
                                     context.read<RegisterBloc>().add(
-                                          RegisterReferralCodeValidationRequested(
-                                            c,
-                                          ),
-                                        );
+                                      RegisterReferralCodeValidationRequested(
+                                        c,
+                                      ),
+                                    );
                                   }
                                 },
                                 onClearReferral: () {
                                   _referralController.clear();
                                   context.read<RegisterBloc>().add(
-                                        const RegisterReferralCodeCleared(),
-                                      );
+                                    const RegisterReferralCodeCleared(),
+                                  );
                                 },
                                 onSubmit: _submit,
                               ),

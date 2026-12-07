@@ -6,6 +6,7 @@ import 'package:unity_app/core/widgets/app_avatar.dart';
 import 'package:unity_app/core/widgets/app_highlight_wrapper.dart';
 import 'package:unity_app/core/widgets/app_snack_bar.dart';
 import 'package:unity_app/core/widgets/offline_prompt_dialog.dart';
+import 'package:unity_app/core/widgets/saved_discovery_tip.dart';
 import 'package:unity_app/features/p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 
@@ -679,6 +680,15 @@ class PeerCard extends StatelessWidget {
               onTap: () {
                 if (!OfflineGuard.check(context, actionName: 'bookmark peers')) {
                   return;
+                }
+                if (!peer.isBookmarked) {
+                  SavedDiscoveryTip.showIfFirstTime(
+                    context,
+                    type: SavedTipType.peer,
+                    onViewTap: () => Navigator.of(
+                      context,
+                    ).pushNamed(AppRoutes.bookmarkedPeers),
+                  );
                 }
                 onBookmark();
               },

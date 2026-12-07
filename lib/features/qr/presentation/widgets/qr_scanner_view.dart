@@ -252,7 +252,8 @@ class _QrScannerViewState extends State<QrScannerView>
                 Flexible(
                   child: Text(
                     'Auto-detects member profiles & invitations',
-                    maxLines: 1,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,

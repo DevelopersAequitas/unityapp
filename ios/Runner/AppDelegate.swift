@@ -74,17 +74,23 @@ public struct SpeedCollaborationActivityAttributes: ActivityAttributes {
     public var endTimeEpochSeconds: Int
     public var participantsCount: Int
     public var isEnded: Bool
+    public var isLive: Bool
+    public var isRegistered: Bool
 
     public init(
       statusText: String,
       endTimeEpochSeconds: Int,
       participantsCount: Int,
-      isEnded: Bool
+      isEnded: Bool,
+      isLive: Bool = true,
+      isRegistered: Bool = false
     ) {
       self.statusText = statusText
       self.endTimeEpochSeconds = endTimeEpochSeconds
       self.participantsCount = participantsCount
       self.isEnded = isEnded
+      self.isLive = isLive
+      self.isRegistered = isRegistered
     }
   }
 
@@ -133,6 +139,8 @@ final class SpeedCollaborationLiveActivityBridge {
       let participants = (args["participants_count"] as? Int) ?? 0
       let deepLinkUrl = (args["deep_link_url"] as? String)
         ?? "peersunity://speed-collaboration"
+      let isLive = (args["is_live"] as? Bool) ?? true
+      let isRegistered = (args["is_registered"] as? Bool) ?? false
 
       startOrUpdate(
         eventId: eventId,
@@ -141,6 +149,8 @@ final class SpeedCollaborationLiveActivityBridge {
         endTimeEpochSeconds: endEpoch,
         participantsCount: participants,
         deepLinkUrl: deepLinkUrl,
+        isLive: isLive,
+        isRegistered: isRegistered,
         channel: channel,
         result: result
       )
@@ -173,6 +183,8 @@ final class SpeedCollaborationLiveActivityBridge {
     endTimeEpochSeconds: Int,
     participantsCount: Int,
     deepLinkUrl: String,
+    isLive: Bool,
+    isRegistered: Bool,
     channel: FlutterMethodChannel?,
     result: @escaping FlutterResult
   ) {
@@ -186,7 +198,9 @@ final class SpeedCollaborationLiveActivityBridge {
       statusText: statusText,
       endTimeEpochSeconds: endTimeEpochSeconds,
       participantsCount: participantsCount,
-      isEnded: false
+      isEnded: false,
+      isLive: isLive,
+      isRegistered: isRegistered
     )
     let staleDate = Date(timeIntervalSince1970: TimeInterval(endTimeEpochSeconds))
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../data/models/timeline_cards_config_model.dart';
 import '../../domain/entities/timeline_item_entity.dart';
 import 'genie_auto_wish_bar.dart';
 import 'mention_text_view.dart';
@@ -39,17 +41,143 @@ class TimelineStandardCard extends StatefulWidget {
 class _TimelineStandardCardState extends State<TimelineStandardCard> {
   bool _showHeartAnimation = false;
   int _currentMediaIndex = 0;
+  bool? _isLiked;
+  int? _likesCount;
+  bool? _isSaved;
+  int? _savesCount;
+
+  @override
+  void didUpdateWidget(covariant TimelineStandardCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.id != widget.item.id ||
+        oldWidget.item.isLikedByMe != widget.item.isLikedByMe ||
+        oldWidget.item.likesCount != widget.item.likesCount) {
+      _isLiked = widget.item.isLikedByMe;
+      _likesCount = widget.item.likesCount;
+    }
+    if (oldWidget.item.id != widget.item.id ||
+        oldWidget.item.isSaved != widget.item.isSaved ||
+        oldWidget.item.savesCount != widget.item.savesCount) {
+      _isSaved = widget.item.isSaved;
+      _savesCount = widget.item.savesCount;
+    }
+  }
+
+  void _handleSaveTap() {
+    final currentSaved = _isSaved ?? widget.item.isSaved;
+    final currentCount = _savesCount ?? widget.item.savesCount;
+    setState(() {
+      _isSaved = !currentSaved;
+      _savesCount = (currentCount + (!currentSaved ? 1 : -1)).clamp(
+        0,
+        999999999,
+      );
+    });
+    widget.onSaveTap?.call();
+  }
+
+  void _handleLikeTap() {
+    final currentLiked = _isLiked ?? widget.item.isLikedByMe;
+    final currentCount = _likesCount ?? widget.item.likesCount;
+    setState(() {
+      _isLiked = !currentLiked;
+      _likesCount = (currentCount + (!currentLiked ? 1 : -1)).clamp(
+        0,
+        999999999,
+      );
+    });
+    widget.onLikeTap?.call();
+  }
 
   void _handleDoubleTapLike() {
-    setState(() => _showHeartAnimation = true);
+    final currentLiked = _isLiked ?? widget.item.isLikedByMe;
+    final currentCount = _likesCount ?? widget.item.likesCount;
+    setState(() {
+      _showHeartAnimation = true;
+      if (!currentLiked) {
+        _isLiked = true;
+        _likesCount = currentCount + 1;
+      }
+    });
     if (!widget.item.isLikedByMe) {
       widget.onLikeTap?.call();
     }
   }
 
+  Widget _buildLeadershipBanner(
+    BuildContext context,
+    TimelineItemEntity item,
+    bool isDark,
+  ) {
+    final isAnnouncement = item.postType == 'leadership_winner';
+    final badgeText = isAnnouncement
+        ? 'New Leadership Role'
+        : 'Leadership Nominee';
+    final ctaText = isAnnouncement ? 'View Leadership' : 'View & Vote';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+      child: InkWell(
+        onTap: () => Navigator.of(context).pushNamed(AppRoutes.leadershipHub),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark
+                ? AppColor.primaryBlue.withValues(alpha: 0.16)
+                : AppColor.primaryBlue.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: AppColor.primaryBlue.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                isAnnouncement
+                    ? Icons.workspace_premium_rounded
+                    : Icons.how_to_vote_rounded,
+                size: 18,
+                color: AppColor.primaryBlue,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  badgeText,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.primaryBlue,
+                  ),
+                ),
+              ),
+              Text(
+                ctaText,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColor.primaryBlue,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 12,
+                color: AppColor.primaryBlue,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   double _resolveCarouselAspectRatio(TimelineItemEntity item) {
     for (final m in item.media) {
-      if (m.width != null && m.height != null && m.width! > 0 && m.height! > 0) {
+      if (m.width != null &&
+          m.height != null &&
+          m.width! > 0 &&
+          m.height! > 0) {
         return (m.width! / m.height!).clamp(0.6, 1.9).toDouble();
       }
     }
@@ -205,30 +333,51 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                 if (_showHeartAnimation)
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 650),
-                    curve: Curves.easeOutBack,
+                    duration: const Duration(milliseconds: 1200),
+                    curve: Curves.easeOut,
                     onEnd: () {
                       if (mounted) setState(() => _showHeartAnimation = false);
                     },
                     builder: (context, value, child) {
-                      final scale = value <= 0.6
-                          ? (value / 0.6) * 1.3
-                          : 1.3 - ((value - 0.6) / 0.4) * 0.3;
-                      final opacity = value >= 0.75
-                          ? (1.0 - (value - 0.75) / 0.25).clamp(0.0, 1.0)
+                      // 0.00 - 0.20: fast springy pop-in (0 -> 1.28)
+                      // 0.20 - 0.35: settle bounce (1.28 -> 1.0)
+                      // 0.35 - 0.80: hold steady so user clearly feels the like
+                      // 0.80 - 1.00: smooth fade out + gentle shrink
+                      final double scale;
+                      if (value <= 0.20) {
+                        scale = Curves.easeOutBack.transform(value / 0.20) * 1.28;
+                      } else if (value <= 0.35) {
+                        final t = (value - 0.20) / 0.15;
+                        scale = 1.28 - (0.28 * Curves.easeInOut.transform(t));
+                      } else if (value <= 0.80) {
+                        scale = 1.0;
+                      } else {
+                        final t = (value - 0.80) / 0.20;
+                        scale = 1.0 - (0.25 * Curves.easeIn.transform(t));
+                      }
+
+                      final opacity = value >= 0.80
+                          ? (1.0 - (value - 0.80) / 0.20).clamp(0.0, 1.0)
                           : 1.0;
-                      return Opacity(
-                        opacity: opacity,
-                        child: Transform.scale(
-                          scale: scale.clamp(0.0, 1.4),
-                          child: const Icon(
-                            Icons.favorite_rounded,
-                            size: 90,
-                            color: Color(0xFFFF2554),
-                            shadows: [
-                              Shadow(color: Color(0x77FF2554), blurRadius: 28),
-                              Shadow(color: Colors.black45, blurRadius: 16),
-                            ],
+
+                      // Subtle 3D tilt during pop-in that settles to 0
+                      final tiltProgress = (1.0 - (value / 0.35).clamp(0.0, 1.0));
+                      final matrix = Matrix4.identity()
+                        ..setEntry(3, 2, 0.0018)
+                        ..rotateY(0.32 * tiltProgress)
+                        ..rotateX(-0.18 * tiltProgress)
+                        ..rotateZ(-0.08 * tiltProgress);
+
+                      return IgnorePointer(
+                        child: Opacity(
+                          opacity: opacity,
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: matrix,
+                            child: Transform.scale(
+                              scale: scale.clamp(0.0, 1.4),
+                              child: const _ThreeDHeart(),
+                            ),
                           ),
                         ),
                       );
@@ -237,20 +386,27 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
               ],
             ),
           ),
+          if ((item.postType == 'leadership_nomination' ||
+                  item.postType == 'leadership_winner') &&
+              TimelineCardsConfigService
+                  .instance
+                  .currentConfig
+                  .leadershipOpportunitiesEnabled)
+            _buildLeadershipBanner(context, item, isDark),
           if (genieCelebration != null)
             GenieAutoWishBar(item: item, celebration: genieCelebration),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
             child: TimelineInteractionBar(
-              likesCount: item.likesCount,
+              likesCount: _likesCount ?? item.likesCount,
               commentsCount: item.commentsCount,
-              savesCount: item.savesCount,
-              isLiked: item.isLikedByMe,
-              isSaved: item.isSaved,
-              onLikeTap: widget.onLikeTap,
+              savesCount: _savesCount ?? item.savesCount,
+              isLiked: _isLiked ?? item.isLikedByMe,
+              isSaved: _isSaved ?? item.isSaved,
+              onLikeTap: _handleLikeTap,
               onLikesCountTap: widget.onLikesCountTap,
               onCommentTap: widget.onCommentTap,
-              onSaveTap: widget.onSaveTap,
+              onSaveTap: _handleSaveTap,
               onShareTap: widget.onShareTap,
             ),
           ),
@@ -260,6 +416,79 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
               item: item,
               onLikesCountTap: widget.onLikesCountTap,
               onCommentTap: widget.onCommentTap,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThreeDHeart extends StatelessWidget {
+  const _ThreeDHeart();
+
+  @override
+  Widget build(BuildContext context) {
+    const double size = 96;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // 3D depth extrusion + drop shadow
+          Transform.translate(
+            offset: const Offset(0, 5),
+            child: const Icon(
+              Icons.favorite_rounded,
+              size: size,
+              color: Color(0xFF9B0028),
+              shadows: [
+                Shadow(color: Color(0x88FF2554), blurRadius: 32),
+                Shadow(color: Colors.black54, blurRadius: 20, offset: Offset(0, 6)),
+              ],
+            ),
+          ),
+          // Main 3D-shaded gradient heart
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFFF7597),
+                Color(0xFFFF2554),
+                Color(0xFFD9043D),
+              ],
+              stops: [0.0, 0.45, 1.0],
+            ).createShader(bounds),
+            child: const Icon(
+              Icons.favorite_rounded,
+              size: size,
+              color: Colors.white,
+            ),
+          ),
+          // Glossy specular highlight on the upper-left lobe
+          Positioned(
+            top: 22,
+            left: 22,
+            child: Transform.rotate(
+              angle: -0.5,
+              child: Container(
+                width: 20,
+                height: 11,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.65),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],

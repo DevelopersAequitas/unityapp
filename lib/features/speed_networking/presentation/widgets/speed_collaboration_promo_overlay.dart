@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
@@ -15,6 +16,27 @@ import '../utils/speed_networking_event_mapper.dart';
 
 class SpeedCollaborationPromoOverlay extends StatefulWidget {
   static bool hasShownInSession = false;
+
+  static const String _prefsBox = 'promo_overlay_preferences';
+  static const String _lastShownKey = 'speed_collab_promo_last_shown';
+
+  /// The promo is shown at most once per calendar day, not on every cold
+  /// start. Returns true and records today when it should be shown now.
+  static Future<bool> claimDailySlot() async {
+    try {
+      final box = Hive.isBoxOpen(_prefsBox)
+          ? Hive.box(_prefsBox)
+          : await Hive.openBox(_prefsBox);
+      final now = DateTime.now();
+      final today = '${now.year}-${now.month}-${now.day}';
+      if (box.get(_lastShownKey) == today) return false;
+      await box.put(_lastShownKey, today);
+      return true;
+    } catch (_) {
+      // Storage problems should never block the home screen.
+      return true;
+    }
+  }
 
   const SpeedCollaborationPromoOverlay({super.key});
 

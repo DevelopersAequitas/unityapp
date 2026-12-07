@@ -40,10 +40,10 @@ class CompleteBusinessProfilePrompt {
   static String _snoozeKey(String userId) =>
       'business_profile_prompt_snooze_until_$userId';
 
-  static Future<void> maybeShow(BuildContext context, {bool force = false}) async {
+  static Future<bool> maybeShow(BuildContext context, {bool force = false}) async {
     final fromSignup = showAfterSignup || force;
     showAfterSignup = false;
-    if (_shownThisSession && !fromSignup) return;
+    if (_shownThisSession && !fromSignup) return false;
 
     final bloc = context.read<ProfileBloc>();
     ProfileEntity? profile = bloc.state.profile;
@@ -54,11 +54,11 @@ class CompleteBusinessProfilePrompt {
             .firstWhere((p) => p != null)
             .timeout(const Duration(seconds: 12));
       } catch (_) {
-        return;
+        return false;
       }
     }
-    if (profile == null || !isIncomplete(profile)) return;
-    if (!context.mounted) return;
+    if (profile == null || !isIncomplete(profile)) return false;
+    if (!context.mounted) return false;
 
     final store = HiveCacheStore();
     if (!fromSignup) {
@@ -68,12 +68,21 @@ class CompleteBusinessProfilePrompt {
           _snoozeKey(profile.id),
         );
         final until = raw == null ? null : DateTime.tryParse(raw);
-        if (until != null && DateTime.now().isBefore(until)) return;
+        if (until != null && DateTime.now().isBefore(until)) return false;
       } catch (_) {}
     }
 
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     _shownThisSession = true;
+
+    // Once per 24 hours, whatever the user chooses.
+    try {
+      await store.set(
+        AppCacheBoxes.authBox,
+        _snoozeKey(profile.id),
+        DateTime.now().add(const Duration(hours: 24)).toIso8601String(),
+      );
+    } catch (_) {}
 
     final goNow = await showModalBottomSheet<bool>(
       context: context,
@@ -82,21 +91,12 @@ class CompleteBusinessProfilePrompt {
       builder: (_) => const _PromptSheet(),
     );
 
-    if (goNow == true) {
-      if (context.mounted) {
-        await Navigator.of(
-          context,
-        ).pushNamed(AppRoutes.editBusinessInfo, arguments: profile);
-      }
-    } else {
-      try {
-        await store.set(
-          AppCacheBoxes.authBox,
-          _snoozeKey(profile.id),
-          DateTime.now().add(const Duration(days: 1)).toIso8601String(),
-        );
-      } catch (_) {}
+    if (goNow == true && context.mounted) {
+      await Navigator.of(
+        context,
+      ).pushNamed(AppRoutes.editBusinessInfo, arguments: profile);
     }
+    return true;
   }
 }
 

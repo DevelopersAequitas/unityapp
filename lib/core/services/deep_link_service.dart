@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -397,6 +397,28 @@ class DeepLinkService with WidgetsBindingObserver {
       return;
     }
 
+    // ── Special Case: Leadership Selection Deep Links ──
+    final lowerPath = uri.path.toLowerCase();
+    if (lowerPath.contains('/leadership/') || lowerPath.contains('/candidate/votes')) {
+      final nav = navigatorKey.currentState ?? Navigator.of(context);
+      final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+      final lastId = segments.isNotEmpty ? segments.last : '';
+      if (lowerPath.contains('/leadership/creative/') && lastId.isNotEmpty) {
+        nav.pushNamed(AppRoutes.leadershipTracker, arguments: {'nominationId': lastId});
+        return;
+      }
+      if (lowerPath.contains('/leadership/form-2/') && lastId.isNotEmpty) {
+        nav.pushNamed(AppRoutes.leadershipForm2, arguments: {'nominationId': lastId});
+        return;
+      }
+      if (lowerPath.contains('/candidate/votes')) {
+        nav.pushNamed(AppRoutes.leadershipHub);
+        return;
+      }
+      nav.pushNamed(AppRoutes.leadershipHub);
+      return;
+    }
+
     // ── Special Case: Speed Networking Live Activity / Sticky Notification Deep Link ──
     final isSpeedCollabLink =
         uri.host.toLowerCase() == 'speed-collaboration' ||
@@ -408,14 +430,10 @@ class DeepLinkService with WidgetsBindingObserver {
           (uri.queryParameters['event_id'] ?? uri.queryParameters['id'] ?? '')
               .trim();
       final nav = navigatorKey.currentState ?? Navigator.of(context);
-      if (eventId.isNotEmpty) {
-        nav.pushNamed(
-          AppRoutes.speedNetworkingEventDetails,
-          arguments: {'eventId': eventId},
-        );
-      } else {
-        nav.pushNamed(AppRoutes.speedNetworkingLobby);
-      }
+      nav.pushNamed(
+        AppRoutes.speedNetworkingLobby,
+        arguments: eventId.isNotEmpty ? {'eventId': eventId} : null,
+      );
       return;
     }
 

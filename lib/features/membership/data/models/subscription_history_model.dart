@@ -33,7 +33,8 @@ class SubscriptionHistoryModel extends SubscriptionHistoryEntity {
       startsAt: parseDate(json['starts_at']),
       endsAt: parseDate(json['ends_at']),
       status: json['status']?.toString() ?? 'active',
-      isCirclePayment: json['is_circle_payment'] == true ||
+      isCirclePayment:
+          json['is_circle_payment'] == true ||
           json['circle_payment']?.toString().toLowerCase() == 'yes',
     );
   }
