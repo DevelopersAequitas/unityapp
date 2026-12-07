@@ -40,10 +40,15 @@ class HighlightsGridCard extends StatelessWidget {
             children: [
               _buildIconBadge(isDark),
               const SizedBox(height: 5),
+              // Dense 4-column grid: the label box only fits two lines at
+              // the default text size, so cap system font scaling here to
+              // avoid clipped descenders and mid-word breaks.
               SizedBox(
                 height: 28,
                 child: Center(
-                  child: Text(
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.0,
+                    child: Text(
                     item.title,
                     style: AppTypography.labelSmall.copyWith(
                       color: isDark
@@ -57,6 +62,7 @@ class HighlightsGridCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ),

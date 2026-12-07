@@ -8,6 +8,7 @@ import '../../../../core/datasources/location_remote_datasource.dart';
 import '../../../../core/models/city_entity.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/profile_photo_verification_service.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
 import '../../../../core/widgets/city_picker_sheet.dart';
@@ -57,6 +58,9 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
   String? _phoneVerificationToken;
   String? _emailVerificationToken;
   File? _profilePhotoFile;
+  String? _verifiedPhotoFileId;
+  bool _isVerifyingPhoto = false;
+  String? _photoError;
 
   final _remoteDataSource = AuthRemoteDataSourceImpl(dioClient: DioClient());
   late final LocationRemoteDataSource _locationDataSource =
@@ -321,26 +325,107 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
     }
   }
 
-  Future<void> _onContinuePhoto() async {
-    if (_profilePhotoFile != null) {
-      setState(() => _isRegistering = true);
-      try {
-        final profileRemote =
-            ProfileRemoteDataSourceImpl(dioClient: _remoteDataSource.dioClient);
-        final fileId =
-            await profileRemote.uploadFile(_profilePhotoFile!);
-        await profileRemote.updateProfile({
-          'profile_photo_file_id': fileId,
-        });
-      } catch (e) {
-        debugPrint('Profile photo upload error: $e');
-      } finally {
-        if (mounted) setState(() => _isRegistering = false);
-      }
+  Future<void> _onPhotoPicked(File? file) async {
+    if (file == null) {
+      setState(() {
+        _profilePhotoFile = null;
+        _verifiedPhotoFileId = null;
+        _isVerifyingPhoto = false;
+        _photoError = null;
+      });
+      return;
     }
 
-    if (!mounted) return;
-    setState(() => _currentStep = 6);
+    setState(() {
+      _profilePhotoFile = file;
+      _verifiedPhotoFileId = null;
+      _isVerifyingPhoto = true;
+      _photoError = null;
+    });
+
+    try {
+      final verification = await ProfilePhotoVerificationService(
+        dioClient: _remoteDataSource.dioClient,
+      ).verifyAndUploadProfilePhoto(file);
+
+      if (!mounted) return;
+      if (!verification.isValid || verification.fileId == null) {
+        setState(() {
+          _profilePhotoFile = null;
+          _verifiedPhotoFileId = null;
+          _isVerifyingPhoto = false;
+          _photoError = verification.reason;
+        });
+        AppSnackBar.showError(context, verification.reason);
+        return;
+      }
+
+      setState(() {
+        _verifiedPhotoFileId = verification.fileId;
+        _isVerifyingPhoto = false;
+        _photoError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _profilePhotoFile = null;
+        _verifiedPhotoFileId = null;
+        _isVerifyingPhoto = false;
+        _photoError = 'Could not verify photo. Please try another photo.';
+      });
+      AppSnackBar.showError(context, _photoError!);
+    }
+  }
+
+  Future<void> _onContinuePhoto() async {
+    if (_isVerifyingPhoto) return;
+    if (_profilePhotoFile == null) {
+      AppSnackBar.showError(
+        context,
+        'Please add a clear profile photo to continue.',
+      );
+      return;
+    }
+
+    setState(() => _isRegistering = true);
+    try {
+      String? fileId = _verifiedPhotoFileId;
+      if (fileId == null) {
+        final verification = await ProfilePhotoVerificationService(
+          dioClient: _remoteDataSource.dioClient,
+        ).verifyAndUploadProfilePhoto(_profilePhotoFile!);
+
+        if (!mounted) return;
+        if (!verification.isValid || verification.fileId == null) {
+          setState(() {
+            _profilePhotoFile = null;
+            _photoError = verification.reason;
+          });
+          AppSnackBar.showError(context, verification.reason);
+          return;
+        }
+        fileId = verification.fileId;
+      }
+
+      final profileRemote =
+          ProfileRemoteDataSourceImpl(dioClient: _remoteDataSource.dioClient);
+      await profileRemote.updateProfile({
+        'profile_photo_file_id': fileId,
+      });
+
+      if (!mounted) return;
+      setState(() => _currentStep = 6);
+    } catch (e) {
+      debugPrint('Profile photo verification/upload error: $e');
+      if (mounted) {
+        AppSnackBar.showError(
+          context,
+          'Could not save your photo. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isRegistering = false);
+    }
   }
 
   void _onSkipPhoto() {
@@ -401,7 +486,12 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
         _countryCode.startsWith('+') ? _countryCode : '+$_countryCode';
     final formattedPhone = '$cleanCode $digits';
 
-    return Scaffold(
+    return PopScope(
+      canPop: _currentStep <= 1,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: Scaffold(
       body: AuthAmbientBackground(
         child: SafeArea(
           child: ResponsiveContainer(
@@ -456,11 +546,12 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
                         ),
                       5 => RegStepProfilePhoto(
                           photoFile: _profilePhotoFile,
-                          onPhotoChanged: (f) =>
-                              setState(() => _profilePhotoFile = f),
+                          onPhotoChanged: _onPhotoPicked,
                           onNext: _onContinuePhoto,
                           onSkip: _onSkipPhoto,
                           isLoading: _isRegistering,
+                          isVerifying: _isVerifyingPhoto,
+                          errorText: _photoError,
                         ),
                       _ => RegStepLocation(
                           locationController: _cityController,
@@ -476,6 +567,7 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/services/profile_photo_verification_service.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../models/ai_category_suggestion_model.dart';
 import '../models/auth_response_model.dart';
@@ -97,6 +98,7 @@ abstract class AuthRemoteDataSource {
   Future<List<CategoryItemModel>> getSubcategories(dynamic parentId);
   Future<ReferralValidationModel> validateReferralCode(String code);
   Future<bool> validateToken(String token);
+  Future<void> logout(String token);
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -105,6 +107,25 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   AuthRemoteDataSourceImpl({required this.dioClient});
 
   Dio get _dio => dioClient.dio;
+
+  @override
+  Future<void> logout(String token) async {
+    // Share the transport, but bypass interceptors that reload the current
+    // account's token and environment or retry after an account switch.
+    const timeout = Duration(seconds: 10);
+    final client = Dio(
+      BaseOptions(
+        baseUrl: ApiEndpoints.baseUrl,
+        connectTimeout: timeout,
+        sendTimeout: timeout,
+        receiveTimeout: timeout,
+        followRedirects: false,
+        headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+        validateStatus: (status) => status == 204 || status == 401,
+      ),
+    )..httpClientAdapter = _dio.httpClientAdapter;
+    await client.post<void>(ApiEndpoints.logout);
+  }
 
   @override
   Future<void> requestOtp(String email) async {
@@ -816,6 +837,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final token =
           deviceToken ??
           await PushNotificationService.instance.getDeviceToken();
+      String? verifiedPhotoUrl;
+      if (photoUrl != null && photoUrl.trim().isNotEmpty) {
+        final check = await ProfilePhotoVerificationService(
+          dioClient: dioClient,
+        ).verifyPhotoUrl(photoUrl.trim());
+        if (check.isValid) {
+          verifiedPhotoUrl = photoUrl.trim();
+        }
+      }
       final response = await _dio.post(
         ApiEndpoints.googleLogin,
         data: {
@@ -826,7 +856,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             'server_auth_code': serverAuthCode,
           if (email != null && email.isNotEmpty) 'email': email,
           if (name != null && name.isNotEmpty) 'name': name,
-          if (photoUrl != null && photoUrl.isNotEmpty) 'photo_url': photoUrl,
+          if (verifiedPhotoUrl != null) 'photo_url': verifiedPhotoUrl,
           if (token != null && token.isNotEmpty) 'device_token': token,
           'platform': platform,
         },
@@ -870,6 +900,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final token =
           deviceToken ??
           await PushNotificationService.instance.getDeviceToken();
+      String? verifiedPhotoUrl;
+      if (photoUrl != null && photoUrl.trim().isNotEmpty) {
+        final check = await ProfilePhotoVerificationService(
+          dioClient: dioClient,
+        ).verifyPhotoUrl(photoUrl.trim());
+        if (check.isValid) {
+          verifiedPhotoUrl = photoUrl.trim();
+        }
+      }
       final response = await _dio.post(
         ApiEndpoints.facebookLogin,
         data: {
@@ -881,7 +920,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           if (firstName != null && firstName.isNotEmpty)
             'first_name': firstName,
           if (lastName != null && lastName.isNotEmpty) 'last_name': lastName,
-          if (photoUrl != null && photoUrl.isNotEmpty) 'photo_url': photoUrl,
+          if (verifiedPhotoUrl != null) 'photo_url': verifiedPhotoUrl,
           if (dob != null && dob.isNotEmpty) 'dob': dob,
           if (location != null && location.isNotEmpty) ...{
             'location': location,

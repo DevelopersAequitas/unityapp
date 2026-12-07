@@ -7,11 +7,17 @@ class ChatEmptyView extends StatelessWidget {
   final String title;
   final String subtitle;
 
+  /// Optional call to action shown under the message.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
   const ChatEmptyView({
     super.key,
     this.icon = Icons.chat_bubble_outline_rounded,
     required this.title,
     required this.subtitle,
+    this.actionLabel,
+    this.onAction,
   });
 
   @override
@@ -62,6 +68,24 @@ class ChatEmptyView extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 20),
+              OutlinedButton(
+                onPressed: onAction,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColor.primaryBlue,
+                  side: const BorderSide(color: AppColor.primaryBlue),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 10,
+                  ),
+                ),
+                child: Text(actionLabel!),
+              ),
+            ],
           ],
         ),
       ),

@@ -141,15 +141,16 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
       });
 
       final String message;
+      final actionWord = celebration.isWelcome ? 'Welcome congrats' : '${celebration.occasionLabel} wish';
       if (commentSent && dmSent) {
         message =
-            '${celebration.emoji} ${celebration.occasionLabel} wish commented & sent to ${celebration.targetName}!';
+            '${celebration.emoji} $actionWord commented & sent to ${celebration.targetName}!';
       } else if (commentSent) {
         message =
-            '${celebration.emoji} ${celebration.occasionLabel} wish commented on the post!';
+            '${celebration.emoji} $actionWord commented on the post!';
       } else {
         message =
-            '${celebration.emoji} ${celebration.occasionLabel} wish sent to ${celebration.targetName} in chat!';
+            '${celebration.emoji} $actionWord sent to ${celebration.targetName} in chat!';
       }
       AppSnackBar.showSuccess(context, message);
 
@@ -307,7 +308,9 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Wish ${celebration.targetName}',
+                    celebration.isWelcome
+                        ? 'Congratulate ${celebration.targetName}'
+                        : 'Wish ${celebration.targetName}',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -320,7 +323,9 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
                   Text(
                     celebration.hasTargetUserId
                         ? 'Comments with mention & sends a DM'
-                        : 'Comments a ${celebration.occasionLabel.toLowerCase()} wish on this post',
+                        : (celebration.isWelcome
+                            ? 'Comments a welcome message on this post'
+                            : 'Comments a ${celebration.occasionLabel.toLowerCase()} wish on this post'),
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w500,
@@ -378,7 +383,9 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
                             Text(
                               celebration.isBirthday
                                   ? 'Wish Birthday'
-                                  : 'Wish Anniversary',
+                                  : (celebration.isWelcome
+                                      ? 'Congrats'
+                                      : 'Wish Anniversary'),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11.5,

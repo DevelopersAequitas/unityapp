@@ -38,6 +38,7 @@ class ApiEndpoints {
   static const String syncMobileVersion = '/user/mobile-version';
 
   static const String login = '/auth/login';
+  static const String logout = '/auth/logout';
   static const String requestOtp = '/auth/request-otp';
   static const String verifyOtp = '/auth/verify-otp';
   static const String requestWhatsappOtp = '/auth/request-whatsapp-otp';

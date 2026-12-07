@@ -112,13 +112,29 @@ class NotificationTypeHelper {
     final now = DateTime.now();
     final difference = now.difference(date);
 
-    if (difference.inSeconds < 60) return 'Just now';
-    if (difference.inMinutes < 60) return '${difference.inMinutes}m ago';
-    if (difference.inHours < 24) return '${difference.inHours}h ago';
-    if (difference.inDays == 1) return 'Yesterday';
-    if (difference.inDays < 7) return '${difference.inDays}d ago';
-    if (difference.inDays < 30) return '${(difference.inDays / 7).floor()}w ago';
-    return '${date.day} ${_monthName(date.month)}';
+    // Match the Today / Yesterday / Earlier group headers: relative time
+    // only within today, clock time for yesterday, a date for older items.
+    final local = date.toLocal();
+    final today = DateTime(now.year, now.month, now.day);
+    final dayDiff =
+        today.difference(DateTime(local.year, local.month, local.day)).inDays;
+
+    if (dayDiff <= 0) {
+      if (difference.inSeconds < 60) return 'Just now';
+      if (difference.inMinutes < 60) return '${difference.inMinutes}m ago';
+      return '${difference.inHours}h ago';
+    }
+    if (dayDiff == 1) return _clockTime(local);
+    if (local.year == now.year) {
+      return '${local.day} ${_monthName(local.month)}';
+    }
+    return '${local.day} ${_monthName(local.month)} ${local.year % 100}';
+  }
+
+  static String _clockTime(DateTime t) {
+    final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final minute = t.minute.toString().padLeft(2, '0');
+    return '$hour:$minute ${t.hour < 12 ? 'AM' : 'PM'}';
   }
 
   static String _monthName(int month) {
@@ -131,7 +147,8 @@ class NotificationTypeHelper {
     if (date == null) return 'Earlier';
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final itemDate = DateTime(date.year, date.month, date.day);
+    final local = date.toLocal();
+    final itemDate = DateTime(local.year, local.month, local.day);
     final diff = today.difference(itemDate).inDays;
 
     if (diff == 0) return 'Today';
@@ -141,6 +158,7 @@ class NotificationTypeHelper {
 
   static String formatHeaderDateString(DateTime? date) {
     if (date == null) return '';
-    return '${date.day} ${_monthName(date.month)} ${date.year}';
+    final local = date.toLocal();
+    return '${local.day} ${_monthName(local.month)} ${local.year}';
   }
 }

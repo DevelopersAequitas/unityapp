@@ -26,7 +26,7 @@ class _IntroOnboardingScreenState extends State<IntroOnboardingScreen> {
           'Curated 1-on-1 video networking rounds—real conversations, zero cold DMs.',
     ),
     (
-      image: 'assets/onboarding/Polished Matches and Nearby Peers App UI.png',
+      image: 'assets/onboarding/Polished Matches and Nearby Peers App UI.jpg',
       title: 'Swipe to Match, Discover Nearby',
       description:
           'Swipe to match with verified peers or spot founders around you to meet.',

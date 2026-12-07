@@ -22,6 +22,8 @@ import '../../../highlights/presentation/bloc/highlights_state.dart';
 import '../../../membership/presentation/bloc/autopay_bloc.dart';
 import '../../../membership/presentation/bloc/autopay_event.dart';
 import '../../../shorts/presentation/screens/shorts_screen.dart';
+import '../../../peers/presentation/screens/my_peers_screen.dart';
+import '../../../circles/presentation/screens/circles_screen.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -83,7 +85,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+class _HomeScreenState extends State<HomeScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   final PageController _pageController = PageController();
@@ -96,6 +99,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _timelineConfigPollTimer;
   ReferralCampaignConfig? _referralConfig;
   bool _showReferralBadge = false;
+  // Floating buttons slide away while scrolling down the feed so they don't
+  // cover post actions, and come back on scroll up or near the top.
+  // Bottom nav + floating buttons hide on scroll down, return on scroll up.
+  // 0 = app bar, bottom nav and buttons fully shown, 1 = fully hidden.
+  // It follows the finger while scrolling and snaps on release. It drives
+  // transforms only (no setState, no relayout), so scrolling stays smooth.
+  late final AnimationController _barsHide;
+  static const double _barHeight = kToolbarHeight + 1;
   int _currentNavIndex = 0;
   bool _isSearching = false;
   bool _hasScrolledToTarget = false;
@@ -156,6 +167,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _barsHide = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
     _activeHighlightPostId = widget.highlightPostId;
     if (DeepLinkService.instance.shouldSuppressStartupPopups) {
       _hasQueuedOrDeepLinkEvent = true;
@@ -321,7 +336,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return;
       }
       SpeedCollaborationPromoOverlay.hasShownInSession = true;
-      await SpeedCollaborationPromoOverlay.show(context);
+      if (await SpeedCollaborationPromoOverlay.claimDailySlot() && mounted) {
+        await SpeedCollaborationPromoOverlay.show(context);
+      }
     }
 
     if (!mounted || _shouldSuppressStartupFlows) return;
@@ -411,8 +428,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         try {
           context.read<AutoPayBloc>().add(
-                const AutoPayLoadRequested(silent: true),
-              );
+            const AutoPayLoadRequested(silent: true),
+          );
         } catch (_) {}
       }
     }
@@ -518,6 +535,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _barsHide.dispose();
     DeepLinkService.instance.deepLinkActiveNotifier.removeListener(
       _onDeepLinkActivated,
     );
@@ -547,6 +565,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         homeBloc.add(const HomeFeedLoadMoreRequested());
       }
     }
+  }
+
+  /// Hides the bottom nav and floating buttons while scrolling down any
+  /// vertical list in the visible tab (feed, peers, circles) and brings
+  /// them back on scroll up or near the top.
+  /// Facebook-style: the bars move 1:1 with the scroll (down hides, up
+  /// shows), then snap fully open or closed when the scroll settles.
+  bool _onAnyScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical ||
+        _currentNavIndex == 4 ||
+        _isSearching) {
+      return false;
+    }
+    if (n is ScrollUpdateNotification) {
+      final delta = n.scrollDelta ?? 0;
+      if (delta == 0) return false;
+      if (_barsHide.isAnimating) _barsHide.stop();
+      var v = _barsHide.value + delta / _barHeight;
+      // Near the top the bars can never be more hidden than the distance
+      // scrolled, so they are always fully back at the very top.
+      final maxHide = n.metrics.pixels / _barHeight;
+      v = v.clamp(0.0, maxHide.clamp(0.0, 1.0));
+      if (v != _barsHide.value) _barsHide.value = v;
+    } else if (n is ScrollEndNotification) {
+      final v = _barsHide.value;
+      if (v > 0 && v < 1) {
+        _barsHide.animateTo(v >= 0.5 ? 1 : 0, curve: Curves.easeOutCubic);
+      }
+    }
+    return false;
   }
 
   void _onSearchChanged(String query) {
@@ -591,6 +639,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         context.read<HomeBloc>().add(const HomeSearchChanged(''));
       } else if (_currentNavIndex == 1) {
         context.read<PeersBloc>().add(const PeersSearchChanged(''));
+      } else if (_currentNavIndex == 3) {
+        context.read<CirclesBloc>().add(const CirclesSearchChanged(''));
       } else if (_currentNavIndex == 4) {
         context.read<HighlightsBloc>().add(const HighlightsSearchChanged(''));
       }
@@ -605,10 +655,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
       return;
     }
-    if (index == 1) {
-      Navigator.pushNamed(context, AppRoutes.peers);
-      return;
-    }
     if (index == 2) {
       Navigator.pushNamed(context, AppRoutes.highlights);
       return;
@@ -618,16 +664,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (circlesBloc.state.status == CirclesStatus.initial) {
         circlesBloc.add(const CirclesFetchRequested());
       }
-      Navigator.pushNamed(context, AppRoutes.circles);
-      return;
     }
-    setState(() => _currentNavIndex = index);
+    // Peers and Circles are tabs inside Home now (with their own top tab
+    // strip), so the bottom nav never leaves this screen.
+    setState(() {
+      _currentNavIndex = index;
+    });
+    _barsHide.value = 0;
     if (_pageController.hasClients) {
-      _pageController.animateToPage(
-        index,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-      );
+      // Jump (not animate) so the pages in between aren't built on the way.
+      _pageController.jumpToPage(index);
     }
     if (index == 4) {
       final highlightsBloc = context.read<HighlightsBloc>();
@@ -642,32 +688,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     String? searchQuery,
     int? circlesSubTab,
   }) {
-    if (tabIndex == 1) {
+    if (tabIndex == 1 && searchQuery != null && searchQuery.trim().isNotEmpty) {
+      // The Peers tab inside Home has no app bar (so no search box), so a
+      // peer search opens the full Peers screen, which shows the query.
       Navigator.pushNamed(
         context,
         AppRoutes.peers,
-        arguments: searchQuery != null ? {'searchQuery': searchQuery} : null,
-      );
-      return;
-    }
-    if (tabIndex == 3) {
-      final circlesBloc = context.read<CirclesBloc>();
-      if (circlesBloc.state.status == CirclesStatus.initial) {
-        circlesBloc.add(const CirclesFetchRequested());
-      }
-      if (circlesSubTab != null) {
-        circlesBloc.add(CirclesTabChanged(circlesSubTab));
-      }
-      Navigator.pushNamed(
-        context,
-        AppRoutes.circles,
-        arguments: circlesSubTab != null
-            ? {'initialTabIndex': circlesSubTab}
-            : null,
+        arguments: {'searchQuery': searchQuery},
       );
       return;
     }
     _onTabSelected(tabIndex);
+    if (tabIndex == 3 && circlesSubTab != null) {
+      context.read<CirclesBloc>().add(CirclesTabChanged(circlesSubTab));
+    }
   }
 
   void _handleBackPress() {
@@ -708,110 +742,196 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: Scaffold(
           backgroundColor: Colors.transparent,
           extendBody: true,
-          appBar: AppCommonBar(
-            title: _currentTitle,
-            showLogo: _currentNavIndex == 0,
-            backgroundColor: _currentNavIndex == 4 ? Colors.black : null,
-            foregroundColor: _currentNavIndex == 4 ? Colors.white : null,
-            showSearch: _currentNavIndex != 4,
-            showQr: _currentNavIndex != 4,
-            showChat: _currentNavIndex != 4,
-            showNotifications: _currentNavIndex != 4,
-            showProfile: _currentNavIndex != 4,
-            isSearching: _isSearching,
-            searchController: _searchController,
-            searchHint: _currentNavIndex == 4
-                ? 'Search shorts...'
-                : 'Search posts by name, content, category...',
-            onSearchTap: () => setState(() => _isSearching = true),
-            onSearchChanged: _onSearchChanged,
-            onSearchClose: _onSearchClose,
-            onNotificationsTap: () {
-              Navigator.of(context).pushNamed(AppRoutes.notifications);
-            },
-            onProfileTap: () {
-              Navigator.of(context).pushNamed(AppRoutes.profile);
-            },
-            actions: _currentNavIndex == 4
-                ? [
-                    GestureDetector(
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.editMediaPortfolio,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: AppColor.brandGradient,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColor.primaryBlue.withValues(
-                                alpha: 0.3,
-                              ),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.add_rounded,
-                              color: Colors.white,
-                              size: 13,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Upload Short',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                  ]
-                : null,
-          ),
-          bottomNavigationBar: HomeBottomNavBar(
-            selectedIndex: _currentNavIndex,
-            onItemSelected: _onTabSelected,
-            onCenterTap: () =>
-                Navigator.pushNamed(context, AppRoutes.highlights),
-            onCreateTap: () {
-              if (!OfflineGuard.check(context, actionName: 'create posts')) {
-                return;
-              }
-              Navigator.of(context).pushNamed(AppRoutes.createPost);
-            },
+          bottomNavigationBar: AnimatedBuilder(
+            animation: _barsHide,
+            builder: (context, child) => IgnorePointer(
+              ignoring: _barsHide.value > 0.5,
+              child: FractionalTranslation(
+                translation: Offset(0, _barsHide.value * 1.6),
+                child: child,
+              ),
+            ),
+            child: HomeBottomNavBar(
+              selectedIndex: _currentNavIndex,
+              onItemSelected: _onTabSelected,
+              onCenterTap: () =>
+                  Navigator.pushNamed(context, AppRoutes.highlights),
+              onCreateTap: () {
+                if (!OfflineGuard.check(context, actionName: 'create posts')) {
+                  return;
+                }
+                Navigator.of(context).pushNamed(AppRoutes.createPost);
+              },
+            ),
           ),
           floatingActionButton: _buildFloatingActionButtons(context),
-          body: ResponsiveContainer(
-            child: PageView(
-              controller: _pageController,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                _buildHomeFeedTab(),
-                const SizedBox.shrink(),
-                const SizedBox.shrink(),
-                const SizedBox.shrink(),
-                _KeepAliveTab(
-                  child: ShortsScreen(isVisible: _currentNavIndex == 4),
+          body: _buildCollapsingBody(
+            context,
+            NotificationListener<ScrollNotification>(
+              onNotification: _onAnyScroll,
+              child: ResponsiveContainer(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    _buildHomeFeedTab(),
+                    _KeepAliveTab(child: MyPeersScreen(embedded: true)),
+                    const SizedBox.shrink(),
+                    const _KeepAliveTab(child: CirclesScreen(embedded: true)),
+                    _KeepAliveTab(
+                      child: ShortsScreen(isVisible: _currentNavIndex == 4),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// App bar over the content; both slide up together while scrolling
+  /// down (transforms only, content is laid out once at full height) and
+  /// come back on scroll up. The status bar area always stays painted.
+  Widget _buildCollapsingBody(BuildContext context, Widget content) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isShorts = _currentNavIndex == 4;
+    final bg = isShorts
+        ? Colors.black
+        : (isDark ? AppColor.darkBackground : AppColor.lightBackground);
+    final top = MediaQuery.paddingOf(context).top;
+    return Stack(
+      children: [
+        Positioned(
+          top: top + _barHeight,
+          left: 0,
+          right: 0,
+          // Extra height that comes into view as the bar slides away.
+          bottom: -_barHeight,
+          child: AnimatedBuilder(
+            animation: _barsHide,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(0, -_barsHide.value * _barHeight),
+              child: child,
+            ),
+            child: RepaintBoundary(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: content,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: top,
+          left: 0,
+          right: 0,
+          height: _barHeight,
+          child: AnimatedBuilder(
+            animation: _barsHide,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(0, -_barsHide.value * _barHeight),
+              child: IgnorePointer(
+                ignoring: _barsHide.value > 0.5,
+                child: child,
+              ),
+            ),
+            child: RepaintBoundary(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: _buildAppBar(),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: (isShorts || isDark)
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: ColoredBox(color: bg),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAppBar() {
+    return AppCommonBar(
+      title: _currentTitle,
+      showLogo: _currentNavIndex == 0,
+      backgroundColor: _currentNavIndex == 4 ? Colors.black : null,
+      foregroundColor: _currentNavIndex == 4 ? Colors.white : null,
+      showSearch: _currentNavIndex != 4,
+      showQr: _currentNavIndex != 4,
+      showChat: _currentNavIndex != 4,
+      showNotifications: _currentNavIndex != 4,
+      showProfile: _currentNavIndex != 4,
+      isSearching: _isSearching,
+      searchController: _searchController,
+      searchHint: switch (_currentNavIndex) {
+        1 => 'Search peers by name, company, city...',
+        3 => 'Search circles...',
+        4 => 'Search shorts...',
+        _ => 'Search posts by name, content, category...',
+      },
+      onSearchTap: () => setState(() => _isSearching = true),
+      onSearchChanged: _onSearchChanged,
+      onSearchClose: _onSearchClose,
+      onNotificationsTap: () {
+        Navigator.of(context).pushNamed(AppRoutes.notifications);
+      },
+      onProfileTap: () {
+        Navigator.of(context).pushNamed(AppRoutes.profile);
+      },
+      actions: _currentNavIndex == 4
+          ? [
+              GestureDetector(
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.editMediaPortfolio),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: AppColor.brandGradient,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.3),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded, color: Colors.white, size: 13),
+                      SizedBox(width: 4),
+                      Text(
+                        'Upload Short',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ]
+          : null,
     );
   }
 
@@ -854,9 +974,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 cacheExtent: 3000.0,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  const SliverToBoxAdapter(
-                    child: ScheduledMaintenanceBanner(),
-                  ),
+                  const SliverToBoxAdapter(child: ScheduledMaintenanceBanner()),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1169,7 +1287,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     const createPostBtn = HomeCreateSpeedDialButton();
     const aiBotBtn = AiChatbotFloatingButton();
 
-    return Column(
+    final buttons = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -1198,6 +1316,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SizedBox(height: 12),
         createPostBtn,
       ],
+    );
+
+    return AnimatedBuilder(
+      animation: _barsHide,
+      builder: (context, child) {
+        final v = _barsHide.value;
+        return IgnorePointer(
+          ignoring: v > 0.5,
+          child: FractionalTranslation(
+            translation: Offset(0.35 * v, 0.25 * v),
+            child: Transform.scale(
+              scale: 1 - 0.15 * v,
+              alignment: Alignment.bottomRight,
+              child: Opacity(opacity: 1 - v, child: child),
+            ),
+          ),
+        );
+      },
+      child: RepaintBoundary(child: buttons),
     );
   }
 }

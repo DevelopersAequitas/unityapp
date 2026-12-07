@@ -320,6 +320,29 @@ class RegStepMobile extends StatelessWidget {
               ],
             ),
           ),
+        if (allowEmailSwitch && onToggleMode != null) ...[
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: isLoading ? null : onToggleMode,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                isEmailMode
+                    ? 'Continue with Mobile Number'
+                    : 'Continue with Email',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColor.primaryBlue,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,23 +374,7 @@ class RegStepMobile extends StatelessWidget {
           onPressed: isLoading ? null : onNext,
           showArrow: true,
         ),
-        if (allowEmailSwitch && onToggleMode != null) ...[
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton(
-              onPressed: isLoading ? null : onToggleMode,
-              child: Text(
-                isEmailMode
-                    ? 'Continue with Mobile Number'
-                    : 'Continue with Email',
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColor.primaryBlue,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ] else if (onSkip != null) ...[
+        if (onSkip != null) ...[
           const SizedBox(height: 8),
           Center(
             child: TextButton(

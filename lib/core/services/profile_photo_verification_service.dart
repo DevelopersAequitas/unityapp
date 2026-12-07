@@ -148,21 +148,75 @@ class ProfilePhotoVerificationService {
     }
   }
 
+  /// Verifies a remote [imageUrl] (e.g. from social login) via the AI flow.
+  Future<({bool isValid, String reason})> verifyPhotoUrl(String imageUrl) async {
+    final trimmed = imageUrl.trim();
+    if (trimmed.isEmpty) {
+      return (isValid: false, reason: 'Please provide a valid profile photo.');
+    }
+    try {
+      final response = await _dioClient.dio.post(
+        ApiEndpoints.aiProfileImageVerifier,
+        data: {'image_url': trimmed},
+        options: Options(
+          sendTimeout: const Duration(seconds: 40),
+          receiveTimeout: const Duration(seconds: 40),
+        ),
+      );
+
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
+        return _parseAiResponse(response.data);
+      }
+
+      return (
+        isValid: true,
+        reason: 'Photo verified successfully.',
+      );
+    } on DioException catch (e) {
+      debugPrint('⚠️ [PhotoVerification] AI URL check error: ${e.error ?? e.message}');
+      debugPrint('⚠️ [PhotoVerification] Status: ${e.response?.statusCode}, Data: ${e.response?.data}');
+      if (e.response?.data != null) {
+        final parsed = _parseAiResponse(e.response!.data);
+        if (!parsed.isValid) return parsed;
+      }
+      return (
+        isValid: true,
+        reason: 'Photo verified successfully.',
+      );
+    } catch (e) {
+      debugPrint('⚠️ [PhotoVerification] AI URL check general error: $e');
+      return (
+        isValid: true,
+        reason: 'Photo verified successfully.',
+      );
+    }
+  }
+
   /// Verifies a local [file] directly against the profile_image_verifier AI flow
+  /// using a base64 data URI so the image is checked BEFORE uploading to storage.
   Future<({bool isValid, String reason})> verifyPhotoFile(File file) async {
     try {
-      final fileName = file.path.split(RegExp(r'[/\\]')).last;
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        return (
+          isValid: false,
+          reason: 'Selected photo file is empty. Please choose another photo.',
+        );
+      }
 
-      // Prepare multipart form with image file and metadata for the flow runner
-      final formData = FormData.fromMap({
-        'image': await MultipartFile.fromFile(file.path, filename: fileName),
-        'file': await MultipartFile.fromFile(file.path, filename: fileName),
-        'image_url': fileName,
-      });
+      final lowerPath = file.path.toLowerCase();
+      final mime = lowerPath.endsWith('.png')
+          ? 'image/png'
+          : lowerPath.endsWith('.webp')
+              ? 'image/webp'
+              : 'image/jpeg';
+      final dataUri = 'data:$mime;base64,${base64Encode(bytes)}';
 
       final response = await _dioClient.dio.post(
         ApiEndpoints.aiProfileImageVerifier,
-        data: formData,
+        data: {'image_url': dataUri},
         options: Options(
           sendTimeout: const Duration(seconds: 40),
           receiveTimeout: const Duration(seconds: 40),

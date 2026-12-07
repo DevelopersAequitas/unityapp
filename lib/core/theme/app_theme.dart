@@ -20,6 +20,8 @@ class AppTheme {
         onSecondary: Colors.white,
         onSurface: AppColor.lightTextPrimary,
         outline: AppColor.lightBorder,
+        // Default is near-black; Material 3 tab bars and dividers use it.
+        outlineVariant: AppColor.lightBorder,
       ),
       textTheme:
           const TextTheme(
@@ -52,6 +54,8 @@ class AppTheme {
         onSecondary: Colors.white,
         onSurface: AppColor.darkTextPrimary,
         outline: AppColor.darkBorder,
+        // Default is near-black; Material 3 tab bars and dividers use it.
+        outlineVariant: AppColor.darkBorder,
       ),
       textTheme:
           const TextTheme(

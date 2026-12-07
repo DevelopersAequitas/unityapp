@@ -10,6 +10,7 @@ import '../../../../core/models/city_entity.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/deep_link_service.dart';
+import '../../../../core/services/profile_photo_verification_service.dart';
 import '../../../../core/utils/first_registration_paywall_manager.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
@@ -65,7 +66,10 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
   String? _selectedDob;
   CityEntity? _selectedCity;
   File? _profilePhotoFile;
+  String? _verifiedPhotoFileId;
   String? _remotePhotoUrl;
+  bool _isVerifyingPhoto = false;
+  String? _photoError;
 
   // 1: Name, 2: Birthday, 3: City/Location, 4: Mobile & Email, 5: OTP, 6: Profile Photo, 7: Company, 8: Category & Referral
   int _currentStep = 1;
@@ -120,12 +124,26 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       _locationController.text = su.location!.trim();
     }
     if (su.photoUrl != null && su.photoUrl!.trim().isNotEmpty) {
-      _remotePhotoUrl = su.photoUrl!.trim();
+      _verifyInitialSocialPhoto(su.photoUrl!.trim());
     }
 
     _persistSessionIfAvailable();
     _loadMainCategories();
     _loadReferralCode();
+  }
+
+  Future<void> _verifyInitialSocialPhoto(String url) async {
+    try {
+      final check = await ProfilePhotoVerificationService(
+        dioClient: _remoteDataSource.dioClient,
+      ).verifyPhotoUrl(url);
+      if (!mounted) return;
+      if (check.isValid) {
+        setState(() => _remotePhotoUrl = url);
+      } else {
+        setState(() => _remotePhotoUrl = null);
+      }
+    } catch (_) {}
   }
 
   Future<void> _persistSessionIfAvailable({String? phone}) async {
@@ -154,7 +172,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
           lastName: _editedLastName.isNotEmpty
               ? _editedLastName
               : (currentUser?.lastName ?? su.lastName),
-          avatarUrl: _remotePhotoUrl ?? currentUser?.avatarUrl ?? su.photoUrl,
+          avatarUrl: _remotePhotoUrl ?? currentUser?.avatarUrl,
           phone: phone ?? currentUser?.phone,
         );
         await localDataSource.saveAuthData(user: user, token: token);
@@ -460,26 +478,122 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     });
   }
 
+  Future<void> _onPhotoPicked(File? file) async {
+    if (file == null) {
+      setState(() {
+        _profilePhotoFile = null;
+        _verifiedPhotoFileId = null;
+        _isVerifyingPhoto = false;
+        _photoError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _profilePhotoFile = file;
+      _remotePhotoUrl = null;
+      _verifiedPhotoFileId = null;
+      _isVerifyingPhoto = true;
+      _photoError = null;
+    });
+
+    try {
+      final verification = await ProfilePhotoVerificationService(
+        dioClient: _remoteDataSource.dioClient,
+      ).verifyAndUploadProfilePhoto(file);
+
+      if (!mounted) return;
+      if (!verification.isValid || verification.fileId == null) {
+        setState(() {
+          _profilePhotoFile = null;
+          _verifiedPhotoFileId = null;
+          _isVerifyingPhoto = false;
+          _photoError = verification.reason;
+        });
+        AppSnackBar.showError(context, verification.reason);
+        return;
+      }
+
+      setState(() {
+        _verifiedPhotoFileId = verification.fileId;
+        _isVerifyingPhoto = false;
+        _photoError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _profilePhotoFile = null;
+        _verifiedPhotoFileId = null;
+        _isVerifyingPhoto = false;
+        _photoError = 'Could not verify photo. Please try another photo.';
+      });
+      AppSnackBar.showError(context, _photoError!);
+    }
+  }
+
   Future<void> _onContinuePhoto() async {
+    if (_isVerifyingPhoto) return;
     if (_profilePhotoFile != null) {
       setState(() => _isSavingPhoto = true);
       try {
+        String? fileId = _verifiedPhotoFileId;
+        if (fileId == null) {
+          final verification = await ProfilePhotoVerificationService(
+            dioClient: _remoteDataSource.dioClient,
+          ).verifyAndUploadProfilePhoto(_profilePhotoFile!);
+
+          if (!mounted) return;
+          if (!verification.isValid || verification.fileId == null) {
+            setState(() {
+              _profilePhotoFile = null;
+              _photoError = verification.reason;
+            });
+            AppSnackBar.showError(context, verification.reason);
+            return;
+          }
+          fileId = verification.fileId;
+        }
+
         final profileRemote = ProfileRemoteDataSourceImpl(
           dioClient: _remoteDataSource.dioClient,
         );
-        final fileId = await profileRemote.uploadFile(_profilePhotoFile!);
         await profileRemote.updateProfile({
           'profile_photo_file_id': fileId,
         });
       } catch (e) {
         debugPrint('[SocialRegistrationScreen] photo upload error: $e');
+        if (mounted) {
+          AppSnackBar.showError(
+            context,
+            'Could not save your photo. Please try again.',
+          );
+        }
+        return;
       } finally {
         if (mounted) setState(() => _isSavingPhoto = false);
       }
     } else if (_remotePhotoUrl != null && _remotePhotoUrl!.isNotEmpty) {
       setState(() => _isSavingPhoto = true);
-      await _updatePartialProfile({'photo_url': _remotePhotoUrl});
-      if (mounted) setState(() => _isSavingPhoto = false);
+      try {
+        final check = await ProfilePhotoVerificationService(
+          dioClient: _remoteDataSource.dioClient,
+        ).verifyPhotoUrl(_remotePhotoUrl!);
+        if (!mounted) return;
+        if (!check.isValid) {
+          setState(() => _remotePhotoUrl = null);
+          AppSnackBar.showError(context, check.reason);
+          return;
+        }
+        await _updatePartialProfile({'photo_url': _remotePhotoUrl});
+      } finally {
+        if (mounted) setState(() => _isSavingPhoto = false);
+      }
+    } else {
+      AppSnackBar.showError(
+        context,
+        'Please add a clear profile photo to continue.',
+      );
+      return;
     }
 
     if (!mounted) return;
@@ -511,6 +625,65 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       _isUpdatingStep = false;
       _currentStep = 8;
     });
+    _suggestSectorForSocialUser(company);
+  }
+
+  Future<void> _suggestSectorForSocialUser(String company) async {
+    try {
+      final descParts = <String>[
+        if (_editedFullName.isNotEmpty) 'Name: $_editedFullName',
+        if (_editedEmail.isNotEmpty) 'Email: $_editedEmail',
+        if (_editedLocation != null) 'Location: $_editedLocation',
+      ];
+      final suggestion = await _remoteDataSource.suggestCategory(
+        companyName: company,
+        description: descParts.isNotEmpty ? descParts.join('. ') : null,
+      );
+      if (!mounted || suggestion == null) return;
+      if (_mainCategories.isEmpty) {
+        await _loadMainCategories();
+      }
+      if (!mounted || _mainCategories.isEmpty) return;
+
+      CategoryItemEntity? matched;
+      final targetId = suggestion.mainCategoryId;
+      final targetName = suggestion.mainCategoryName.trim().toLowerCase();
+      if (targetId != null) {
+        for (final s in _mainCategories) {
+          if (s.id.toString() == targetId.toString()) {
+            matched = s;
+            break;
+          }
+        }
+      }
+      if (matched == null && targetName.isNotEmpty) {
+        for (final s in _mainCategories) {
+          final sName = s.name.trim().toLowerCase();
+          if (sName == targetName ||
+              sName.contains(targetName) ||
+              targetName.contains(sName)) {
+            matched = s;
+            break;
+          }
+        }
+      }
+      if (matched != null && mounted && _mainCategoryId == null) {
+        final newMainId = matched.id is int
+            ? matched.id as int
+            : int.tryParse(matched.id.toString());
+        setState(() {
+          _mainCategoryId = newMainId;
+          _mainCategoryName = matched!.name;
+        });
+        if (newMainId != null) {
+          _loadSubCategories(newMainId);
+        }
+        AppSnackBar.showInfo(
+          context,
+          'PG Genie suggests ${matched.name} as per your profile',
+        );
+      }
+    } catch (_) {}
   }
 
   Future<void> _pickMainCategory() async {
@@ -681,7 +854,12 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
         _countryCode.startsWith('+') ? _countryCode : '+$_countryCode';
     final formattedPhone = '$cleanCode $digits';
 
-    return Scaffold(
+    return PopScope(
+      canPop: _currentStep <= 1,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: Scaffold(
       body: AuthAmbientBackground(
         child: SafeArea(
           child: ResponsiveContainer(
@@ -739,17 +917,18 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
                       6 => RegStepProfilePhoto(
                           photoFile: _profilePhotoFile,
                           initialPhotoUrl: _remotePhotoUrl,
-                          onPhotoChanged: (f) => setState(() {
-                            _profilePhotoFile = f;
-                            if (f != null) _remotePhotoUrl = null;
-                          }),
+                          onPhotoChanged: _onPhotoPicked,
                           onRemovePhoto: () => setState(() {
                             _profilePhotoFile = null;
+                            _verifiedPhotoFileId = null;
                             _remotePhotoUrl = null;
+                            _photoError = null;
                           }),
                           onNext: _onContinuePhoto,
                           onSkip: _onSkipPhoto,
                           isLoading: _isSavingPhoto,
+                          isVerifying: _isVerifyingPhoto,
+                          errorText: _photoError,
                         ),
                       7 => RegStepCompany(
                           companyNameController: _companyNameController,
@@ -775,6 +954,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
