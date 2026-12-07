@@ -281,11 +281,8 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _handleStartupFlows() async {
-    // 0. If user left registration in the middle, navigate to Profile and stop
-    final isIncomplete = await _checkIncompleteProfileOnStartup();
-    if (isIncomplete) return;
-
-    // 0b. New user just completed profile/onboarding: show paywall directly (closable)
+    // 0. New user just registered: show the one-time paywall FIRST (offer flow
+    // when an offer exists, regular plans otherwise). Closable.
     if (mounted && ModalRoute.of(context)?.isCurrent == true) {
       final shouldShowPaywall =
           await FirstRegistrationPaywallManager.shouldPresentPaywall(context);
@@ -299,6 +296,10 @@ class _HomeScreenState extends State<HomeScreen>
         }
       }
     }
+
+    // 0b. If user left registration in the middle, navigate to Profile and stop
+    final isIncomplete = await _checkIncompleteProfileOnStartup();
+    if (isIncomplete) return;
 
     // 1. Dispatch pending push notification or deep link routes
     final hasPendingEvent = await DeepLinkService.instance
