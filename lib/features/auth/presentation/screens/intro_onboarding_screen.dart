@@ -32,7 +32,7 @@ class _IntroOnboardingScreenState extends State<IntroOnboardingScreen> {
           'Swipe to match with verified peers or spot founders around you to meet.',
     ),
     (
-      image: 'assets/onboarding/Impact Leaderboard App Showcase.png',
+      image: 'assets/onboarding/Business Deal Closed Showcase.jpg',
       title: 'Build Proof, Earn Recognition',
       description:
           'Earn verified testimonials, climb the leaderboard, and collect Peers Coins.',
