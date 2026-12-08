@@ -129,22 +129,6 @@ class SameBusinessAnotherCityFeedCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (onDismiss != null)
-                  GestureDetector(
-                    onTap: onDismiss,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: TimelineCardTheme.surfaceSubtle,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.close_rounded,
-                        size: 16,
-                        color: TimelineCardTheme.textMuted,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),

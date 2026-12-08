@@ -215,19 +215,6 @@ class CircleOpenCategoryFeedCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (onDismiss != null)
-                        GestureDetector(
-                          onTap: onDismiss,
-                          behavior: HitTestBehavior.opaque,
-                          child: Padding(
-                            padding: const EdgeInsets.all(4.0),
-                            child: Icon(
-                              Icons.close_rounded,
-                              size: 16,
-                              color: secondaryTextColor,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
 

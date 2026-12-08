@@ -2,8 +2,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/utils/media_url_utils.dart';
+import 'package:unity_app/features/asks/domain/entities/ask_flow_entity.dart';
+import 'package:unity_app/features/asks/domain/entities/ask_match_peer_entity.dart';
+import 'package:unity_app/features/asks/domain/entities/ask_submission_entity.dart';
+import 'package:unity_app/features/asks/domain/entities/ask_type_entity.dart';
 import 'package:unity_app/features/home/domain/entities/timeline_item_entity.dart';
 import 'package:unity_app/features/home/presentation/widgets/feed_cards/theme/timeline_card_theme.dart';
+import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 
 /// Wave 2 - Widget 05: Be the First to Reply (`L3 Help Card`)
 /// Focuses on unanswered asks older than 48 hours with a crimson pulsing indicator,
@@ -172,23 +177,72 @@ class _FirstToReplyFeedCardState extends State<FirstToReplyFeedCard>
     return '';
   }
 
-  void _openChatWithAsker(BuildContext context, {String? defaultMessage}) {
+  void _openCollaborationResponse(
+    BuildContext context, {
+    required String stance,
+  }) {
+    final askData = widget.askItem?.askData ?? const <String, dynamic>{};
+    final flowMap = askData['flow'] is Map ? askData['flow'] as Map : {};
+    final typeMap = askData['type'] is Map ? askData['type'] as Map : {};
+    final rawFlowCode =
+        (flowMap['code'] ?? askData['flow_code'] ?? 'collaboration')
+            .toString()
+            .trim();
+    final flowCode = rawFlowCode.isEmpty ? 'collaboration' : rawFlowCode;
+    final flowName = (flowMap['name'] ?? 'Find a Collaborator').toString();
+    final flow = AskFlowEntity(
+      id: (flowMap['id'] ?? flowCode).toString(),
+      code: flowCode,
+      name: flowName,
+      description: '',
+    );
+    final typeCode =
+        (typeMap['code'] ?? askData['type_code'] ?? 'general').toString();
+    final type = AskTypeEntity(
+      id: (typeMap['id'] ?? typeCode).toString(),
+      flowId: flow.id,
+      code: typeCode,
+      name: (typeMap['name'] ?? typeMap['label'] ?? flowName).toString(),
+    );
     final peerId = _resolvedAskerId;
-    if (peerId.isNotEmpty) {
-      Navigator.pushNamed(
-        context,
-        AppRoutes.directChat,
-        arguments: {
-          'peerId': peerId,
-          'peerName': _resolvedAskerName,
-          'initial_message':
-              defaultMessage ??
-              'Hi $_resolvedAskerName, I saw your ask on the Unity Timeline: "$_resolvedTitle"',
-        },
-      );
-    } else {
-      _openAskDetail(context);
-    }
+    final peerName = _resolvedAskerName;
+    final company = widget.companyName ?? widget.askItem?.author?.companyName;
+    final city = widget.city ?? widget.askItem?.author?.city;
+    final peer = AskMatchPeerEntity(
+      id: peerId,
+      name: peerName,
+      businessType: company ?? '',
+      location: city ?? '',
+      typeLabel: type.name,
+      isTypeMatched: true,
+      capitalLabel: '',
+      isCapitalMatched: true,
+      stageLabel: '',
+      isStageMatched: true,
+      peer: PeerEntity(
+        id: peerId,
+        displayName: peerName,
+        companyName: company,
+        city: city,
+        profilePhotoUrl:
+            widget.askerPhotoUrl ?? widget.askItem?.author?.profilePhotoUrl,
+      ),
+    );
+    final submission = AskSubmissionEntity(
+      flow: flow,
+      type: type,
+      goal: _resolvedTitle,
+    );
+
+    Navigator.of(context).pushNamed(
+      AppRoutes.askExpressInterest,
+      arguments: {
+        'peer': peer,
+        'submission': submission,
+        'askId': _resolvedAskId,
+        'initialStance': stance,
+      },
+    );
   }
 
   void _openAskDetail(BuildContext context) {
@@ -389,10 +443,9 @@ class _FirstToReplyFeedCardState extends State<FirstToReplyFeedCard>
                   width: double.infinity,
                   height: TimelineCardTheme.buttonHeight,
                   child: ElevatedButton.icon(
-                    onPressed: () => _openChatWithAsker(
+                    onPressed: () => _openCollaborationResponse(
                       context,
-                      defaultMessage:
-                          'Hi $_resolvedAskerName, I can help you with "$_resolvedTitle". Let\'s connect!',
+                      stance: 'can_help_directly',
                     ),
                     icon: const Icon(
                       Icons.handshake_rounded,
@@ -417,10 +470,9 @@ class _FirstToReplyFeedCardState extends State<FirstToReplyFeedCard>
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _openChatWithAsker(
+                        onPressed: () => _openCollaborationResponse(
                           context,
-                          defaultMessage:
-                              'Hi $_resolvedAskerName, I know someone in my network who can help with "$_resolvedTitle".',
+                          stance: 'know_someone',
                         ),
                         icon: const Icon(
                           Icons.share_outlined,
@@ -456,17 +508,20 @@ class _FirstToReplyFeedCardState extends State<FirstToReplyFeedCard>
                     const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _openChatWithAsker(context),
+                        onPressed: () => _openCollaborationResponse(
+                          context,
+                          stance: 'introduce_peer',
+                        ),
                         icon: const Icon(
                           Icons.chat_bubble_outline_rounded,
                           size: 16,
                           color: TimelineCardTheme.navy,
                         ),
                         label: const Text(
-                          'Let\'s Discuss',
+                          'I Can Introduce a Peer',
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 12,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             color: TimelineCardTheme.navy,
                           ),
