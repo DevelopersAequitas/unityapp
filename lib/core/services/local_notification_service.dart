@@ -45,9 +45,10 @@ class LocalNotificationService {
   static const String _channelDescription =
       'Real-time updates, messages, connections, and meeting alerts';
   static const String _soundName = 'peers_woodblock';
+  static const String _speedCollabLiveSoundName = 'speed_networking_started';
 
   static const String _speedCollabLiveChannelId =
-      'peers_speed_collab_live_channel';
+      'peers_speed_collab_live_channel_v2';
   static const String _speedCollabLiveChannelName = 'Speed Networking Live';
   static const String _speedCollabLiveChannelDescription =
       'Persistent live notification while a Speed Networking event is active';
@@ -127,7 +128,7 @@ class LocalNotificationService {
           description: _speedCollabLiveChannelDescription,
           importance: Importance.high,
           playSound: true,
-          sound: customSound,
+          sound: RawResourceAndroidNotificationSound(_speedCollabLiveSoundName),
           enableVibration: true,
           showBadge: true,
         ),
@@ -367,6 +368,9 @@ class LocalNotificationService {
       autoCancel: false,
       onlyAlertOnce: true,
       silent: silent,
+      sound: const RawResourceAndroidNotificationSound(
+        _speedCollabLiveSoundName,
+      ),
       // FLAG_ONGOING_EVENT (2) | FLAG_NO_CLEAR (32)
       additionalFlags: Int32List.fromList(<int>[2, 32]),
       color: const Color(0xFF1D4ED8),
@@ -395,13 +399,13 @@ class LocalNotificationService {
       ],
     );
 
-    const darwinDetails = DarwinNotificationDetails(
+    final darwinDetails = DarwinNotificationDetails(
       presentAlert: true,
       presentBanner: true,
       presentList: true,
       presentBadge: false,
-      presentSound: true,
-      sound: '$_soundName.wav',
+      presentSound: !silent && isLive,
+      sound: '$_speedCollabLiveSoundName.wav',
       interruptionLevel: InterruptionLevel.timeSensitive,
     );
 
