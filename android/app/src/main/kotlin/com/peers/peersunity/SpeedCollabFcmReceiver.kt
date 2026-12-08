@@ -1,5 +1,6 @@
-﻿package com.peers.peersunity
+package com.peers.peersunity
 
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -51,8 +52,23 @@ class SpeedCollabFcmReceiver : BroadcastReceiver() {
                 eventId = eventId,
                 title = title,
                 endTimeMs = endTimeMs,
-                silent = false
+                silent = isAppInForeground(context.applicationContext)
             )
+        }
+    }
+
+    private fun isAppInForeground(context: Context): Boolean {
+        return try {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                ?: return false
+            val procs = am.runningAppProcesses ?: return false
+            val pkg = context.packageName
+            procs.any {
+                it.processName == pkg &&
+                    it.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+            }
+        } catch (_: Exception) {
+            false
         }
     }
 

@@ -35,7 +35,7 @@ on:
 # One delivery per branch at a time; never cancel a release or patch midway.
 concurrency:
   group: shorebird-ios-${{ github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: false 
 
 permissions:
   contents: read
@@ -140,12 +140,36 @@ jobs:
           chmod 600 "$key_file"
           echo "ASC_KEY_PATH=$key_file" >> "$GITHUB_ENV"
 
+      - name: Sync widget extension version
+        if: github.ref_name == 'main'
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          build_name="${version%%+*}"
+          build_number="${version#*+}"
+          python3 - "$build_name" "$build_number" <<'PY'
+          import re, sys
+          build_name, build_number = sys.argv[1], sys.argv[2]
+          path = "ios/Runner.xcodeproj/project.pbxproj"
+          text = open(path, "r", encoding="utf-8").read()
+          def update_block(m):
+              block = m.group(0)
+              if "INFOPLIST_FILE = SpeedCollaborationWidget/Info.plist;" not in block:
+                  return block
+              block = re.sub(r"CURRENT_PROJECT_VERSION = [^;]+;", f"CURRENT_PROJECT_VERSION = {build_number};", block)
+              block = re.sub(r"MARKETING_VERSION = [^;]+;", f"MARKETING_VERSION = {build_name};", block)
+              return block
+          new_text = re.sub(r"buildSettings = \{.*?\};", update_block, text, flags=re.S)
+          open(path, "w", encoding="utf-8").write(new_text)
+          print(f"Synced SpeedCollaborationWidgetExtension to {build_name} ({build_number})")
+          PY
+
       - name: Shorebird release (unsigned archive)
         if: github.ref_name == 'main'
         run: |
           shorebird release ios \
             --flavor "$FLAVOR" \
             --target "$TARGET" \
+            --flutter-version=91f8bd75076e9c740aa13cf67eb9ec1a093f68f5 \
             --no-codesign
           if [ ! -d "$ARCHIVE_PATH" ]; then
             echo "::error::Expected archive not found at $ARCHIVE_PATH"
@@ -183,7 +207,7 @@ jobs:
             <key>method</key>
             <string>app-store-connect</string>
             <key>destination</key>
-            <string>export</string>
+            <string>upload</string>
             <key>signingStyle</key>
             <string>automatic</string>
             <key>teamID</key>
@@ -196,7 +220,9 @@ jobs:
           </plist>
           EOF
 
-      - name: Sign and export IPA
+      # Cloud-managed signing requires destination=upload (no local .p12 in Keychain)
+      # and uploads directly to App Store Connect / TestFlight.
+      - name: Sign and upload to TestFlight
         if: github.ref_name == 'main'
         run: |
           xcodebuild -exportArchive \
@@ -207,50 +233,6 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          ls -la "$IPA_DIR"
-
-      # Fail before uploading if a capability went missing during signing.
-      - name: Verify signed entitlements
-        if: github.ref_name == 'main'
-        run: |
-          ipa=$(ls "$IPA_DIR"/*.ipa | head -1)
-          work="$RUNNER_TEMP/ipa-check"
-          rm -rf "$work" && mkdir -p "$work"
-          unzip -q "$ipa" -d "$work"
-          app=$(find "$work/Payload" -maxdepth 1 -name '*.app' | head -1)
-          ents=$(codesign -d --entitlements - --xml "$app" 2>/dev/null)
-          echo "$ents" | plutil -p - || true
-          for key in aps-environment com.apple.developer.associated-domains com.apple.developer.applesignin; do
-            if ! echo "$ents" | grep -q "<key>$key</key>"; then
-              echo "::error::Signed IPA is missing the '$key' entitlement."
-              exit 1
-            fi
-          done
-          if ! echo "$ents" | grep -A1 '<key>aps-environment</key>' | grep -q 'production'; then
-            echo "::error::aps-environment is not 'production' in the signed IPA."
-            exit 1
-          fi
-          echo "IPA ipa=$(basename "$ipa") entitlements OK"
-          echo "IPA_PATH=$ipa" >> "$GITHUB_ENV"
-
-      - name: Upload release IPA
-        if: github.ref_name == 'main'
-        uses: actions/upload-artifact@v5
-        with:
-          name: app-${{ env.FLAVOR }}-ios-release-${{ steps.version.outputs.value }}
-          path: ${{ env.IPA_DIR }}/*.ipa
-          if-no-files-found: error
-          retention-days: 30
-
-      # Appears in TestFlight once Apple finishes processing (usually 10-30 min).
-      - name: Upload to TestFlight
-        if: github.ref_name == 'main'
-        run: |
-          xcrun altool --upload-app \
-            --type ios \
-            --file "$IPA_PATH" \
-            --apiKey "$ASC_KEY_ID" \
-            --apiIssuer "$ASC_ISSUER_ID"
 
       - name: Remove signing files
         if: always()

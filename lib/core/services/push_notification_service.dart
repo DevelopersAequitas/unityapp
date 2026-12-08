@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -560,7 +560,11 @@ class PushNotificationService {
 
         // Handle Speed Networking sticky live start / end triggers first
         final handledLive = await SpeedCollaborationLiveNotificationService
-            .handleRemoteLiveEventPayload(data);
+            .handleRemoteLiveEventPayload(
+              data,
+              suppressInAppSound:
+                  !kIsWeb && Platform.isIOS && message.notification != null,
+            );
         if (handledLive) return;
 
         if (shouldSuppressNotification(data)) {

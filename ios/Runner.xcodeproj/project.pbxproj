@@ -15,6 +15,7 @@
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		781F98822EC4A10000C636F2 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 781F98812EC4A10000C636F2 /* GoogleService-Info.plist */; };
 		781F98842EC4A20000C636F2 /* peers_woodblock.wav in Resources */ = {isa = PBXBuildFile; fileRef = 781F98832EC4A20000C636F2 /* peers_woodblock.wav */; };
+		781F98852EC4A20000C636F2 /* speed_networking_started.wav in Resources */ = {isa = PBXBuildFile; fileRef = 781F98862EC4A20000C636F2 /* speed_networking_started.wav */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
@@ -90,6 +91,7 @@
 		74E55486977E9A7160EC4647 /* Profile-prod.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Profile-prod.xcconfig"; path = "Flutter/Profile-prod.xcconfig"; sourceTree = "<group>"; };
 		781F98812EC4A10000C636F2 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		781F98832EC4A20000C636F2 /* peers_woodblock.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = peers_woodblock.wav; sourceTree = "<group>"; };
+		781F98862EC4A20000C636F2 /* speed_networking_started.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = speed_networking_started.wav; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
@@ -246,6 +248,7 @@
 				97C147021CF9000F007C117D /* Info.plist */,
 				781F98812EC4A10000C636F2 /* GoogleService-Info.plist */,
 				781F98832EC4A20000C636F2 /* peers_woodblock.wav */,
+				781F98862EC4A20000C636F2 /* speed_networking_started.wav */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
@@ -397,6 +400,7 @@
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				781F98822EC4A10000C636F2 /* GoogleService-Info.plist in Resources */,
 				781F98842EC4A20000C636F2 /* peers_woodblock.wav in Resources */,
+				781F98852EC4A20000C636F2 /* speed_networking_started.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
