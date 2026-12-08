@@ -35,11 +35,6 @@ class _NearMeScreenState extends State<NearMeScreen> {
   bool _showRadiusSelector = false;
   LatLng? _lastCenteredPosition;
 
-  // Live camera zoom; overlapping pins are fanned out by a pixel distance,
-  // so their spread is recomputed when the zoom settles at a new level.
-  double _cameraZoom = 13.0;
-  double _pendingZoom = 13.0;
-
   /// Marker icons that finished drawing, keyed by AvatarMarkerBuilder key.
   final Map<String, BitmapDescriptor> _avatarIcons = {};
   final Set<String> _pendingIcons = {};
@@ -213,12 +208,6 @@ class _NearMeScreenState extends State<NearMeScreen> {
                       myLocationButtonEnabled: false,
                       zoomControlsEnabled: false,
                       mapToolbarEnabled: false,
-                      onCameraMove: (pos) => _pendingZoom = pos.zoom,
-                      onCameraIdle: () {
-                        if ((_pendingZoom - _cameraZoom).abs() >= 0.25) {
-                          setState(() => _cameraZoom = _pendingZoom);
-                        }
-                      },
                       onMapCreated: (controller) {
                         if (!_mapController.isCompleted) {
                           _mapController.complete(controller);
@@ -481,8 +470,9 @@ class _NearMeScreenState extends State<NearMeScreen> {
       // Longitude degrees shrink with latitude; keep the ring round.
       final lngScale =
           1 / math.max(0.2, math.cos(origin.latitude * math.pi / 180));
-      // Degrees per logical pixel at the current zoom (Web Mercator).
-      final degPerDp = 360 / (256 * math.pow(2, _cameraZoom));
+      // Fixed street-level spread (~70m per ring) so overlapping pins stay
+      // pinned to their exact geographic position at every zoom level.
+      final degPerDp = 360 / (256 * math.pow(2, 17.0));
       const perRing = 8;
       for (int k = 0; k < idx.length; k++) {
         final ring = k ~/ perRing;

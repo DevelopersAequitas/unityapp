@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,7 +10,10 @@ import 'offers_state.dart';
 
 class OffersBloc extends Bloc<OffersEvent, OffersState> {
   OffersBloc({required this.dataSource}) : super(const OffersState()) {
-    on<OffersLoadRequested>(_onLoadRequested);
+    on<OffersLoadRequested>(
+      _onLoadRequested,
+      transformer: (events, mapper) => events.asyncExpand(mapper),
+    );
     on<OfferPlanSelected>(_onPlanSelected);
     on<OfferClaimRequested>(_onClaimRequested);
     on<OfferAuthorizationVerified>(_onAuthorizationVerified);
@@ -32,6 +36,12 @@ class OffersBloc extends Bloc<OffersEvent, OffersState> {
     return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20, 32)}';
   }
 
+  Future<bool> refreshEligibility() {
+    final result = Completer<bool>();
+    add(OffersLoadRequested(silent: true, eligibility: result));
+    return result.future;
+  }
+
   Future<void> _onLoadRequested(
     OffersLoadRequested event,
     Emitter<OffersState> emit,
@@ -48,6 +58,7 @@ class OffersBloc extends Bloc<OffersEvent, OffersState> {
     }
 
     List<OfferEntity> offers = state.offers;
+    var offersLoaded = false;
     MySubscriptionEntity? mySub = state.mySubscription;
 
     await Future.wait([
@@ -55,6 +66,7 @@ class OffersBloc extends Bloc<OffersEvent, OffersState> {
           .getOffers()
           .then((v) {
             offers = v;
+            offersLoaded = true;
           })
           .catchError((e) {
             if (e is OfferApiException && e.isAutopayDisabled) {
@@ -72,28 +84,19 @@ class OffersBloc extends Bloc<OffersEvent, OffersState> {
           }),
     ]);
 
-    String? nextSelectedPlanId = state.selectedPlanId;
-    if (offers.isNotEmpty) {
-      final offer = offers.first;
-      final stillValid =
-          nextSelectedPlanId != null &&
-          offer.eligiblePlans.any((p) => p.id == nextSelectedPlanId);
-      if (!stillValid) {
-        nextSelectedPlanId = offer.findPlan(offer.defaultRecurringPlanId)?.id;
-      }
-    } else {
-      nextSelectedPlanId = null;
-    }
-
-    emit(
-      state.copyWith(
-        status: OffersStatus.ready,
-        offers: offers,
-        selectedPlanId: nextSelectedPlanId,
-        clearSelectedPlanId: nextSelectedPlanId == null,
-        mySubscription: mySub,
-      ),
+    final next = state.copyWith(
+      status: OffersStatus.ready,
+      offers: offers,
+      mySubscription: mySub,
     );
+    final offer = next.primaryOffer;
+    final selection = offer?.findPlan(state.selectedPlanId)?.id;
+    final loaded = next.copyWith(
+      selectedPlanId: selection,
+      clearSelectedPlanId: selection == null,
+    );
+    emit(loaded);
+    event.eligibility?.complete(offersLoaded && loaded.hasClaimableOffer);
   }
 
   void _onPlanSelected(OfferPlanSelected event, Emitter<OffersState> emit) {

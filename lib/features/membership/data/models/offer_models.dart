@@ -49,7 +49,9 @@ class OfferEligiblePlanModel extends OfferEligiblePlanEntity {
     return OfferEligiblePlanModel(
       id: _asString(json['id']),
       name: _asString(json['name']),
-      recurringAmount: _asNum(json['recurring_amount']),
+      recurringAmount:
+          _asNullableNum(json['recurring_amount']) ??
+          (_asInt(json['recurring_amount_paise']) ?? 0) / 100,
       billingCycle: _asString(json['billing_cycle'], 'every month'),
       isDefault: _asBool(json['is_default'], false),
     );
@@ -113,6 +115,13 @@ class OfferModel extends OfferEntity {
               .toList()
         : const <OfferEligiblePlanModel>[];
 
+    final defaultPlan = json['default_recurring_plan'] is Map
+        ? (json['default_recurring_plan'] as Map).cast<String, dynamic>()
+        : null;
+    final introductoryPaise = _asInt(json['introductory_amount_paise']);
+    final introductoryAmount =
+        _asNullableNum(json['introductory_amount']) ??
+        (introductoryPaise ?? 0) / 100;
     final eligMap = (json['eligibility'] as Map?)?.cast<String, dynamic>();
 
     return OfferModel(
@@ -122,8 +131,9 @@ class OfferModel extends OfferEntity {
       description: _asNullableString(json['description']),
       offerType: _asString(json['offer_type'], 'introductory_subscription'),
       status: _asString(json['status'], 'active'),
-      introductoryAmount: _asNum(json['introductory_amount']),
-      introductoryAmountPaise: _asInt(json['introductory_amount_paise']) ?? 0,
+      introductoryAmount: introductoryAmount,
+      introductoryAmountPaise:
+          introductoryPaise ?? (introductoryAmount * 100).round(),
       currency: _asString(json['currency'], 'INR'),
       introductoryDuration: _asInt(json['introductory_duration']) ?? 1,
       durationUnit: _asString(json['duration_unit'], 'month'),
@@ -132,10 +142,16 @@ class OfferModel extends OfferEntity {
         '1 Month',
       ),
       defaultRecurringPlanId: _asNullableString(
-        json['default_recurring_plan_id'],
+        json['default_recurring_plan_id'] ?? defaultPlan?['id'],
       ),
-      defaultRecurringAmount: _asNum(json['default_recurring_amount']),
-      billingCycle: _asString(json['billing_cycle'], 'every month'),
+      defaultRecurringAmount:
+          _asNullableNum(json['default_recurring_amount']) ??
+          _asNullableNum(defaultPlan?['recurring_amount']) ??
+          (_asInt(defaultPlan?['recurring_amount_paise']) ?? 0) / 100,
+      billingCycle: _asString(
+        json['billing_cycle'] ?? defaultPlan?['billing_cycle'],
+        'every month',
+      ),
       nextBillingAmount: _asNullableNum(json['next_billing_amount']),
       nextBillingDate: _asNullableString(json['next_billing_date']),
       eligiblePlans: eligiblePlans,

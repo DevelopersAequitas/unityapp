@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 abstract class OffersEvent extends Equatable {
@@ -8,11 +10,12 @@ abstract class OffersEvent extends Equatable {
 }
 
 class OffersLoadRequested extends OffersEvent {
-  const OffersLoadRequested({this.silent = false});
+  const OffersLoadRequested({this.silent = false, this.eligibility});
   final bool silent;
+  final Completer<bool>? eligibility;
 
   @override
-  List<Object?> get props => [silent];
+  List<Object?> get props => [silent, eligibility];
 }
 
 class OfferPlanSelected extends OffersEvent {

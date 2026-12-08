@@ -26,27 +26,6 @@ enum _OfferStep { intro, choosePlan, success }
 class FirstOfferPaywallScreen extends StatefulWidget {
   const FirstOfferPaywallScreen({super.key});
 
-  /// Loads offers and returns true when there is an eligible offer to show.
-  static Future<bool> hasEligibleOffer(BuildContext context) async {
-    final bloc = context.read<OffersBloc>();
-    bloc.add(const OffersLoadRequested(silent: true));
-    try {
-      await bloc.stream
-          .firstWhere(
-            (s) =>
-                s.status == OffersStatus.ready ||
-                s.status == OffersStatus.error,
-          )
-          .timeout(const Duration(seconds: 6));
-    } catch (_) {}
-    final s = bloc.state;
-    final offer = s.primaryOffer;
-    return offer != null &&
-        offer.isEligible &&
-        offer.eligiblePlans.isNotEmpty &&
-        s.mySubscription?.hasLiveSubscription != true;
-  }
-
   @override
   State<FirstOfferPaywallScreen> createState() =>
       _FirstOfferPaywallScreenState();
@@ -197,186 +176,346 @@ class _FirstOfferPaywallScreenState extends State<FirstOfferPaywallScreen> {
   // ───────────────────────── Step 1: intro ─────────────────────────
 
   Widget _buildIntro(BuildContext context, OfferEntity offer, bool isDark) {
-    final textPri = isDark
-        ? AppColor.darkTextPrimary
-        : AppColor.lightTextPrimary;
-    final textSec = isDark
-        ? AppColor.darkTextSecondary
-        : AppColor.lightTextSecondary;
+    const blue = Color(0xFF0752F5);
+    const pink = Color(0xFFE90053);
+    const gradient = LinearGradient(colors: [blue, Color(0xFF6524B4), pink]);
+    final ink = isDark ? AppColor.darkTextPrimary : const Color(0xFF101943);
+    final muted = isDark ? AppColor.darkTextSecondary : const Color(0xFF535F75);
+    final link = isDark ? const Color(0xFF91B2FF) : blue;
     final intro = _money(offer.introductoryAmount, offer.currency);
-    final recurring = _money(offer.defaultRecurringAmount, offer.currency);
+    final duration = offer.introductoryDurationLabel;
+    final plan = offer.findPlan(offer.defaultRecurringPlanId);
+    final regularAmount = offer.defaultRecurringAmount > 0
+        ? offer.defaultRecurringAmount
+        : plan?.recurringAmount;
+    final months = _monthsInCycle(offer.billingCycle);
+    final monthly = regularAmount != null && months != null && months > 0
+        ? regularAmount / months
+        : null;
+    final renewal = offer.nextBillingAmount ?? regularAmount;
+    final renewalPrice = renewal == null
+        ? null
+        : _money(renewal, offer.currency);
+    final renewalCopy = renewalPrice != null && months == 1
+        ? 'The default plan renews at $renewalPrice/month. '
+              'You can choose another plan in the next step.'
+        : 'After that, your selected plan renews automatically at its regular price.';
+    final savings = _introSavings(offer, monthly);
+    final headline = AppTypography.displaySmall.copyWith(
+      color: ink,
+      fontSize: 22,
+      fontWeight: FontWeight.w800,
+      height: 1.12,
+    );
+    final body = AppTypography.bodyMedium.copyWith(color: muted, height: 1.4);
 
-    return Column(
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        _stepBar(
-          step: 1,
-          isDark: isDark,
-          leading: const SizedBox(width: 48),
-          trailing: IconButton(
-            tooltip: 'Close',
-            icon: const Icon(Icons.close_rounded),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
+        const Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 42,
+          child: IgnorePointer(child: CustomPaint(painter: _OfferWaves())),
         ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, c) => SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: c.maxHeight),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: AppColor.brandGradient,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColor.primaryBlue.withValues(
-                                alpha: 0.3,
-                              ),
-                              blurRadius: 24,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.workspace_premium_rounded,
-                          color: Colors.white,
-                          size: 42,
-                        ),
+        Column(
+          children: [
+            _stepBar(
+              step: 1,
+              isDark: isDark,
+              leading: const SizedBox(width: 48),
+              trailing: IconButton(
+                tooltip: 'Close',
+                style: IconButton.styleFrom(
+                  backgroundColor: blue.withValues(alpha: 0.08),
+                  foregroundColor: ink,
+                ),
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 30),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (constraints.maxHeight - 42).clamp(
+                        0.0,
+                        double.infinity,
                       ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: AppColor.brandGradient,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          offer.code.isNotEmpty ? offer.code : 'WELCOME OFFER',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColor.white,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        'Try ${offer.introductoryDurationLabel}\nPeers Premium',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.displaySmall.copyWith(
-                          color: textPri,
-                          fontWeight: FontWeight.w800,
-                          height: 1.15,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 20),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: AppColor.primaryBlue.withValues(alpha: 0.45),
-                            width: 1.4,
-                          ),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppColor.primaryBlue.withValues(
-                                alpha: isDark ? 0.16 : 0.07,
-                              ),
-                              AppColor.primaryPink.withValues(
-                                alpha: isDark ? 0.10 : 0.04,
-                              ),
-                            ],
-                          ),
-                        ),
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              intro,
-                              style: const TextStyle(
-                                fontSize: 48,
-                                fontWeight: FontWeight.w800,
-                                color: AppColor.primaryBlue,
-                                height: 1.1,
+                            Center(
+                              child: Container(
+                                width: 64,
+                                height: 64,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: gradient,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: blue.withValues(alpha: 0.22),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                child: const CustomPaint(
+                                  painter: _OfferCrown(),
+                                ),
                               ),
                             ),
-                            Text(
-                              'for ${offer.introductoryDurationLabel}',
-                              style: AppTypography.titleSmall.copyWith(
-                                color: textPri,
-                                fontWeight: FontWeight.w600,
+                            const SizedBox(height: 9),
+                            Center(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: gradient,
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 5,
+                                  ),
+                                  child: Text(
+                                    'WELCOME OFFER',
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.labelMedium.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 16),
                             Text(
-                              'then from $recurring ${offer.billingCycle}',
-                              style: AppTypography.bodySmall.copyWith(
-                                color: textSec,
+                              'Try $duration',
+                              style: headline,
+                              textAlign: TextAlign.center,
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text.rich(
+                                TextSpan(
+                                  text: 'Peers Global ',
+                                  children: [
+                                    TextSpan(
+                                      text: 'Pro',
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? const Color(0xFFFF87B2)
+                                            : const Color(0xFFA20C77),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                style: headline,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              offer.description?.trim().isNotEmpty == true
+                                  ? offer.description!.trim()
+                                  : 'Unlock the full power of the global business network.',
+                              style: body,
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 20),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    blue.withValues(alpha: 0.55),
+                                    pink.withValues(alpha: 0.43),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(1),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 14,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(21),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: isDark
+                                          ? const [
+                                              Color(0xFF19264D),
+                                              Color(0xFF2E1933),
+                                            ]
+                                          : const [
+                                              Color(0xFFEAF0FF),
+                                              Color(0xFFFFFBFD),
+                                              Color(0xFFFDE8F3),
+                                            ],
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        intro,
+                                        textAlign: TextAlign.center,
+                                        style: headline.copyWith(
+                                          color: link,
+                                          fontSize: 56,
+                                          height: 1.12,
+                                        ),
+                                      ),
+                                      Text(
+                                        'for $duration',
+                                        style: headline.copyWith(fontSize: 21),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      if (savings > 0 && monthly != null) ...[
+                                        const SizedBox(height: 9),
+                                        Wrap(
+                                          alignment: WrapAlignment.center,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 10,
+                                          runSpacing: 5,
+                                          children: [
+                                            Text(
+                                              '${_money(monthly, offer.currency)}/month',
+                                              semanticsLabel:
+                                                  'Regular plan equivalent ${_money(monthly, offer.currency)} per month',
+                                              style: body.copyWith(
+                                                decoration:
+                                                    TextDecoration.lineThrough,
+                                              ),
+                                            ),
+                                            DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFCFF8D9),
+                                                borderRadius:
+                                                    BorderRadius.circular(24),
+                                              ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 3,
+                                                    ),
+                                                child: Text(
+                                                  'Save $savings%',
+                                                  style: AppTypography
+                                                      .labelMedium
+                                                      .copyWith(
+                                                        color: const Color(
+                                                          0xFF075844,
+                                                        ),
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                      ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 13),
+                            Text(
+                              'Pay $intro for $duration. $renewalCopy',
+                              style: body,
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 20),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF124DD7),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size.fromHeight(52),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                              ),
+                              onPressed: () => _goTo(_OfferStep.choosePlan),
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 10,
+                                children: [
+                                  Text(
+                                    'Claim Offer · $intro',
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.titleMedium.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const Icon(Icons.arrow_forward_rounded),
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.of(context).pushReplacementNamed(
+                                    AppRoutes.membershipPaywall,
+                                    arguments: {'skipOffer': true},
+                                  ),
+                              child: Text(
+                                'See all membership plans',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: link,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: link,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      if (offer.description != null &&
-                          offer.description!.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          offer.description!,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.bodySmall.copyWith(
-                            color: textSec,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      const SizedBox(height: 6),
-                      _benefitList(textPri),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: Column(
-            children: [
-              _PrimaryButton(
-                label: 'Claim Offer · $intro',
-                onPressed: () => _goTo(_OfferStep.choosePlan),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pushReplacementNamed(
-                  AppRoutes.membershipPaywall,
-                  arguments: {'skipOffer': true},
-                ),
-                child: Text(
-                  'See all membership plans',
-                  style: AppTypography.labelMedium.copyWith(color: textSec),
-                ),
-              ),
-            ],
-          ),
+          ],
         ),
       ],
     );
   }
 
-  // ─────────────────────── Step 2: choose package ───────────────────────
+  int _introSavings(OfferEntity offer, num? monthly) {
+    final durationMonths = switch (offer.durationUnit.toLowerCase().trim()) {
+      'month' || 'months' => offer.introductoryDuration,
+      'year' || 'years' => offer.introductoryDuration * 12,
+      _ => 0,
+    };
+    final baseline = (monthly ?? 0) * durationMonths;
+    return baseline > offer.introductoryAmount
+        ? ((1 - offer.introductoryAmount / baseline) * 100).floor()
+        : 0;
+  }
 
   Widget _buildChoosePlan(
     BuildContext context,
@@ -385,17 +524,30 @@ class _FirstOfferPaywallScreenState extends State<FirstOfferPaywallScreen> {
     bool busy,
     bool isDark,
   ) {
-    final textPri = isDark
-        ? AppColor.darkTextPrimary
-        : AppColor.lightTextPrimary;
-    final textSec = isDark
-        ? AppColor.darkTextSecondary
-        : AppColor.lightTextSecondary;
-    final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final surface = isDark ? AppColor.darkSurface : AppColor.white;
+    const blue = Color(0xFF0752F5);
+    const pink = Color(0xFFE90067);
+    const brand = LinearGradient(colors: [blue, Color(0xFF6524B4), pink]);
+    final ink = isDark ? AppColor.darkTextPrimary : const Color(0xFF101943);
+    final muted = isDark ? AppColor.darkTextSecondary : const Color(0xFF535F75);
     final intro = _money(offer.introductoryAmount, offer.currency);
+    final duration = offer.introductoryDurationLabel;
+    final plans = [...offer.eligiblePlans]
+      ..sort((a, b) => (_cycleMonths(a) ?? 0).compareTo(_cycleMonths(b) ?? 0));
     final selected = state.selectedPlan;
-    final nextDate = _date(offer.nextBillingDate);
+    final regular = offer.defaultRecurringAmount > 0
+        ? offer.defaultRecurringAmount
+        : offer.findPlan(offer.defaultRecurringPlanId)?.recurringAmount;
+    final cycle = _monthsInCycle(offer.billingCycle);
+    final savings = _introSavings(
+      offer,
+      regular != null && cycle != null && cycle > 0 ? regular / cycle : null,
+    );
+    final title = AppTypography.displaySmall.copyWith(
+      color: ink,
+      fontSize: 23,
+      fontWeight: FontWeight.w800,
+    );
+    final body = AppTypography.bodyMedium.copyWith(color: muted, height: 1.35);
 
     return Column(
       children: [
@@ -407,102 +559,215 @@ class _FirstOfferPaywallScreenState extends State<FirstOfferPaywallScreen> {
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: busy ? null : () => _goTo(_OfferStep.intro),
           ),
-          trailing: const SizedBox(width: 48),
+          trailing: IconButton(
+            tooltip: 'Offer details',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: busy
+                ? null
+                : () => _showOfferDetails(context, offer, selected),
+          ),
         ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Choose your package',
-                  style: AppTypography.displaySmall.copyWith(
-                    color: textPri,
-                    fontWeight: FontWeight.w800,
-                  ),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 60,
+                        height: 60,
+                        padding: const EdgeInsets.all(13),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: brand,
+                        ),
+                        child: const CustomPaint(painter: _OfferCrown()),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      'Peers Global Pro',
+                      textAlign: TextAlign.center,
+                      style: title,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Choose a plan to continue after your $duration offer.',
+                      textAlign: TextAlign.center,
+                      style: body,
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          colors: isDark
+                              ? const [Color(0xFF19264D), Color(0xFF392039)]
+                              : const [Color(0xFFE6ECFF), Color(0xFFFBE6F1)],
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: brand,
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    child: Text(
+                                      duration.toLowerCase() == '1 month'
+                                          ? 'First Month Offer'
+                                          : 'Welcome Offer',
+                                      style: AppTypography.labelMedium.copyWith(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text('$intro for $duration', style: title),
+                              ],
+                            ),
+                          ),
+                          if (savings > 0) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              constraints: const BoxConstraints(minWidth: 56),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 9,
+                              ),
+                              decoration: const BoxDecoration(
+                                color: pink,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                'Save\n$savings%',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    Text(
+                      'Choose your plan',
+                      style: title.copyWith(fontSize: 18),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final plan in plans)
+                      _planTile(
+                        context,
+                        plan,
+                        offer,
+                        isSelected: selected?.id == plan.id,
+                        busy: busy,
+                        textPri: ink,
+                        textSec: muted,
+                        border: isDark
+                            ? AppColor.darkBorder
+                            : const Color(0xFFE0E3EC),
+                        surface: isDark ? AppColor.darkSurface : Colors.white,
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Pay $intro today for ${offer.introductoryDurationLabel}. '
-                  'After that your selected package continues with AutoPay.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: textSec,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                for (final plan in offer.eligiblePlans)
-                  _planTile(
-                    context,
-                    plan,
-                    offer,
-                    isSelected: selected?.id == plan.id,
-                    busy: busy,
-                    textPri: textPri,
-                    textSec: textSec,
-                    border: border,
-                    surface: surface,
-                  ),
-                const SizedBox(height: 6),
-                const SizedBox(height: 10),
-                if (selected != null)
-                  _timeline(
-                    today: intro,
-                    thenLabel: nextDate != null
-                        ? 'On $nextDate · ${_monthly(selected, offer.currency)}/month'
-                        : 'Then ${_monthly(selected, offer.currency)}/month',
-                    textPri: textPri,
-                    textSec: textSec,
-                    border: border,
-                  ),
-                const SizedBox(height: 16),
-              ],
+              ),
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: Column(
-            children: [
-              _PrimaryButton(
-                label: 'Start for $intro',
-                onPressed: (busy || selected == null)
-                    ? null
-                    : () => context.read<OffersBloc>().add(
-                        OfferClaimRequested(
-                          offerId: offer.id,
-                          selectedPlanId: selected.id,
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _PrimaryButton(
+                  label: 'Claim Offer · $intro',
+                  showArrow: true,
+                  onPressed: busy || selected == null
+                      ? null
+                      : () => context.read<OffersBloc>().add(
+                          OfferClaimRequested(
+                            offerId: offer.id,
+                            selectedPlanId: selected.id,
+                          ),
                         ),
-                      ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.lock_outline_rounded, size: 12, color: textSec),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      offer.termsText?.isNotEmpty == true
-                          ? offer.termsText!
-                          : 'Secure payment via Razorpay AutoPay',
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: textSec,
-                        fontSize: 10.5,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.lock_outline_rounded, size: 14, color: muted),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        'Secure payment via Razorpay AutoPay · Cancel anytime',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodySmall.copyWith(color: muted),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _showOfferDetails(
+    BuildContext context,
+    OfferEntity offer,
+    OfferEligiblePlanEntity? selected,
+  ) async {
+    final intro = _money(offer.introductoryAmount, offer.currency);
+    final nextDate = _date(offer.nextBillingDate);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Offer details'),
+        content: SingleChildScrollView(
+          child: Text(
+            [
+              'Pay $intro for the first ${offer.introductoryDurationLabel}.',
+              if (selected != null)
+                'Your selected plan renews automatically via Razorpay AutoPay. ${_billingCadence(selected)}.',
+              if (nextDate != null) 'Expected first renewal: $nextDate.',
+              if (offer.termsText?.trim().isNotEmpty == true)
+                offer.termsText!.trim()
+              else
+                'Cancel AutoPay in your membership settings before renewal.',
+            ].join('\n\n'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -568,172 +833,24 @@ class _FirstOfferPaywallScreenState extends State<FirstOfferPaywallScreen> {
     return pct >= 1 ? pct : null;
   }
 
-  String _billedLine(OfferEligiblePlanEntity plan, String currency) {
-    final m = _cycleMonths(plan);
-    final amount = _money(plan.recurringAmount, currency);
-    if (m == null) {
-      final c = plan.billingCycle.toLowerCase().trim();
-      final n =
-          int.tryParse(RegExp(r'(\d+)').firstMatch(c)?.group(1) ?? '') ?? 1;
-      final unit = c.contains('week')
-          ? 'week'
-          : (c.contains('day') ? 'day' : null);
-      if (unit == null) return 'Billed $amount ${plan.billingCycle}';
-      return 'Billed $amount every ${n == 1 ? unit : '$n ${unit}s'}';
-    }
-    if (m == 1) return 'Billed $amount every month';
-    return 'Billed $amount every ${m % 12 == 0 ? (m == 12 ? 'year' : '${m ~/ 12} years') : '$m months'}';
-  }
-
-  static const List<String> _benefits = [
-    'Direct 1-on-1 chat with verified peers',
-    'Join exclusive peer circles',
-    'Online & offline global events',
-    'Post requirements & find business leads',
-    'Pro recognition badge across the network',
-  ];
-
-  Widget _benefitList(Color textPri) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final b in _benefits)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 1),
-                  child: Icon(
-                    Icons.check_circle_rounded,
-                    size: 18,
-                    color: Color(0xFF10B981),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    b,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: textPri,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  /// "How it works" timeline: today -> first renewal -> cancel anytime.
-  Widget _timeline({
-    required String today,
-    required String thenLabel,
-    required Color textPri,
-    required Color textSec,
-    required Color border,
-  }) {
-    Widget row(
-      IconData icon,
-      Color color,
-      String title,
-      String subtitle, {
-      bool last = false,
-    }) {
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: 28,
-              child: Column(
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: color.withValues(alpha: 0.14),
-                    ),
-                    child: Icon(icon, size: 15, color: color),
-                  ),
-                  if (!last)
-                    Expanded(child: Container(width: 1.5, color: border)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: last ? 0 : 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTypography.titleSmall.copyWith(
-                        color: textPri,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: textSec,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'How it works',
-          style: AppTypography.titleSmall.copyWith(
-            color: textPri,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 12),
-        row(
-          Icons.lock_open_rounded,
-          AppColor.primaryBlue,
-          'Today · $today',
-          'Premium access starts right away.',
-        ),
-        row(
-          Icons.autorenew_rounded,
-          const Color(0xFF7C3AED),
-          thenLabel,
-          'AutoPay starts for your selected package.',
-        ),
-        row(
-          Icons.cancel_outlined,
-          const Color(0xFF10B981),
-          'Cancel anytime',
-          'Stop AutoPay from your membership settings before the renewal date.',
-          last: true,
-        ),
-      ],
-    );
+  String _billingCadence(OfferEligiblePlanEntity plan) {
+    final months = _cycleMonths(plan);
+    if (months == 1) return 'Billed every month';
+    if (months == 12) return 'Billed every year';
+    if (months != null && months > 0) return 'Billed every $months months';
+    final cycle = plan.billingCycle.trim();
+    return cycle.isEmpty
+        ? 'Billing interval shown at checkout'
+        : 'Billed $cycle';
   }
 
   /// Months covered by one billing cycle, parsed from text such as
   /// "every month", "every 6 months", "every year".
-  int? _cycleMonths(OfferEligiblePlanEntity plan) {
-    final c = plan.billingCycle.toLowerCase();
+  int? _cycleMonths(OfferEligiblePlanEntity plan) =>
+      _monthsInCycle(plan.billingCycle);
+
+  int? _monthsInCycle(String billingCycle) {
+    final c = billingCycle.toLowerCase();
     final n = int.tryParse(RegExp(r'(\d+)').firstMatch(c)?.group(1) ?? '') ?? 1;
     if (c.contains('year')) return n * 12;
     if (c.contains('month')) return n;
@@ -741,24 +858,12 @@ class _FirstOfferPaywallScreenState extends State<FirstOfferPaywallScreen> {
     return null;
   }
 
-  String _monthly(OfferEligiblePlanEntity plan, String currency) {
-    final m = _cycleMonths(plan);
-    final value = m == null || m < 1
-        ? plan.recurringAmount
-        : plan.recurringAmount / m;
-    return _money(
-      value >= 100 ? value.round() : double.parse(value.toStringAsFixed(2)),
-      currency,
-    );
-  }
-
   String _planTitle(OfferEligiblePlanEntity plan) {
-    final m = _cycleMonths(plan);
-    if (m == null) return plan.name;
-    if (m == 1) return '1 Month';
-    if (m == 12) return '1 Year';
-    if (m % 12 == 0) return '${m ~/ 12} Years';
-    return '$m Months';
+    final months = _cycleMonths(plan);
+    if (months == null || months < 1) return plan.name;
+    if (months == 1) return 'Monthly Plan';
+    if (months == 12) return 'Annual Plan';
+    return '$months-Month Plan';
   }
 
   Widget _planTile(
@@ -772,127 +877,126 @@ class _FirstOfferPaywallScreenState extends State<FirstOfferPaywallScreen> {
     required Color border,
     required Color surface,
   }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: busy
-          ? null
-          : () {
-              HapticFeedback.selectionClick();
-              context.read<OffersBloc>().add(OfferPlanSelected(plan.id));
-            },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColor.primaryBlue.withValues(alpha: 0.06)
-              : surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppColor.primaryBlue : border,
-            width: isSelected ? 1.4 : 1,
+    final savings = _savings(plan, offer.eligiblePlans);
+    final months = _cycleMonths(plan);
+    final isMonthlyEquivalent = months != null && months > 0;
+    final amount = _money(
+      isMonthlyEquivalent
+          ? plan.recurringAmount / months
+          : plan.recurringAmount,
+      offer.currency,
+    );
+    final accent = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF91B2FF)
+        : const Color(0xFF0752F5);
+    final radius = BorderRadius.circular(12);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        selected: isSelected,
+        button: true,
+        child: Material(
+          color: isSelected ? accent.withValues(alpha: 0.08) : surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: isSelected ? accent : border),
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isSelected ? AppColor.white : Colors.transparent,
-                border: Border.all(
-                  color: isSelected
-                      ? AppColor.primaryBlue
-                      : textSec.withValues(alpha: 0.6),
-                  width: isSelected ? 5 : 1.5,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: busy
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    context.read<OffersBloc>().add(OfferPlanSelected(plan.id));
+                  },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
+                  Container(
+                    width: 19,
+                    height: 19,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected
+                            ? accent
+                            : textSec.withValues(alpha: 0.6),
+                        width: isSelected ? 6 : 1.4,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
                           _planTitle(plan),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: AppTypography.titleSmall.copyWith(
                             color: textPri,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                      ),
-                      if (_savings(plan, offer.eligiblePlans) != null) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFF059669,
-                            ).withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            'Save ${_savings(plan, offer.eligiblePlans)}%',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF059669),
-                            ),
+                        Text(
+                          _billingCadence(plan),
+                          style: AppTypography.bodySmall.copyWith(
+                            color: textSec,
                           ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 160),
-                    alignment: Alignment.topLeft,
-                    child: isSelected
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 3),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            text: amount,
+                            children: [
+                              if (isMonthlyEquivalent)
+                                const TextSpan(
+                                  text: '/month',
+                                  style: TextStyle(fontSize: 11),
+                                ),
+                            ],
+                          ),
+                          textAlign: TextAlign.end,
+                          style: AppTypography.titleSmall.copyWith(
+                            color: isSelected ? accent : textPri,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (savings != null)
+                          Container(
+                            margin: const EdgeInsets.only(top: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFCFF8D9),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                             child: Text(
-                              _billedLine(plan, offer.currency),
-                              style: AppTypography.bodySmall.copyWith(
-                                color: textSec,
-                                fontSize: 11,
+                              'Save $savings%',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: const Color(0xFF075844),
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text.rich(
-              TextSpan(
-                text: _monthly(plan, offer.currency),
-                style: AppTypography.titleSmall.copyWith(
-                  color: textPri,
-                  fontWeight: FontWeight.w800,
-                ),
-                children: [
-                  TextSpan(
-                    text: '/mo',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: textSec,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
+                          ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -928,7 +1032,7 @@ class _FirstOfferPaywallScreenState extends State<FirstOfferPaywallScreen> {
           ),
           const SizedBox(height: 22),
           Text(
-            "You're in! Welcome to Premium",
+            "You're in! Welcome to Peers Global Pro",
             textAlign: TextAlign.center,
             style: AppTypography.displaySmall.copyWith(
               color: textPri,
@@ -988,7 +1092,13 @@ class _FirstOfferPaywallScreenState extends State<FirstOfferPaywallScreen> {
 }
 
 class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.onPressed});
+  const _PrimaryButton({
+    required this.label,
+    required this.onPressed,
+    this.showArrow = false,
+  });
+
+  final bool showArrow;
 
   final String label;
   final VoidCallback? onPressed;
@@ -1007,13 +1117,82 @@ class _PrimaryButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            if (showArrow) ...[
+              const SizedBox(width: 9),
+              const Icon(Icons.arrow_forward_rounded, size: 21),
+            ],
+          ],
         ),
       ),
     );
   }
+}
+
+class _OfferCrown extends CustomPainter {
+  const _OfferCrown();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 40, size.height / 40);
+    final paint = Paint()..color = Colors.white;
+    canvas.drawPath(
+      Path()
+        ..moveTo(3, 14)
+        ..cubicTo(12, 23, 14, 21, 20, 5)
+        ..cubicTo(26, 21, 28, 23, 37, 14)
+        ..lineTo(32, 31)
+        ..quadraticBezierTo(20, 27, 8, 31)
+        ..close(),
+      paint,
+    );
+    for (final point in const [Offset(3, 14), Offset(20, 5), Offset(37, 14)]) {
+      canvas.drawCircle(point, 2.5, paint);
+    }
+    canvas.drawOval(const Rect.fromLTWH(8, 32, 24, 4), paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OfferCrown oldDelegate) => false;
+}
+
+class _OfferWaves extends CustomPainter {
+  const _OfferWaves();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0x301E4EF6), Color(0x24E90080)],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h * 0.34)
+        ..cubicTo(w * 0.19, -h * 0.3, w * 0.38, h, w * 0.53, h * 0.88)
+        ..cubicTo(w * 0.72, h * 0.8, w * 0.81, h * 0.04, w, h * 0.12)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close(),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_OfferWaves oldDelegate) => false;
 }

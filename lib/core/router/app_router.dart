@@ -84,7 +84,6 @@ import '../../features/circles/presentation/screens/circles_screen.dart';
 import '../../features/circles/presentation/screens/build_circle_screen.dart';
 import '../../features/circles/presentation/screens/circle_request_detail_screen.dart';
 import '../../features/circles/presentation/screens/join_request_status_screen.dart';
-import '../../features/membership/presentation/screens/first_offer_paywall_screen.dart';
 import '../../features/membership/presentation/screens/membership_paywall_entry.dart';
 import '../../features/testimonials/presentation/screens/add_testimonial_screen.dart';
 import '../../features/testimonials/presentation/screens/peer_testimonials_screen.dart';
@@ -1121,7 +1120,7 @@ class AppRouter {
         );
       case AppRoutes.firstOfferPaywall:
         return MaterialPageRoute(
-          builder: (_) => const FirstOfferPaywallScreen(),
+          builder: (_) => const MembershipPaywallEntry(),
           settings: settings,
         );
       case AppRoutes.membershipPaywall:

@@ -26,7 +26,19 @@ class OffersState extends Equatable {
   final String? errorMessage;
   final String? infoMessage;
 
-  OfferEntity? get primaryOffer => offers.isNotEmpty ? offers.first : null;
+  OfferEntity? get primaryOffer =>
+      offers
+          .where((offer) => offer.isEligible && offer.eligiblePlans.isNotEmpty)
+          .firstOrNull ??
+      offers.firstOrNull;
+
+  bool get hasClaimableOffer {
+    final offer = primaryOffer;
+    return offer != null &&
+        offer.isEligible &&
+        offer.eligiblePlans.isNotEmpty &&
+        mySubscription?.hasLiveSubscription != true;
+  }
 
   OfferEligiblePlanEntity? get selectedPlan =>
       primaryOffer?.findPlan(selectedPlanId);
