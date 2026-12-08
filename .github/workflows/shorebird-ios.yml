@@ -115,6 +115,7 @@ jobs:
             --flavor "$FLAVOR" \
             --target "$TARGET" \
             --release-version "${{ steps.version.outputs.value }}" \
+            --track=stable \
             --no-codesign
 
       # -------------------------------------------------------------- release

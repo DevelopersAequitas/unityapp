@@ -141,7 +141,8 @@ jobs:
           shorebird patch android \
             --flavor "$FLAVOR" \
             --target "$TARGET" \
-            --release-version "${{ steps.version.outputs.value }}"
+            --release-version "${{ steps.version.outputs.value }}" \
+            --track=stable
 
       - name: Upload release AAB
         if: github.ref_name == 'main'
