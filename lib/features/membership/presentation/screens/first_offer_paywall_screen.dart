@@ -20,7 +20,7 @@ enum _OfferStep { intro, choosePlan, success }
 
 /// One-time paywall shown to a brand-new user right after registration.
 ///
-/// Flow: intro ("Try 1 month premium at ₹X") -> choose package (the offer's
+/// Flow: intro ("Try 1 month Pro at ₹X") -> choose package (the offer's
 /// eligible plans) -> Razorpay AutoPay authorization -> success. Everything
 /// shown comes from `GET /offers`; nothing is hardcoded.
 class FirstOfferPaywallScreen extends StatefulWidget {

@@ -362,7 +362,7 @@ class RegStepMobile extends StatelessWidget {
               child: Text(
                 isEmailMode
                     ? 'By tapping Next, you agree to receive a verification code on your email.'
-                    : 'By tapping Next, you agree to receive official verification messages via WhatsApp and SMS.',
+                    : 'By tapping Next, you agree to receive verification messages via WhatsApp or email.',
                 style: AppTypography.bodySmall.copyWith(
                   color: textSecondary,
                   fontSize: 11,

@@ -87,6 +87,7 @@ class OffersBloc extends Bloc<OffersEvent, OffersState> {
     final next = state.copyWith(
       status: OffersStatus.ready,
       offers: offers,
+      offersConfirmed: offersLoaded,
       mySubscription: mySub,
     );
     final offer = next.primaryOffer;

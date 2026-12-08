@@ -1001,7 +1001,6 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   const SliverToBoxAdapter(child: AiChatbotHomeBanner()),
-                  const SliverToBoxAdapter(child: OfferNudgeBanner()),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.only(bottom: 16),

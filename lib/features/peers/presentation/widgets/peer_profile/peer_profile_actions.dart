@@ -31,6 +31,7 @@ class PeerProfileActions extends StatelessWidget {
         status == 'pending' ||
         status == 'requested' ||
         status == 'pending_sent';
+    const buttonHeight = 40.0;
     final isConnected =
         profile.isConnected || status == 'connected' || status == 'approved';
 
@@ -41,7 +42,7 @@ class PeerProfileActions extends StatelessWidget {
           // 1. Connect / Say Hi / Cancel Request (Gradient Background)
           Expanded(
             child: SizedBox(
-              height: 34,
+              height: buttonHeight,
               child: Container(
                 decoration: BoxDecoration(
                   gradient: isPending ? null : AppColor.brandGradient,
@@ -133,7 +134,7 @@ class PeerProfileActions extends StatelessWidget {
           // 2. Follow / Following (Gradient Border + Gradient Icon & Text)
           Expanded(
             child: SizedBox(
-              height: 34,
+              height: buttonHeight,
               child: Container(
                 decoration: BoxDecoration(
                   gradient: AppColor.brandGradient,
@@ -209,7 +210,7 @@ class PeerProfileActions extends StatelessWidget {
           // 3. Meeting Schedule (Gradient Background)
           Expanded(
             child: SizedBox(
-              height: 34,
+              height: buttonHeight,
               child: Container(
                 decoration: BoxDecoration(
                   gradient: AppColor.brandGradient,
@@ -291,7 +292,7 @@ class PeerProfileActions extends StatelessWidget {
           if (onBookmarkToggle != null) ...[
             const SizedBox(width: 6),
             SizedBox(
-              height: 34,
+              height: buttonHeight,
               width: 36,
               child: Container(
                 decoration: BoxDecoration(
