@@ -8,10 +8,7 @@ Future<OfferEntity?> loadPromotableOffer(BuildContext context) async {
   final bloc = context.read<OffersBloc?>();
   if (bloc == null) return null;
   try {
-    final eligible = await bloc.refreshEligibility().timeout(
-      const Duration(seconds: 8),
-      onTimeout: () => false,
-    );
+    final eligible = await bloc.refreshEligibility();
     return eligible && bloc.state.offersConfirmed && bloc.state.hasClaimableOffer
         ? bloc.state.primaryOffer
         : null;

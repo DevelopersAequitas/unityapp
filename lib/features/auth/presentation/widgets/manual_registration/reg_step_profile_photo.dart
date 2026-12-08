@@ -52,26 +52,31 @@ class RegStepProfilePhoto extends StatelessWidget {
     final hasRemotePhoto = photoFile == null && cleanRemoteUrl.isNotEmpty;
     final hasAnyPhoto = photoFile != null || hasRemotePhoto;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 24),
-        Text(
-          'Add a profile photo',
-          style: AppTypography.titleLarge.copyWith(
-            color: textPrimary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Help peers and community members recognize and connect with you easily.',
-          style: AppTypography.bodySmall.copyWith(
-            color: textSecondary,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        const SizedBox(height: 48),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: IntrinsicHeight(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 24),
+                Text(
+                  'Add a profile photo',
+                  style: AppTypography.titleLarge.copyWith(
+                    color: textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Help peers and community members recognize and connect with you easily.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: textSecondary,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 32),
 
         // Photo Picker Avatar
         Center(
@@ -253,6 +258,10 @@ class RegStepProfilePhoto extends StatelessWidget {
         ],
         const SizedBox(height: 8),
       ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

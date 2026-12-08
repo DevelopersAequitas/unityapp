@@ -59,7 +59,8 @@ class OffersBloc extends Bloc<OffersEvent, OffersState> {
 
     List<OfferEntity> offers = state.offers;
     var offersLoaded = false;
-    MySubscriptionEntity? mySub = state.mySubscription;
+    // A refresh must not carry a prior account's subscription into this check.
+    MySubscriptionEntity? mySub;
 
     await Future.wait([
       dataSource
@@ -81,7 +82,13 @@ class OffersBloc extends Bloc<OffersEvent, OffersState> {
           })
           .catchError((e) {
             debugPrint('[OffersBloc] getMySubscription error: $e');
-          }),
+          })
+          .timeout(
+            const Duration(seconds: 4),
+            onTimeout: () {
+              debugPrint('[OffersBloc] getMySubscription timed out');
+            },
+          ),
     ]);
 
     final next = state.copyWith(
@@ -89,6 +96,7 @@ class OffersBloc extends Bloc<OffersEvent, OffersState> {
       offers: offers,
       offersConfirmed: offersLoaded,
       mySubscription: mySub,
+      clearMySubscription: mySub == null,
     );
     final offer = next.primaryOffer;
     final selection = offer?.findPlan(state.selectedPlanId)?.id;

@@ -21,7 +21,7 @@ class OfferNudgeService {
   OfferNudgeService._();
 
   static const Duration bannerSnooze = Duration(days: 3);
-  static const Duration sheetCooldown = Duration(days: 4);
+  static const Duration sheetCooldown = Duration(hours: 24);
   static bool _sheetShownThisSession = false;
 
   static String? _userId(BuildContext context) {

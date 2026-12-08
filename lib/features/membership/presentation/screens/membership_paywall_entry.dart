@@ -30,10 +30,10 @@ class _MembershipPaywallEntryState extends State<MembershipPaywallEntry> {
 
   Future<bool> _resolve() async {
     try {
-      return await context.read<OffersBloc>().refreshEligibility().timeout(
-        const Duration(seconds: 8),
-        onTimeout: () => false,
-      );
+      // Wait for the authoritative offer response. A short UI timeout here
+      // could incorrectly send an eligible user to the regular paywall while
+      // the offer request is still completing.
+      return await context.read<OffersBloc>().refreshEligibility();
     } catch (_) {
       return false;
     }
