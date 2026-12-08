@@ -1,13 +1,13 @@
 # iOS delivery with Shorebird (prod flavor). Same branches as Android:
 #
 #   push to `main`          -> shorebird release ios  (new store build, IPA -> TestFlight)
-#   push to `patch-release` -> shorebird patch ios    (code push to an existing release)
+#   push to `develop`       -> shorebird patch ios    (code push to an existing release)
 #
 # Version rules (from pubspec.yaml `version:`), same as Android:
 #   - main:  bump the version (and build number) before merging. Shorebird refuses
 #            a second iOS release for an existing version, and App Store Connect
 #            rejects a build number it has already received.
-#   - patch-release: keep the SAME version as the release you are patching.
+#   - develop: keep the SAME version as the release you are patching.
 #
 # Signing: no certificates or provisioning profiles are stored in GitHub.
 # Shorebird builds an unsigned archive; Xcode then signs it at export with
@@ -50,7 +50,7 @@ env:
 jobs:
   ios:
     name: ${{ github.ref_name == 'main' && 'Release' || 'Patch' }} iOS (prod)
-    if: github.ref_name == 'main' || github.ref_name == 'patch-release'
+    if: github.ref_name == 'main' || github.ref_name == 'develop'
     runs-on: macos-15
     timeout-minutes: 90
     env:
@@ -109,7 +109,7 @@ jobs:
 
       # ---------------------------------------------------------------- patch
       - name: Shorebird patch
-        if: github.ref_name == 'patch-release'
+        if: github.ref_name == 'develop'
         run: |
           shorebird patch ios \
             --flavor "$FLAVOR" \
