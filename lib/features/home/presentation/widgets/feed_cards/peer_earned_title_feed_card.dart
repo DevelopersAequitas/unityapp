@@ -144,22 +144,6 @@ class _PeerEarnedTitleFeedCardState extends State<PeerEarnedTitleFeedCard> {
                   ],
                 ),
               ),
-              if (widget.onDismiss != null)
-                GestureDetector(
-                  onTap: widget.onDismiss,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 16,
-                      color: Colors.white60,
-                    ),
-                  ),
-                ),
             ],
           ),
 

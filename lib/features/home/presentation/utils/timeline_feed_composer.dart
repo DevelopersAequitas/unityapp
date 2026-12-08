@@ -407,67 +407,24 @@ class TimelineFeedComposer {
         !dismissedCardKeys.contains('card_matched_peer')) {
       final currentUserId = profile?.id ?? '';
       final seenPeerIds = <String>{};
+      final suggestedPeers = peers
+          .where(
+            (peer) =>
+                peer.id.isNotEmpty &&
+                peer.id != currentUserId &&
+                seenPeerIds.add(peer.id),
+          )
+          .take(5)
+          .toList(growable: false);
 
-      // 5A. Add real peers from PeersBloc
-      for (final p in peers) {
-        if (p.id.isNotEmpty && p.id != currentUserId && seenPeerIds.add(p.id)) {
-          peerCardsPool.add(
-            InterleavedFeedItem(
-              type: FeedSlotType.matchedPeer,
-              uniqueKey: 'card_matched_peer_${p.id}',
-              customWidget: MatchedPeerFeedCard(
-                peer: p,
-                peerId: p.id,
-                name: p.displayName,
-                designation: p.designation,
-                companyName: p.companyName,
-                city: p.city,
-                category: p.category,
-                impactScore: p.lifeImpactedCount,
-                isVerified: p.isVerified,
-                isPro: p.isPro,
-              ),
-            ),
-          );
-        }
-      }
-
-      // 5B. Extract real verified peer authors from loaded timeline posts
-      for (final post in posts) {
-        final author = post.author;
-        if (author == null || author.id.trim().isEmpty) continue;
-        if (author.id.trim() == currentUserId) continue; // don't recommend self
-        if (author.isGenie) continue; // don't recommend system account
-        if (seenPeerIds.add(author.id.trim())) {
-          final String domain =
-              (author.level4Category != null &&
-                  author.level4Category!.trim().isNotEmpty)
-              ? author.level4Category!.trim()
-              : (author.designation != null &&
-                        author.designation!.trim().isNotEmpty
-                    ? author.designation!.trim()
-                    : 'Verified Community Peer');
-
-          peerCardsPool.add(
-            InterleavedFeedItem(
-              type: FeedSlotType.matchedPeer,
-              uniqueKey: 'card_matched_peer_author_${author.id.trim()}',
-              customWidget: MatchedPeerFeedCard(
-                peerId: author.id.trim(),
-                name: author.displayName,
-                designation: author.designation,
-                companyName: author.companyName,
-                city: author.city,
-                profilePhotoUrl: author.profilePhotoUrl,
-                category: author.level4Category ?? domain,
-                impactScore: author.lifeImpactedCount,
-                isVerified: author.isVerified,
-                isPro: author.isPro,
-                matchReason: 'Recommended based on your network',
-              ),
-            ),
-          );
-        }
+      if (suggestedPeers.isNotEmpty) {
+        peerCardsPool.add(
+          InterleavedFeedItem(
+            type: FeedSlotType.matchedPeer,
+            uniqueKey: 'card_matched_peers_row',
+            customWidget: MatchedPeerFeedCard(peers: suggestedPeers),
+          ),
+        );
       }
     }
 
@@ -483,8 +440,7 @@ class TimelineFeedComposer {
         .where((p) => p.id.isNotEmpty && p.id != currentUserId)
         .toList();
 
-    // 01. Today's Featured Peer Business (Wave 1 | L2 Spotlight) - Disabled for now
-    /*
+    // 01. Today's Featured Peer Business (Wave 1 | L2 Spotlight)
     if (effectiveConfig.featuredPeerBusinessEnabled &&
         !dismissedCardKeys.contains('card_featured_business') &&
         eligiblePeers.isNotEmpty) {
@@ -516,7 +472,6 @@ class TimelineFeedComposer {
         );
       }
     }
-    */
 
     // 02. Welcome Newest Peers (Wave 1 | L1 Face rail)
     if (effectiveConfig.welcomeNewestPeersEnabled &&
@@ -589,8 +544,7 @@ class TimelineFeedComposer {
       }
     }
 
-    // 04. A Peer Earned a Title (Wave 1 | L8 Celebration) - Disabled for now
-    /*
+    // 04. A Peer Earned a Title (Wave 1 | L8 Celebration)
     if (effectiveConfig.peerEarnedTitleEnabled &&
         !dismissedCardKeys.contains('card_peer_title_earned') &&
         eligiblePeers.isNotEmpty) {
@@ -625,7 +579,6 @@ class TimelineFeedComposer {
         );
       }
     }
-    */
 
     // ── 7. 17 TIMELINE WIDGETS (Wave 2) ──────────────────────────────────────
 
@@ -848,8 +801,7 @@ class TimelineFeedComposer {
       );
     }
 
-    // 11. Meet a Peer on 1-on-1 Video (Wave 3 | L2 Spotlight) - Disabled for now
-    /*
+    // 11. Meet a Peer on 1-on-1 Video (Wave 3 | L2 Spotlight)
     if (effectiveConfig.meetPeerOnVideoEnabled &&
         !dismissedCardKeys.contains('card_meet_peer_on_video') &&
         eligiblePeers.isNotEmpty) {
@@ -882,7 +834,6 @@ class TimelineFeedComposer {
         );
       }
     }
-    */
 
     // 12. Meet Your Area Leaders (Wave 3 | L1 Face Rail) - 100% Real Community Peers
     if (effectiveConfig.meetAreaLeadersEnabled &&
@@ -931,8 +882,7 @@ class TimelineFeedComposer {
       }
     }
 
-    // 13. Message from the Founder (Wave 3 | L5 Founder Note) - Disabled for now
-    /*
+    // 13. Message from the Founder (Wave 3 | L5 Founder Note)
     if (effectiveConfig.messageFromFounderEnabled &&
         !dismissedCardKeys.contains('card_message_from_founder')) {
       final founderPost = posts.cast<TimelineItemEntity?>().firstWhere(
@@ -958,7 +908,6 @@ class TimelineFeedComposer {
         ),
       );
     }
-    */
 
     // 14. VyapaarJagat Story (Wave 3 | L2 Story Spotlight) - 100% Real Article Posts
     if (effectiveConfig.vyapaarJagatStoryEnabled &&
@@ -990,8 +939,7 @@ class TimelineFeedComposer {
       }
     }
 
-    // 15. Circle vs Circle Impact Tournament (Wave 3 | L6 Leaderboard) - Disabled for now
-    /*
+    // 15. Circle vs Circle Impact Tournament (Wave 3 | L6 Leaderboard)
     if (effectiveConfig.impactTournamentEnabled &&
         !dismissedCardKeys.contains('card_impact_tournament') &&
         circles.isNotEmpty) {
@@ -1039,7 +987,6 @@ class TimelineFeedComposer {
         );
       }
     }
-    */
 
     // 16. Peers Store Showcase (Wave 3 | L4 Product Grid) - 100% Real Store Products
     if (effectiveConfig.peersStoreShowcaseEnabled &&
@@ -1071,8 +1018,7 @@ class TimelineFeedComposer {
       );
     }
 
-    // 17. Someone Joined via Your Invite (Wave 3 | L8 Celebration) - Disabled for now
-    /*
+    // 17. Someone Joined via Your Invite (Wave 3 | L8 Celebration)
     if (effectiveConfig.inviteJoinedEnabled &&
         !dismissedCardKeys.contains('card_invite_joined') &&
         eligiblePeers.isNotEmpty) {
@@ -1103,7 +1049,22 @@ class TimelineFeedComposer {
         );
       }
     }
-    */
+
+    // These designs were retired from the mobile feed. Keep their config
+    // fields parseable for compatibility with older Admin Panel responses, but
+    // never render them in Home or the widget preview.
+    const retiredTimelineWidgets = {
+      FeedSlotType.featuredPeerBusiness,
+      FeedSlotType.peerEarnedTitle,
+      FeedSlotType.nextImpactTitle,
+      FeedSlotType.businessAnniversary,
+      FeedSlotType.meetPeerOnVideo,
+      FeedSlotType.meetAreaLeaders,
+      FeedSlotType.inviteJoined,
+    };
+    candidateCards.removeWhere(
+      (card) => retiredTimelineWidgets.contains(card.type),
+    );
 
     if (previewAllCards) {
       return candidateCards;

@@ -28,7 +28,7 @@ name: Shorebird Android
 
 on:
   push:
-    branches: [main, patch-release]
+    branches: [mai, patch-release]
   workflow_dispatch:
 
 # One delivery per branch at a time; never cancel a release or patch midway.
@@ -55,6 +55,11 @@ jobs:
       HAS_PLAY_ACCOUNT: ${{ secrets.PLAY_STORE_CONFIG_JSON != '' }}
 
     steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup
+          df -h
+
       - name: Checkout
         uses: actions/checkout@v5
 
@@ -127,7 +132,8 @@ jobs:
         run: |
           shorebird release android \
             --flavor "$FLAVOR" \
-            --target "$TARGET"
+            --target "$TARGET" \
+            --flutter-version=91f8bd75076e9c740aa13cf67eb9ec1a093f68f5
 
       - name: Shorebird patch
         if: github.ref_name == 'patch-release'

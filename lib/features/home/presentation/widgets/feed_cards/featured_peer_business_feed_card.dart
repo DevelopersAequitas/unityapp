@@ -187,22 +187,6 @@ class FeaturedPeerBusinessFeedCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (onDismiss != null)
-                      GestureDetector(
-                        onTap: onDismiss,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.4),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.close_rounded,
-                            size: 16,
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),

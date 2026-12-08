@@ -40,7 +40,7 @@ object SpeedCollabStickyHelper {
     private const val KEY_ALERTED_EVENT_ID = "alerted_event_id"
     private const val KEY_LAST_REPOST_MS = "last_repost_ms"
 
-    const val CHANNEL_ID = "peers_speed_collab_live_channel"
+    const val CHANNEL_ID = "peers_speed_collab_live_channel_v2"
     const val SILENT_CHANNEL_ID = "peers_speed_collab_live_silent"
     private const val CHANNEL_NAME = "Speed Networking Live"
     private const val SILENT_CHANNEL_NAME = "Speed Networking Live (Pinned)"
@@ -383,6 +383,10 @@ object SpeedCollabStickyHelper {
             context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
 
+        if (manager.getNotificationChannel("peers_speed_collab_live_channel") != null) {
+            manager.deleteNotificationChannel("peers_speed_collab_live_channel")
+        }
+
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
@@ -394,7 +398,7 @@ object SpeedCollabStickyHelper {
                 setShowBadge(true)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 val soundResId = context.resources.getIdentifier(
-                    "peers_woodblock",
+                    "speed_networking_started",
                     "raw",
                     context.packageName
                 )

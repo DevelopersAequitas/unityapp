@@ -19,12 +19,14 @@ class AskExpressInterestScreen extends StatefulWidget {
   final AskMatchPeerEntity peer;
   final AskSubmissionEntity submission;
   final String askId;
+  final String initialStance;
 
   const AskExpressInterestScreen({
     super.key,
     required this.peer,
     required this.submission,
     required this.askId,
+    this.initialStance = 'can_help_directly',
   });
 
   @override
@@ -62,6 +64,14 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
   @override
   void initState() {
     super.initState();
+    const supportedStances = {
+      'can_help_directly',
+      'know_someone',
+      'introduce_peer',
+    };
+    if (supportedStances.contains(widget.initialStance)) {
+      _stance = widget.initialStance;
+    }
     if (_isHelpFlow) {
       _timeline = 'This week';
     } else if (_isReferralFlow) {

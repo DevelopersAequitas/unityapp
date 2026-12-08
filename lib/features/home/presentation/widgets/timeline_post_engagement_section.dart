@@ -53,7 +53,7 @@ class TimelinePostEngagementSection extends StatelessWidget {
     // Resolve comments to display ("Comment by [User]: [text]" with avatar)
     final List<_CommentPreviewData> commentsToDisplay = [];
     if (item.latestComments.isNotEmpty) {
-      for (final c in item.latestComments.take(2)) {
+      for (final c in item.latestComments.take(1)) {
         final name = c.displayName.trim().isNotEmpty
             ? c.displayName.trim()
             : 'Member';
@@ -168,7 +168,7 @@ class TimelinePostEngagementSection extends StatelessWidget {
           const SizedBox(height: 4),
         ],
 
-        // ── Latest Comments Preview: [Avatar] Comment by [User]: [Comment text] ──
+        // Show one compact comment preview. The link below opens the full list.
         if (commentsToDisplay.isNotEmpty) ...[
           for (final comment in commentsToDisplay)
             GestureDetector(
@@ -179,7 +179,8 @@ class TimelinePostEngagementSection extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (comment.avatar != null && comment.avatar!.isNotEmpty) ...[
+                    if (comment.avatar != null &&
+                        comment.avatar!.isNotEmpty) ...[
                       ClipOval(
                         child: AppAvatar(
                           imageUrl: comment.avatar,
@@ -194,14 +195,6 @@ class TimelinePostEngagementSection extends StatelessWidget {
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: 'Comment by ',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: primaryTextColor,
-                              ),
-                            ),
-                            TextSpan(
                               text: comment.name,
                               style: TextStyle(
                                 fontSize: 12,
@@ -210,7 +203,7 @@ class TimelinePostEngagementSection extends StatelessWidget {
                               ),
                             ),
                             TextSpan(
-                              text: ': ${comment.text}',
+                              text: ' ${comment.text}',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w400,
@@ -219,7 +212,7 @@ class TimelinePostEngagementSection extends StatelessWidget {
                             ),
                           ],
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

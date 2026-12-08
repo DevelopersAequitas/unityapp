@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -69,6 +70,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   String? _pendingPushToStartToken;
   String? _pendingActivityUpdateToken;
   String? _pendingActivityUpdateEventId;
+  final AudioPlayer _liveSoundPlayer = AudioPlayer();
+  final Set<String> _playedLiveStartSoundEventIds = <String>{};
 
   /// Currently live Speed Networking event (null when no event is live).
   final ValueNotifier<SpeedNetworkingEventEntity?> liveEventNotifier =
@@ -334,6 +337,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
 
     if (event.isStartedByTime) {
       liveEventNotifier.value = event;
+      unawaited(_playLiveStartedVoiceOnce(event.id));
       await _showOrUpdateLiveSticky(
         eventId: event.id,
         title: cleanTitle,
@@ -390,6 +394,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   static Future<bool> handleRemoteLiveEventPayload(
     Map<String, dynamic> data, {
     bool isBackgroundIsolate = false,
+    bool suppressInAppSound = false,
   }) async {
     final type = (data['type'] ??
             data['notification_type'] ??
@@ -429,6 +434,14 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       final effectiveTitle =
           title.isNotEmpty ? title : 'Speed Networking';
 
+      if (!isBackgroundIsolate && eventId.isNotEmpty) {
+        if (suppressInAppSound) {
+          instance._playedLiveStartSoundEventIds.add(eventId);
+        } else {
+          unawaited(instance._playLiveStartedVoiceOnce(eventId));
+        }
+      }
+
       if (!kIsWeb && Platform.isIOS && !isBackgroundIsolate) {
         final startedLiveActivity = await instance._showOrUpdateIosLiveActivity(
           eventId: eventId,
@@ -446,6 +459,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
                 title: effectiveTitle,
                 endTime: endTime,
                 isBackgroundIsolate: false,
+                silent: instance._isAppInForeground,
               );
           instance._iosFallbackNotifiedEventId = eventId;
         }
@@ -462,6 +476,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
             title: effectiveTitle,
             endTime: endTime,
             isBackgroundIsolate: isBackgroundIsolate,
+            silent: !isBackgroundIsolate && instance._isAppInForeground,
           );
 
       if (!isBackgroundIsolate) {
@@ -495,6 +510,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   }) async {
     final endMs = endTime?.millisecondsSinceEpoch ?? 0;
     final isSameEvent = _activeNotificationEventId == eventId;
+    final transitionedToLive =
+        isSameEvent && _activeNotificationIsLive == false && isLive;
     final isSameDetails =
         isSameEvent &&
         _activeNotificationTitle == title &&
@@ -518,7 +535,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
             eventId: eventId,
             title: title,
             endTime: endTime,
-            silent: isSameEvent && !(isLive && _activeNotificationIsLive == false),
+            silent: _isAppInForeground || !isLive || (isSameEvent && !transitionedToLive),
             isLive: isLive,
             isRegistered: isRegistered,
           );
@@ -543,7 +560,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
               eventId: eventId,
               title: title,
               endTime: endTime,
-              silent: isSameEvent,
+              silent: _isAppInForeground || !isLive || (isSameEvent && !transitionedToLive),
               isLive: isLive,
               isRegistered: isRegistered,
             );
@@ -618,6 +635,23 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
+  /// Plays the "Speed networking has started!" voice alert once per live event
+  /// while the app is in the foreground.
+  Future<void> _playLiveStartedVoiceOnce(String eventId) async {
+    final cleanId = eventId.trim();
+    if (cleanId.isEmpty || kIsWeb || !_isAppInForeground) return;
+    if (!_playedLiveStartSoundEventIds.add(cleanId)) return;
+
+    try {
+      await _liveSoundPlayer.stop();
+      await _liveSoundPlayer.play(
+        AssetSource('sounds/speed_networking_started.mp3'),
+      );
+    } catch (e) {
+      debugPrint('[SpeedCollabLiveNotif] live sound play note: $e');
+    }
+  }
+
   /// Navigates to the active Speed Networking event or lobby.
   void openLiveEvent([BuildContext? explicitContext, String? explicitEventId]) {
     final nav = DeepLinkService.instance.navigatorKey.currentState ??
@@ -646,6 +680,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     _pollTimer?.cancel();
     _exactStartTimer?.cancel();
     _exactEndTimer?.cancel();
+    unawaited(_liveSoundPlayer.dispose());
     if (_isObserverRegistered) {
       WidgetsBinding.instance.removeObserver(this);
       _isObserverRegistered = false;
