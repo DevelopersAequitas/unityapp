@@ -1,12 +1,12 @@
 # Android delivery with Shorebird (prod flavor).
 #
 #   push to `main`    -> shorebird release android   (new store build, AAB)
-#   push to `develop` -> shorebird patch android     (code push to an existing release)
+#   push to `patch-release` -> shorebird patch android     (code push to an existing release)
 #
 # Version rules (from pubspec.yaml `version:`):
 #   - main:  bump the version before merging. Shorebird refuses to create a
 #            second Android release for a version that already exists.
-#   - develop: keep the SAME version as the release you are patching. The patch
+#   - patch-release: keep the SAME version as the release you are patching. The patch
 #            targets exactly that release.
 #
 # Required repository secrets (Settings > Secrets and variables > Actions):
@@ -28,7 +28,7 @@ name: Shorebird Android
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, patch-release]
   workflow_dispatch:
 
 # One delivery per branch at a time; never cancel a release or patch midway.
@@ -47,7 +47,7 @@ env:
 jobs:
   android:
     name: ${{ github.ref_name == 'main' && 'Release' || 'Patch' }} Android (prod)
-    if: github.ref_name == 'main' || github.ref_name == 'develop'
+    if: github.ref_name == 'main' || github.ref_name == 'patch-release'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -136,7 +136,7 @@ jobs:
             --flutter-version=91f8bd75076e9c740aa13cf67eb9ec1a093f68f5
 
       - name: Shorebird patch
-        if: github.ref_name == 'develop'
+        if: github.ref_name == 'patch-release'
         run: |
           shorebird patch android \
             --flavor "$FLAVOR" \

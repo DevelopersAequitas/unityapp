@@ -1,13 +1,13 @@
 # iOS delivery with Shorebird (prod flavor). Same branches as Android:
 #
 #   push to `main`          -> shorebird release ios  (new store build, IPA -> TestFlight)
-#   push to `develop`       -> shorebird patch ios    (code push to an existing release)
+#   push to `patch-release`       -> shorebird patch ios    (code push to an existing release)
 #
 # Version rules (from pubspec.yaml `version:`), same as Android:
 #   - main:  bump the version (and build number) before merging. Shorebird refuses
 #            a second iOS release for an existing version, and App Store Connect
 #            rejects a build number it has already received.
-#   - develop: keep the SAME version as the release you are patching.
+#   - patch-release: keep the SAME version as the release you are patching.
 #
 # Signing: no certificates or provisioning profiles are stored in GitHub.
 # Shorebird builds an unsigned archive; Xcode then signs it at export with
@@ -29,7 +29,7 @@ name: Shorebird iOS
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, patch-release]
   workflow_dispatch:
 
 # One delivery per branch at a time; never cancel a release or patch midway.
@@ -50,7 +50,7 @@ env:
 jobs:
   ios:
     name: ${{ github.ref_name == 'main' && 'Release' || 'Patch' }} iOS (prod)
-    if: github.ref_name == 'main' || github.ref_name == 'develop'
+    if: github.ref_name == 'main' || github.ref_name == 'patch-release'
     runs-on: macos-15
     timeout-minutes: 90
     env:
@@ -66,7 +66,7 @@ jobs:
         run: |
           XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
           if [ -n "$XCODE_APP" ]; then
-            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+            sudo xcode-select -s "$XCODE_APP/Contents/patch-releaseer"
           else
             echo "::warning::No Xcode 26.x found in /Applications; using default Xcode"
           fi
@@ -109,7 +109,7 @@ jobs:
 
       # ---------------------------------------------------------------- patch
       - name: Shorebird patch
-        if: github.ref_name == 'develop'
+        if: github.ref_name == 'patch-release'
         run: |
           shorebird patch ios \
             --flavor "$FLAVOR" \
