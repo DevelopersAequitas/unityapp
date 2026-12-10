@@ -9,6 +9,7 @@ class ProfileViewsResultModel extends ProfileViewsResultEntity {
     super.lastPage = 1,
     super.perPage = 20,
     super.total = 0,
+    super.isLocked = false,
   });
 
   factory ProfileViewsResultModel.fromJson(Map<String, dynamic> json) {
@@ -78,6 +79,7 @@ class ProfileViewsResultModel extends ProfileViewsResultEntity {
       lastPage: lastPg,
       perPage: perPg,
       total: totalCount,
+      isLocked: root['is_locked'] == true || json['is_locked'] == true,
     );
   }
 }

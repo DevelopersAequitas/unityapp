@@ -9,6 +9,9 @@ class ProfileViewsResultEntity extends Equatable {
   final int perPage;
   final int total;
 
+  /// Free plan: server hides viewer names and returns only the count.
+  final bool isLocked;
+
   const ProfileViewsResultEntity({
     required this.totalViews,
     required this.views,
@@ -16,6 +19,7 @@ class ProfileViewsResultEntity extends Equatable {
     this.lastPage = 1,
     this.perPage = 20,
     this.total = 0,
+    this.isLocked = false,
   });
 
   bool get hasMore => currentPage < lastPage;
@@ -28,5 +32,6 @@ class ProfileViewsResultEntity extends Equatable {
         lastPage,
         perPage,
         total,
+        isLocked,
       ];
 }

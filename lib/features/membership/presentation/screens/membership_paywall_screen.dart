@@ -31,6 +31,7 @@ import '../bloc/membership_state.dart';
 import '../bloc/offers_bloc.dart';
 import '../bloc/offers_event.dart';
 import '../bloc/offers_state.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import 'autopay_payments_screen.dart';
 import '../widgets/autopay_membership_section.dart';
 import '../widgets/manage_subscription_section.dart';
@@ -284,6 +285,52 @@ class _PaywallViewState extends State<_PaywallView>
     return list;
   }
 
+  /// Server-provided reason for being sent here (limit reached / members only).
+  Widget _buildUpgradeNotice(bool isDark) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final upgrade = args is Map
+        ? ActivityUpgradeInfo.tryParse(args['upgrade'])
+        : null;
+    if (upgrade == null) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColor.primaryBlue.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColor.primaryBlue.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (upgrade.title.isNotEmpty)
+            Text(
+              upgrade.title,
+              style: AppTypography.labelSmall.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isDark
+                    ? AppColor.darkTextPrimary
+                    : AppColor.lightTextPrimary,
+              ),
+            ),
+          if (upgrade.message.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                upgrade.message,
+                style: AppTypography.labelSmall.copyWith(
+                  color: isDark
+                      ? AppColor.darkTextSecondary
+                      : AppColor.lightTextSecondary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -373,6 +420,7 @@ class _PaywallViewState extends State<_PaywallView>
             } else if (state.status == MembershipStatus.verificationSuccess) {
               _isWaitingForPayment = false;
               _activeHostedPageId = null;
+              ActivityLimitsService.instance.refresh();
               AppSnackBar.showSuccess(
                 context,
                 '🎉 Membership payment confirmed! Welcome to Peers Pro.',
@@ -498,6 +546,7 @@ class _PaywallViewState extends State<_PaywallView>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const SizedBox(height: 4),
+                                  _buildUpgradeNotice(isDark),
                                   BlocBuilder<AutoPayBloc, AutoPayState>(
                                     builder: (context, apState) {
                                       if (hasManageableSubscription(apState)) {

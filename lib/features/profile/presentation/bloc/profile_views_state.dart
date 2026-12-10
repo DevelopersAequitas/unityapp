@@ -12,6 +12,7 @@ class ProfileViewsState extends Equatable {
   final bool isLoadingMore;
   final String searchQuery;
   final String? errorMessage;
+  final bool isLocked;
 
   const ProfileViewsState({
     this.status = ProfileViewsStatus.initial,
@@ -22,6 +23,7 @@ class ProfileViewsState extends Equatable {
     this.isLoadingMore = false,
     this.searchQuery = '',
     this.errorMessage,
+    this.isLocked = false,
   });
 
   List<ProfileViewItemEntity> get filteredViews {
@@ -51,6 +53,7 @@ class ProfileViewsState extends Equatable {
     bool? isLoadingMore,
     String? searchQuery,
     String? errorMessage,
+    bool? isLocked,
   }) {
     return ProfileViewsState(
       status: status ?? this.status,
@@ -61,6 +64,7 @@ class ProfileViewsState extends Equatable {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       searchQuery: searchQuery ?? this.searchQuery,
       errorMessage: errorMessage,
+      isLocked: isLocked ?? this.isLocked,
     );
   }
 
@@ -74,5 +78,6 @@ class ProfileViewsState extends Equatable {
         isLoadingMore,
         searchQuery,
         errorMessage,
+        isLocked,
       ];
 }

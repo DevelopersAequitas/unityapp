@@ -321,17 +321,15 @@ object SpeedCollabStickyHelper {
 
         val now = System.currentTimeMillis()
         val endTimeMs = prefs.getLong(KEY_END_TIME_MS, 0L)
-        // Preserve the real state: for an upcoming ("TODAY") event, endTimeMs is the
-        // START time, so we must not treat it as expired nor re-post it as LIVE.
+        // Keep the real state when re-pinning: for an upcoming ("TODAY") event,
+        // endTimeMs is the START time, so it must not be treated as expired
+        // and must not be re-posted as LIVE.
         val isLive = prefs.getBoolean(KEY_IS_LIVE, true)
         val isRegistered = prefs.getBoolean(KEY_IS_REGISTERED, false)
         if (isLive && endTimeMs > 0L && now >= endTimeMs) {
             cancel(context)
             return
         }
-        // Upcoming event whose start time has passed: let Flutter flip it to LIVE
-        // via syncActiveEvent instead of showing a stale "Starts in" countdown.
-        val effectiveEndTimeMs = if (!isLive && endTimeMs in 1..now) 0L else endTimeMs
 
         val lastRepostMs = prefs.getLong(KEY_LAST_REPOST_MS, 0L)
         if (now - lastRepostMs < 1_500L) return
@@ -345,7 +343,7 @@ object SpeedCollabStickyHelper {
                 context = context,
                 eventId = eventId,
                 title = title,
-                endTimeMs = effectiveEndTimeMs,
+                endTimeMs = endTimeMs,
                 silent = true,
                 useTimeoutAfter = false,
                 isLive = isLive,
@@ -362,7 +360,7 @@ object SpeedCollabStickyHelper {
             context = context,
             eventId = eventId,
             title = title,
-            endTimeMs = effectiveEndTimeMs,
+            endTimeMs = endTimeMs,
             silent = true,
             isLive = isLive,
             isRegistered = isRegistered

@@ -6,6 +6,7 @@ import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/services/location_sync_service.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/services/user_activity_service.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/services/user_presence_service.dart';
 import '../../../../core/utils/app_error_handler.dart';
 import '../../../speed_networking/services/speed_collaboration_live_notification_service.dart';
@@ -185,6 +186,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         userId: result.user.id,
       );
       emit(AuthVerifySuccess(user: result.user, token: result.token));
+      ActivityLimitsService.instance.refresh();
     } catch (e, stackTrace) {
       final msg = AppErrorHandler.toUserFriendlyMessage(e, stackTrace);
       UserActivityService.instance.log(
@@ -238,6 +240,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         userId: result.user.id,
       );
       emit(AuthVerifySuccess(user: result.user, token: result.token));
+      ActivityLimitsService.instance.refresh();
     } catch (e, stackTrace) {
       final msg = AppErrorHandler.toUserFriendlyMessage(e, stackTrace);
       UserActivityService.instance.log(
@@ -265,6 +268,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     DeepLinkService.instance.clearPendingQueuedEvent();
     SpeedCollaborationLiveNotificationService.instance
         .clearLiveStickyNotification();
+    ActivityLimitsService.instance.clear();
     emit(const AuthUnauthenticated());
   }
 

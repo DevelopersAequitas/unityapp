@@ -92,6 +92,7 @@ class ProfileViewsBloc extends Bloc<ProfileViewsEvent, ProfileViewsState> {
         status: ProfileViewsStatus.success,
         views: result.views,
         totalViews: result.totalViews,
+        isLocked: result.isLocked,
         currentPage: result.currentPage,
         hasMore: result.hasMore || result.views.length >= 20,
         errorMessage: null,

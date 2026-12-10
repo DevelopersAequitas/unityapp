@@ -18,7 +18,7 @@ import '../domain/entities/speed_networking_event_entity.dart';
 import '../domain/usecases/get_active_speed_networking_event_usecase.dart';
 
 /// Server-decided state of the pinned notification
-/// (`GET /speed-networking/sticky-notification`).
+/// (`GET /speed-networking/sticky-notification`). The app only renders it.
 class _StickyState {
   final bool show;
   final bool isLive;
@@ -86,13 +86,10 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   CacheStore? _cacheStore;
 
   Timer? _pollTimer;
-  Timer? _exactStartTimer;
-  Timer? _exactEndTimer;
+  Timer? _resyncTimer;
   bool _isInitialized = false;
   bool _isObserverRegistered = false;
   bool _isSyncing = false;
-  _StickyState? _lastSticky;
-  bool _refreshUpcomingOnNextShow = false;
   bool _isAppInForeground = true;
   DateTime? _lastResumeSyncAt;
   String? _activeNotificationEventId;
@@ -293,7 +290,6 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isAppInForeground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
-      _refreshUpcomingOnNextShow = true;
       final now = DateTime.now();
       if (_lastResumeSyncAt == null ||
           now.difference(_lastResumeSyncAt!) >= const Duration(seconds: 15)) {
@@ -309,8 +305,10 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
-  /// Queries the backend for the currently active Speed Networking event
-  /// and starts/updates or clears the sticky notification + Live Activity.
+  /// Syncs two things from the backend:
+  /// - the active event, which drives the in-app banner only;
+  /// - the sticky-notification state (`/speed-networking/sticky-notification`),
+  ///   which fully decides the system notification / Live Activity.
   Future<void> syncActiveEvent() async {
     final useCase = _getActiveEventUseCase;
     if (useCase == null || _isSyncing) return;
@@ -331,27 +329,11 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
         unawaited(syncPendingIosTokens());
       }
 
-      // Sticky state comes from its own backend endpoint (server decides
-      // LIVE vs TODAY and whether to show). null => endpoint unavailable, so the
-      // legacy client-side rules below keep working unchanged.
-      final stickyFuture = _fetchStickyState();
       final event = await useCase().timeout(const Duration(seconds: 8));
-      _lastSticky = await stickyFuture;
+      _updateBanner(event);
 
-      final sticky = _lastSticky;
-      if (event == null && sticky != null && sticky.show) {
-        // Server wants a sticky even though the active-event API returned none.
-        _exactStartTimer?.cancel();
-        _exactEndTimer?.cancel();
-        await _showOrUpdateLiveSticky(
-          eventId: sticky.eventId,
-          title: sticky.title,
-          isLive: sticky.isLive,
-          isRegistered: sticky.isRegistered,
-        );
-        return;
-      }
-      await applyEventState(event);
+      final sticky = await _fetchStickyState();
+      await _applyStickyState(sticky, event);
     } catch (e) {
       debugPrint('[SpeedCollabLiveNotif] syncActiveEvent note: $e');
     } finally {
@@ -359,26 +341,45 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
-  /// Fetches the server-decided sticky state. Returns null when the endpoint is
-  /// unavailable (old backend / network error) so callers fall back to legacy.
-  Future<_StickyState?> _fetchStickyState() async {
-    final dio = _dioClient?.dio;
-    if (dio == null) return null;
-    try {
-      final res = await dio
-          .get(
-            ApiEndpoints.speedNetworkingStickyNotification,
-            queryParameters: {'_t': DateTime.now().millisecondsSinceEpoch},
-          )
-          .timeout(const Duration(seconds: 8));
-      final body = res.data;
-      if (body is! Map) return null;
-      final data = body['data'];
-      if (data is! Map) return null;
-      return _StickyState.fromJson(Map<String, dynamic>.from(data));
-    } catch (e) {
-      debugPrint('[SpeedCollabLiveNotif] sticky endpoint fallback: $e');
-      return null;
+  Future<_StickyState> _fetchStickyState() async {
+    final res = await _dioClient!.dio
+        .get(
+          ApiEndpoints.speedNetworkingStickyNotification,
+          queryParameters: {'_t': DateTime.now().millisecondsSinceEpoch},
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = res.data;
+    final data = body is Map ? body['data'] : null;
+    return _StickyState.fromJson(
+      data is Map ? Map<String, dynamic>.from(data) : const {},
+    );
+  }
+
+  /// Lets in-app widgets refresh the banner from an event they already hold
+  /// (no network call). The system notification is still server-driven.
+  void updateBannerFromEvent(SpeedNetworkingEventEntity? event) =>
+      _updateBanner(event);
+
+  /// In-app banner state only (the system notification is driven by the server).
+  void _updateBanner(SpeedNetworkingEventEntity? event) {
+    if (event == null || event.isEndedByTimeOrStatus) {
+      if (liveEventNotifier.value != null) liveEventNotifier.value = null;
+      return;
+    }
+    if (event.isStartedByTime) {
+      liveEventNotifier.value = event;
+      unawaited(_playLiveStartedVoiceOnce(event.id));
+      return;
+    }
+    final start = event.startDateTime;
+    final now = DateTime.now();
+    final isTodayUpcoming = start != null &&
+        start.isAfter(now) &&
+        _isSameLocalDay(start, now);
+    if (isTodayUpcoming) {
+      liveEventNotifier.value = event;
+    } else if (liveEventNotifier.value != null) {
+      liveEventNotifier.value = null;
     }
   }
 
@@ -390,96 +391,41 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
         localA.day == localB.day;
   }
 
-  /// Updates the active sticky notification & banner immediately after registration.
-  Future<void> markEventRegistered(String eventId) async {
-    final current = liveEventNotifier.value;
-    if (current != null && current.id == eventId && !current.isRegistered) {
-      await applyEventState(current.copyWith(isRegistered: true));
-    } else {
-      unawaited(syncActiveEvent());
-    }
-  }
+  /// Shows, updates or clears the system notification exactly as the server says,
+  /// and schedules one re-sync for the moment the state changes (start / end).
+  Future<void> _applyStickyState(
+    _StickyState sticky,
+    SpeedNetworkingEventEntity? event,
+  ) async {
+    _resyncTimer?.cancel();
 
-  /// Evaluates [event] and transitions sticky notification / Live Activity state.
-  Future<void> applyEventState(SpeedNetworkingEventEntity? event) async {
-    _exactStartTimer?.cancel();
-    _exactEndTimer?.cancel();
-
-    if (event == null || event.isEndedByTimeOrStatus) {
-      await clearLiveStickyNotification();
+    if (!sticky.show) {
+      await _clearSystemSticky();
       return;
     }
 
-    final cleanTitle = event.title.trim().isNotEmpty
-        ? event.title.trim()
-        : 'Speed Networking';
+    await _showOrUpdateLiveSticky(
+      eventId: sticky.eventId,
+      title: sticky.title,
+      endTime: sticky.targetTime,
+      participantsCount: event?.participantsCount ?? 0,
+      isLive: sticky.isLive,
+      isRegistered: sticky.isRegistered,
+    );
 
-    if (event.isStartedByTime) {
-      liveEventNotifier.value = event;
-      unawaited(_playLiveStartedVoiceOnce(event.id));
-      await _showOrUpdateLiveSticky(
-        eventId: event.id,
-        title: cleanTitle,
-        endTime: event.endDateTime,
-        participantsCount: event.participantsCount,
-        isLive: true,
-        isRegistered: event.isRegistered,
-      );
-
-      // Schedule exact auto-clear the moment the event ends.
-      final end = event.endDateTime;
-      if (end != null) {
-        final remaining = end.difference(DateTime.now());
-        if (remaining > Duration.zero) {
-          _exactEndTimer = Timer(remaining + const Duration(seconds: 2), () {
-            unawaited(clearLiveStickyNotification());
-          });
-        }
-      }
-      return;
-    }
-
-    // Same-day upcoming event: show from start of day with countdown + Register / Registered
-    final start = event.startDateTime;
-    final now = DateTime.now();
-    if (start != null && _isSameLocalDay(start, now) && start.isAfter(now)) {
-      liveEventNotifier.value = event;
-      await _showOrUpdateLiveSticky(
-        eventId: event.id,
-        title: cleanTitle,
-        endTime: start,
-        participantsCount: event.participantsCount,
-        isLive: false,
-        isRegistered: event.isRegistered,
-      );
-
-      final untilStart = start.difference(now);
-      if (untilStart <= const Duration(hours: 24)) {
-        // Re-sync from the server at the exact start so the sticky flips to
-        // LIVE using fresh server state (not stale upcoming state).
-        _exactStartTimer = Timer(untilStart + const Duration(seconds: 1), () {
+    final target = sticky.targetTime;
+    if (target != null) {
+      final wait = target.difference(DateTime.now());
+      if (wait > Duration.zero) {
+        _resyncTimer = Timer(wait + const Duration(seconds: 1), () {
           unawaited(syncActiveEvent());
         });
       }
-      return;
-    }
-
-    // Event is on a future day — keep sticky clear until that day starts
-    // (unless the server explicitly says to show it).
-    if (_lastSticky?.show == true) {
-      await _showOrUpdateLiveSticky(
-        eventId: event.id,
-        title: cleanTitle,
-        participantsCount: event.participantsCount,
-        isLive: false,
-        isRegistered: event.isRegistered,
-      );
-      return;
-    }
-    if (liveEventNotifier.value != null || _activeNotificationEventId != null) {
-      await clearLiveStickyNotification();
     }
   }
+
+  /// Refreshes the notification right after the user registers.
+  Future<void> markEventRegistered(String eventId) => syncActiveEvent();
 
   /// Handles foreground or background FCM payloads for Speed Networking live
   /// start/end events. Safe to call from both main isolate & background isolate.
@@ -600,35 +546,6 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     bool isLive = true,
     bool isRegistered = false,
   }) async {
-    // Server-driven override: the sticky endpoint decides visibility, LIVE vs
-    // TODAY, label target time and registration state.
-    final sticky = _lastSticky;
-    if (sticky != null) {
-      if (!sticky.show) {
-        await _clearSystemStickyOnly();
-        return;
-      }
-      if (sticky.eventId.isNotEmpty) eventId = sticky.eventId;
-      if (sticky.title.isNotEmpty) title = sticky.title;
-      isLive = sticky.isLive;
-      isRegistered = sticky.isRegistered;
-      endTime = sticky.targetTime ?? endTime;
-    }
-
-    // Older native Android builds can re-post an upcoming sticky as "LIVE NOW"
-    // after a swipe. On app resume, rebuild upcoming stickies from scratch.
-    if (_refreshUpcomingOnNextShow &&
-        !isLive &&
-        !kIsWeb &&
-        Platform.isAndroid) {
-      _refreshUpcomingOnNextShow = false;
-      try {
-        await LocalNotificationService.instance
-            .cancelSpeedCollaborationLiveNotification();
-      } catch (_) {}
-      _activeNotificationEventId = null;
-    }
-
     final endMs = endTime?.millisecondsSinceEpoch ?? 0;
     final isSameEvent = _activeNotificationEventId == eventId;
     final transitionedToLive =
@@ -723,10 +640,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
-  /// Removes the Android notification / iOS Live Activity without touching the
-  /// in-app banner state ([liveEventNotifier]).
-  Future<void> _clearSystemStickyOnly() async {
-    final hadActive = _activeNotificationEventId != null;
+  /// Removes the Android notification / iOS Live Activity (not the in-app banner).
+  Future<void> _clearSystemSticky() async {
     _activeNotificationEventId = null;
     _activeNotificationTitle = null;
     _activeNotificationEndTimeMs = null;
@@ -734,52 +649,28 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     _activeNotificationIsRegistered = null;
     _iosFallbackNotifiedEventId = null;
     if (kIsWeb) return;
-    // Always cancel on Android: a stale notification may exist from before the
-    // app restarted, and cancel also resets the native re-pin state.
-    if (Platform.isAndroid || hadActive) {
-      try {
-        await LocalNotificationService.instance
-            .cancelSpeedCollaborationLiveNotification();
-      } catch (_) {}
-    }
-    if (Platform.isIOS && hadActive) {
-      try {
-        await _iosLiveActivityChannel.invokeMethod('end');
-      } catch (_) {}
-    }
-  }
 
-  /// Clears Android sticky notification, iOS Live Activity, and in-app banner.
-  Future<void> clearLiveStickyNotification() async {
-    _exactEndTimer?.cancel();
-    _activeNotificationEventId = null;
-    _activeNotificationTitle = null;
-    _activeNotificationEndTimeMs = null;
-    _activeNotificationIsLive = null;
-    _activeNotificationIsRegistered = null;
-    _iosFallbackNotifiedEventId = null;
-    if (liveEventNotifier.value != null) {
-      liveEventNotifier.value = null;
-    }
+    try {
+      await LocalNotificationService.instance
+          .cancelSpeedCollaborationLiveNotification();
+    } catch (_) {}
 
-    if (!kIsWeb && Platform.isAndroid) {
-      try {
-        await LocalNotificationService.instance
-            .cancelSpeedCollaborationLiveNotification();
-      } catch (_) {}
-    }
-
-    if (!kIsWeb && Platform.isIOS) {
+    if (Platform.isIOS) {
       try {
         await _iosLiveActivityChannel.invokeMethod('end');
       } catch (e) {
         debugPrint('[SpeedCollabLiveNotif] iOS Live Activity end note: $e');
       }
-      try {
-        await LocalNotificationService.instance
-            .cancelSpeedCollaborationLiveNotification();
-      } catch (_) {}
     }
+  }
+
+  /// Clears the system notification / Live Activity and the in-app banner.
+  Future<void> clearLiveStickyNotification() async {
+    _resyncTimer?.cancel();
+    if (liveEventNotifier.value != null) {
+      liveEventNotifier.value = null;
+    }
+    await _clearSystemSticky();
   }
 
   /// Plays the "Speed networking has started!" voice alert once per live event
@@ -825,8 +716,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
 
   void dispose() {
     _pollTimer?.cancel();
-    _exactStartTimer?.cancel();
-    _exactEndTimer?.cancel();
+    _resyncTimer?.cancel();
     unawaited(_liveSoundPlayer.dispose());
     if (_isObserverRegistered) {
       WidgetsBinding.instance.removeObserver(this);

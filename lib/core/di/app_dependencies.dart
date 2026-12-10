@@ -4,6 +4,7 @@ import 'package:lottie/lottie.dart';
 import '../../firebase_options.dart';
 import '../cache/app_cache_keys.dart';
 import '../constants/app_environment.dart';
+import '../services/activity_limits_service.dart';
 import '../services/app_update_service.dart';
 import '../services/deferred_referral_service.dart';
 import '../services/local_notification_service.dart';
@@ -2228,6 +2229,7 @@ class AppDependencies {
     );
     final getActiveSpeedNetworkingEventUseCase =
         GetActiveSpeedNetworkingEventUseCase(speedNetworkingRepository);
+    ActivityLimitsService.instance.initialize(dioClient.dio);
     SpeedCollaborationLiveNotificationService.instance.initialize(
       getActiveEventUseCase: getActiveSpeedNetworkingEventUseCase,
       dioClient: dioClient,

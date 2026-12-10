@@ -186,7 +186,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
         if (display.isStartedByTime &&
             !display.isEndedByTimeOrStatus &&
             liveService.currentLiveEvent?.id != display.id) {
-          liveService.applyEventState(display);
+          liveService.updateBannerFromEvent(display);
         }
         setState(() {});
         return;

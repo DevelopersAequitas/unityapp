@@ -7,6 +7,7 @@ import '../cache/app_cache_keys.dart';
 import '../cache/cache_store.dart';
 import '../cache/hive_cache_store.dart';
 import '../constants/app_environment.dart';
+import '../services/activity_limits_service.dart';
 import 'api_exception.dart';
 
 class DioClient {
@@ -65,6 +66,18 @@ class DioClient {
 
     dio.interceptors.addAll([
       _RetryInterceptor(dio: dio),
+      // Must stay before the error-mapping interceptor below (which rejects
+      // and skips later interceptors) so 403 limit errors are seen.
+      InterceptorsWrapper(
+        onResponse: (response, handler) {
+          ActivityLimitsService.instance.handleResponseBody(response.data);
+          handler.next(response);
+        },
+        onError: (error, handler) {
+          ActivityLimitsService.instance.handleError(error);
+          handler.next(error);
+        },
+      ),
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
           try {

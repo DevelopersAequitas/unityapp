@@ -16,6 +16,22 @@ public struct SpeedCollaborationActivityAttributes: ActivityAttributes {
     public var isEnded: Bool
     public var isLive: Bool
     public var isRegistered: Bool
+
+    private enum CodingKeys: String, CodingKey {
+      case statusText, endTimeEpochSeconds, participantsCount, isEnded, isLive, isRegistered
+    }
+
+    // Remote (APNs) updates may omit optional fields; default them instead of
+    // failing to decode, which would stop the Live Activity from starting/ending.
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      statusText = try c.decodeIfPresent(String.self, forKey: .statusText) ?? "LIVE NOW"
+      endTimeEpochSeconds = try c.decode(Int.self, forKey: .endTimeEpochSeconds)
+      participantsCount = try c.decodeIfPresent(Int.self, forKey: .participantsCount) ?? 0
+      isEnded = try c.decodeIfPresent(Bool.self, forKey: .isEnded) ?? false
+      isLive = try c.decodeIfPresent(Bool.self, forKey: .isLive) ?? true
+      isRegistered = try c.decodeIfPresent(Bool.self, forKey: .isRegistered) ?? false
+    }
   }
 
   public var eventId: String

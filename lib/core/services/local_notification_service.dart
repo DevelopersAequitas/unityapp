@@ -424,7 +424,7 @@ class LocalNotificationService {
 
     await _localNotifications.show(
       id: speedCollabLiveNotificationId,
-      title: 'LIVE NOW · $cleanTitle',
+      title: '$statusBadge · $cleanTitle',
       body: bodyText,
       notificationDetails: notificationDetails,
       payload: jsonEncode(payload),

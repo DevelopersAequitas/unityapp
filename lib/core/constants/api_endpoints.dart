@@ -834,6 +834,9 @@ class ApiEndpoints {
   ) =>
       '/circles/$circleId/leadership-chat/messages/$messageId/delete-for-everyone';
 
+  // Activity restrictions (free plan limits) - server is the source of truth.
+  static const String activityLimits = '/me/activity-limits';
+
   // Speed Networking
   static const String speedNetworkingActiveEvent =
       '/speed-networking/active-event';

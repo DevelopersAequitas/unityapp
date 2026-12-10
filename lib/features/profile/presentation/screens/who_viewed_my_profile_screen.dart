@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
@@ -195,6 +196,10 @@ class _WhoViewedMyProfileViewState extends State<_WhoViewedMyProfileView> {
                   );
                 }
 
+                if (state.isLocked) {
+                  return _LockedViewersNotice(totalViews: state.totalViews);
+                }
+
                 final views = state.filteredViews;
 
                 if (views.isEmpty) {
@@ -322,6 +327,54 @@ class _WhoViewedMyProfileViewState extends State<_WhoViewedMyProfileView> {
               },
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Free plan: names are hidden by the server. Text and CTA come from the
+/// activity-limits config, never hardcoded limits.
+class _LockedViewersNotice extends StatelessWidget {
+  const _LockedViewersNotice({required this.totalViews});
+
+  final int totalViews;
+
+  @override
+  Widget build(BuildContext context) {
+    final upgrade = ActivityLimitsService.instance
+        .limitFor('profile_views.names')
+        ?.upgrade;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.lock_outline_rounded, size: 40),
+            const SizedBox(height: 12),
+            Text(
+              '$totalViews Peers viewed your profile',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            if (upgrade != null && upgrade.message.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(upgrade.message, textAlign: TextAlign.center),
+            ],
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pushNamed(
+                AppRoutes.membershipPaywall,
+                arguments: {if (upgrade != null) 'upgrade': upgrade.toMap()},
+              ),
+              child: Text(
+                (upgrade?.cta.isNotEmpty ?? false)
+                    ? upgrade!.cta
+                    : 'View Membership',
+              ),
+            ),
+          ],
         ),
       ),
     );
