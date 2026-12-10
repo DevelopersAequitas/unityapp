@@ -22,9 +22,9 @@ class AppEnvironment {
 
   static const String defaultProdBaseUrl = 'https://unity.peersglobal.com/api/v1';
   static const String defaultDevBaseUrl =
-      'https://devunity.peersglobal.com/api/v1';
+      'https://dev.peersunity.com/api/v1';
   static const String defaultProdDomain = 'unity.peersglobal.com';
-  static const String defaultDevDomain = 'devunity.peersglobal.com';
+  static const String defaultDevDomain = 'dev.peersunity.com';
   static const String deepLinkHost = 'peersglobal.com';
   static const String deepLinkPathPrefix = '/app';
   static const String deepLinkBaseUrl = 'https://peersglobal.com/app';

@@ -20,6 +20,7 @@ class ProfileEntity extends Equatable {
   final String? companyName;
   final String? designation;
   final String? email;
+  final bool emailVerified;
   final String? phone;
   final String? secondaryMobile;
   final String? gender;
@@ -144,6 +145,7 @@ class ProfileEntity extends Equatable {
     this.companyName,
     this.designation,
     this.email,
+    this.emailVerified = false,
     this.phone,
     this.secondaryMobile,
     this.gender,
@@ -267,6 +269,7 @@ class ProfileEntity extends Equatable {
     String? companyName,
     String? designation,
     String? email,
+    bool? emailVerified,
     String? phone,
     String? secondaryMobile,
     String? gender,
@@ -389,6 +392,7 @@ class ProfileEntity extends Equatable {
       companyName: companyName ?? this.companyName,
       designation: designation ?? this.designation,
       email: email ?? this.email,
+      emailVerified: emailVerified ?? this.emailVerified,
       phone: phone ?? this.phone,
       secondaryMobile: secondaryMobile ?? this.secondaryMobile,
       gender: gender ?? this.gender,
@@ -525,6 +529,7 @@ class ProfileEntity extends Equatable {
     companyName,
     designation,
     email,
+    emailVerified,
     phone,
     city,
     state,

@@ -145,11 +145,15 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
     return ValueListenableBuilder<TimelineCardsConfig>(
       valueListenable: TimelineCardsConfigService.instance.configNotifier,
       builder: (context, config, _) {
-        final visibleSections = config.leadershipOpportunitiesEnabled
-            ? state.filteredSections
-            : state.filteredSections
-                  .where((s) => s.id != 'leadership_selection')
-                  .toList();
+        final visibleSections = state.filteredSections.where((section) {
+          if (section.id == 'leadership_selection') {
+            return config.leadershipOpportunitiesEnabled;
+          }
+          if (section.id == 'peers_global_awards') {
+            return config.awardOpportunitiesEnabled;
+          }
+          return true;
+        }).toList();
 
         return HighlightsSectionsGrid(
           sections: visibleSections,

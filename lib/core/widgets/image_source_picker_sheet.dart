@@ -28,6 +28,7 @@ class ImageSourcePickerSheet extends StatelessWidget {
     bool lockAspectRatio = true,
     int maxWidth = 1600,
     int maxHeight = 1600,
+    void Function(Object error)? onError,
   }) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -60,8 +61,10 @@ class ImageSourcePickerSheet extends StatelessWidget {
           initAspectRatio: initAspectRatio,
           aspectRatioPresets: aspectRatioPresets,
           lockAspectRatio: lockAspectRatio,
+          onError: onError,
         );
-      } catch (_) {
+      } catch (error) {
+        onError?.call(error);
         return null;
       }
     }
@@ -83,6 +86,7 @@ class ImageSourcePickerSheet extends StatelessWidget {
       CropAspectRatioPreset.ratio16x9,
     ],
     bool lockAspectRatio = false,
+    void Function(Object error)? onError,
   }) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     try {
@@ -122,13 +126,17 @@ class ImageSourcePickerSheet extends StatelessWidget {
         return XFile(cropped.path);
       }
       return null;
-    } catch (_) {
+    } catch (error) {
+      onError?.call(error);
       return null;
     }
   }
 
   /// Profile Photo: Fixed 1:1 Square with Rotate
-  static Future<XFile?> showProfilePhotoCropper(BuildContext context) {
+  static Future<XFile?> showProfilePhotoCropper(
+    BuildContext context, {
+    void Function(Object error)? onError,
+  }) {
     return show(
       context,
       sheetTitle: 'Select Profile Photo',
@@ -141,6 +149,7 @@ class ImageSourcePickerSheet extends StatelessWidget {
       lockAspectRatio: true,
       maxWidth: 1200,
       maxHeight: 1200,
+      onError: onError,
     );
   }
 
@@ -250,6 +259,7 @@ class ImageSourcePickerSheet extends StatelessWidget {
     String sheetTitle = 'Select Photo',
     String sheetSubtitle = 'Choose a source to upload your photo',
     String cropperTitle = 'Edit Photo',
+    void Function(Object error)? onError,
   }) {
     return show(
       context,
@@ -268,6 +278,7 @@ class ImageSourcePickerSheet extends StatelessWidget {
       lockAspectRatio: false,
       maxWidth: 1920,
       maxHeight: 1920,
+      onError: onError,
     );
   }
 

@@ -32,6 +32,7 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
   bool _isInitializing = false;
   bool _videoReady = false;
   bool _videoError = false;
+  bool _isMuted = true;
   double _visibleFraction = 0.0;
 
   @override
@@ -97,7 +98,7 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
         return;
       }
       controller.setLooping(true);
-      controller.setVolume(0);
+      controller.setVolume(_isMuted ? 0 : 1);
 
       if (_visibleFraction >= 0.6 && widget.autoPlay) {
         controller.play();
@@ -138,6 +139,15 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
         _controller?.play();
       }
     });
+  }
+
+  void _toggleVideoMute() {
+    final controller = _controller;
+    if (controller == null || !_videoReady) return;
+
+    final isMuted = !_isMuted;
+    setState(() => _isMuted = isMuted);
+    controller.setVolume(isMuted ? 0 : 1);
   }
 
   @override
@@ -287,16 +297,27 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
             Positioned(
               bottom: 10,
               right: 10,
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.volume_off_rounded,
-                  size: 16,
-                  color: Colors.white,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _toggleVideoMute,
+                child: Semantics(
+                  button: true,
+                  label: _isMuted ? 'Unmute video' : 'Mute video',
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: Icon(
+                      _isMuted
+                          ? Icons.volume_off_rounded
+                          : Icons.volume_up_rounded,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ),

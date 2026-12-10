@@ -21,6 +21,7 @@ class ProfileModel extends ProfileEntity {
     super.companyName,
     super.designation,
     super.email,
+    super.emailVerified,
     super.phone,
     super.secondaryMobile,
     super.gender,
@@ -146,6 +147,7 @@ class ProfileModel extends ProfileEntity {
       companyName: entity.companyName,
       designation: entity.designation,
       email: entity.email,
+      emailVerified: entity.emailVerified,
       phone: entity.phone,
       secondaryMobile: entity.secondaryMobile,
       gender: entity.gender,
@@ -511,12 +513,17 @@ class ProfileModel extends ProfileEntity {
       companyName: root['company_name']?.toString(),
       designation: root['designation']?.toString(),
       email: root['email']?.toString(),
-      phone: (root['phone'] ??
-              root['mobile'] ??
-              root['phone_number'] ??
-              root['whatsapp'] ??
-              root['whatsapp_number'])
-          ?.toString(),
+      emailVerified:
+          root['email_verified'] == true ||
+          root['email_verified'] == 1 ||
+          root['email_verified']?.toString().toLowerCase() == 'true',
+      phone:
+          (root['phone'] ??
+                  root['mobile'] ??
+                  root['phone_number'] ??
+                  root['whatsapp'] ??
+                  root['whatsapp_number'])
+              ?.toString(),
       secondaryMobile: root['secondary_mobile']?.toString(),
       gender: root['gender']?.toString(),
       dob:
@@ -653,7 +660,8 @@ class ProfileModel extends ProfileEntity {
       turnoverRange: root['turnover_range']?.toString(),
       numberOfEmployees: root['number_of_employees']?.toString(),
       gstNumber: root['gst_number']?.toString(),
-      businessWebsite: root['business_website']?.toString() ??
+      businessWebsite:
+          root['business_website']?.toString() ??
           root['website']?.toString() ??
           root['other_website']?.toString(),
       superpower: root['superpower']?.toString(),
@@ -661,8 +669,8 @@ class ProfileModel extends ProfileEntity {
       iAmLookingFor: parseStringList(root['i_am_looking_for']),
       businessKeywords: parseStringList(root['business_keywords']),
       productsServicesOffered: root['products_services_offered']?.toString(),
-      businessAddress: root['business_address']?.toString() ??
-          root['address']?.toString(),
+      businessAddress:
+          root['business_address']?.toString() ?? root['address']?.toString(),
       googleMapsLatitude: double.tryParse(
         root['google_maps_latitude']?.toString() ??
             root['latitude']?.toString() ??

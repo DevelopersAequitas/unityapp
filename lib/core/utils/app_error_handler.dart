@@ -8,7 +8,7 @@ class AppErrorHandler {
   AppErrorHandler._();
 
   /// STRICTLY ONLY true in verified Debug builds or when actively pointing at
-  /// the DEV server (`devunity.peersglobal.com`). Always `false` in Release/Profile
+  /// the DEV server (`dev.peersunity.com`). Always `false` in Release/Profile
   /// builds so production users NEVER see raw technical/server errors.
   static bool get shouldExposeRawDevError {
     try {

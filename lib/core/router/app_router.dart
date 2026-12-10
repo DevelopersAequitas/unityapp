@@ -178,7 +178,6 @@ import '../../features/events/presentation/screens/event_qr_ticket_screen.dart';
 import '../../features/highlights/presentation/screens/highlights_screen.dart';
 import '../../features/shorts/presentation/screens/shorts_screen.dart';
 import '../../features/home/domain/entities/brand_partner_entity.dart';
-import '../../features/home/presentation/screens/timeline_widget_preview_screen.dart';
 import '../../features/qr/presentation/screens/peers_qr_screen.dart';
 import '../../features/store/domain/entities/store_order_entity.dart';
 import '../../features/store/presentation/screens/store_home_screen.dart';
@@ -320,7 +319,6 @@ class AppRoutes {
   static const String openAsks = '/open-asks';
   static const String shorts = '/shorts';
   static const String highlights = '/highlights';
-  static const String timelineWidgetPreview = '/timeline-widget-preview';
   static const String qrCode = '/qr-code';
   static const String qrScanner = '/qr-code';
 
@@ -2460,11 +2458,6 @@ class AppRouter {
       case AppRoutes.highlights:
         return MaterialPageRoute(
           builder: (_) => const HighlightsScreen(),
-          settings: settings,
-        );
-      case AppRoutes.timelineWidgetPreview:
-        return MaterialPageRoute(
-          builder: (_) => const TimelineWidgetPreviewScreen(),
           settings: settings,
         );
       case AppRoutes.editProfileOverview:

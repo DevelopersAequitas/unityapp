@@ -141,11 +141,11 @@ class _ShortsScreenState extends State<ShortsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).padding.bottom;
-    // Leave bottom nav bar space (~52px) + 20px: 72.0 + bottomInset
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    // Home content extends 57 px below the viewport, behind the ~52 px nav.
     final effectiveBottomPadding =
         widget.bottomPadding ??
-        (widget.showBackButton ? (0.0 + bottomInset) : (10 + bottomInset));
+        (widget.showBackButton ? 12 + bottomInset : 120 + bottomInset);
 
     return Scaffold(
       backgroundColor: Colors.black,
