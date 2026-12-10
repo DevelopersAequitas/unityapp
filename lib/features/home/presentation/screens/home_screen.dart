@@ -4,7 +4,9 @@ import '../../../membership/presentation/widgets/offer_nudge.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/router/app_router.dart';
+import '../../../../core/services/living_app_config_service.dart';
 import '../../../../core/utils/first_registration_paywall_manager.dart';
+import '../../../../core/widgets/living_rotating_banner.dart';
 import '../../../peers/presentation/bloc/peers_bloc.dart';
 import '../../../peers/presentation/bloc/peers_event.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -236,6 +238,7 @@ class _HomeScreenState extends State<HomeScreen>
       _onTimelineCardsConfigChanged,
     );
     _loadTimelineCardsConfig(forceRefresh: false);
+    LivingAppConfigService.instance.fetchConfig();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _handleStartupFlows();
@@ -410,6 +413,7 @@ class _HomeScreenState extends State<HomeScreen>
       final newConfig = await TimelineCardsConfigService.instance.fetchConfig(
         forceRefresh: forceRefresh,
       );
+      LivingAppConfigService.instance.fetchConfig(forceRefresh: forceRefresh);
       if (mounted && oldConfig != newConfig) {
         _lastFeedItems = null;
         setState(() {});
@@ -984,6 +988,33 @@ class _HomeScreenState extends State<HomeScreen>
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   const SliverToBoxAdapter(child: ScheduledMaintenanceBanner()),
+                  SliverToBoxAdapter(
+                    child: Builder(
+                      builder: (context) {
+                        final authUser = context.read<AuthBloc>().state.user;
+                        final name =
+                            (authUser?.firstName?.trim().isNotEmpty ?? false)
+                            ? authUser!.firstName!.trim()
+                            : (authUser?.displayName?.trim().isNotEmpty ?? false)
+                            ? authUser!.displayName!.trim().split(' ').first
+                            : 'Peer';
+                        final hour = DateTime.now().hour;
+                        final greeting = hour < 12
+                            ? 'Good morning'
+                            : hour < 17
+                            ? 'Good afternoon'
+                            : 'Good evening';
+                        return LivingRotatingBanner(
+                          placementKey: LivingPlacementKey.homeDailyBrief,
+                          tokens: {
+                            'name': name,
+                            'greeting': greeting,
+                          },
+                          margin: const EdgeInsets.fromLTRB(14, 8, 14, 2),
+                        );
+                      },
+                    ),
+                  ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),

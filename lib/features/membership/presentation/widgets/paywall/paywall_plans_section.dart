@@ -188,7 +188,7 @@ class _PlanTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: '${_planTitle(plan)}, ${plan.formattedMonthlyInclGst} per month',
+      label: '${_planTitle(plan)}, ${plan.formattedMonthlyPrice} per month',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -254,7 +254,7 @@ class _PlanTile extends StatelessWidget {
                 children: [
                   Text.rich(
                     TextSpan(
-                      text: plan.formattedMonthlyInclGst,
+                      text: plan.formattedMonthlyPrice,
                       style: AppTypography.titleSmall.copyWith(
                         color: isSelected ? AppColor.primaryBlue : textPri,
                         fontWeight: FontWeight.w800,
@@ -470,8 +470,8 @@ class PaywallCheckoutBar extends StatelessWidget {
                         )
                       : Text(
                           isCurrentPlan
-                              ? 'Renew · ${plan.formattedMonthlyInclGst}/month'
-                              : 'Continue · ${plan.formattedMonthlyInclGst}/month',
+                              ? 'Renew · ${plan.formattedMonthlyPrice}/month'
+                              : 'Continue · ${plan.formattedMonthlyPrice}/month',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

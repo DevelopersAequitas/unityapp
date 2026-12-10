@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../app/app_config.dart';
+import '../../../../core/services/living_app_config_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/living_rotating_banner.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../services/speed_networking_pip_service.dart';
 
@@ -54,6 +56,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     )..repeat(reverse: true);
+    LivingAppConfigService.instance.fetchConfig();
   }
 
   @override
@@ -471,7 +474,17 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   ),
                 ),
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 18),
+
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: LivingRotatingBanner(
+                    placementKey:
+                        LivingPlacementKey.speedNetworkingWaitingFacts,
+                  ),
+                ),
+
+                const SizedBox(height: 20),
 
                 if (widget.onOpenBlockedPeers != null) ...[
                   TextButton.icon(

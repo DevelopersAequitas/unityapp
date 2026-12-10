@@ -35,6 +35,7 @@ class ApiEndpoints {
   static const String appVersion = '/app/version';
   static const String appConfig = '/app-config';
   static const String timelineCardsConfig = '/app-config/timeline-cards';
+  static const String livingAppConfig = '/app-config/living-prompts';
   static const String syncMobileVersion = '/user/mobile-version';
 
   static const String login = '/auth/login';
@@ -836,6 +837,9 @@ class ApiEndpoints {
   // Speed Networking
   static const String speedNetworkingActiveEvent =
       '/speed-networking/active-event';
+  // Dedicated feed for the pinned sticky notification / Live Activity.
+  static const String speedNetworkingStickyNotification =
+      '/speed-networking/sticky-notification';
   static String speedNetworkingEventDetails(String eventId) =>
       '/speed-networking/events/$eventId';
   static String speedNetworkingJoin(String eventId) =>

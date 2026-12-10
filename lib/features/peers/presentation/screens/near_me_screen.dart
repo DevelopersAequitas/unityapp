@@ -5,10 +5,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/living_app_config_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../../core/widgets/living_rotating_banner.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import '../../domain/entities/geo_peer_entity.dart';
@@ -305,6 +307,12 @@ class _NearMeScreenState extends State<NearMeScreen> {
                       ),
                   ],
                 ),
+              ),
+
+              LivingRotatingBanner(
+                placementKey: LivingPlacementKey.nearMeNudge,
+                tokens: {'count': '${nearbyPeers.length}'},
+                margin: const EdgeInsets.fromLTRB(14, 8, 14, 2),
               ),
 
               // Bottom Half: Scrollable List of Peers
