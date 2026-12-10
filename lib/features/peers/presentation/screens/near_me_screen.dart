@@ -5,10 +5,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/living_app_config_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../../core/widgets/living_rotating_banner.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import '../../domain/entities/geo_peer_entity.dart';
@@ -34,11 +36,6 @@ class _NearMeScreenState extends State<NearMeScreen> {
       Completer<GoogleMapController>();
   bool _showRadiusSelector = false;
   LatLng? _lastCenteredPosition;
-
-  // Live camera zoom; overlapping pins are fanned out by a pixel distance,
-  // so their spread is recomputed when the zoom settles at a new level.
-  double _cameraZoom = 13.0;
-  double _pendingZoom = 13.0;
 
   /// Marker icons that finished drawing, keyed by AvatarMarkerBuilder key.
   final Map<String, BitmapDescriptor> _avatarIcons = {};
@@ -213,12 +210,6 @@ class _NearMeScreenState extends State<NearMeScreen> {
                       myLocationButtonEnabled: false,
                       zoomControlsEnabled: false,
                       mapToolbarEnabled: false,
-                      onCameraMove: (pos) => _pendingZoom = pos.zoom,
-                      onCameraIdle: () {
-                        if ((_pendingZoom - _cameraZoom).abs() >= 0.25) {
-                          setState(() => _cameraZoom = _pendingZoom);
-                        }
-                      },
                       onMapCreated: (controller) {
                         if (!_mapController.isCompleted) {
                           _mapController.complete(controller);
@@ -316,6 +307,12 @@ class _NearMeScreenState extends State<NearMeScreen> {
                       ),
                   ],
                 ),
+              ),
+
+              LivingRotatingBanner(
+                placementKey: LivingPlacementKey.nearMeNudge,
+                tokens: {'count': '${nearbyPeers.length}'},
+                margin: const EdgeInsets.fromLTRB(14, 8, 14, 2),
               ),
 
               // Bottom Half: Scrollable List of Peers
@@ -481,8 +478,9 @@ class _NearMeScreenState extends State<NearMeScreen> {
       // Longitude degrees shrink with latitude; keep the ring round.
       final lngScale =
           1 / math.max(0.2, math.cos(origin.latitude * math.pi / 180));
-      // Degrees per logical pixel at the current zoom (Web Mercator).
-      final degPerDp = 360 / (256 * math.pow(2, _cameraZoom));
+      // Fixed street-level spread (~70m per ring) so overlapping pins stay
+      // pinned to their exact geographic position at every zoom level.
+      final degPerDp = 360 / (256 * math.pow(2, 17.0));
       const perRing = 8;
       for (int k = 0; k < idx.length; k++) {
         final ring = k ~/ perRing;

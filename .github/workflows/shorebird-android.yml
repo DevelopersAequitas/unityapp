@@ -1,7 +1,7 @@
 # Android delivery with Shorebird (prod flavor).
 #
-#   push to `main`  -> shorebird release android   (new store build, AAB)
-#   push to `patch-release` -> shorebird patch android (code push to an existing release)
+#   push to `main`    -> shorebird release android   (new store build, AAB)
+#   push to `patch-release` -> shorebird patch android     (code push to an existing release)
 #
 # Version rules (from pubspec.yaml `version:`):
 #   - main:  bump the version before merging. Shorebird refuses to create a
@@ -28,7 +28,7 @@ name: Shorebird Android
 
 on:
   push:
-    branches: [mai, patch-release]
+    branches: [main, patch-release]
   workflow_dispatch:
 
 # One delivery per branch at a time; never cancel a release or patch midway.
@@ -141,7 +141,8 @@ jobs:
           shorebird patch android \
             --flavor "$FLAVOR" \
             --target "$TARGET" \
-            --release-version "${{ steps.version.outputs.value }}"
+            --release-version "${{ steps.version.outputs.value }}" \
+            --track=stable
 
       - name: Upload release AAB
         if: github.ref_name == 'main'

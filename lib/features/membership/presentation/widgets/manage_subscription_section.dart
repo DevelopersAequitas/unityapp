@@ -12,7 +12,6 @@ import '../bloc/autopay_state.dart';
 import '../bloc/offers_bloc.dart';
 import '../bloc/offers_event.dart';
 import '../bloc/offers_state.dart';
-import '../screens/autopay_payments_screen.dart';
 
 /// True when the user has a running AutoPay subscription that can be managed
 /// (as opposed to none, still being set up, or already ended).
@@ -308,29 +307,6 @@ class ManageSubscriptionSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AutoPayPaymentsScreen(),
-                    ),
-                  ),
-                  icon: const Icon(Icons.receipt_long_rounded, size: 18),
-                  label: const Text(
-                    'Billing history',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColor.primaryBlue,
-                    foregroundColor: AppColor.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
               if (sub.canCancel)
                 Center(
                   child: TextButton(

@@ -12,9 +12,16 @@ import '../bloc/autopay_state.dart';
 import '../screens/autopay_payments_screen.dart';
 
 class AutoPayMembershipSection extends StatefulWidget {
-  const AutoPayMembershipSection({super.key, this.existingPlanIds = const {}});
+  const AutoPayMembershipSection({
+    super.key,
+    this.existingPlanIds = const {},
+    this.showHistoryButton = true,
+    this.cancelOnly = false,
+  });
 
   final Set<String> existingPlanIds;
+  final bool showHistoryButton;
+  final bool cancelOnly;
 
   @override
   State<AutoPayMembershipSection> createState() =>
@@ -144,6 +151,22 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
         }
 
         final sub = state.currentSubscription;
+        if (widget.cancelOnly) {
+          if (sub == null || !sub.canCancel) {
+            return const SizedBox.shrink();
+          }
+          return Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => _confirmCancel(context, sub),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColor.primaryPink,
+              ),
+              child: const Text('Cancel AutoPay'),
+            ),
+          );
+        }
+
         final showPlans =
             sub == null ||
             sub.isEnded; // abandoned, cancelled, completed, expired
@@ -161,6 +184,9 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
         // there is no active/pending subscription yet, keep only a compact
         // AutoPay History link instead of duplicating the plan card.
         if (!hasContent) {
+          if (!widget.showHistoryButton) {
+            return const SizedBox.shrink();
+          }
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -196,17 +222,18 @@ class _AutoPayMembershipSectionState extends State<AutoPayMembershipSection> {
                     color: textPrimary,
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AutoPayPaymentsScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.history, size: 18),
-                  label: const Text('History'),
-                ),
+                if (widget.showHistoryButton)
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AutoPayPaymentsScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.history, size: 18),
+                    label: const Text('History'),
+                  ),
               ],
             ),
             const SizedBox(height: 8),

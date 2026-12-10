@@ -258,6 +258,15 @@ class ProfileModel extends ProfileEntity {
         ? json['data'] as Map<String, dynamic>
         : json;
 
+    final explicitPro = switch (root['is_pro']
+        ?.toString()
+        .trim()
+        .toLowerCase()) {
+      'true' || '1' => true,
+      'false' || '0' => false,
+      _ => null,
+    };
+
     // City parsing
     ProfileCityEntity? cityEntity;
     if (root['city'] is Map) {
@@ -719,24 +728,22 @@ class ProfileModel extends ProfileEntity {
       isOtherCategory: root['is_other_category'] == true,
       introducedByUser: introducedEntity,
       isPro:
-          root['is_pro'] == true ||
-          root['is_pro'] == 1 ||
-          root['is_pro']?.toString() == '1' ||
-          (root['zoho_plan_code'] != null &&
-              root['zoho_plan_code'].toString().isNotEmpty) ||
-          (root['zoho_subscription_id'] != null &&
-              root['zoho_subscription_id'].toString().isNotEmpty) ||
-          (root['membership_status'] != null &&
-              [
-                'only_unity_peer',
-                'only unity peer',
-                'global_peer',
-                'circle_peer',
-                'multi_circle_peer',
-                'chartered_peer',
-              ].contains(
-                root['membership_status'].toString().toLowerCase().trim(),
-              )),
+          explicitPro ??
+          ((root['zoho_plan_code'] != null &&
+                  root['zoho_plan_code'].toString().isNotEmpty) ||
+              (root['zoho_subscription_id'] != null &&
+                  root['zoho_subscription_id'].toString().isNotEmpty) ||
+              (root['membership_status'] != null &&
+                  [
+                    'only_unity_peer',
+                    'only unity peer',
+                    'global_peer',
+                    'circle_peer',
+                    'multi_circle_peer',
+                    'chartered_peer',
+                  ].contains(
+                    root['membership_status'].toString().toLowerCase().trim(),
+                  ))),
       isFollowing: root['is_following'] == true,
       isBookmark: root['is_bookmark'] == true,
       isConnected:

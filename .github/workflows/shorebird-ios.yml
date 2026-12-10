@@ -1,7 +1,7 @@
 # iOS delivery with Shorebird (prod flavor). Same branches as Android:
 #
 #   push to `main`          -> shorebird release ios  (new store build, IPA -> TestFlight)
-#   push to `patch-release` -> shorebird patch ios    (code push to an existing release)
+#   push to `patch-release`       -> shorebird patch ios    (code push to an existing release)
 #
 # Version rules (from pubspec.yaml `version:`), same as Android:
 #   - main:  bump the version (and build number) before merging. Shorebird refuses
@@ -66,7 +66,7 @@ jobs:
         run: |
           XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
           if [ -n "$XCODE_APP" ]; then
-            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+            sudo xcode-select -s "$XCODE_APP/Contents/patch-releaseer"
           else
             echo "::warning::No Xcode 26.x found in /Applications; using default Xcode"
           fi
@@ -115,6 +115,7 @@ jobs:
             --flavor "$FLAVOR" \
             --target "$TARGET" \
             --release-version "${{ steps.version.outputs.value }}" \
+            --track=stable \
             --no-codesign
 
       # -------------------------------------------------------------- release

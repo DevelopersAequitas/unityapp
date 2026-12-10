@@ -4,6 +4,58 @@ import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
 import '../../../domain/entities/membership_plan_entity.dart';
 
+class PaywallBrandHeader extends StatelessWidget {
+  const PaywallBrandHeader({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+      child: Column(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColor.brandGradient,
+            ),
+            child: const CustomPaint(painter: _PaywallCrown()),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            'Peers Global Pro',
+            textAlign: TextAlign.center,
+            style: AppTypography.displaySmall.copyWith(
+              color: primary,
+              fontSize: 23,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Choose a plan to continue with Peers Global Pro.',
+            textAlign: TextAlign.center,
+            style: AppTypography.bodySmall.copyWith(
+              color: secondary,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Whether a plan should be highlighted as the "Best Deal" (annual / popular).
 bool isBestDealPlan(MembershipPlanEntity plan) {
   final name = plan.name.toLowerCase();
@@ -47,7 +99,6 @@ class PaywallPlansSection extends StatelessWidget {
   final int selectedIndex;
   final String? userPlanCode;
   final bool isPro;
-  final Set<String> autoPayPlanIds;
   final ValueChanged<int> onSelect;
 
   const PaywallPlansSection({
@@ -56,7 +107,6 @@ class PaywallPlansSection extends StatelessWidget {
     required this.selectedIndex,
     required this.userPlanCode,
     required this.isPro,
-    required this.autoPayPlanIds,
     required this.onSelect,
   });
 
@@ -91,7 +141,6 @@ class PaywallPlansSection extends StatelessWidget {
                 isPro: isPro,
                 userPlanCode: userPlanCode,
               ),
-              hasAutoPay: autoPayPlanIds.contains(plans[i].id),
               savingsPercent: _savingsPercent(plans[i], plans),
               isDark: isDark,
               onTap: () {
@@ -109,7 +158,6 @@ class _PlanTile extends StatelessWidget {
   final MembershipPlanEntity plan;
   final bool isSelected;
   final bool isCurrent;
-  final bool hasAutoPay;
   final int? savingsPercent;
   final bool isDark;
   final VoidCallback onTap;
@@ -118,7 +166,6 @@ class _PlanTile extends StatelessWidget {
     required this.plan,
     required this.isSelected,
     required this.isCurrent,
-    required this.hasAutoPay,
     required this.savingsPercent,
     required this.isDark,
     required this.onTap,
@@ -135,25 +182,20 @@ class _PlanTile extends StatelessWidget {
     final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
     final surface = isDark ? AppColor.darkSurface : AppColor.white;
 
-    final bestDeal = isBestDealPlan(plan);
-    final String? badge = isCurrent
-        ? 'Current'
-        : (bestDeal ? 'Best deal' : (hasAutoPay ? 'AutoPay' : null));
-    final Color badgeColor = isCurrent
-        ? const Color(0xFF10B981)
-        : (bestDeal ? const Color(0xFF7C3AED) : AppColor.primaryBlue);
+    final String? badge = isCurrent ? 'Current' : null;
+    const badgeColor = Color(0xFF10B981);
 
     return Semantics(
       button: true,
       selected: isSelected,
-      label: '${plan.displayTitle}, ${plan.formattedMonthlyInclGst} per month',
+      label: '${_planTitle(plan)}, ${plan.formattedMonthlyPrice} per month',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
           decoration: BoxDecoration(
             color: isSelected
                 ? AppColor.primaryBlue.withValues(alpha: isDark ? 0.16 : 0.05)
@@ -169,52 +211,88 @@ class _PlanTile extends StatelessWidget {
               _RadioDot(isSelected: isSelected, idleColor: textSec),
               const SizedBox(width: 10),
               Expanded(
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(
-                      child: Text(
-                        plan.displayTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleSmall.copyWith(
-                          color: textPri,
-                          fontWeight: FontWeight.w700,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _planTitle(plan),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleSmall.copyWith(
+                              color: textPri,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
+                        if (badge != null) ...[
+                          const SizedBox(width: 5),
+                          _Pill(label: badge, color: badgeColor),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _billingCadence(plan),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: textSec,
+                        fontSize: 10.5,
                       ),
                     ),
-                    if (badge != null) ...[
-                      const SizedBox(width: 6),
-                      _Pill(label: badge, color: badgeColor),
-                    ],
-                    if (savingsPercent != null) ...[
-                      const SizedBox(width: 6),
-                      _Pill(
-                        label: '-$savingsPercent%',
-                        color: const Color(0xFF059669),
-                      ),
-                    ],
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Text.rich(
-                TextSpan(
-                  text: plan.formattedMonthlyInclGst,
-                  style: AppTypography.titleSmall.copyWith(
-                    color: textPri,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text.rich(
                     TextSpan(
-                      text: '/mo',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: textSec,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
+                      text: plan.formattedMonthlyPrice,
+                      style: AppTypography.titleSmall.copyWith(
+                        color: isSelected ? AppColor.primaryBlue : textPri,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: '/month',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: textSec,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                  ),
+                  if (savingsPercent != null)
+                    Container(
+                      margin: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCFF8D9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        'Save $savingsPercent%',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: const Color(0xFF075844),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 9.5,
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
             ],
           ),
@@ -222,6 +300,20 @@ class _PlanTile extends StatelessWidget {
       ),
     );
   }
+}
+
+String _billingCadence(MembershipPlanEntity plan) {
+  final months = plan.effectiveMonths;
+  if (months == 1) return 'Billed every month';
+  if (months == 12) return 'Billed every year';
+  return 'Billed every $months months';
+}
+
+String _planTitle(MembershipPlanEntity plan) {
+  final months = plan.effectiveMonths;
+  if (months == 1) return 'Monthly Plan';
+  if (months == 12) return 'Annual Plan';
+  return '$months-Month Plan';
 }
 
 class _RadioDot extends StatelessWidget {
@@ -278,6 +370,35 @@ class _Pill extends StatelessWidget {
   }
 }
 
+class _PaywallCrown extends CustomPainter {
+  const _PaywallCrown();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 40, size.height / 40);
+    final paint = Paint()..color = Colors.white;
+    canvas.drawPath(
+      Path()
+        ..moveTo(3, 14)
+        ..cubicTo(12, 23, 14, 21, 20, 5)
+        ..cubicTo(26, 21, 28, 23, 37, 14)
+        ..lineTo(32, 31)
+        ..quadraticBezierTo(20, 27, 8, 31)
+        ..close(),
+      paint,
+    );
+    for (final point in const [Offset(3, 14), Offset(20, 5), Offset(37, 14)]) {
+      canvas.drawCircle(point, 2.5, paint);
+    }
+    canvas.drawOval(const Rect.fromLTWH(8, 32, 24, 4), paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PaywallCrown oldDelegate) => false;
+}
+
 /// Sticky bottom bar: shows the amount payable for the selected plan and
 /// the primary call-to-action.
 class PaywallCheckoutBar extends StatelessWidget {
@@ -299,9 +420,6 @@ class PaywallCheckoutBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPri = isDark
-        ? AppColor.darkTextPrimary
-        : AppColor.lightTextPrimary;
     final textSec = isDark
         ? AppColor.darkTextSecondary
         : AppColor.lightTextSecondary;
@@ -329,42 +447,9 @@ class PaywallCheckoutBar extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      '${plan.displayTitle} plan',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall.copyWith(color: textSec),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text.rich(
-                    TextSpan(
-                      text: plan.formattedMonthlyInclGst,
-                      style: AppTypography.titleMedium.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: textPri,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: ' /month incl. GST',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: textSec,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
-                height: 50,
+                height: 52,
                 child: FilledButton(
                   onPressed: isBusy ? null : onPressed,
                   style: FilledButton.styleFrom(
@@ -385,8 +470,8 @@ class PaywallCheckoutBar extends StatelessWidget {
                         )
                       : Text(
                           isCurrentPlan
-                              ? 'Renew · ${plan.formattedMonthlyInclGst}/month'
-                              : 'Continue · ${plan.formattedMonthlyInclGst}/month',
+                              ? 'Renew · ${plan.formattedMonthlyPrice}/month'
+                              : 'Continue · ${plan.formattedMonthlyPrice}/month',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

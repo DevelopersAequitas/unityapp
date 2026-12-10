@@ -7,6 +7,7 @@ class OffersState extends Equatable {
   const OffersState({
     this.status = OffersStatus.initial,
     this.offers = const [],
+    this.offersConfirmed = false,
     this.selectedPlanId,
     this.mySubscription,
     this.claimSession,
@@ -18,6 +19,7 @@ class OffersState extends Equatable {
 
   final OffersStatus status;
   final List<OfferEntity> offers;
+  final bool offersConfirmed;
   final String? selectedPlanId;
   final MySubscriptionEntity? mySubscription;
   final OfferClaimSessionEntity? claimSession;
@@ -26,7 +28,19 @@ class OffersState extends Equatable {
   final String? errorMessage;
   final String? infoMessage;
 
-  OfferEntity? get primaryOffer => offers.isNotEmpty ? offers.first : null;
+  OfferEntity? get primaryOffer =>
+      offers
+          .where((offer) => offer.isEligible && offer.eligiblePlans.isNotEmpty)
+          .firstOrNull ??
+      offers.firstOrNull;
+
+  bool get hasClaimableOffer {
+    final offer = primaryOffer;
+    return offer != null &&
+        offer.isEligible &&
+        offer.eligiblePlans.isNotEmpty &&
+        mySubscription?.hasLiveSubscription != true;
+  }
 
   OfferEligiblePlanEntity? get selectedPlan =>
       primaryOffer?.findPlan(selectedPlanId);
@@ -34,6 +48,7 @@ class OffersState extends Equatable {
   OffersState copyWith({
     OffersStatus? status,
     List<OfferEntity>? offers,
+    bool? offersConfirmed,
     String? selectedPlanId,
     bool clearSelectedPlanId = false,
     MySubscriptionEntity? mySubscription,
@@ -50,6 +65,7 @@ class OffersState extends Equatable {
     return OffersState(
       status: status ?? this.status,
       offers: offers ?? this.offers,
+      offersConfirmed: offersConfirmed ?? this.offersConfirmed,
       selectedPlanId: clearSelectedPlanId
           ? null
           : (selectedPlanId ?? this.selectedPlanId),
@@ -72,6 +88,7 @@ class OffersState extends Equatable {
   List<Object?> get props => [
     status,
     offers,
+    offersConfirmed,
     selectedPlanId,
     mySubscription,
     claimSession,

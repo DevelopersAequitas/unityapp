@@ -6,8 +6,8 @@ import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/utils/paywall_gate_helper.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
+import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../domain/entities/offer_entities.dart';
 import '../bloc/offers_bloc.dart';
 import '../bloc/offers_event.dart';
@@ -21,7 +21,7 @@ class OfferNudgeService {
   OfferNudgeService._();
 
   static const Duration bannerSnooze = Duration(days: 3);
-  static const Duration sheetCooldown = Duration(days: 4);
+  static const Duration sheetCooldown = Duration(hours: 24);
   static bool _sheetShownThisSession = false;
 
   static String? _userId(BuildContext context) {
@@ -62,13 +62,9 @@ class OfferNudgeService {
 
   /// The offer worth promoting right now, or null.
   static OfferEntity? promotableOffer(BuildContext context, OffersState s) {
-    final offer = s.primaryOffer;
-    if (offer == null || !offer.isEligible || offer.eligiblePlans.isEmpty) {
-      return null;
-    }
-    if (s.mySubscription?.hasLiveSubscription == true) return null;
-    if (PaywallGateHelper.isPro(context)) return null;
-    return offer;
+    if (!s.offersConfirmed || !s.hasClaimableOffer) return null;
+    final profile = context.read<ProfileBloc>().state.profile;
+    return profile != null && !profile.isPro ? s.primaryOffer : null;
   }
 
   static Future<bool> isBannerVisible(
@@ -90,12 +86,28 @@ class OfferNudgeService {
     if (_sheetShownThisSession) return;
     final uid = _userId(context);
     if (uid == null) return;
+    try {
+      final profileBloc = context.read<ProfileBloc>();
+      if (profileBloc.state.profile == null) {
+        profileBloc.add(const ProfileFetchRequested());
+        await profileBloc.stream
+            .map((state) => state.profile)
+            .firstWhere((profile) => profile != null)
+            .timeout(const Duration(seconds: 8));
+      }
+    } catch (_) {
+      return;
+    }
+    if (!context.mounted) return;
+
     final bloc = context.read<OffersBloc>();
-    if (bloc.state.status == OffersStatus.initial) {
+    if (!bloc.state.offersConfirmed) {
       bloc.add(const OffersLoadRequested(silent: true));
       try {
         await bloc.stream
-            .firstWhere((s) => s.status != OffersStatus.loading)
+            .firstWhere(
+              (s) => s.offersConfirmed || s.status == OffersStatus.error,
+            )
             .timeout(const Duration(seconds: 6));
       } catch (_) {}
     }
@@ -138,34 +150,39 @@ class OfferNudgeBanner extends StatefulWidget {
 }
 
 class _OfferNudgeBannerState extends State<OfferNudgeBanner> {
-  bool _snoozed = false;
-  String? _checkedOfferId;
+  String? _checkedOfferKey;
+  bool _visible = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final bloc = context.read<OffersBloc>();
-      if (bloc.state.status == OffersStatus.initial) {
-        bloc.add(const OffersLoadRequested(silent: true));
-      }
-    });
+    context.read<OffersBloc>().add(const OffersLoadRequested(silent: true));
   }
 
-  Future<void> _checkSnooze(String offerId) async {
-    _checkedOfferId = offerId;
-    final visible = await OfferNudgeService.isBannerVisible(context, offerId);
-    if (mounted && !visible) setState(() => _snoozed = true);
+  Future<void> _checkSnooze(String offerKey, String offerId) async {
+    _checkedOfferKey = offerKey;
+    _visible = false;
+    var visible = true;
+    try {
+      visible = await OfferNudgeService.isBannerVisible(context, offerId);
+    } catch (_) {
+      // The banner can still be shown if local snooze storage is unavailable.
+    }
+    if (mounted && _checkedOfferKey == offerKey) {
+      setState(() => _visible = visible);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final profile = context.select((ProfileBloc bloc) => bloc.state.profile);
     return BlocBuilder<OffersBloc, OffersState>(
       builder: (context, state) {
         final offer = OfferNudgeService.promotableOffer(context, state);
-        if (offer == null || _snoozed) return const SizedBox.shrink();
-        if (_checkedOfferId != offer.id) _checkSnooze(offer.id);
+        if (profile == null || offer == null) return const SizedBox.shrink();
+        final offerKey = '${profile.id}:${offer.id}';
+        if (_checkedOfferKey != offerKey) _checkSnooze(offerKey, offer.id);
+        if (!_visible) return const SizedBox.shrink();
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final textPri = isDark
@@ -184,7 +201,7 @@ class _OfferNudgeBannerState extends State<OfferNudgeBanner> {
               borderRadius: BorderRadius.circular(16),
               onTap: () => _openOffer(context),
               child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
@@ -203,20 +220,6 @@ class _OfferNudgeBannerState extends State<OfferNudgeBanner> {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: AppColor.brandGradient,
-                      ),
-                      child: const Icon(
-                        Icons.workspace_premium_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,7 +235,7 @@ class _OfferNudgeBannerState extends State<OfferNudgeBanner> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Try Peers Premium and unlock everything',
+                            'Try Peers Global Pro',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.bodySmall.copyWith(
@@ -264,7 +267,7 @@ class _OfferNudgeBannerState extends State<OfferNudgeBanner> {
                       visualDensity: VisualDensity.compact,
                       icon: Icon(Icons.close_rounded, size: 18, color: textSec),
                       onPressed: () async {
-                        setState(() => _snoozed = true);
+                        setState(() => _visible = false);
                         await OfferNudgeService.snoozeBanner(context, offer.id);
                       },
                     ),
@@ -319,20 +322,6 @@ class _OfferNudgeSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Container(
-            width: 56,
-            height: 56,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColor.brandGradient,
-            ),
-            child: const Icon(
-              Icons.workspace_premium_rounded,
-              color: Colors.white,
-              size: 30,
-            ),
-          ),
-          const SizedBox(height: 14),
           Text(
             'A special offer, just for you',
             textAlign: TextAlign.center,
@@ -343,7 +332,7 @@ class _OfferNudgeSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Try Peers Premium for ${offer.introductoryDurationLabel} at just $intro.',
+            'Try Peers Global Pro for ${offer.introductoryDurationLabel} at just $intro.',
             textAlign: TextAlign.center,
             style: AppTypography.bodyMedium.copyWith(color: textPri),
           ),

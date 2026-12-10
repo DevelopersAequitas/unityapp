@@ -395,7 +395,7 @@ class PeerCard extends StatelessWidget {
         // 1. Left Button: CONNECT / REQUESTED / SCHEDULE P2P (Gradient Border and Text)
         Expanded(
           child: Container(
-            height: 25,
+            height: 38,
             decoration: BoxDecoration(
               gradient: (!isPending) ? AppColor.brandGradient : null,
               color: isPending ? AppColor.lightSurfaceSubtle : null,
@@ -461,7 +461,7 @@ class PeerCard extends StatelessWidget {
                                 child: Text(
                                   'REQUESTED',
                                   style: TextStyle(
-                                    fontSize: 9.5,
+                                    fontSize: 10,
                                     fontWeight: FontWeight.w500,
                                     letterSpacing: 0.1,
                                     color: AppColor.lightTextSecondary,
@@ -476,8 +476,13 @@ class PeerCard extends StatelessWidget {
                             blendMode: BlendMode.srcIn,
                             shaderCallback: (bounds) =>
                                 AppColor.brandGradient.createShader(
-                              Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                            ),
+                                  Rect.fromLTWH(
+                                    0,
+                                    0,
+                                    bounds.width,
+                                    bounds.height,
+                                  ),
+                                ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -485,14 +490,14 @@ class PeerCard extends StatelessWidget {
                                   const Icon(
                                     Icons.calendar_month_rounded,
                                     color: Colors.white,
-                                    size: 11,
+                                    size: 14,
                                   ),
                                   const SizedBox(width: 2.5),
                                   const Flexible(
                                     child: Text(
                                       'SCHEDULE',
                                       style: TextStyle(
-                                        fontSize: 9.5,
+                                        fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         letterSpacing: 0.1,
                                         color: Colors.white,
@@ -505,14 +510,14 @@ class PeerCard extends StatelessWidget {
                                   const Icon(
                                     Icons.person_add_outlined,
                                     color: Colors.white,
-                                    size: 11,
+                                    size: 14,
                                   ),
                                   const SizedBox(width: 2.5),
                                   const Flexible(
                                     child: Text(
                                       'CONNECT',
                                       style: TextStyle(
-                                        fontSize: 9.5,
+                                        fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         letterSpacing: 0.1,
                                         color: Colors.white,
@@ -536,16 +541,11 @@ class PeerCard extends StatelessWidget {
         // 2. Middle Button: FOLLOW / FOLLOWING (Primary Color Border & Text)
         Expanded(
           child: Container(
-            height: 25,
+            height: 36,
             decoration: BoxDecoration(
-              color: peer.isFollowing
-                  ? const Color(0xFFEFF4FF)
-                  : Colors.white,
+              color: peer.isFollowing ? const Color(0xFFEFF4FF) : Colors.white,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: AppColor.primaryBlue,
-                width: 1.0,
-              ),
+              border: Border.all(color: AppColor.primaryBlue, width: 1.0),
             ),
             child: Material(
               color: AppColor.transparent,
@@ -570,7 +570,7 @@ class PeerCard extends StatelessWidget {
                         peer.isFollowing
                             ? Icons.check_rounded
                             : Icons.person_add_alt_1_outlined,
-                        size: 11,
+                        size: 14,
                         color: AppColor.primaryBlue,
                       ),
                       const SizedBox(width: 2.5),
@@ -578,7 +578,7 @@ class PeerCard extends StatelessWidget {
                         child: Text(
                           peer.isFollowing ? 'FOLLOWING' : 'FOLLOW',
                           style: const TextStyle(
-                            fontSize: 9.5,
+                            fontSize: 10,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.1,
                             color: AppColor.primaryBlue,
@@ -596,67 +596,83 @@ class PeerCard extends StatelessWidget {
         ),
         const SizedBox(width: 4),
 
-        // 3. Right Button: MESSAGE
+        // 3. Right Button: MESSAGE (Gradient Border and Text)
         Expanded(
           child: Container(
-            height: 25,
+            height: 36,
             decoration: BoxDecoration(
-              color: AppColor.lightSurface,
+              gradient: AppColor.brandGradient,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: AppColor.lightBorder),
             ),
-            child: Material(
-              color: AppColor.transparent,
-              child: InkWell(
-                onTap: () {
-                  if (!OfflineGuard.check(context, actionName: 'message peers')) {
-                    return;
-                  }
-                  if (!PaywallGateHelper.checkPro(
-                    context,
-                    message: 'Upgrade to Pro to message peers.',
-                  )) {
-                    return;
-                  }
-                  if (onMessage != null) {
-                    onMessage!();
-                  } else {
-                    Navigator.pushNamed(
+            padding: const EdgeInsets.all(1.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Material(
+                color: AppColor.transparent,
+                child: InkWell(
+                  onTap: () {
+                    if (!OfflineGuard.check(
                       context,
-                      AppRoutes.directChat,
-                      arguments: {
-                        'peer_id': peer.id,
-                        'peer_name': peer.displayName,
-                        'peer_avatar': peer.profilePhotoUrl,
-                      },
-                    );
-                  }
-                },
-                borderRadius: BorderRadius.circular(6),
-                child: const Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        size: 11,
-                        color: AppColor.lightTextPrimary,
+                      actionName: 'message peers',
+                    )) {
+                      return;
+                    }
+                    if (!PaywallGateHelper.checkPro(
+                      context,
+                      message: 'Upgrade to Pro to message peers.',
+                    )) {
+                      return;
+                    }
+                    if (onMessage != null) {
+                      onMessage!();
+                    } else {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.directChat,
+                        arguments: {
+                          'peer_id': peer.id,
+                          'peer_name': peer.displayName,
+                          'peer_avatar': peer.profilePhotoUrl,
+                        },
+                      );
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(5),
+                  child: Center(
+                    child: ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (bounds) =>
+                          AppColor.brandGradient.createShader(
+                        Rect.fromLTWH(0, 0, bounds.width, bounds.height),
                       ),
-                      SizedBox(width: 2.5),
-                      Flexible(
-                        child: Text(
-                          'MESSAGE',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 0.1,
-                            color: AppColor.lightTextPrimary,
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 14,
+                            color: Colors.white,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                          SizedBox(width: 2.5),
+                          Flexible(
+                            child: Text(
+                              'MESSAGE',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.1,
+                                color: Colors.white,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -665,20 +681,28 @@ class PeerCard extends StatelessWidget {
         ),
         const SizedBox(width: 4),
 
-        // 4. Bookmark Button
+        // 4. Bookmark Button (Primary Color Border & Icon)
         Container(
-          width: 28,
-          height: 28,
+          width: 32,
+          height: 36,
           decoration: BoxDecoration(
-            color: AppColor.lightSurface,
-            borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: AppColor.lightBorder),
+            color: peer.isBookmarked
+                ? const Color(0xFFEFF4FF)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: AppColor.primaryBlue,
+              width: 1.0,
+            ),
           ),
           child: Material(
             color: AppColor.transparent,
             child: InkWell(
               onTap: () {
-                if (!OfflineGuard.check(context, actionName: 'bookmark peers')) {
+                if (!OfflineGuard.check(
+                  context,
+                  actionName: 'bookmark peers',
+                )) {
                   return;
                 }
                 if (!peer.isBookmarked) {
@@ -692,15 +716,13 @@ class PeerCard extends StatelessWidget {
                 }
                 onBookmark();
               },
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(6),
               child: Icon(
                 peer.isBookmarked
                     ? Icons.bookmark_rounded
                     : Icons.bookmark_border_rounded,
                 size: 15,
-                color: peer.isBookmarked
-                    ? AppColor.primaryBlue
-                    : AppColor.lightTextPrimary,
+                color: AppColor.primaryBlue,
               ),
             ),
           ),
