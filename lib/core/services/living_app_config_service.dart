@@ -124,7 +124,7 @@ class LivingPlacementConfig {
 
   const LivingPlacementConfig({
     required this.key,
-    this.enabled = true,
+    this.enabled = false,
     this.rotateIntervalSeconds = 4,
     this.animate = true,
     this.items = const [],
@@ -165,12 +165,14 @@ class LivingPlacementConfig {
 
     return LivingPlacementConfig(
       key: key,
-      enabled: json['enabled'] == null
-          ? (json['is_enabled'] != false)
-          : (json['enabled'] == true ||
-                json['enabled'] == 1 ||
-                json['enabled'] == '1' ||
-                json['enabled'] == 'true'),
+      enabled: json['enabled'] == true ||
+          json['enabled'] == 1 ||
+          json['enabled'] == '1' ||
+          json['enabled'] == 'true' ||
+          json['is_enabled'] == true ||
+          json['is_enabled'] == 1 ||
+          json['is_enabled'] == '1' ||
+          json['is_enabled'] == 'true',
       rotateIntervalSeconds: interval.clamp(2, 30),
       animate: json['animate'] == null
           ? true
@@ -195,112 +197,24 @@ class LivingAppConfig {
   final Map<String, LivingPlacementConfig> placements;
 
   const LivingAppConfig({
-    this.isEnabled = true,
+    this.isEnabled = false,
     this.placements = const {},
   });
 
-  /// Built-in defaults used before the backend responds; once the backend
-  /// returns a placement, backend items and enabled flags take full control.
-  static final LivingAppConfig defaults = LivingAppConfig(
-    isEnabled: true,
-    placements: {
-      LivingPlacementKey.speedNetworkingWaitingFacts: LivingPlacementConfig(
-        key: LivingPlacementKey.speedNetworkingWaitingFacts,
-        enabled: true,
-        rotateIntervalSeconds: 4,
-        animate: true,
-        items: const [
-          LivingPromptItem(
-            id: 'sn_1',
-            badge: 'Instant Matching',
-            icon: 'bolt',
-            text:
-                "You're automatically paired 1-on-1 with the next available peer.",
-            priority: 1,
-          ),
-          LivingPromptItem(
-            id: 'sn_2',
-            badge: 'Focused Rounds',
-            icon: 'timer',
-            text:
-                'Every round is timed so you can pitch fast and connect meaningfully.',
-            priority: 2,
-          ),
-          LivingPromptItem(
-            id: 'sn_3',
-            badge: 'Extend When It Clicks',
-            icon: 'add_circle',
-            text:
-                'Great conversation? Tap Extend to add extra time together.',
-            priority: 3,
-          ),
-          LivingPromptItem(
-            id: 'sn_4',
-            badge: 'Switch Anytime',
-            icon: 'skip_next',
-            text: 'Tap Next Match anytime to move smoothly to a new peer.',
-            priority: 4,
-          ),
-          LivingPromptItem(
-            id: 'sn_5',
-            badge: 'Connect & Follow',
-            icon: 'person_add',
-            text:
-                'Send a Connect request or Follow peers right during or after your call.',
-            priority: 5,
-          ),
-          LivingPromptItem(
-            id: 'sn_6',
-            badge: 'Schedule P2P',
-            icon: 'calendar',
-            text:
-                'Turn a quick intro into a 1-on-1 P2P meeting with one tap.',
-            priority: 6,
-          ),
-          LivingPromptItem(
-            id: 'sn_7',
-            badge: 'Quick Breaks',
-            icon: 'coffee',
-            text:
-                'Enjoy a short breather between rounds before your next match.',
-            priority: 7,
-          ),
-          LivingPromptItem(
-            id: 'sn_8',
-            badge: 'Multitask with PiP',
-            icon: 'pip',
-            text:
-                'Minimize the screen — Picture-in-Picture keeps you in the queue.',
-            priority: 8,
-          ),
-          LivingPromptItem(
-            id: 'sn_9',
-            badge: 'Safe Networking',
-            icon: 'shield',
-            text:
-                'Stay in control — you can block or manage peers anytime.',
-            priority: 9,
-          ),
-          LivingPromptItem(
-            id: 'sn_10',
-            badge: 'Summary & Creative',
-            icon: 'sparkles',
-            text:
-                'Get a full networking summary and shareable creative when you finish.',
-            priority: 10,
-          ),
-        ],
-      ),
-    },
+  /// Default disabled state until the backend explicitly enables Living App
+  /// placements from `/app-config/living-prompts`.
+  static const LivingAppConfig defaults = LivingAppConfig(
+    isEnabled: false,
+    placements: {},
   );
 
   LivingPlacementConfig? placementFor(String key) {
     if (!isEnabled) return null;
     final found = placements[key];
-    if (found != null) {
-      return found.enabled ? found : null;
+    if (found != null && found.enabled) {
+      return found;
     }
-    return defaults.placements[key];
+    return null;
   }
 
   factory LivingAppConfig.fromJson(dynamic raw) {
@@ -310,12 +224,14 @@ class LivingAppConfig {
         ? Map<String, dynamic>.from(root['data'] as Map)
         : root;
 
-    final masterEnabled = data['is_enabled'] == null
-        ? (data['enabled'] != false)
-        : (data['is_enabled'] == true ||
-              data['is_enabled'] == 1 ||
-              data['is_enabled'] == '1' ||
-              data['is_enabled'] == 'true');
+    final masterEnabled = data['is_enabled'] == true ||
+        data['is_enabled'] == 1 ||
+        data['is_enabled'] == '1' ||
+        data['is_enabled'] == 'true' ||
+        data['enabled'] == true ||
+        data['enabled'] == 1 ||
+        data['enabled'] == '1' ||
+        data['enabled'] == 'true';
 
     final parsedPlacements = <String, LivingPlacementConfig>{};
     final rawPlacements = data['placements'];
