@@ -46,7 +46,7 @@ class AppConfig {
     logoPath: 'assets/logo/peers_global_logo.png',
     appScheme: 'peersunity',
     appDomain: 'unity.peersglobal.com',
-    devBaseUrl: 'https://devunity.peersglobal.com/api/v1',
+    devBaseUrl: 'https://dev.peersunity.com/api/v1',
     prodBaseUrl: 'https://unity.peersglobal.com/api/v1',
     appStoreUrl:
         'https://apps.apple.com/in/app/peers-global-unity/id6739198477',

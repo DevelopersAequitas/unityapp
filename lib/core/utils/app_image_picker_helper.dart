@@ -10,8 +10,14 @@ class AppImagePickerHelper {
   const AppImagePickerHelper._();
 
   /// Profile Photo: Fixed 1:1 Square with Rotate
-  static Future<XFile?> pickProfilePhoto(BuildContext context) {
-    return ImageSourcePickerSheet.showProfilePhotoCropper(context);
+  static Future<XFile?> pickProfilePhoto(
+    BuildContext context, {
+    void Function(Object error)? onError,
+  }) {
+    return ImageSourcePickerSheet.showProfilePhotoCropper(
+      context,
+      onError: onError,
+    );
   }
 
   /// Cover Banner: Fixed 3:1 Banner with Rotate
@@ -62,12 +68,14 @@ class AppImagePickerHelper {
     String sheetTitle = 'Select Photo',
     String sheetSubtitle = 'Choose a source to upload your photo',
     String cropperTitle = 'Edit Photo',
+    void Function(Object error)? onError,
   }) {
     return ImageSourcePickerSheet.showFlexiblePhotoCropper(
       context,
       sheetTitle: sheetTitle,
       sheetSubtitle: sheetSubtitle,
       cropperTitle: cropperTitle,
+      onError: onError,
     );
   }
 

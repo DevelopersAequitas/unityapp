@@ -2,15 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../widgets/gst_prompt_sheet.dart';
 
-typedef RazorpaySuccessCallback = void Function(
-  PaymentSuccessResponse response,
-);
-typedef RazorpayErrorCallback = void Function(
-  PaymentFailureResponse response,
-);
-typedef RazorpayWalletCallback = void Function(
-  ExternalWalletResponse response,
-);
+typedef RazorpaySuccessCallback =
+    void Function(PaymentSuccessResponse response);
+typedef RazorpayErrorCallback = void Function(PaymentFailureResponse response);
+typedef RazorpayWalletCallback = void Function(ExternalWalletResponse response);
 
 class RazorpayService {
   RazorpayService._();
@@ -54,7 +49,9 @@ class RazorpayService {
   }
 
   void _handlePaymentError(PaymentFailureResponse response) {
-    debugPrint('[RazorpayService] Payment Error: ${response.code} - ${response.message}');
+    debugPrint(
+      '[RazorpayService] Payment Error: ${response.code} - ${response.message}',
+    );
     _isCheckoutActive = false;
     _activeOrderId = null;
     final callback = _onError;
@@ -78,6 +75,7 @@ class RazorpayService {
   void openCheckout({
     required String key,
     required num amount,
+    String currency = 'INR',
     required String name,
     required String description,
     required String orderId,
@@ -90,7 +88,9 @@ class RazorpayService {
     RazorpayWalletCallback? onWallet,
   }) {
     if (key.isEmpty) {
-      debugPrint('[RazorpayService] ❌ Razorpay key is empty! Cannot open checkout.');
+      debugPrint(
+        '[RazorpayService] ❌ Razorpay key is empty! Cannot open checkout.',
+      );
       onError(
         PaymentFailureResponse(
           0,
@@ -102,8 +102,12 @@ class RazorpayService {
     }
 
     final now = DateTime.now();
-    if (_isCheckoutActive && _lastOpenTime != null && now.difference(_lastOpenTime!).inMilliseconds < 1500) {
-      debugPrint('[RazorpayService] ⚠️ Checkout opened very recently (< 1.5s). Debouncing duplicate call.');
+    if (_isCheckoutActive &&
+        _lastOpenTime != null &&
+        now.difference(_lastOpenTime!).inMilliseconds < 1500) {
+      debugPrint(
+        '[RazorpayService] ⚠️ Checkout opened very recently (< 1.5s). Debouncing duplicate call.',
+      );
       return;
     }
 
@@ -118,19 +122,24 @@ class RazorpayService {
     final options = <String, dynamic>{
       'key': key,
       'amount': amount,
+      'currency': currency,
       'name': name,
       'description': description,
-      'order_id': orderId,
+      if (orderId.isNotEmpty) 'order_id': orderId,
       'timeout': 300,
       'prefill': {
-        if (prefillContact != null && prefillContact.isNotEmpty) 'contact': prefillContact,
-        if (prefillEmail != null && prefillEmail.isNotEmpty) 'email': prefillEmail,
+        if (prefillContact != null && prefillContact.isNotEmpty)
+          'contact': prefillContact,
+        if (prefillEmail != null && prefillEmail.isNotEmpty)
+          'email': prefillEmail,
         if (prefillName != null && prefillName.isNotEmpty) 'name': prefillName,
       },
       'notes': ?notes,
     };
 
-    debugPrint('💳 [RazorpayService] Opening Razorpay checkout: key=$key, orderId=$orderId, amount=$amount, name=$name');
+    debugPrint(
+      '💳 [RazorpayService] Opening Razorpay checkout: key=$key, orderId=$orderId, amount=$amount, name=$name',
+    );
 
     try {
       _razorpay!.open(options);
@@ -140,11 +149,7 @@ class RazorpayService {
       _activeOrderId = null;
       _lastOpenTime = null;
       onError(
-        PaymentFailureResponse(
-          0,
-          'Failed to open Razorpay checkout: $e',
-          null,
-        ),
+        PaymentFailureResponse(0, 'Failed to open Razorpay checkout: $e', null),
       );
     }
   }
@@ -215,8 +220,7 @@ class RazorpayService {
           'contact': prefillContact,
         if (prefillEmail != null && prefillEmail.isNotEmpty)
           'email': prefillEmail,
-        if (prefillName != null && prefillName.isNotEmpty)
-          'name': prefillName,
+        if (prefillName != null && prefillName.isNotEmpty) 'name': prefillName,
       },
       if (allowedMethods.isNotEmpty && hiddenMethods.isNotEmpty)
         'config': {
@@ -239,11 +243,7 @@ class RazorpayService {
       _activeOrderId = null;
       _lastOpenTime = null;
       onError(
-        PaymentFailureResponse(
-          0,
-          'Failed to open Razorpay checkout: $e',
-          null,
-        ),
+        PaymentFailureResponse(0, 'Failed to open Razorpay checkout: $e', null),
       );
     }
   }
@@ -259,6 +259,7 @@ class RazorpayService {
     BuildContext context, {
     required String key,
     required num amount,
+    String currency = 'INR',
     required String name,
     required String description,
     required String orderId,
@@ -278,6 +279,7 @@ class RazorpayService {
     openCheckout(
       key: key,
       amount: amount,
+      currency: currency,
       name: name,
       description: description,
       orderId: orderId,

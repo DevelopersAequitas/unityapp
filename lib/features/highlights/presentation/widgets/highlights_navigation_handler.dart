@@ -40,6 +40,7 @@ import '../screens/vyapaar_jagat_story_screen.dart';
 import '../screens/welcome_creative_template_screen.dart';
 import '../../../asks/presentation/screens/peers_asks_hub_screen.dart';
 import '../../../store/presentation/screens/store_home_screen.dart';
+import '../screens/peers_global_awards_screen.dart';
 
 class HighlightsNavigationHandler {
   const HighlightsNavigationHandler._();
@@ -50,6 +51,11 @@ class HighlightsNavigationHandler {
     switch (id) {
       case 'leadership_selection':
         Navigator.of(context).pushNamed(AppRoutes.leadershipHub);
+        break;
+      case 'peers_global_awards':
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PeersGlobalAwardsScreen()),
+        );
         break;
       case 'peers_store':
       case 'store':

@@ -36,6 +36,7 @@ class TimelineCardsConfig {
   final bool peersStoreShowcaseEnabled;
   final bool inviteJoinedEnabled;
   final bool leadershipOpportunitiesEnabled;
+  final bool awardOpportunitiesEnabled;
 
   const TimelineCardsConfig({
     this.profileCompletionEnabled = true,
@@ -62,6 +63,7 @@ class TimelineCardsConfig {
     this.peersStoreShowcaseEnabled = true,
     this.inviteJoinedEnabled = true,
     this.leadershipOpportunitiesEnabled = true,
+    this.awardOpportunitiesEnabled = true,
   });
 
   @override
@@ -91,7 +93,8 @@ class TimelineCardsConfig {
           vyapaarJagatStoryEnabled == other.vyapaarJagatStoryEnabled &&
           impactTournamentEnabled == other.impactTournamentEnabled &&
           peersStoreShowcaseEnabled == other.peersStoreShowcaseEnabled &&
-          inviteJoinedEnabled == other.inviteJoinedEnabled;
+          inviteJoinedEnabled == other.inviteJoinedEnabled &&
+          awardOpportunitiesEnabled == other.awardOpportunitiesEnabled;
 
   @override
   int get hashCode => Object.hashAll([
@@ -117,6 +120,7 @@ class TimelineCardsConfig {
     impactTournamentEnabled,
     peersStoreShowcaseEnabled,
     inviteJoinedEnabled,
+    awardOpportunitiesEnabled,
   ]);
 
   /// Robust JSON parser that handles:
@@ -438,6 +442,11 @@ class TimelineCardsConfig {
       'leadership_opportunities_enabled',
       'leadershipOpportunitiesEnabled',
     ]);
+    final awardOppVal = findVal([
+      'award_opportunities_enabled',
+      'awardOpportunitiesEnabled',
+      'timeline_cards.award_opportunities_enabled',
+    ]);
 
     return TimelineCardsConfig(
       profileCompletionEnabled: parseBool(profileVal, true),
@@ -464,6 +473,7 @@ class TimelineCardsConfig {
       peersStoreShowcaseEnabled: parseBool(storeVal, true),
       inviteJoinedEnabled: parseBool(inviteJoinedVal, true),
       leadershipOpportunitiesEnabled: parseBool(leadershipOppVal, true),
+      awardOpportunitiesEnabled: parseBool(awardOppVal, true),
     );
   }
 
@@ -492,6 +502,7 @@ class TimelineCardsConfig {
     'peers_store_showcase_enabled': peersStoreShowcaseEnabled,
     'invite_joined_enabled': inviteJoinedEnabled,
     'leadership_opportunities_enabled': leadershipOpportunitiesEnabled,
+    'award_opportunities_enabled': awardOpportunitiesEnabled,
   };
 }
 

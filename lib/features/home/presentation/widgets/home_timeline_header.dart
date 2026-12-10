@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/router/app_router.dart';
 
 class HomeTimelineHeader extends StatelessWidget {
   final String activeFilter;
@@ -31,12 +30,6 @@ class HomeTimelineHeader extends StatelessWidget {
               color: primaryTextColor,
               fontWeight: FontWeight.w600,
             ),
-          ),
-          TextButton.icon(
-            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.timelineWidgetPreview),
-            icon: const Icon(Icons.widgets_outlined, size: 18),
-            label: const Text('Preview widgets'),
-            style: TextButton.styleFrom(foregroundColor: AppColor.primaryBlue),
           ),
         ],
       ),

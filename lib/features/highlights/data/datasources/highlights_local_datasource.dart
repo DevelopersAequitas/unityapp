@@ -18,6 +18,13 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         accentColor: Color(0xFF2563EB),
       ),
       HighlightSectionModel(
+        id: 'peers_global_awards',
+        title: 'Peers Global Awards',
+        category: 'Highlights',
+        icon: Icons.workspace_premium_rounded,
+        accentColor: Color(0xFFD4A017),
+      ),
+      HighlightSectionModel(
         id: 'peers_store',
         title: 'Peers Store',
         category: 'Highlights',

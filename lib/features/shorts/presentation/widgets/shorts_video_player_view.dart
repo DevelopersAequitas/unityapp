@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -21,6 +23,11 @@ class ShortsVideoPlayerView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final videoSize = isInitialized && controller != null
+        ? controller!.value.size
+        : Size.zero;
+    final hasVideoSize = videoSize.width > 0 && videoSize.height > 0;
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -31,11 +38,47 @@ class ShortsVideoPlayerView extends StatelessWidget {
           child: Container(
             color: Colors.black,
             child: isInitialized && controller != null
-                ? Center(
-                    child: AspectRatio(
-                      aspectRatio: controller!.value.aspectRatio,
-                      child: VideoPlayer(controller!),
-                    ),
+                ? ClipRect(
+                    child: hasVideoSize
+                        ? Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              ImageFiltered(
+                                imageFilter: ImageFilter.blur(
+                                  sigmaX: 20,
+                                  sigmaY: 20,
+                                ),
+                                child: Opacity(
+                                  opacity: 0.55,
+                                  child: FittedBox(
+                                    fit: BoxFit.cover,
+                                    clipBehavior: Clip.hardEdge,
+                                    child: SizedBox(
+                                      width: videoSize.width,
+                                      height: videoSize.height,
+                                      child: VideoPlayer(controller!),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Center(
+                                child: FittedBox(
+                                  fit: BoxFit.contain,
+                                  child: SizedBox(
+                                    width: videoSize.width,
+                                    height: videoSize.height,
+                                    child: VideoPlayer(controller!),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Center(
+                            child: AspectRatio(
+                              aspectRatio: controller!.value.aspectRatio,
+                              child: VideoPlayer(controller!),
+                            ),
+                          ),
                   )
                 : const Center(
                     child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),

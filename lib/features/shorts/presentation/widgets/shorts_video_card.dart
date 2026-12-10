@@ -113,36 +113,55 @@ class _ShortsVideoCardState extends State<ShortsVideoCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ShortsVideoPlayerView(
-          controller: _controller,
-          isInitialized: _isInitialized,
-          showPlayPauseIcon: _showPlayPauseIcon,
-          showHeartAnimation: _showHeartAnimation,
-          onTap: _togglePlayPause,
-          onDoubleTap: _onDoubleTapLike,
-        ),
-        Positioned(
-          left: 16,
-          right: 76,
-          bottom: widget.bottomPadding,
-          child: ShortsOverlayInfo(video: widget.video),
-        ),
-        Positioned(
-          right: 12,
-          bottom: widget.bottomPadding,
-          child: ShortsSideActions(
-            video: widget.video,
-            isMuted: widget.isMuted,
-            onToggleMute: widget.onToggleMute,
-            onToggleLike: widget.onToggleLike,
-            onToggleBookmark: widget.onToggleBookmark,
-            onToggleFollow: widget.onToggleFollow,
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxActionHeight =
+            (constraints.maxHeight - widget.bottomPadding - 16)
+                .clamp(0.0, constraints.maxHeight)
+                .toDouble();
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              bottom: widget.bottomPadding,
+              child: ShortsVideoPlayerView(
+                controller: _controller,
+                isInitialized: _isInitialized,
+                showPlayPauseIcon: _showPlayPauseIcon,
+                showHeartAnimation: _showHeartAnimation,
+                onTap: _togglePlayPause,
+                onDoubleTap: _onDoubleTapLike,
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 76,
+              bottom: widget.bottomPadding,
+              child: ShortsOverlayInfo(video: widget.video),
+            ),
+            Positioned(
+              right: 12,
+              bottom: widget.bottomPadding,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxActionHeight),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomCenter,
+                  child: ShortsSideActions(
+                    video: widget.video,
+                    isMuted: widget.isMuted,
+                    onToggleMute: widget.onToggleMute,
+                    onToggleLike: widget.onToggleLike,
+                    onToggleBookmark: widget.onToggleBookmark,
+                    onToggleFollow: widget.onToggleFollow,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
