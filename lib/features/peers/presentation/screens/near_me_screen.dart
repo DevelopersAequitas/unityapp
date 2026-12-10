@@ -309,10 +309,25 @@ class _NearMeScreenState extends State<NearMeScreen> {
                 ),
               ),
 
-              LivingRotatingBanner(
-                placementKey: LivingPlacementKey.nearMeNudge,
-                tokens: {'count': '${nearbyPeers.length}'},
-                margin: const EdgeInsets.fromLTRB(14, 8, 14, 2),
+              Builder(
+                builder: (context) {
+                  String city = '';
+                  for (final p in nearbyPeers) {
+                    final c = p.city?.trim() ?? '';
+                    if (c.isNotEmpty) {
+                      city = c;
+                      break;
+                    }
+                  }
+                  return LivingRotatingBanner(
+                    placementKey: LivingPlacementKey.nearMeNudge,
+                    tokens: {
+                      'count': '${nearbyPeers.length}',
+                      'city': city.isNotEmpty ? city : 'your area',
+                    },
+                    margin: const EdgeInsets.fromLTRB(14, 8, 14, 2),
+                  );
+                },
               ),
 
               // Bottom Half: Scrollable List of Peers
