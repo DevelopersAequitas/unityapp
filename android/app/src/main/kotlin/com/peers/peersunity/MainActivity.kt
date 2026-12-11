@@ -14,6 +14,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val REFERRER_CHANNEL = "com.peers.peersunity/install_referrer"
     private val STICKY_CHANNEL = "com.peers.peersunity/speed_collab_sticky_android"
+    private val SHORTS_UPLOAD_CHANNEL = "com.peers.peersunity/shorts_upload_android"
     private val PIP_CHANNEL = "com.peers.peersunity/pip"
     private var pipChannel: MethodChannel? = null
     private var isPipEnabled: Boolean = false
@@ -56,6 +57,27 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                     else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHORTS_UPLOAD_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "start" -> ShortsUploadForegroundService.start(applicationContext)
+                        "progress" -> ShortsUploadForegroundService.updateProgress(
+                            applicationContext,
+                            call.argument<Number>("percentage")?.toInt() ?: 0,
+                        )
+                        "stop" -> ShortsUploadForegroundService.stop(applicationContext)
+                        else -> {
+                            result.notImplemented()
+                            return@setMethodCallHandler
+                        }
+                    }
+                    result.success(true)
+                } catch (error: Exception) {
+                    result.error("SHORTS_UPLOAD_SERVICE", error.message, null)
                 }
             }
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../../domain/entities/intro_video_entity.dart';
 import '../../domain/repositories/shorts_repository.dart';
 import '../datasources/shorts_local_datasource.dart';
@@ -7,10 +9,7 @@ class ShortsRepositoryImpl implements ShortsRepository {
   final ShortsRemoteDataSource remoteDataSource;
   final ShortsLocalDataSource? localDataSource;
 
-  ShortsRepositoryImpl({
-    required this.remoteDataSource,
-    this.localDataSource,
-  });
+  ShortsRepositoryImpl({required this.remoteDataSource, this.localDataSource});
 
   @override
   Future<ShortsPageResult> getIntroVideos({
@@ -27,10 +26,7 @@ class ShortsRepositoryImpl implements ShortsRepository {
       await localDataSource!.cacheShorts(rawList);
     }
 
-    return ShortsPageResult(
-      videos: result.videos,
-      total: result.total,
-    );
+    return ShortsPageResult(videos: result.videos, total: result.total);
   }
 
   @override
@@ -55,4 +51,14 @@ class ShortsRepositoryImpl implements ShortsRepository {
   Future<bool> toggleFollow(String memberId, bool currentStatus) async {
     return await remoteDataSource.toggleFollow(memberId, currentStatus);
   }
+
+  @override
+  Future<String> uploadShortFile(
+    File file, {
+    void Function(double progress)? onProgress,
+  }) => remoteDataSource.uploadShortFile(file, onProgress: onProgress);
+
+  @override
+  Future<String?> createShort(String fileId) =>
+      remoteDataSource.createShort(fileId);
 }

@@ -53,11 +53,84 @@ class LocalNotificationService {
   static const String _speedCollabLiveChannelDescription =
       'Persistent live notification while a Speed Networking event is active';
   static const int speedCollabLiveNotificationId = 904201;
+  static const int shortsUploadNotificationId = 904202;
+  static const int shortsUploadCompleteNotificationId = 904203;
+  static const String _shortsUploadChannelId = 'peers_shorts_uploads';
+  static const MethodChannel _shortsUploadNativeChannel = MethodChannel(
+    'com.peers.peersunity/shorts_upload_android',
+  );
   static const MethodChannel _androidStickyChannel = MethodChannel(
     'com.peers.peersunity/speed_collab_sticky_android',
   );
 
   bool _isInitialized = false;
+
+  Future<bool> requestShortsUploadNotificationPermission() async {
+    await init(requestPermissions: true);
+    if (kIsWeb || !Platform.isAndroid) return false;
+    final android = _localNotifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return false;
+    final granted = await android.requestNotificationsPermission();
+    await android.createNotificationChannel(
+      const AndroidNotificationChannel(
+        _shortsUploadChannelId,
+        'Short uploads',
+        description: 'Progress and completion for Shorts uploads',
+        importance: Importance.low,
+        playSound: false,
+      ),
+    );
+    return granted ?? false;
+  }
+
+  Future<void> startShortsUploadForegroundService() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    await _shortsUploadNativeChannel.invokeMethod<bool>('start');
+  }
+
+  Future<void> showShortsUploadProgress(int percentage) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    await _shortsUploadNativeChannel.invokeMethod<bool>('progress', {
+      'percentage': percentage.clamp(0, 100).toInt(),
+    });
+  }
+
+  Future<void> finishShortsUpload({required bool completedInBackground}) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    await showShortsUploadProgress(100);
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    await _shortsUploadNativeChannel.invokeMethod<bool>('stop');
+    await _localNotifications.cancel(id: shortsUploadNotificationId);
+    if (!completedInBackground) return;
+    await _localNotifications.show(
+      id: shortsUploadCompleteNotificationId,
+      title: 'Your Short is live',
+      body: 'Your video was added to Shorts.',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _shortsUploadChannelId,
+          'Short uploads',
+          channelDescription: 'Progress and completion for Shorts uploads',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          autoCancel: true,
+          icon: '@mipmap/ic_launcher',
+        ),
+      ),
+    );
+  }
+
+  Future<void> clearShortsUploadNotification() async {
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        await _shortsUploadNativeChannel.invokeMethod<bool>('stop');
+      } catch (_) {}
+      await _localNotifications.cancel(id: shortsUploadNotificationId);
+    }
+  }
 
   Future<void> init({bool requestPermissions = true}) async {
     if (_isInitialized) return;
@@ -139,9 +212,7 @@ class LocalNotificationService {
         try {
           await androidNotificationPlugin.requestNotificationsPermission();
         } catch (e) {
-          debugPrint(
-            '[LocalNotificationService] Permission request note: $e',
-          );
+          debugPrint('[LocalNotificationService] Permission request note: $e');
         }
       }
     }
@@ -181,10 +252,9 @@ class LocalNotificationService {
     required String body,
     Map<String, dynamic>? payload,
   }) async {
-    final recallKey =
-        (payload?['recall_key'] ?? payload?['dedupe_key'] ?? '')
-            .toString()
-            .trim();
+    final recallKey = (payload?['recall_key'] ?? payload?['dedupe_key'] ?? '')
+        .toString()
+        .trim();
     final notifId = recallKey.isNotEmpty
         ? notificationIdFromKey(recallKey)
         : (id ?? DateTime.now().millisecondsSinceEpoch.remainder(100000));
@@ -241,7 +311,9 @@ class LocalNotificationService {
       );
       await _localNotifications.cancel(id: 0, tag: key);
     } catch (e) {
-      debugPrint('[LocalNotificationService] Error cancelling recall ($key): $e');
+      debugPrint(
+        '[LocalNotificationService] Error cancelling recall ($key): $e',
+      );
     }
   }
 
@@ -320,8 +392,9 @@ class LocalNotificationService {
     final timeoutAfterMs = (isLive && hasValidEnd)
         ? endTime.difference(now).inMilliseconds.clamp(5000, 28800000)
         : null;
-    final cleanTitle =
-        title.trim().isNotEmpty ? title.trim() : 'Speed Networking';
+    final cleanTitle = title.trim().isNotEmpty
+        ? title.trim()
+        : 'Speed Networking';
 
     // Prefer native Android sticky helper (Foreground Service + DecoratedCustomViewStyle
     // + deleteIntent BroadcastReceiver). When triggered from the FCM background isolate on
@@ -351,8 +424,8 @@ class LocalNotificationService {
     final bodyText = isLive
         ? 'Speed Networking is live! Join 1-on-1 collaboration now.'
         : (isRegistered
-            ? 'You are registered ✓ · Starts soon.'
-            : 'Speed Networking starts today! Tap to register.');
+              ? 'You are registered ✓ · Starts soon.'
+              : 'Speed Networking starts today! Tap to register.');
     final statusBadge = isLive ? 'LIVE NOW' : 'TODAY';
     final actionLabel = isLive
         ? 'Join Now'

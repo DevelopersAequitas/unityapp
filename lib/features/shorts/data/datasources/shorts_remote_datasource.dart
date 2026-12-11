@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
@@ -12,13 +13,15 @@ class ShortsVideosResult {
 }
 
 abstract class ShortsRemoteDataSource {
-  Future<ShortsVideosResult> getIntroVideos({
-    int page = 1,
-    int perPage = 10,
-  });
+  Future<ShortsVideosResult> getIntroVideos({int page = 1, int perPage = 10});
   Future<bool> toggleLike(String introVideoId, bool currentStatus);
   Future<bool> toggleBookmark(String memberId, bool currentStatus);
   Future<bool> toggleFollow(String memberId, bool currentStatus);
+  Future<String> uploadShortFile(
+    File file, {
+    void Function(double progress)? onProgress,
+  });
+  Future<String?> createShort(String fileId);
 }
 
 class ShortsRemoteDataSourceImpl implements ShortsRemoteDataSource {
@@ -27,6 +30,49 @@ class ShortsRemoteDataSourceImpl implements ShortsRemoteDataSource {
   ShortsRemoteDataSourceImpl({required this.dioClient});
 
   Dio get _dio => dioClient.dio;
+
+  @override
+  Future<String> uploadShortFile(
+    File file, {
+    void Function(double progress)? onProgress,
+  }) async {
+    final fileName = file.path.split(RegExp(r'[/\\]')).last;
+    final response = await _dio.post(
+      ApiEndpoints.fileUpload,
+      data: FormData.fromMap({
+        'file': await MultipartFile.fromFile(file.path, filename: fileName),
+      }),
+      options: Options(
+        sendTimeout: const Duration(minutes: 5),
+        receiveTimeout: const Duration(minutes: 5),
+      ),
+      onSendProgress: (sent, total) {
+        if (total > 0) onProgress?.call((sent / total).clamp(0.0, 1.0));
+      },
+    );
+    final data = response.data;
+    final inner = data is Map ? data['data'] : null;
+    final id =
+        (inner is Map ? inner['id'] ?? inner['file_id'] : null) ??
+        (data is Map ? data['id'] ?? data['file_id'] : null);
+    if (id == null || id.toString().isEmpty)
+      throw StateError('Missing uploaded file ID');
+    return id.toString();
+  }
+
+  @override
+  Future<String?> createShort(String fileId) async {
+    final response = await _dio.post(
+      ApiEndpoints.introVideos,
+      data: {'file_id': fileId},
+    );
+    final data = response.data;
+    final payload = data is Map ? data['data'] : null;
+    final shortId = payload is Map
+        ? payload['short_id'] ?? payload['id']
+        : null;
+    return shortId?.toString();
+  }
 
   @override
   Future<ShortsVideosResult> getIntroVideos({
@@ -75,9 +121,12 @@ class ShortsRemoteDataSourceImpl implements ShortsRemoteDataSource {
     final videos = rawList == null
         ? <IntroVideoModel>[]
         : rawList
-            .whereType<Map>()
-            .map((json) => IntroVideoModel.fromJson(Map<String, dynamic>.from(json)))
-            .toList();
+              .whereType<Map>()
+              .map(
+                (json) =>
+                    IntroVideoModel.fromJson(Map<String, dynamic>.from(json)),
+              )
+              .toList();
 
     return ShortsVideosResult(videos: videos, total: totalCount);
   }
@@ -95,7 +144,9 @@ class ShortsRemoteDataSourceImpl implements ShortsRemoteDataSource {
       }
     } catch (_) {
       try {
-        await _dio.post('${ApiEndpoints.introVideos}/$introVideoId/toggle-like');
+        await _dio.post(
+          '${ApiEndpoints.introVideos}/$introVideoId/toggle-like',
+        );
         return !currentStatus;
       } catch (_) {
         return !currentStatus;

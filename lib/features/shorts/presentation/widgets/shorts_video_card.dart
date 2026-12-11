@@ -10,6 +10,7 @@ class ShortsVideoCard extends StatefulWidget {
   final IntroVideoEntity video;
   final bool isActive;
   final bool isMuted;
+  final bool isPlaybackLocked;
   final double bottomPadding;
   final VoidCallback onToggleMute;
   final VoidCallback onToggleLike;
@@ -21,6 +22,7 @@ class ShortsVideoCard extends StatefulWidget {
     required this.video,
     required this.isActive,
     required this.isMuted,
+    this.isPlaybackLocked = false,
     this.bottomPadding = 24.0,
     required this.onToggleMute,
     required this.onToggleLike,
@@ -91,6 +93,7 @@ class _ShortsVideoCardState extends State<ShortsVideoCard> {
   }
 
   void _togglePlayPause() {
+    if (widget.isPlaybackLocked) return;
     if (_controller == null || !_isInitialized) return;
     setState(() {
       _controller!.value.isPlaying ? _controller!.pause() : _controller!.play();
@@ -102,6 +105,7 @@ class _ShortsVideoCardState extends State<ShortsVideoCard> {
   }
 
   void _onDoubleTapLike() {
+    if (widget.isPlaybackLocked) return;
     if (!widget.video.isLiked) {
       widget.onToggleLike();
     }

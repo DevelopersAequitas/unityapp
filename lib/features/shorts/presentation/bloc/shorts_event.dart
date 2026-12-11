@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:equatable/equatable.dart';
 
 abstract class ShortsEvent extends Equatable {
@@ -9,8 +10,9 @@ abstract class ShortsEvent extends Equatable {
 
 class FetchIntroVideosEvent extends ShortsEvent {
   final bool isRefresh;
+  final Completer<void>? completer;
 
-  const FetchIntroVideosEvent({this.isRefresh = false});
+  const FetchIntroVideosEvent({this.isRefresh = false, this.completer});
 
   @override
   List<Object?> get props => [isRefresh];

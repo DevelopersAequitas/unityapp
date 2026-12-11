@@ -13,10 +13,8 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
 
   Timer? _bgSyncTimer;
 
-  ShortsBloc({
-    required this.getIntroVideosUseCase,
-    required this.repository,
-  }) : super(const ShortsState()) {
+  ShortsBloc({required this.getIntroVideosUseCase, required this.repository})
+    : super(const ShortsState()) {
     on<FetchIntroVideosEvent>(_onFetchIntroVideos);
     on<ShortsPageChangedEvent>(_onPageChanged);
     on<ToggleShortLikeEvent>(_onToggleLike);
@@ -88,12 +86,14 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
       final cached = await getIntroVideosUseCase.getCached();
       if (cached.isNotEmpty) {
         final sortedCached = [...cached]..sort(_compareVideosByDate);
-        emit(state.copyWith(
-          status: ShortsStatus.loaded,
-          videos: sortedCached,
-          currentPage: 2,
-          hasReachedMax: false,
-        ));
+        emit(
+          state.copyWith(
+            status: ShortsStatus.loaded,
+            videos: sortedCached,
+            currentPage: 2,
+            hasReachedMax: false,
+          ),
+        );
       } else {
         emit(state.copyWith(status: ShortsStatus.loading));
       }
@@ -108,8 +108,9 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
       final result = await getIntroVideosUseCase(page: page, perPage: 10);
       final newVideos = result.videos;
 
-      final merged =
-          event.isRefresh ? newVideos : _mergeVideos(state.videos, newVideos);
+      final merged = event.isRefresh
+          ? newVideos
+          : _mergeVideos(state.videos, newVideos);
       final updatedList = [...merged]..sort(_compareVideosByDate);
 
       // hasReachedMax: if we got fewer than per_page OR total is known and list covers it
@@ -118,19 +119,29 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
           ? updatedList.length >= total
           : newVideos.length < 10;
 
-      emit(state.copyWith(
-        status: ShortsStatus.loaded,
-        videos: updatedList,
-        hasReachedMax: hasReachedMax,
-        currentPage: event.isRefresh ? 2 : page + 1,
-        errorMessage: null,
-      ));
+      emit(
+        state.copyWith(
+          status: ShortsStatus.loaded,
+          videos: updatedList,
+          hasReachedMax: hasReachedMax,
+          currentPage: event.isRefresh ? 2 : page + 1,
+          errorMessage: null,
+        ),
+      );
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
     } catch (e) {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.completeError(e);
+      }
       if (state.videos.isEmpty) {
-        emit(state.copyWith(
-          status: ShortsStatus.error,
-          errorMessage: e.toString(),
-        ));
+        emit(
+          state.copyWith(
+            status: ShortsStatus.error,
+            errorMessage: e.toString(),
+          ),
+        );
       }
     }
   }
@@ -157,11 +168,14 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
       if (incoming.isEmpty) return;
 
       final existingIds = state.videos.map((v) => v.id).toSet();
-      final brandNew = incoming.where((v) => !existingIds.contains(v.id)).toList();
+      final brandNew = incoming
+          .where((v) => !existingIds.contains(v.id))
+          .toList();
 
       if (brandNew.isNotEmpty) {
         // Prepend new videos to the front and ensure latest on top
-        final merged = [...brandNew, ...state.videos]..sort(_compareVideosByDate);
+        final merged = [...brandNew, ...state.videos]
+          ..sort(_compareVideosByDate);
         emit(state.copyWith(videos: merged));
       }
     } catch (_) {
@@ -169,10 +183,7 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     }
   }
 
-  void _onPageChanged(
-    ShortsPageChangedEvent event,
-    Emitter<ShortsState> emit,
-  ) {
+  void _onPageChanged(ShortsPageChangedEvent event, Emitter<ShortsState> emit) {
     emit(state.copyWith(currentIndex: event.index));
     if (event.index >= state.videos.length - 2 && !state.hasReachedMax) {
       add(const FetchIntroVideosEvent());
@@ -184,7 +195,8 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     Emitter<ShortsState> emit,
   ) async {
     final index = state.videos.indexWhere(
-        (v) => v.id == event.videoId || v.introVideoId == event.videoId);
+      (v) => v.id == event.videoId || v.introVideoId == event.videoId,
+    );
     if (index == -1) return;
 
     final current = state.videos[index];
@@ -210,8 +222,9 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     ToggleShortBookmarkEvent event,
     Emitter<ShortsState> emit,
   ) async {
-    final index = state.videos
-        .indexWhere((v) => v.userId == event.memberId || v.id == event.memberId);
+    final index = state.videos.indexWhere(
+      (v) => v.userId == event.memberId || v.id == event.memberId,
+    );
     if (index == -1) return;
 
     final current = state.videos[index];
@@ -221,10 +234,7 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     updated[index] = current.copyWith(isBookmarked: newStatus);
     emit(state.copyWith(videos: updated));
     PeersEventBus.instance.emit(
-      PeerBookmarkToggledEvent(
-        peerId: event.memberId,
-        isBookmarked: newStatus,
-      ),
+      PeerBookmarkToggledEvent(peerId: event.memberId, isBookmarked: newStatus),
     );
 
     try {
@@ -245,8 +255,9 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     ToggleShortFollowEvent event,
     Emitter<ShortsState> emit,
   ) async {
-    final index = state.videos
-        .indexWhere((v) => v.userId == event.memberId || v.id == event.memberId);
+    final index = state.videos.indexWhere(
+      (v) => v.userId == event.memberId || v.id == event.memberId,
+    );
     if (index == -1) return;
 
     final current = state.videos[index];
