@@ -10,7 +10,16 @@ class AppErrorHandler {
   /// STRICTLY ONLY true in verified Debug builds or when actively pointing at
   /// the DEV server (`dev.peersunity.com`). Always `false` in Release/Profile
   /// builds so production users NEVER see raw technical/server errors.
+  /// Test hook. `false` forces the production (end-user) message path, `true`
+  /// forces the raw developer message path, `null` keeps the automatic
+  /// behaviour. `flutter test` runs in a debug runtime, so without this the
+  /// production path can never be exercised by a test.
+  @visibleForTesting
+  static bool? debugExposeRawDevErrorOverride;
+
   static bool get shouldExposeRawDevError {
+    final override = debugExposeRawDevErrorOverride;
+    if (override != null) return override;
     try {
       if (kReleaseMode || kProfileMode) return false;
       return AppEnvironment.isStrictDebugRuntime ||

@@ -3,6 +3,9 @@ import 'package:unity_app/features/maintenance/data/models/maintenance_model.dar
 import 'package:unity_app/features/maintenance/services/maintenance_service.dart';
 
 void main() {
+  // MaintenanceService schedules a post-frame callback, which needs a binding.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('MaintenanceModel Parsing & Logic', () {
     test('Case 1: Active Maintenance JSON payload parsing', () {
       final json = {
@@ -29,7 +32,9 @@ void main() {
       expect(model.isCompletedOrNone, false);
       expect(model.title, "We’re under maintenance");
       expect(model.durationMinutes, 150);
-      expect(model.supportEmail, 'support@peersunity.com');
+      // The legacy support@peersunity.com address is normalised to the
+      // current support address by MaintenanceModel.fromJson.
+      expect(model.supportEmail, 'support@peersglobal.com');
       expect(model.startTime?.year, 2026);
       expect(model.startTime?.month, 11);
       expect(model.startTime?.day, 25);

@@ -9,6 +9,7 @@ import '../../../../core/services/user_activity_service.dart';
 import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/services/user_presence_service.dart';
 import '../../../../core/utils/app_error_handler.dart';
+import '../../../../core/utils/secret_redactor.dart';
 import '../../../speed_networking/services/speed_collaboration_live_notification_service.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/usecases/get_cached_auth_usecase.dart';
@@ -79,10 +80,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
               name: 'Member',
             );
 
-        debugPrint('\n====================================================');
-        debugPrint('🔑 [AUTH] ACTIVE SESSION TOKEN:');
-        debugPrint('Bearer ${cached.token}');
-        debugPrint('====================================================\n');
+        if (kDebugMode) {
+          debugPrint(
+            '🔑 [AUTH] Active session token: '
+            '${SecretRedactor.mask(cached.token?.token)}',
+          );
+        }
         AppEnvironment.adjustEnvironmentForIdentifier(
           user.email,
           phone: user.phone,
