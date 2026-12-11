@@ -1,11 +1,17 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:unity_app/features/shorts/domain/entities/intro_video_entity.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/video_cache_service.dart';
+import '../../../../core/services/local_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/support_prompt_sheet.dart';
+import '../../../../core/widgets/video_source_picker_sheet.dart';
+import '../../domain/repositories/shorts_repository.dart';
 import '../bloc/shorts_bloc.dart';
 import '../bloc/shorts_event.dart';
 import '../bloc/shorts_state.dart';
@@ -29,16 +35,22 @@ class ShortsScreen extends StatefulWidget {
   });
 
   @override
-  State<ShortsScreen> createState() => _ShortsScreenState();
+  State<ShortsScreen> createState() => ShortsScreenState();
 }
 
-class _ShortsScreenState extends State<ShortsScreen>
+class ShortsScreenState extends State<ShortsScreen>
     with WidgetsBindingObserver, RouteAware {
   late final PageController _pageController;
   bool _isMuted = false;
   bool _isAppInForeground = true;
   bool _isTopRoute = true;
   bool _hasScrolledToTarget = false;
+  bool _isChoosingVideo = false;
+  bool _isUploadActive = false;
+  double _uploadProgress = 0;
+  String? _uploadMessage;
+  bool _uploadFailed = false;
+  Timer? _bannerTimer;
 
   @override
   void initState() {
@@ -115,6 +127,7 @@ class _ShortsScreenState extends State<ShortsScreen>
     AppRouter.routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
+    _bannerTimer?.cancel();
     super.dispose();
   }
 
@@ -133,6 +146,120 @@ class _ShortsScreenState extends State<ShortsScreen>
   @override
   void didPopNext() {
     if (mounted) setState(() => _isTopRoute = true);
+  }
+
+  Future<void> startUpload() async {
+    if (!mounted || _isChoosingVideo || _isUploadActive) return;
+    setState(() {
+      _isChoosingVideo = true;
+      _uploadMessage = null;
+      _uploadFailed = false;
+    });
+    final picked = await VideoSourcePickerSheet.show(
+      context,
+      title: 'Upload a Short',
+    );
+    if (!mounted) return;
+    setState(() => _isChoosingVideo = false);
+    if (picked != null) await _uploadShort(picked);
+  }
+
+  Future<void> _uploadShort(XFile picked) async {
+    if (_isUploadActive) return;
+    setState(() {
+      _isUploadActive = true;
+      _uploadProgress = 0;
+      _uploadMessage = 'Uploading your Short';
+      _uploadFailed = false;
+    });
+    final repository = context.read<ShortsRepository>();
+    final shortsBloc = context.read<ShortsBloc>();
+    final notifications = LocalNotificationService.instance;
+    var lastPercent = -1;
+    var shortPublished = false;
+    try {
+      try {
+        await notifications.requestShortsUploadNotificationPermission();
+      } catch (_) {}
+      await notifications.startShortsUploadForegroundService();
+      final fileId = await repository.uploadShortFile(
+        File(picked.path),
+        onProgress: (value) {
+          final percent = (value * 100).floor().clamp(0, 99).toInt();
+          if (mounted)
+            setState(() {
+              _uploadProgress = percent / 100;
+              _uploadMessage = 'Uploading your Short';
+            });
+          if (percent != lastPercent) {
+            lastPercent = percent;
+            unawaited(
+              notifications
+                  .showShortsUploadProgress(percent)
+                  .catchError((_) {}),
+            );
+          }
+        },
+      );
+      if (mounted) setState(() => _uploadMessage = 'Publishing your Short…');
+      final createdShortId = await repository.createShort(fileId);
+      shortPublished = true;
+      final refreshed = Completer<void>();
+      shortsBloc.add(
+        FetchIntroVideosEvent(isRefresh: true, completer: refreshed),
+      );
+      await refreshed.future;
+      final publishedIndex = shortsBloc.state.videos.indexWhere(
+        (video) =>
+            video.introVideoId == fileId ||
+            video.id == createdShortId ||
+            video.introVideoUrl.contains(fileId),
+      );
+      if (mounted && _pageController.hasClients) {
+        final targetIndex = publishedIndex >= 0 ? publishedIndex : 0;
+        _pageController.jumpToPage(targetIndex);
+        shortsBloc.add(ShortsPageChangedEvent(targetIndex));
+      }
+      try {
+        await notifications.finishShortsUpload(
+          completedInBackground: !_isAppInForeground,
+        );
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _uploadProgress = 1;
+        _uploadMessage = 'Short uploaded successfully';
+        _isUploadActive = false;
+      });
+      _bannerTimer?.cancel();
+      _bannerTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _uploadMessage = null);
+      });
+    } catch (error) {
+      try {
+        await notifications.clearShortsUploadNotification();
+      } catch (_) {}
+      if (!mounted) return;
+      final message = shortPublished
+          ? 'Your Short was published, but the feed could not refresh. Pull down to refresh Shorts.'
+          : 'Your Short could not be uploaded or published. Check your connection and try again.';
+      setState(() {
+        _isUploadActive = false;
+        _uploadFailed = true;
+        _uploadMessage = message;
+      });
+      _bannerTimer?.cancel();
+      _bannerTimer = Timer(const Duration(seconds: 6), () {
+        if (mounted) setState(() => _uploadMessage = null);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColor.error,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
   }
 
   void _toggleMute() {
@@ -181,7 +308,7 @@ class _ShortsScreenState extends State<ShortsScreen>
               if (state.videos.isEmpty) {
                 return Padding(
                   padding: EdgeInsets.only(bottom: effectiveBottomPadding / 2),
-                  child: const ShortsEmptyView(),
+                  child: ShortsEmptyView(onUpload: startUpload),
                 );
               }
 
@@ -229,6 +356,7 @@ class _ShortsScreenState extends State<ShortsScreen>
                       video: video,
                       isActive: isPlaybackActive,
                       isMuted: _isMuted,
+                      isPlaybackLocked: _isUploadActive,
                       bottomPadding: effectiveBottomPadding,
                       onToggleMute: _toggleMute,
                       onToggleLike: () {
@@ -288,10 +416,7 @@ class _ShortsScreenState extends State<ShortsScreen>
                   ),
                   const Spacer(),
                   GestureDetector(
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.editMediaPortfolio,
-                    ),
+                    onTap: startUpload,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -332,7 +457,77 @@ class _ShortsScreenState extends State<ShortsScreen>
                 ],
               ),
             ),
+          if (_uploadMessage != null || _isUploadActive)
+            Positioned(
+              top: widget.showBackButton
+                  ? MediaQuery.paddingOf(context).top + 58
+                  : 8,
+              left: 12,
+              right: 12,
+              child: _buildUploadBanner(),
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildUploadBanner() {
+    final active = _isUploadActive;
+    final color = _uploadFailed ? AppColor.error : AppColor.primaryBlue;
+    return Material(
+      color: Colors.black.withValues(alpha: 0.88),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  _uploadFailed
+                      ? Icons.error_outline
+                      : (active
+                            ? Icons.cloud_upload_outlined
+                            : Icons.check_circle_outline),
+                  color: Colors.white,
+                  size: 19,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    _uploadMessage ?? 'Uploading your Short',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (active)
+                  Text(
+                    '${(_uploadProgress * 100).round()}%',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+            if (active) ...[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(
+                  value: _uploadProgress,
+                  minHeight: 5,
+                  backgroundColor: Colors.white24,
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

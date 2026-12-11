@@ -93,6 +93,8 @@ class _HomeScreenState extends State<HomeScreen>
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   final PageController _pageController = PageController();
+  final GlobalKey<ShortsScreenState> _shortsScreenKey =
+      GlobalKey<ShortsScreenState>();
   final GlobalKey<SpeedNetworkingBannerCardState> _speedNetworkingKey =
       GlobalKey<SpeedNetworkingBannerCardState>();
   final Map<String, GlobalKey> _postKeys = {};
@@ -792,7 +794,10 @@ class _HomeScreenState extends State<HomeScreen>
                     const SizedBox.shrink(),
                     const _KeepAliveTab(child: CirclesScreen(embedded: true)),
                     _KeepAliveTab(
-                      child: ShortsScreen(isVisible: _currentNavIndex == 4),
+                      child: ShortsScreen(
+                        key: _shortsScreenKey,
+                        isVisible: _currentNavIndex == 4,
+                      ),
                     ),
                   ],
                 ),
@@ -907,8 +912,7 @@ class _HomeScreenState extends State<HomeScreen>
       actions: _currentNavIndex == 4
           ? [
               GestureDetector(
-                onTap: () =>
-                    Navigator.pushNamed(context, AppRoutes.editMediaPortfolio),
+                onTap: () => _shortsScreenKey.currentState?.startUpload(),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -995,7 +999,8 @@ class _HomeScreenState extends State<HomeScreen>
                         final name =
                             (authUser?.firstName?.trim().isNotEmpty ?? false)
                             ? authUser!.firstName!.trim()
-                            : (authUser?.displayName?.trim().isNotEmpty ?? false)
+                            : (authUser?.displayName?.trim().isNotEmpty ??
+                                  false)
                             ? authUser!.displayName!.trim().split(' ').first
                             : 'Peer';
                         final hour = DateTime.now().hour;
@@ -1006,10 +1011,7 @@ class _HomeScreenState extends State<HomeScreen>
                             : 'Good evening';
                         return LivingRotatingBanner(
                           placementKey: LivingPlacementKey.homeDailyBrief,
-                          tokens: {
-                            'name': name,
-                            'greeting': greeting,
-                          },
+                          tokens: {'name': name, 'greeting': greeting},
                           margin: const EdgeInsets.fromLTRB(14, 8, 14, 2),
                         );
                       },

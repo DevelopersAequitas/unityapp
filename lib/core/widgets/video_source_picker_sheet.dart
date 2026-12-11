@@ -8,18 +8,27 @@ import 'video_trimmer_sheet.dart';
 
 class VideoSourcePickerSheet extends StatelessWidget {
   final int maxDurationSeconds;
+  final String title;
 
-  const VideoSourcePickerSheet({super.key, this.maxDurationSeconds = 60});
+  const VideoSourcePickerSheet({
+    super.key,
+    this.maxDurationSeconds = 60,
+    this.title = 'Profile Introduction Video',
+  });
 
   static Future<XFile?> show(
     BuildContext context, {
     int maxDurationSeconds = 60,
+    String title = 'Profile Introduction Video',
   }) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (ctx) => VideoSourcePickerSheet(maxDurationSeconds: maxDurationSeconds),
+      builder: (ctx) => VideoSourcePickerSheet(
+        maxDurationSeconds: maxDurationSeconds,
+        title: title,
+      ),
     );
 
     if (source != null) {
@@ -93,22 +102,43 @@ class VideoSourcePickerSheet extends StatelessWidget {
             Container(
               width: 36,
               height: 4,
-              decoration: BoxDecoration(color: AppColor.lightBorder, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(
+                color: AppColor.lightBorder,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
             const SizedBox(height: 16),
             Text(
-              'Profile Introduction Video',
-              style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500, color: AppColor.lightTextPrimary),
+              title,
+              style: AppTypography.titleMedium.copyWith(
+                fontWeight: FontWeight.w500,
+                color: AppColor.lightTextPrimary,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               'Maximum duration: $maxDurationSeconds seconds',
-              style: AppTypography.bodySmall.copyWith(color: AppColor.lightTextTertiary, fontSize: 11),
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColor.lightTextTertiary,
+                fontSize: 11,
+              ),
             ),
             const SizedBox(height: 16),
-            _buildTile(context, Icons.videocam_outlined, 'Record Video', 'Record up to 60s using camera', ImageSource.camera),
+            _buildTile(
+              context,
+              Icons.videocam_outlined,
+              'Record Video',
+              'Record up to 60s using camera',
+              ImageSource.camera,
+            ),
             const SizedBox(height: 8),
-            _buildTile(context, Icons.video_library_outlined, 'Choose from Gallery', 'Select & trim 60s from any video', ImageSource.gallery),
+            _buildTile(
+              context,
+              Icons.video_library_outlined,
+              'Choose from Gallery',
+              'Select & trim 60s from any video',
+              ImageSource.gallery,
+            ),
             const SizedBox(height: 12),
           ],
         ),
@@ -116,7 +146,13 @@ class VideoSourcePickerSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildTile(BuildContext context, IconData icon, String title, String subtitle, ImageSource source) {
+  Widget _buildTile(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String subtitle,
+    ImageSource source,
+  ) {
     return ListTile(
       onTap: () => Navigator.of(context).pop(source),
       shape: RoundedRectangleBorder(
@@ -125,10 +161,25 @@ class VideoSourcePickerSheet extends StatelessWidget {
       ),
       tileColor: AppColor.lightSurfaceSubtle,
       leading: Icon(icon, color: AppColor.primaryBlue, size: 22),
-      title: Text(title, style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w500, color: AppColor.lightTextPrimary)),
-      subtitle: Text(subtitle, style: AppTypography.bodySmall.copyWith(fontSize: 10.5, color: AppColor.lightTextTertiary)),
-      trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: AppColor.lightTextTertiary),
+      title: Text(
+        title,
+        style: AppTypography.bodySmall.copyWith(
+          fontWeight: FontWeight.w500,
+          color: AppColor.lightTextPrimary,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: AppTypography.bodySmall.copyWith(
+          fontSize: 10.5,
+          color: AppColor.lightTextTertiary,
+        ),
+      ),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        size: 18,
+        color: AppColor.lightTextTertiary,
+      ),
     );
   }
 }
-

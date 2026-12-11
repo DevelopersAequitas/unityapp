@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 
 class ShortsEmptyView extends StatelessWidget {
-  const ShortsEmptyView({super.key});
+  final VoidCallback? onUpload;
+  const ShortsEmptyView({super.key, this.onUpload});
 
   @override
   Widget build(BuildContext context) {
@@ -46,16 +46,21 @@ class ShortsEmptyView extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.editMediaPortfolio),
+              onPressed: onUpload,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.primaryBlue,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
               ),
               icon: const Icon(Icons.add_rounded, size: 20),
               label: const Text(
-                'Upload Your Short',
+                'Upload Short',
                 style: TextStyle(fontWeight: FontWeight.w500),
               ),
             ),
