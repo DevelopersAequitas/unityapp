@@ -997,6 +997,7 @@ class _HomeScreenState extends State<HomeScreen>
                     child: Builder(
                       builder: (context) {
                         final authUser = context.read<AuthBloc>().state.user;
+                        final profile = context.read<ProfileBloc>().state.profile;
                         final name =
                             (authUser?.firstName?.trim().isNotEmpty ?? false)
                             ? authUser!.firstName!.trim()
@@ -1004,6 +1005,9 @@ class _HomeScreenState extends State<HomeScreen>
                                   false)
                             ? authUser!.displayName!.trim().split(' ').first
                             : 'Peer';
+                        final city = (profile?.city?.name.trim().isNotEmpty ?? false)
+                            ? profile!.city!.name.trim()
+                            : 'your area';
                         final hour = DateTime.now().hour;
                         final greeting = hour < 12
                             ? 'Good morning'
@@ -1012,7 +1016,11 @@ class _HomeScreenState extends State<HomeScreen>
                             : 'Good evening';
                         return LivingRotatingBanner(
                           placementKey: LivingPlacementKey.homeDailyBrief,
-                          tokens: {'name': name, 'greeting': greeting},
+                          tokens: {
+                            'name': name,
+                            'greeting': greeting,
+                            'city': city,
+                          },
                           margin: const EdgeInsets.fromLTRB(14, 8, 14, 2),
                         );
                       },

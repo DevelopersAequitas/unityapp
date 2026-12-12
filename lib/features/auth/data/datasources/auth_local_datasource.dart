@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/cache_store.dart';
 import '../../../../core/utils/media_url_utils.dart';
+import '../../../../core/utils/secret_redactor.dart';
 import '../models/user_model.dart';
 
 abstract class AuthLocalDataSource {
@@ -39,9 +40,9 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
       AppCacheKeys.lastActiveEmail,
       user.email,
     );
-    debugPrint('====================================================');
-    debugPrint('🔑 [AUTH] BEARER TOKEN SAVED: Bearer $token');
-    debugPrint('====================================================');
+    if (kDebugMode) {
+      debugPrint('🔑 [AUTH] Auth token saved: ${SecretRedactor.mask(token)}');
+    }
   }
 
   @override

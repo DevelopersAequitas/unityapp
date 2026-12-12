@@ -70,11 +70,6 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
         ));
     _scrollController.addListener(_onScroll);
     _inputController.addListener(_onInputChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !PaywallGateHelper.isPro(context)) {
-        Navigator.pushReplacementNamed(context, AppRoutes.membershipPaywall);
-      }
-    });
   }
 
   void _onInputChanged() {

@@ -4,6 +4,21 @@ import 'package:unity_app/core/network/api_exception.dart';
 import 'package:unity_app/core/utils/app_error_handler.dart';
 
 void main() {
+  // `flutter test` runs in a debug runtime where the handler deliberately
+  // exposes raw `[DEV]` errors. These tests verify the PRODUCTION message path
+  // that end users see, so force it explicitly.
+  setUp(() => AppErrorHandler.debugExposeRawDevErrorOverride = false);
+  tearDown(() => AppErrorHandler.debugExposeRawDevErrorOverride = null);
+
+  test('debug/dev mode still exposes the raw server error to QA', () {
+    AppErrorHandler.debugExposeRawDevErrorOverride = true;
+    final msg = AppErrorHandler.toUserFriendlyMessage(
+      Exception('SQLSTATE[23000]: Integrity constraint violation'),
+    );
+    expect(msg, startsWith('[DEV]'));
+    expect(msg, contains('SQLSTATE'));
+  });
+
   group('AppErrorHandler', () {
     test('extracts clean backend message from DioException response', () {
       final dioException = DioException(

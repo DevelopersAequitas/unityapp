@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:unity_app/core/utils/secret_redactor.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'app.dart';
 import 'app/app_config.dart';
@@ -34,23 +36,19 @@ void main() async {
     dioClient: dependencies.dioClient,
   );
 
-  // Print Bearer token on every restart
-  try {
-    final token = await dependencies.cacheStore.get<String>(
-      AppCacheBoxes.authBox,
-      AppCacheKeys.authToken,
-    );
-    if (token != null && token.isNotEmpty) {
-      debugPrint('\n====================================================');
-      debugPrint('🔑 [AUTH] BEARER TOKEN ON STARTUP:');
-      debugPrint('Bearer $token');
-      debugPrint('====================================================\n');
-    } else {
-      debugPrint(
-        '\n🔑 [AUTH] BEARER TOKEN: (No active session / not logged in)\n',
+  // Debug-only session diagnostics. The raw token must never be logged:
+  // debugPrint still reaches logcat in release builds.
+  if (kDebugMode) {
+    try {
+      final token = await dependencies.cacheStore.get<String>(
+        AppCacheBoxes.authBox,
+        AppCacheKeys.authToken,
       );
-    }
-  } catch (_) {}
+      debugPrint(
+        '🔑 [AUTH] Session token on startup: ${SecretRedactor.mask(token)}',
+      );
+    } catch (_) {}
+  }
 
   runApp(MyApp(dependencies: dependencies, config: AppConfig.current));
 }

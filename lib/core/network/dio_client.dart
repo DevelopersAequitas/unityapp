@@ -300,6 +300,16 @@ class _RetryInterceptor extends Interceptor {
   bool _isRetryable(DioException error) {
     if (error.type == DioExceptionType.cancel) return false;
 
+    // POST/PATCH are not idempotent: after a send/receive timeout or a 5xx the
+    // server may already have executed the request. Replaying it would
+    // duplicate posts, deals, orders and payments. Only retry them when the
+    // connection was never established, i.e. the request cannot have been
+    // processed.
+    final method = error.requestOptions.method.toUpperCase();
+    if (method == 'POST' || method == 'PATCH') {
+      return error.type == DioExceptionType.connectionTimeout;
+    }
+
     // Retry on connection drops, timeouts, and socket exceptions
     if (error.type == DioExceptionType.connectionTimeout ||
         error.type == DioExceptionType.sendTimeout ||

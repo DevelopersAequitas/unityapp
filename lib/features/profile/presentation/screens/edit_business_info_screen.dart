@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/utils/secret_redactor.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/theme/app_color.dart';
@@ -104,9 +106,9 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
         AppCacheBoxes.authBox,
         AppCacheKeys.authToken,
       );
-      debugPrint('======================================================');
-      debugPrint('CURRENT USER BEARER TOKEN: Bearer $token');
-      debugPrint('======================================================');
+      if (kDebugMode) {
+        debugPrint('Current user token: ${SecretRedactor.mask(token)}');
+      }
     } catch (e) {
       debugPrint('Failed to retrieve bearer token: $e');
     }

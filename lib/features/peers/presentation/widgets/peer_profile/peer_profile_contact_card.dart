@@ -11,7 +11,6 @@ class PeerProfileContactCard extends StatelessWidget {
   const PeerProfileContactCard({super.key, required this.profile});
 
   bool _isFullyVisible(BuildContext context) {
-    if (!PaywallGateHelper.isPro(context)) return false;
     final vis = (profile.contactVisibility ?? 'connected_only').toLowerCase();
     if (vis == 'anyone' || vis == 'public' || vis == 'everyone') return true;
     final conn = profile.connectionStatus.toLowerCase();

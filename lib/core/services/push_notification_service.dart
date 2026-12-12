@@ -6,6 +6,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:unity_app/core/utils/secret_redactor.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -152,7 +153,7 @@ class PushNotificationService {
       final platform = _getPlatform();
       final appVersion = await _getAppVersion();
 
-      debugPrint('[PushNotificationService] Syncing FCM token to backend: $fcmToken');
+      debugPrint('[PushNotificationService] Syncing FCM token to backend: ${SecretRedactor.mask(fcmToken)}');
 
       // 1. /notifications/push-token (Member app isolated endpoint)
       try {
@@ -257,14 +258,13 @@ class PushNotificationService {
 
         final isDifferent = oldToken != null && oldToken != fcmToken;
 
-        debugPrint('\n====================================================');
-        debugPrint('🔄 [FCM TOKEN REFRESH ON RESTART / LOGIN]');
-        debugPrint('📦 PREVIOUS (OLD) TOKEN:');
-        debugPrint('   ${oldToken ?? "None (First Time / Fresh Install)"}');
-        debugPrint('✨ FRESH (NEW) TOKEN:');
-        debugPrint('   $fcmToken');
-        debugPrint('🔁 STRING CHANGED: $isDifferent');
-        debugPrint('====================================================\n');
+        if (kDebugMode) {
+          debugPrint(
+            '🔄 [FCM TOKEN REFRESH ON RESTART / LOGIN] '
+            'old=${SecretRedactor.mask(oldToken)} '
+            'new=${SecretRedactor.mask(fcmToken)} changed=$isDifferent',
+          );
+        }
 
         await sendTokenToBackend(fcmToken);
       }
@@ -587,7 +587,7 @@ class PushNotificationService {
 
       // 5. On Token Refresh listener
       _messaging.onTokenRefresh.listen((newToken) {
-        debugPrint('[PushNotificationService] FCM token refreshed: $newToken');
+        debugPrint('[PushNotificationService] FCM token refreshed: ${SecretRedactor.mask(newToken)}');
         final store = _cacheStore ?? HiveCacheStore();
         store.set(AppCacheBoxes.authBox, 'last_fcm_token', newToken);
         sendTokenToBackend(newToken);

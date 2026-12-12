@@ -84,6 +84,11 @@ class LivingPromptItem {
     tokens.forEach((key, value) {
       result = result.replaceAll('{{$key}}', value);
     });
+    // Fallback for common tokens if omitted by a caller.
+    result = result
+        .replaceAll('{{city}}', 'your area')
+        .replaceAll('{{name}}', 'Peer')
+        .replaceAll('{{count}}', '0');
     return result;
   }
 
