@@ -28,23 +28,26 @@ class ImageSourcePickerSheet extends StatelessWidget {
     bool lockAspectRatio = true,
     int maxWidth = 1600,
     int maxHeight = 1600,
+    ImageSource? source,
     void Function(Object error)? onError,
   }) async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => ImageSourcePickerSheet(
-        sheetTitle: sheetTitle,
-        sheetSubtitle: sheetSubtitle,
-      ),
-    );
+    final selectedSource =
+        source ??
+        await showModalBottomSheet<ImageSource>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          isScrollControlled: true,
+          builder: (ctx) => ImageSourcePickerSheet(
+            sheetTitle: sheetTitle,
+            sheetSubtitle: sheetSubtitle,
+          ),
+        );
 
-    if (source != null) {
+    if (selectedSource != null) {
       try {
         final picker = ImagePicker();
         final picked = await picker.pickImage(
-          source: source,
+          source: selectedSource,
           imageQuality: 90,
           maxWidth: maxWidth.toDouble(),
           maxHeight: maxHeight.toDouble(),
@@ -154,9 +157,13 @@ class ImageSourcePickerSheet extends StatelessWidget {
   }
 
   /// Cover Photo: Fixed 3:1 Banner with Rotate
-  static Future<XFile?> showCoverPhotoCropper(BuildContext context) {
+  static Future<XFile?> showCoverPhotoCropper(
+    BuildContext context, {
+    ImageSource? source,
+  }) {
     return show(
       context,
+      source: source,
       sheetTitle: 'Select Cover Banner Photo',
       sheetSubtitle: 'Choose a source to upload your cover banner',
       cropperTitle: 'Crop Cover Photo (3:1 Banner)',

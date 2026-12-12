@@ -3,6 +3,8 @@ import 'app_environment.dart';
 class ApiEndpoints {
   ApiEndpoints._();
 
+  static const defaultCovers = '/default-covers';
+
   static String get baseUrl {
     try {
       final url = AppEnvironment.baseUrl.trim();

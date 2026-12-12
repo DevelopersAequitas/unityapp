@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 
 class RecommendPeerFormFields extends StatelessWidget {
   final TextEditingController nameController;
   final TextEditingController mobileController;
+  final String dialCode;
+  final VoidCallback onChooseCountry;
+  final bool hasIndustry;
   final TextEditingController emailController;
   final TextEditingController cityController;
   final TextEditingController businessController;
@@ -28,6 +32,9 @@ class RecommendPeerFormFields extends StatelessWidget {
     super.key,
     required this.nameController,
     required this.mobileController,
+    required this.dialCode,
+    required this.onChooseCountry,
+    required this.hasIndustry,
     required this.emailController,
     required this.cityController,
     required this.businessController,
@@ -170,7 +177,7 @@ class RecommendPeerFormFields extends StatelessWidget {
         const SizedBox(height: 14),
         _field(
           label: 'Peer Mobile Number *',
-          hint: 'e.g. 9876543210 (WhatsApp preferred)',
+          hint: 'Mobile number',
           controller: mobileController,
           icon: Icons.phone_outlined,
           surfaceColor: surfaceColor,
@@ -233,14 +240,16 @@ class RecommendPeerFormFields extends StatelessWidget {
           textPrimary: textPrimary,
         ),
         const SizedBox(height: 14),
-        _selectorTile(
+        Opacity(
+          opacity: hasIndustry ? 1 : .55,
+          child: _selectorTile(
           label: 'Business Category',
           value: isLoadingSubs
               ? 'Loading Business Categories...'
               : (isOtherCategory ? 'Other' : subCategoryName),
-          placeholder: 'Select your Business Category',
+          placeholder: hasIndustry ? 'Select your Business Category' : 'Select an industry first',
           icon: Icons.local_offer_outlined,
-          onTap: onSelectSubCategory,
+          onTap: hasIndustry && !isLoadingSubs ? onSelectSubCategory : null,
           surfaceColor: surfaceColor,
           borderColor: borderColor,
           textSecondary: textSecondary,
@@ -252,6 +261,7 @@ class RecommendPeerFormFields extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : null,
+        ),
         ),
         if (isOtherCategory) ...[
           const SizedBox(height: 14),
@@ -353,6 +363,14 @@ class RecommendPeerFormFields extends StatelessWidget {
         TextField(
           controller: controller,
           keyboardType: keyboardType,
+          inputFormatters: controller == mobileController
+              ? [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(
+                    15 - dialCode.replaceAll(RegExp(r'\D'), '').length,
+                  ),
+                ]
+              : null,
           maxLines: maxLines,
           style: AppTypography.bodyMedium,
           decoration: _decoration(
@@ -374,7 +392,7 @@ class RecommendPeerFormFields extends StatelessWidget {
     required String? value,
     required String placeholder,
     required IconData icon,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
     required Color surfaceColor,
     required Color borderColor,
     required Color textSecondary,
@@ -447,7 +465,12 @@ class RecommendPeerFormFields extends StatelessWidget {
       hintStyle: AppTypography.bodyMedium.copyWith(
         color: textSecondary.withValues(alpha: 0.6),
       ),
-      prefixIcon: Icon(icon, size: 20, color: textSecondary),
+      prefixIcon: icon == Icons.phone_outlined
+          ? TextButton(
+              onPressed: onChooseCountry,
+              child: Text('$dialCode ▾'),
+            )
+          : Icon(icon, size: 20, color: textSecondary),
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: surfaceColor,

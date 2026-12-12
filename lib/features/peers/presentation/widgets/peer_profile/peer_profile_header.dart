@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/widgets/default_cover.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/constants/app_environment.dart';
 import 'package:unity_app/core/screens/media_preview_screen.dart';
@@ -91,7 +92,7 @@ class PeerProfileHeader extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         image:
                             (profile.coverPhotoUrl != null &&
-                                profile.coverPhotoUrl!.isNotEmpty)
+                                profile.coverPhotoUrl!.trim().isNotEmpty)
                             ? DecorationImage(
                                 image: NetworkImage(profile.coverPhotoUrl!),
                                 fit: BoxFit.cover,
@@ -100,15 +101,21 @@ class PeerProfileHeader extends StatelessWidget {
                       ),
                       child:
                           (profile.coverPhotoUrl == null ||
-                              profile.coverPhotoUrl!.isEmpty)
-                          ? Center(
-                              child: Opacity(
-                                opacity: 0.85,
-                                child: Image.asset(
-                                  'assets/images/icon-bg.png',
-                                  width: 54,
-                                  height: 54,
-                                  fit: BoxFit.contain,
+                              profile.coverPhotoUrl!.trim().isEmpty)
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: DefaultCover(
+                                CoverCategory.profile,
+                                fallback: Center(
+                                  child: Opacity(
+                                    opacity: 0.85,
+                                    child: Image.asset(
+                                      'assets/images/icon-bg.png',
+                                      width: 54,
+                                      height: 54,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
                                 ),
                               ),
                             )

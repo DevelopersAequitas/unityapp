@@ -9,7 +9,7 @@ class AppNavigationService {
   static final AppNavigationService instance = AppNavigationService._();
 
   TabSwitchHandler? _tabSwitcher;
-
+  bool get hasTabSwitcher => _tabSwitcher != null;
   void registerTabSwitcher(TabSwitchHandler switcher) {
     _tabSwitcher = switcher;
   }

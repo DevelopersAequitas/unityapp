@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../home/presentation/screens/notification_post_screen.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../business_deal/presentation/bloc/business_deals_event.dart';
@@ -515,6 +516,29 @@ class NotificationRouterHelper {
       );
     }
 
+    final postTypes = {rawType, rawCategory, meta['type'], meta['activity_type'],
+      meta['notification_type']}.map((value) => value.toString().trim().toLowerCase());
+    final comment = postTypes.contains('post_comment') || postTypes.contains('comment_post');
+    final postDetail = normalizedDest == '/post-detail' ||
+        normalizedDest == '/post-details';
+    final hasComment = (meta['comment_id']?.toString().trim() ?? '').isNotEmpty;
+    final hasLike = (meta['like_id']?.toString().trim() ?? '').isNotEmpty;
+    if (comment || postTypes.contains('post_like') || postTypes.contains('like_post') ||
+        (postDetail && (hasComment || hasLike))) {
+      final id = extractPostId();
+      if (id.isNotEmpty) {
+        final navigator = DeepLinkService.instance.navigatorKey.currentState ??
+            Navigator.of(context);
+        navigator.push(MaterialPageRoute<void>(
+          builder: (_) => NotificationPostScreen(
+            postId: id,
+            openComments: comment || hasComment,
+          ),
+        ));
+        return;
+      }
+    }
+
     // Notifications for posts from Peers Global Genie (any env/ID) should open
     // directly on the Timeline with auto-scroll instead of its member profile.
     if (isPeersGlobalGenieAccount()) {
@@ -629,6 +653,10 @@ class NotificationRouterHelper {
                       .contains('feedback') ??
                   false));
 
+      if (!isFeedback &&
+          AppRouter.routeObserver.isShowingEvent(eventId, extractOccurrenceId())) {
+        return;
+      }
       if (eventId.isNotEmpty) {
         safePush(
           AppRoutes.eventDetail,

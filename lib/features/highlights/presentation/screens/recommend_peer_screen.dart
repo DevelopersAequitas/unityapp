@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../auth/presentation/widgets/country_code_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/datasources/location_remote_datasource.dart';
@@ -54,6 +55,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
 
   final _nameController = TextEditingController();
   final _mobileController = TextEditingController();
+  String _dialCode = '+91';
   final _emailController = TextEditingController();
   final _cityController = TextEditingController();
   final _businessController = TextEditingController();
@@ -238,7 +240,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     setState(() => _isLoadingSubs = true);
     try {
       final subs = await _authDataSource.getSubcategories(mainCatId);
-      if (mounted) {
+      if (mounted && mainCatId == _mainCategoryId) {
         final subEntities = subs.map((e) => e.toEntity()).toList();
         dynamic matchedSubId = _subCategoryId;
         String? matchedSubName = _subCategoryName;
@@ -288,7 +290,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoadingSubs = false);
+      if (mounted && mainCatId == _mainCategoryId) setState(() => _isLoadingSubs = false);
     }
   }
 
@@ -386,16 +388,49 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     }
   }
 
+  Future<void> _chooseCountry() async {
+    final country = await CountryCodeSheet.show(context, _dialCode, _locationDataSource);
+    if (!mounted || country == null) return;
+    final code = country.dialCode.replaceAll(RegExp(r'\D'), '');
+    if (code.isEmpty || code.startsWith('0') || code.length > 4) {
+      AppSnackBar.showError(context, 'Please select a valid country code.');
+      return;
+    }
+    setState(() => _dialCode = '+$code');
+  }
+
   Future<void> _pickFromContacts() async {
     final contact = await ContactPickerSheet.pickContact(context);
     if (contact != null && mounted) {
+      final raw = (contact.originalPhone ?? contact.phone).trim();
+      var digits = raw.replaceAll(RegExp(r'\D'), '');
+      var prefix = _dialCode;
+      if (raw.startsWith('+') || digits.startsWith('00')) {
+        if (digits.startsWith('00')) digits = digits.substring(2);
+        final countries = await _locationDataSource.getCountries(perPage: 300);
+        if (!mounted) return;
+        final codes = {...countries, ...CountryCodeSheet.fallbackCountries}
+            .map((c) => c.dialCode.replaceAll(RegExp(r'\D'), ''))
+            .where((code) => code.isNotEmpty && !code.startsWith('0') &&
+                code.length <= 4 && digits.startsWith(code))
+            .toList()..sort((a, b) => b.length.compareTo(a.length));
+        if (codes.isEmpty) {
+          AppSnackBar.showError(context, 'Choose a country and enter the number manually.');
+          return;
+        }
+        prefix = '+${codes.first}';
+        digits = digits.substring(codes.first.length);
+      } else if (prefix == '+91' && digits.length == 12 && digits.startsWith('91')) {
+        digits = digits.substring(2);
+      } else if (prefix == '+91' && digits.length == 11 && digits.startsWith('0')) {
+        digits = digits.substring(1);
+      }
       setState(() {
         if (contact.name.isNotEmpty) {
           _nameController.text = contact.name;
         }
-        if (contact.phone.isNotEmpty) {
-          _mobileController.text = contact.phone;
-        }
+        _dialCode = prefix;
+        _mobileController.text = digits;
         if (contact.email?.isNotEmpty == true) {
           _emailController.text = contact.email!;
         }
@@ -412,6 +447,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
   void _clearForm() {
     _nameController.clear();
     _mobileController.clear();
+    _dialCode = '+91';
     _emailController.clear();
     _cityController.clear();
     _businessController.clear();
@@ -448,11 +484,13 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
       return;
     }
 
-    final digitsOnly = mobile.replaceAll(RegExp(r'[^\d]'), '');
-    if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+    final digitsOnly = mobile.replaceAll(RegExp(r'\D'), '');
+    final code = _dialCode.replaceAll(RegExp(r'\D'), '');
+    final international = '$code$digitsOnly';
+    if (international.length < 6 || international.length > 15) {
       AppSnackBar.showError(
         context,
-        'Please enter a valid peer mobile number.',
+        'Enter 6 to 15 digits including the country code.',
       );
       return;
     }
@@ -473,7 +511,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
 
     final entity = PeerRecommendationEntity(
       peerName: name,
-      peerMobile: mobile,
+      peerMobile: '+$international',
       peerEmail: _emailController.text.trim(),
       peerCityCountry: _cityController.text.trim(),
       peerBusiness: _businessController.text.trim(),
@@ -628,6 +666,9 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
                             RecommendPeerFormFields(
                               nameController: _nameController,
                               mobileController: _mobileController,
+                              dialCode: _dialCode,
+                              onChooseCountry: _chooseCountry,
+                              hasIndustry: _mainCategoryId != null,
                               emailController: _emailController,
                               cityController: _cityController,
                               businessController: _businessController,

@@ -82,7 +82,7 @@ class AsksRepositoryImpl implements AsksRepository {
         'geography': submission.customAnswers['referral_geography'],
     };
 
-    final sanitizedVisibility = (submission.visibility == 'circle' || submission.visibility == 'connections')
+    final sanitizedVisibility = const {'circle', 'district', 'connections'}.contains(submission.visibility)
         ? submission.visibility
         : 'public';
 
@@ -164,6 +164,8 @@ class AsksRepositoryImpl implements AsksRepository {
     required AskSubmissionEntity submission,
   }) {
     final filters = <String, dynamic>{
+      'visibility': submission.visibility == 'global' ? 'all_peers' : submission.visibility,
+      'post_to_timeline': submission.postToTimeline,
       if (submission.industry != null) 'industry': submission.industry,
       if (submission.geography != null) 'geography': submission.geography,
       if (submission.businessStage != null) 'business_stage': submission.businessStage,

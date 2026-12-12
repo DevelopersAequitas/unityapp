@@ -10,7 +10,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/utils/date_input_formatter.dart';
-import '../../../../core/widgets/app_date_picker_dialog.dart';
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker, CupertinoDatePickerMode, showCupertinoModalPopup;
+import '../widgets/profile_suggestions.dart';
 import '../../../../core/widgets/app_phone_field.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/city_picker_sheet.dart';
@@ -53,17 +54,8 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
   String? _gender;
   DateTime? _dob;
   DateTime? _anniversaryDate;
-  String? _preferredLanguage;
 
   final List<String> _genderOptions = ['male', 'female', 'other'];
-  final List<String> _languageOptions = [
-    'English',
-    'Hindi',
-    'Gujarati',
-    'Marathi',
-    'Other',
-  ];
-
   String _formatDisplayDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
@@ -150,7 +142,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
           : (p.anniversaryDate ?? ''),
     );
 
-    _preferredLanguage = p.preferredLanguage ?? 'English';
   }
 
   @override
@@ -207,14 +198,41 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
         ? (currentParsed ?? DateTime(now.year - 25, 1, 1))
         : (currentParsed ?? DateTime(now.year - 5, 1, 1));
 
-    final picked = await AppDatePickerDialog.show(
-      context,
-      title: isDob ? 'Select Date of Birth' : 'Select Anniversary Date',
-      initialDate: initialDate.isAfter(now) ? now : initialDate,
-      firstDate: DateTime(1940),
-      lastDate: isDob ? now : DateTime(now.year + 1),
-    );
-    if (picked != null) {
+    final min = DateTime(1940);
+    final max = isDob ? now : DateTime(now.year + 1);
+    var selected = initialDate.isBefore(min) ? min : initialDate.isAfter(max) ? max : initialDate;
+    final picked = Theme.of(context).platform == TargetPlatform.iOS
+        ? await showCupertinoModalPopup<DateTime>(
+            context: context,
+            builder: (sheet) => Material(
+              child: SafeArea(
+                top: false,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    TextButton(onPressed: () => Navigator.pop(sheet), child: const Text('Cancel')),
+                    TextButton(onPressed: () => Navigator.pop(sheet, selected), child: const Text('Done')),
+                  ]),
+                  SizedBox(
+                    height: 210,
+                    child: CupertinoDatePicker(
+                      mode: CupertinoDatePickerMode.date,
+                      initialDateTime: selected,
+                      minimumDate: min,
+                      maximumDate: max,
+                      onDateTimeChanged: (date) => selected = date,
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          )
+        : await showDatePicker(
+            context: context,
+            initialDate: selected,
+            firstDate: min,
+            lastDate: max,
+          );
+    if (mounted && picked != null) {
       setState(() {
         final formatted = _formatDisplayDate(picked);
         if (isDob) {
@@ -284,7 +302,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
       'city_of_residence': _cityNameController.text.trim(),
       'state': _stateController.text.trim(),
       'country': _countryController.text.trim(),
-      'preferred_language': _preferredLanguage,
       'superpower': _superpowerController.text.trim(),
     };
 
@@ -466,28 +483,11 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  // Gender & Language
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildDropdown(
-                          label: 'Gender',
-                          value: _gender,
-                          items: _genderOptions,
-                          onChanged: (v) => setState(() => _gender = v),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: _buildDropdown(
-                          label: 'Language',
-                          value: _preferredLanguage,
-                          items: _languageOptions,
-                          onChanged: (v) =>
-                              setState(() => _preferredLanguage = v),
-                        ),
-                      ),
-                    ],
+                  _buildDropdown(
+                    label: 'Gender',
+                    value: _gender,
+                    items: _genderOptions,
+                    onChanged: (v) => setState(() => _gender = v),
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
@@ -569,6 +569,11 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                     controller: _superpowerController,
                     label: 'Core Strength / Superpower',
                     helperText: 'e.g. Scaling B2B Sales, Product Design',
+                  ),
+                  ProfileSuggestions(
+                    controller: _superpowerController,
+                    title: 'Core strengths',
+                    options: const ['Leadership', 'Networking', 'Problem solving', 'B2B sales', 'Product design', 'Negotiation', 'Public speaking'],
                   ),
                   const SizedBox(height: AppSpacing.xl),
 
@@ -937,7 +942,7 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                   .map(
                     (e) => DropdownMenuItem(
                       value: e,
-                      child: Text(e, style: AppTypography.bodySmall),
+                      child: Text(e[0].toUpperCase() + e.substring(1), style: AppTypography.bodySmall),
                     ),
                   )
                   .toList(),

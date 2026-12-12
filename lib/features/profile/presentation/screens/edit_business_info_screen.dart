@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart';
+import '../widgets/profile_suggestions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/utils/secret_redactor.dart';
@@ -190,7 +192,7 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
       'year_of_establishment': int.tryParse(_estYearController.text.trim()),
       'annual_revenue_range': _annualRevenueController.text.trim(),
       'number_of_employees': _teamSizeController.text.trim(),
-      'gst_number': rawGst.isEmpty ? null : rawGst,
+      if (widget.profile.isIndianBusiness) 'gst_number': rawGst.isEmpty ? null : rawGst,
       'business_website': _websiteController.text.trim(),
       'business_address': _addressController.text.trim(),
       'business_pincode': _pincodeController.text.trim(),
@@ -289,6 +291,12 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
                     validator: (v) =>
                         v == null || v.trim().isEmpty ? 'Required' : null,
                   ),
+                  ProfileSuggestions(
+                    controller: _designationController,
+                    title: 'Designations',
+                    replace: true,
+                    options: const ['Founder', 'Co-Founder', 'Owner', 'Director', 'CEO', 'Partner', 'Manager', 'Consultant'],
+                  ),
                   const SizedBox(height: 12),
                   EditBusinessTextField(
                     controller: _designationController,
@@ -356,11 +364,23 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  EditBusinessTextField(
-                    controller: _gstController,
-                    label: 'GST Number',
-                  ),
-                  const SizedBox(height: 12),
+                  if (widget.profile.isIndianBusiness) ...[
+                    EditBusinessTextField(
+                      controller: _gstController,
+                      label: 'GSTIN',
+                      keyboardType: TextInputType.text,
+                      textCapitalization: TextCapitalization.characters,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]')),
+                        LengthLimitingTextInputFormatter(15),
+                        TextInputFormatter.withFunction((_, value) =>
+                            value.copyWith(text: value.text.toUpperCase())),
+                      ],
+                      validator: (value) => value != null && value.isNotEmpty && value.length != 15
+                          ? 'Enter a 15-character GSTIN' : null,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   EditBusinessTextField(
                     controller: _websiteController,
                     label: 'Business Website',
@@ -371,6 +391,11 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
                     controller: _productsController,
                     label: 'Products / Services Offered',
                     maxLines: 3,
+                  ),
+                  ProfileSuggestions(
+                    controller: _productsController,
+                    title: 'Products and services',
+                    options: const ['Consulting', 'IT services', 'Digital marketing', 'Financial planning', 'Training', 'Manufacturing', 'Distribution', 'Design'],
                   ),
                   const SizedBox(height: 12),
                   ProfileChipInput(

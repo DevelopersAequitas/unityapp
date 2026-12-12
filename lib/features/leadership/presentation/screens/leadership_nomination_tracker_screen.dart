@@ -120,7 +120,7 @@ class _LeadershipNominationTrackerScreenState
                         minimumSize: const Size.fromHeight(46),
                       ),
                       icon: const Icon(Icons.assignment_outlined),
-                      label: const Text('Complete Form 2 (Jury Evaluation)'),
+                      label: const Text('Complete Jury Evaluation Form'),
                     ),
                   ],
                   const SizedBox(height: 20),

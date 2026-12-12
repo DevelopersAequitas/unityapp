@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../widgets/profile_cover_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -179,14 +180,23 @@ class _ProfileViewState extends State<_ProfileView> {
 
   Future<void> _handleEditPhoto({required bool isCover}) async {
     if (!OfflineGuard.check(context, actionName: 'update your profile photos')) return;
-    final croppedFile = isCover
-        ? await AppImagePickerHelper.pickCoverPhoto(context)
-        : await AppImagePickerHelper.pickProfilePhoto(context);
+    final File? photo;
+    if (isCover) {
+      try {
+        photo = await pickProfileCover(context);
+      } catch (_) {
+        if (mounted) AppSnackBar.showError(context, 'Could not prepare this cover. Please try again.');
+        return;
+      }
+    } else {
+      final picked = await AppImagePickerHelper.pickProfilePhoto(context);
+      photo = picked == null ? null : File(picked.path);
+    }
 
-    if (croppedFile != null && mounted) {
+    if (photo != null && mounted) {
       context.read<ProfileEditBloc>().add(
             ProfileUploadPhotoRequested(
-              file: File(croppedFile.path),
+              file: photo,
               isCover: isCover,
             ),
           );

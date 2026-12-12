@@ -375,11 +375,38 @@ class AppRoutes {
   static const String deactivatedPosts = '/deactivated-posts';
 }
 
+class AppRouteObserver extends RouteObserver<ModalRoute<void>> {
+  Route<dynamic>? _top;
+
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    super.didChangeTop(topRoute, previousTopRoute);
+    _top = topRoute;
+  }
+
+  bool isShowingEvent(String eventId, String occurrenceId) {
+    final settings = _top?.settings;
+    if (eventId.isEmpty) return settings?.name == AppRoutes.events;
+    if (!const {AppRoutes.eventDetail, '/event_detail', '/event_details', '/event-details'}
+        .contains(settings?.name)) return false;
+    final args = settings?.arguments;
+    if (args is String) return args == eventId && occurrenceId.isEmpty;
+    if (args is EventEntity) {
+      return args.eventId == eventId &&
+          (occurrenceId.isEmpty || args.occurrenceId == occurrenceId);
+    }
+    if (args is! Map) return false;
+    final id = args['event_id'] ?? args['eventId'] ?? args['id'];
+    final occurrence = args['occurrence_id'] ?? args['occurrenceId'];
+    return id?.toString() == eventId &&
+        (occurrenceId.isEmpty || occurrence?.toString() == occurrenceId);
+  }
+}
+
 class AppRouter {
   AppRouter._();
 
-  static final RouteObserver<ModalRoute<void>> routeObserver =
-      RouteObserver<ModalRoute<void>>();
+  static final routeObserver = AppRouteObserver();
 
   static String _resolveModule(String route) {
     final lower = route.toLowerCase();

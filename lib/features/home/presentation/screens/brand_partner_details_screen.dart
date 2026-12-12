@@ -2029,6 +2029,7 @@ class _CallbackRequestSheetState extends State<_CallbackRequestSheet> {
   late final TextEditingController _emailController;
   late final TextEditingController _messageController;
   bool _isSubmitting = false;
+  String? _submitError;
 
   final List<String> _quickTags = const [
     'Pricing & Quote',
@@ -2081,7 +2082,10 @@ class _CallbackRequestSheetState extends State<_CallbackRequestSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+    });
 
     try {
       final success = await AppDependencies.instance.homeRepository
@@ -2103,15 +2107,14 @@ class _CallbackRequestSheetState extends State<_CallbackRequestSheet> {
           'Callback request sent! ${widget.partner.name} has been notified and will connect with you shortly.',
         );
       } else {
-        AppSnackBar.showError(
-          context,
-          'Unable to submit callback request. Please try again.',
-        );
+        setState(() => _submitError = 'Could not send your request. Check your details and try again.');
       }
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      setState(() => _isSubmitting = false);
-      AppSnackBar.showError(context, 'Failed to submit callback request: $e');
+      setState(() {
+        _isSubmitting = false;
+        _submitError = 'Could not send your request. Check your connection and try again.';
+      });
     }
   }
 
@@ -2356,7 +2359,14 @@ class _CallbackRequestSheetState extends State<_CallbackRequestSheet> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Submit Button
+                    if (_submitError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(_submitError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                        ),
+                      ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2563EB),

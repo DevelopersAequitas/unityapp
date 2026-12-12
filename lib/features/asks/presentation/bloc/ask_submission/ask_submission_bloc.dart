@@ -25,7 +25,7 @@ class AskSubmissionBloc extends Bloc<AskSubmissionEvent, AskSubmissionState> {
     } catch (e) {
       emit(state.copyWith(
         status: AskSubmissionStatus.error,
-        errorMessage: e.toString(),
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
       ));
     }
   }

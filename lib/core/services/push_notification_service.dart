@@ -671,9 +671,6 @@ class PushNotificationService {
       debugPrint('[PushNotificationService] Ignoring duplicate notification tap for key: $messageKey');
       return;
     }
-    _lastHandledMessageKey = messageKey;
-    _lastHandledMessageTime = now;
-
     final context = DeepLinkService.instance.navigatorKey.currentContext;
     if (context == null) {
       if (retryCount < 15) {
@@ -689,6 +686,9 @@ class PushNotificationService {
     }
 
     try {
+      // Don't mark a cold-start tap as handled until navigation is ready.
+      _lastHandledMessageKey = messageKey;
+      _lastHandledMessageTime = now;
       _pendingNotificationPayload = null;
       debugPrint('[PushNotificationService] Routing notification tap: $data');
       final destination = data['tap_destination']?.toString() ??

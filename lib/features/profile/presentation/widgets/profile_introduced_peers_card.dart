@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../../core/utils/invite_share_helper.dart';
+import '../bloc/profile_bloc.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../highlights/presentation/bloc/top_builders/top_builders_bloc.dart';
@@ -20,7 +21,12 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
   }
 
   void _navigateToInviteFriends(BuildContext context) {
-    Navigator.pushNamed(context, AppRoutes.myNetwork);
+    final profile = context.read<ProfileBloc>().state.profile;
+    InviteShareHelper.shareInvite(
+      code: InviteShareHelper.resolveReferralCode(profile: profile),
+      referralUrl: profile?.referralLink,
+      displayName: profile?.displayName,
+    );
   }
 
   @override

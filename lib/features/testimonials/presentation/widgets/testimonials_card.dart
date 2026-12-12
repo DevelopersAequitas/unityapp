@@ -37,6 +37,7 @@ class TestimonialsCard extends StatelessWidget {
         }
 
         final items = state.testimonials;
+        if (isOwnProfile && state.testimonials.isEmpty) return const SizedBox.shrink();
         final displayItems = items.take(3).toList();
         final canAddTestimonial =
             !isOwnProfile && peerId != null && peerId!.isNotEmpty;

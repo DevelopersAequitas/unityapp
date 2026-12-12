@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import '../../../../core/theme/app_color.dart';
@@ -34,6 +36,28 @@ class ChatAttachmentViewer extends StatelessWidget {
     );
   }
 
+  Future<void> _share(BuildContext context) async {
+    final box = context.findRenderObject() as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & box.size;
+    try {
+      final url = attachment.url;
+      final file = url.startsWith('http')
+          ? await DefaultCacheManager().getSingleFile(url)
+          : File(url);
+      if (!await file.exists()) throw StateError('Missing attachment');
+      if (!context.mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], sharePositionOrigin: origin),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not share this file. Please try again.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -42,6 +66,13 @@ class ChatAttachmentViewer extends StatelessWidget {
         backgroundColor: Colors.black.withValues(alpha: 0.7),
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          Builder(builder: (context) => IconButton(
+            tooltip: 'Share',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => _share(context),
+          )),
+        ],
         title: Text(
           title ?? attachment.fileName ?? 'Media View',
           style: AppTypography.titleMedium.copyWith(

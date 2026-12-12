@@ -50,7 +50,7 @@ class _SpeedNetworkingSummaryShareSectionState
   }
 
   Future<void> _uploadCreativeSilently() async {
-    if (_creativeUploaded || widget.eventId.trim().isEmpty) return;
+    if (!mounted || widget.meetingsCount <= 0 || _creativeUploaded || widget.eventId.trim().isEmpty) return;
     _creativeUploaded = true;
     try {
       await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -109,31 +109,33 @@ class _SpeedNetworkingSummaryShareSectionState
 
   Widget _content(ProfileEntity? profile) => Column(
     children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: FittedBox(
-          fit: BoxFit.fitWidth,
-          child: RepaintBoundary(
-            key: _cardKey,
-            child: CongratsCreativeCard(
-              profile: profile,
-              meetingsCount: widget.meetingsCount,
+      if (widget.meetingsCount > 0) ...[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: FittedBox(
+            fit: BoxFit.fitWidth,
+            child: RepaintBoundary(
+              key: _cardKey,
+              child: CongratsCreativeCard(
+                profile: profile,
+                meetingsCount: widget.meetingsCount,
+              ),
             ),
           ),
         ),
-      ),
-      const SizedBox(height: 12),
-      PrimaryPillButton(
-        label: 'Share',
-        icon: const Icon(
-          Icons.ios_share_outlined,
-          size: 20,
-          color: AppColor.white,
+        const SizedBox(height: 12),
+        PrimaryPillButton(
+          label: 'Share',
+          icon: const Icon(
+            Icons.ios_share_outlined,
+            size: 20,
+            color: AppColor.white,
+          ),
+          height: 48,
+          onPressed: () => _share(profile),
         ),
-        height: 48,
-        onPressed: () => _share(profile),
-      ),
-      const SizedBox(height: 12),
+        const SizedBox(height: 12),
+      ],
       SpeedNetworkingSummaryRewardsRow(
         impactCount: widget.impactCount,
         formattedCoins: widget.formattedCoins,
