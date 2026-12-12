@@ -29,29 +29,13 @@ class HomeState extends Equatable {
     this.errorMessage,
   });
 
-  /// Returns client-side filtered & deduplicated items based on searchQuery.
+  /// Returns deduplicated results. Search filtering is performed by the feed API.
   List<TimelineItemEntity> get items {
-    final q = searchQuery.trim().toLowerCase();
-    final sourceList = q.isEmpty
-        ? allItems
-        : allItems.where((item) {
-            final name = (item.author?.displayName ?? '').toLowerCase();
-            final company = (item.author?.companyName ?? '').toLowerCase();
-            final designation = (item.author?.designation ?? '').toLowerCase();
-            final category = (item.author?.level4Category ?? '').toLowerCase();
-            final content = item.contentText.toLowerCase();
-            return name.contains(q) ||
-                company.contains(q) ||
-                designation.contains(q) ||
-                category.contains(q) ||
-                content.contains(q);
-          }).toList();
-
     final seenPostIds = <String>{};
     final seenAskIds = <String>{};
     final result = <TimelineItemEntity>[];
 
-    for (final item in sourceList) {
+    for (final item in allItems) {
       if (seenPostIds.contains(item.id)) continue;
       seenPostIds.add(item.id);
 

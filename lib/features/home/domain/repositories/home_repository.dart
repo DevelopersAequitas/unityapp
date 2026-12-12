@@ -8,7 +8,7 @@ import '../entities/timeline_pagination_entity.dart';
 
 abstract class HomeRepository {
   Future<({List<TimelineItemEntity> items, TimelinePaginationEntity pagination})>
-  getTimelineFeed({int page = 1, int perPage = 20, String? filter});
+  getTimelineFeed({int page = 1, int perPage = 20, String? filter, String? search});
 
   Future<({List<TimelineItemEntity> items, TimelinePaginationEntity pagination})?> getCachedTimelineFeed();
 

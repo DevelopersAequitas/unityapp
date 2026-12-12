@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../membership/presentation/widgets/offer_nudge.dart';
 import 'package:flutter/services.dart';
@@ -124,11 +125,7 @@ class _HomeScreenState extends State<HomeScreen>
   List<InterleavedFeedItem> _composedFeed = [];
 
   List<InterleavedFeedItem> _getComposedFeed(List<TimelineItemEntity> posts) {
-    if (_lastFeedItems == null ||
-        _lastFeedItems!.length != posts.length ||
-        (_lastFeedItems!.isNotEmpty &&
-            posts.isNotEmpty &&
-            _lastFeedItems!.first.id != posts.first.id)) {
+    if (!listEquals(_lastFeedItems, posts)) {
       _lastFeedItems = List.from(posts);
 
       _composedFeed = _feedComposer.composeFeedFromContext(
@@ -617,6 +614,9 @@ class _HomeScreenState extends State<HomeScreen>
     _debounceTimer = Timer(const Duration(milliseconds: 300), () {
       if (!mounted) return;
       if (_currentNavIndex == 0) {
+        if (query.trim().isNotEmpty && _scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
         context.read<HomeBloc>().add(HomeSearchChanged(query));
       } else if (_currentNavIndex == 1) {
         context.read<PeersBloc>().add(PeersSearchChanged(query));
@@ -991,6 +991,7 @@ class _HomeScreenState extends State<HomeScreen>
                 cacheExtent: 3000.0,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
+                  if (state.searchQuery.trim().isEmpty) ...[
                   const SliverToBoxAdapter(child: ScheduledMaintenanceBanner()),
                   SliverToBoxAdapter(
                     child: Builder(
@@ -1084,6 +1085,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                   ),
+                  ],
 
                   SliverToBoxAdapter(
                     child: Padding(

@@ -305,6 +305,25 @@ class _NearMeScreenState extends State<NearMeScreen> {
                           color: AppColor.lightTextSecondary,
                         ),
                       ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'Expand map',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          fullscreenDialog: true,
+                          builder: (_) => _FullScreenNearMeMap(
+                            center: userCenter,
+                            markers: markers,
+                            circles: circles,
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.fullscreen_rounded,
+                        color: AppColor.primaryBlue,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -663,6 +682,42 @@ class _NearMeScreenState extends State<NearMeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FullScreenNearMeMap extends StatelessWidget {
+  final LatLng center;
+  final Set<Marker> markers;
+  final Set<Circle> circles;
+
+  const _FullScreenNearMeMap({
+    required this.center,
+    required this.markers,
+    required this.circles,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Nearby Peers Map'),
+        leading: IconButton(
+          tooltip: 'Close map',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close_rounded),
+        ),
+      ),
+      body: GoogleMap(
+        initialCameraPosition: CameraPosition(target: center, zoom: 13.5),
+        markers: markers,
+        circles: circles,
+        myLocationEnabled: true,
+        myLocationButtonEnabled: true,
+        zoomControlsEnabled: true,
+        mapToolbarEnabled: false,
+        compassEnabled: true,
       ),
     );
   }

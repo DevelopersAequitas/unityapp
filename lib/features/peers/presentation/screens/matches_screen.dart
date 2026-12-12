@@ -12,12 +12,16 @@ import '../../../../core/widgets/app_error_view.dart';
 import '../bloc/matches_bloc.dart';
 import '../bloc/matches_event.dart';
 import '../bloc/matches_state.dart';
-import '../widgets/match_action_buttons.dart';
 import '../widgets/match_discovery_card.dart';
 
 class MatchesScreen extends StatefulWidget {
   final bool isTab;
-  const MatchesScreen({super.key, this.isTab = false});
+  final bool hasHomeBottomNav;
+  const MatchesScreen({
+    super.key,
+    this.isTab = false,
+    this.hasHomeBottomNav = false,
+  });
 
   @override
   State<MatchesScreen> createState() => _MatchesScreenState();
@@ -153,28 +157,13 @@ class _MatchesScreenState extends State<MatchesScreen> {
                               },
                             ),
                           ),
-                          const SizedBox(height: 18),
-                          MatchActionButtons(
-                            onPass: () {
-                              if (!PaywallGateHelper.checkPro(
-                                context,
-                                message: 'Upgrade to Pro to match with peers.',
-                              )) {
-                                return;
-                              }
-                              _controller.swipe(CardSwiperDirection.left);
-                            },
-                            onConnect: () {
-                              if (!PaywallGateHelper.checkPro(
-                                context,
-                                message: 'Upgrade to Pro to match with peers.',
-                              )) {
-                                return;
-                              }
-                              _controller.swipe(CardSwiperDirection.right);
-                            },
+                          const SizedBox(height: 10),
+                          _SwipeDirectionGuide(),
+                          SizedBox(
+                            height: widget.hasHomeBottomNav
+                                ? kBottomNavigationBarHeight + kToolbarHeight + 1
+                                : 16,
                           ),
-                          const SizedBox(height: 24),
                         ],
                       ),
                     );
@@ -237,6 +226,98 @@ class _MatchesScreenState extends State<MatchesScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SwipeDirectionGuide extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppColor.white.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColor.lightBorder.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: _SwipeDirectionLabel(
+              icon: Icons.swipe_left_rounded,
+              direction: 'Swipe left',
+              action: 'Pass',
+              color: AppColor.primaryPink,
+            ),
+          ),
+          Container(
+            width: 1,
+            height: 30,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: AppColor.lightBorder,
+          ),
+          const Expanded(
+            child: _SwipeDirectionLabel(
+              icon: Icons.swipe_right_rounded,
+              direction: 'Swipe right',
+              action: 'Connect',
+              color: AppColor.primaryBlue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwipeDirectionLabel extends StatelessWidget {
+  final IconData icon;
+  final String direction;
+  final String action;
+  final Color color;
+
+  const _SwipeDirectionLabel({
+    required this.icon,
+    required this.direction,
+    required this.action,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, color: color, size: 21),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                direction,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColor.lightTextSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Text(
+                action,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

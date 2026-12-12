@@ -8,11 +8,12 @@ class GetTimelineFeedUseCase {
   const GetTimelineFeedUseCase(this.repository);
 
   Future<({List<TimelineItemEntity> items, TimelinePaginationEntity pagination})>
-  call({int page = 1, int perPage = 20, String? filter}) {
+  call({int page = 1, int perPage = 20, String? filter, String? search}) {
     return repository.getTimelineFeed(
       page: page,
       perPage: perPage,
       filter: filter,
+      search: search,
     );
   }
 }

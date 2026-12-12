@@ -22,7 +22,6 @@ import '../bloc/recommend_peer/recommend_peer_state.dart';
 import '../widgets/recommend_peer_bottom_nav.dart';
 import '../widgets/recommend_peer_form_fields.dart';
 import '../widgets/recommend_peer_history_list.dart';
-import 'recommend_peer_history_screen.dart';
 
 class RecommendPeerScreen extends StatefulWidget {
   final String? initialCategory;
@@ -508,25 +507,6 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
               onBackTap: Navigator.canPop(context)
                   ? () => Navigator.pop(context)
                   : null,
-              actions: [
-                IconButton(
-                  icon: const Icon(
-                    Icons.history_rounded,
-                    color: AppColor.primaryBlue,
-                    size: 24,
-                  ),
-                  tooltip: 'View Past Recommendations',
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            const RecommendPeerHistoryScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ],
             ),
       bottomNavigationBar: widget.isTab
           ? null

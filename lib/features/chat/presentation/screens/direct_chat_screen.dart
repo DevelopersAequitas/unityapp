@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -46,6 +47,9 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
   final ScrollController _scrollController = ScrollController();
   Timer? _typingDebounce;
   bool _isCurrentlyTyping = false;
+  String? _pendingAttachmentPath;
+  String? _pendingAttachmentType;
+  bool _pendingUploadStarted = false;
 
   @override
   void initState() {
@@ -138,7 +142,19 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return BlocBuilder<DirectChatBloc, DirectChatState>(
+    return BlocConsumer<DirectChatBloc, DirectChatState>(
+      listener: (context, state) {
+        if (_pendingAttachmentPath == null) return;
+        if (state.isSending) {
+          _pendingUploadStarted = true;
+        } else if (_pendingUploadStarted) {
+          setState(() {
+            _pendingAttachmentPath = null;
+            _pendingAttachmentType = null;
+            _pendingUploadStarted = false;
+          });
+        }
+      },
       builder: (context, state) {
         final otherUser = state.conversation?.otherUser;
         final titleName = state.peerName ??
@@ -314,22 +330,105 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                             },
                           ),
               ),
+              if (_pendingAttachmentPath != null) _buildPendingAttachment(),
               ChatInputBar(
                 controller: _inputController,
                 onSend: _handleSend,
                 onSendAttachment: (path, type) {
+                  setState(() {
+                    _pendingAttachmentPath = path;
+                    _pendingAttachmentType = type;
+                    _pendingUploadStarted = false;
+                  });
                   context.read<DirectChatBloc>().add(SendDirectMessageEvent(
                         content: '',
                         filePath: path,
                         fileType: type,
                       ));
                 },
-                isSending: state.isSending,
+                // Media sends show progress on the pending attachment itself.
+                isSending: state.isSending && _pendingAttachmentPath == null,
               ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPendingAttachment() {
+    final path = _pendingAttachmentPath!;
+    final type = (_pendingAttachmentType ?? '').toLowerCase();
+    final isImage = type == 'image';
+    final isVideo = type == 'video';
+
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        width: 220,
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: isImage ? 160 : (isVideo ? 124 : 64),
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (isImage)
+                      Image.file(
+                        File(path),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const ColoredBox(
+                          color: Colors.black87,
+                          child: Icon(
+                            Icons.image_outlined,
+                            color: Colors.white70,
+                            size: 36,
+                          ),
+                        ),
+                      )
+                    else
+                      ColoredBox(
+                        color: isVideo
+                            ? Colors.black87
+                            : AppColor.lightSurfaceMuted,
+                        child: Center(
+                          child: Icon(
+                            isVideo
+                                ? Icons.videocam_rounded
+                                : Icons.graphic_eq_rounded,
+                            color: isVideo
+                                ? Colors.white70
+                                : AppColor.primaryBlue,
+                            size: isVideo ? 42 : 30,
+                          ),
+                        ),
+                      ),
+                    ColoredBox(color: Colors.black.withValues(alpha: 0.42)),
+                    const Center(
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 3, right: 4),
+              child: Text(
+                'Sending…',
+                style: TextStyle(fontSize: 11, color: AppColor.lightTextSecondary),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

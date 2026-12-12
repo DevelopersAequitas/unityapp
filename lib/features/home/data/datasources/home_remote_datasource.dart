@@ -15,6 +15,7 @@ abstract class HomeRemoteDataSource {
     int page = 1,
     int perPage = 20,
     String? filter,
+    String? search,
   });
 
   Future<List<BrandPartnerModel>> getBrandPartners();
@@ -79,6 +80,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     int page = 1,
     int perPage = 20,
     String? filter,
+    String? search,
   }) async {
     final queryParams = <String, dynamic>{
       'page': page,
@@ -86,6 +88,10 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     };
     if (filter != null && filter.isNotEmpty && filter != 'All') {
       queryParams['filter'] = filter.toLowerCase();
+    }
+    final trimmedSearch = search?.trim();
+    if (trimmedSearch != null && trimmedSearch.isNotEmpty) {
+      queryParams['search'] = trimmedSearch;
     }
 
     final response = await _dio.get(
