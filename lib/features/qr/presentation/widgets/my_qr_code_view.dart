@@ -14,7 +14,6 @@ import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
-import 'liquid_glass_card.dart';
 
 class MyQrCodeView extends StatefulWidget {
   const MyQrCodeView({super.key});
@@ -201,7 +200,7 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
             children: [
               RepaintBoundary(
                 key: _cardKey,
-                child: _buildExactLiquidCard(profile, code, shareUrl),
+                child: _buildProfileQrCard(profile, code, shareUrl),
               ),
               const SizedBox(height: 14),
               _buildActions(profile, code, shareUrl),
@@ -213,12 +212,11 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     );
   }
 
-  Widget _buildExactLiquidCard(
+  Widget _buildProfileQrCard(
     ProfileEntity? profile,
     String code,
     String shareUrl,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final rawName = profile?.displayName;
     final name = (rawName != null && rawName.trim().isNotEmpty)
         ? rawName.trim()
@@ -246,9 +244,19 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     ].join(', ');
     final category = _effectiveCategory(profile);
 
-    return LiquidGlassCard(
-      isDark: isDark,
-      borderRadius: 34,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFDCE7F5), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1D4ED8).withValues(alpha: 0.08),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
       padding: const EdgeInsets.all(18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -264,7 +272,7 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white,
+                    color: const Color(0xFFEFF6FF),
                     width: 2.0,
                   ),
                   boxShadow: [
@@ -387,34 +395,12 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
           ),
           const SizedBox(height: 14),
 
-          // Glossy White Liquid Squircle QR Container
+          // Keep the QR on a plain, high-contrast white surface.
           Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white.withValues(alpha: 0.96),
-                  Colors.white.withValues(alpha: 0.85),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: Colors.white,
-                width: 1.6,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF2563EB).withValues(alpha: 0.06),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
             ),
             padding: const EdgeInsets.all(14),
             child: ProfileQr(shareUrl: shareUrl),
@@ -443,10 +429,7 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
           if (code.isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 7,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.65),
                 borderRadius: BorderRadius.circular(20),
@@ -489,36 +472,17 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     );
   }
 
-
   Widget _buildActions(ProfileEntity? profile, String code, String shareUrl) {
     return Row(
       children: [
-        // 1. Share Card Button (Royal Blue Glass Pill)
+        // Share the card with a simple brand-blue button.
         Expanded(
           flex: 13,
           child: Container(
             height: 48,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF3B82F6),
-                  Color(0xFF2563EB),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.35),
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF2563EB).withValues(alpha: 0.38),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
+              color: const Color(0xFF1D4ED8),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Material(
               color: Colors.transparent,
@@ -526,7 +490,7 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                 onTap: _isSharing
                     ? null
                     : () => _shareCard(profile, code, shareUrl),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(14),
                 child: Center(
                   child: _isSharing
                       ? const SizedBox(
@@ -563,22 +527,21 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
         ),
         const SizedBox(width: 8),
 
-        // 2. Link Button (Liquid Glass Pill)
+        // Link and Code use the same simple outlined style.
         Expanded(
           flex: 10,
-          child: _buildLiquidActionButton(
+          child: _buildQrActionButton(
             onTap: () => _copyLink(shareUrl),
             icon: Icons.link_rounded,
             label: 'Link',
           ),
         ),
 
-        // 3. Code Button (Liquid Glass Pill)
         if (code.isNotEmpty) ...[
           const SizedBox(width: 8),
           Expanded(
             flex: 10,
-            child: _buildLiquidActionButton(
+            child: _buildQrActionButton(
               onTap: () => _copyCode(code),
               icon: Icons.copy_rounded,
               label: 'Code',
@@ -589,67 +552,38 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     );
   }
 
-  Widget _buildLiquidActionButton({
+  Widget _buildQrActionButton({
     required VoidCallback onTap,
     required IconData icon,
     required String label,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFDCE7F5)),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
             height: 48,
-            decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0x25FFFFFF)
-                  : const Color(0x60FFFFFF),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.20)
-                    : Colors.white.withValues(alpha: 0.85),
-                width: 1.4,
-              ),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      icon,
-                      size: 17,
-                      color: const Color(0xFF2563EB),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: Color(0xFF2563EB),
-                      ),
-                    ),
-                  ],
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 17, color: const Color(0xFF1D4ED8)),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    color: Color(0xFF1D4ED8),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

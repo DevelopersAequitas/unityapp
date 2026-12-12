@@ -18,6 +18,7 @@ class _QrScannerViewState extends State<QrScannerView>
   late final MobileScannerController _controller;
   bool _isProcessing = false;
   bool _isTorchOn = false;
+  bool _isFrontCamera = false;
 
   @override
   void initState() {
@@ -89,7 +90,16 @@ class _QrScannerViewState extends State<QrScannerView>
   void _switchCamera() async {
     HapticFeedback.lightImpact();
     try {
+      if (_isTorchOn) {
+        await _controller.toggleTorch();
+      }
       await _controller.switchCamera();
+      if (!mounted) return;
+      setState(() {
+        _isFrontCamera =
+            _controller.value.cameraDirection == CameraFacing.front;
+        _isTorchOn = false;
+      });
     } catch (_) {}
   }
 
@@ -139,17 +149,13 @@ class _QrScannerViewState extends State<QrScannerView>
                 borderRadius: BorderRadius.circular(28),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(
-                      alpha: isDark ? 0.30 : 0.12,
-                    ),
+                    color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.12),
                     blurRadius: 28,
                     spreadRadius: 0,
                     offset: const Offset(0, 8),
                   ),
                   BoxShadow(
-                    color: Colors.black.withValues(
-                      alpha: isDark ? 0.15 : 0.05,
-                    ),
+                    color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -195,15 +201,16 @@ class _QrScannerViewState extends State<QrScannerView>
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildControlBtn(
-                icon: _isTorchOn
-                    ? Icons.flash_on_rounded
-                    : Icons.flash_off_rounded,
-                label: _isTorchOn ? 'Torch On' : 'Torch Off',
-                isActive: _isTorchOn,
-                isDark: isDark,
-                onTap: _toggleTorch,
-              ),
+              if (!_isFrontCamera)
+                _buildControlBtn(
+                  icon: _isTorchOn
+                      ? Icons.flash_on_rounded
+                      : Icons.flash_off_rounded,
+                  label: _isTorchOn ? 'Torch On' : 'Torch Off',
+                  isActive: _isTorchOn,
+                  isDark: isDark,
+                  onTap: _toggleTorch,
+                ),
               const SizedBox(width: 32),
               _buildControlBtn(
                 icon: Icons.flip_camera_ios_rounded,
@@ -232,9 +239,7 @@ class _QrScannerViewState extends State<QrScannerView>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: isDark ? 0.10 : 0.04,
-                  ),
+                  color: Colors.black.withValues(alpha: isDark ? 0.10 : 0.04),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -258,9 +263,7 @@ class _QrScannerViewState extends State<QrScannerView>
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? Colors.white
-                          : const Color(0xFF0F172A),
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                   ),
                 ),
@@ -299,31 +302,25 @@ class _QrScannerViewState extends State<QrScannerView>
               color: isActive
                   ? null
                   : (isDark
-                      ? const Color(0x28000000)
-                      : Colors.white.withValues(alpha: 0.75)),
+                        ? const Color(0x28000000)
+                        : Colors.white.withValues(alpha: 0.75)),
               border: Border.all(
                 color: isActive
                     ? Colors.white.withValues(alpha: 0.6)
                     : (isDark
-                        ? Colors.white.withValues(alpha: 0.35)
-                        : Colors.white),
+                          ? Colors.white.withValues(alpha: 0.35)
+                          : Colors.white),
                 width: 1.2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: isDark ? 0.15 : 0.06,
-                  ),
+                  color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.06),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
               ],
             ),
-            child: Icon(
-              icon,
-              color: iconColor,
-              size: 22,
-            ),
+            child: Icon(icon, color: iconColor, size: 22),
           ),
         ),
         const SizedBox(height: 8),
@@ -363,9 +360,10 @@ class _BouncyCameraBtnState extends State<_BouncyCameraBtn>
       duration: const Duration(milliseconds: 90),
       reverseDuration: const Duration(milliseconds: 150),
     );
-    _scale = Tween<double>(begin: 1.0, end: 0.88).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic),
-    );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: 0.88,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
   }
 
   @override
@@ -389,14 +387,10 @@ class _BouncyCameraBtnState extends State<_BouncyCameraBtn>
       onTapCancel: () => _ctrl.reverse(),
       child: AnimatedBuilder(
         animation: _scale,
-        builder: (context, child) => Transform.scale(
-          scale: _scale.value,
-          child: child,
-        ),
+        builder: (context, child) =>
+            Transform.scale(scale: _scale.value, child: child),
         child: widget.child,
       ),
     );
   }
 }
-
-
