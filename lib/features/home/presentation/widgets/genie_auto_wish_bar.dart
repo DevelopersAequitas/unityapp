@@ -136,13 +136,13 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
     if (commentSent || dmSent) {
       final String message;
       final actionWord = celebration.isWelcome
-          ? 'Welcome congrats'
+          ? 'Welcome message'
           : '${celebration.occasionLabel} wish';
       if (commentSent && dmSent) {
         message =
             '${celebration.emoji} $actionWord commented & sent to ${celebration.targetName}!';
       } else if (commentSent) {
-        message = '${celebration.emoji} $actionWord commented on the post!';
+        message = '${celebration.emoji} $actionWord posted on the timeline!';
       } else {
         message =
             '${celebration.emoji} $actionWord sent to ${celebration.targetName} in chat!';
@@ -249,8 +249,12 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
               Expanded(
                 child: Text(
                   celebration.hasTargetUserId
-                      ? 'Wished ${celebration.targetName} · Commented & messaged'
-                      : 'Wished ${celebration.targetName} · Commented on post',
+                      ? (celebration.isWelcome
+                            ? 'Welcomed ${celebration.targetName} | Commented & messaged'
+                            : 'Wished ${celebration.targetName} | Commented & messaged')
+                      : (celebration.isWelcome
+                            ? 'Welcomed ${celebration.targetName} | Commented on post'
+                            : 'Wished ${celebration.targetName} | Commented on post'),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -304,7 +308,7 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
                 children: [
                   Text(
                     celebration.isWelcome
-                        ? 'Congratulate ${celebration.targetName}'
+                        ? 'Welcome ${celebration.targetName}'
                         : 'Wish ${celebration.targetName}',
                     style: TextStyle(
                       fontSize: 12.5,
@@ -317,7 +321,9 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
                   const SizedBox(height: 1),
                   Text(
                     celebration.hasTargetUserId
-                        ? 'Comments with mention & sends a DM'
+                        ? (celebration.isWelcome
+                              ? 'Sends a welcome comment & message'
+                              : 'Comments with mention & sends a DM')
                         : (celebration.isWelcome
                             ? 'Comments a welcome message on this post'
                             : 'Comments a ${celebration.occasionLabel.toLowerCase()} wish on this post'),
@@ -379,7 +385,7 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
                               celebration.isBirthday
                                   ? 'Wish Birthday'
                                   : (celebration.isWelcome
-                                      ? 'Congrats'
+                                      ? 'Say Welcome'
                                       : 'Wish Anniversary'),
                               style: const TextStyle(
                                 color: Colors.white,

@@ -69,6 +69,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # Do not let a developer machine's absolute JDK path override the CI JDK.
+      - name: Use the CI Java installation
+        run: |
+          for config in android/gradle.properties "$HOME/.gradle/gradle.properties"; do
+            if [ -f "$config" ]; then
+              sed -i '/^[[:space:]]*org\.gradle\.java\.home[[:space:]]*=/d' "$config"
+            fi
+          done
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+
       - name: Set up Shorebird
         uses: shorebirdtech/setup-shorebird@v1
         with:
