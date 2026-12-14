@@ -332,30 +332,14 @@ object SpeedCollabStickyHelper {
         }
 
         val lastRepostMs = prefs.getLong(KEY_LAST_REPOST_MS, 0L)
-        if (now - lastRepostMs < 1_500L) return
+        if (now - lastRepostMs < 150L) return
         prefs.edit().putLong(KEY_LAST_REPOST_MS, now).apply()
 
         val eventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
         val title = prefs.getString(KEY_TITLE, "Speed Networking") ?: "Speed Networking"
 
-        if (SpeedCollabLiveForegroundService.isRunning) {
-            val notification = buildNotification(
-                context = context,
-                eventId = eventId,
-                title = title,
-                endTimeMs = endTimeMs,
-                silent = true,
-                useTimeoutAfter = false,
-                isLive = isLive,
-                isRegistered = isRegistered
-            )
-            try {
-                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-                return
-            } catch (_: SecurityException) {
-            }
-        }
-
+        // Re-pin via ForegroundService so FLAG_FOREGROUND_SERVICE | FLAG_ONGOING_EVENT |
+        // FLAG_NO_CLEAR are restored immediately even after repeated swipes on Android 14+.
         show(
             context = context,
             eventId = eventId,

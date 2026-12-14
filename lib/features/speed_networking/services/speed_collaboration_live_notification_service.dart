@@ -45,7 +45,8 @@ class _StickyState {
       eventId: json['event_id']?.toString().trim() ?? '',
       title: json['title']?.toString().trim() ?? '',
       targetTime: DateTime.tryParse(
-        json['countdown_target_time']?.toString() ?? '',
+        (json['target_time'] ?? json['countdown_target_time'])?.toString() ??
+            '',
       )?.toLocal(),
     );
   }
@@ -471,8 +472,21 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
 
       final effectiveTitle =
           title.isNotEmpty ? title : 'Speed Networking';
+      final stateStr = (data['state'] ?? '').toString().toLowerCase().trim();
+      final isLiveRaw = (data['is_live'] ?? data['isLive'] ?? '')
+          .toString()
+          .toLowerCase()
+          .trim();
+      final isLive = stateStr == 'upcoming'
+          ? false
+          : (isLiveRaw == 'false' || isLiveRaw == '0' ? false : true);
+      final isRegRaw = (data['is_registered'] ?? data['isRegistered'] ?? '')
+          .toString()
+          .toLowerCase()
+          .trim();
+      final isRegistered = isRegRaw == 'true' || isRegRaw == '1';
 
-      if (!isBackgroundIsolate && eventId.isNotEmpty) {
+      if (!isBackgroundIsolate && isLive && eventId.isNotEmpty) {
         if (suppressInAppSound) {
           instance._playedLiveStartSoundEventIds.add(eventId);
         } else {
@@ -486,6 +500,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
           title: effectiveTitle,
           endTime: endTime,
           participantsCount: participants,
+          isLive: isLive,
+          isRegistered: isRegistered,
         );
         if (!startedLiveActivity) {
           await LocalNotificationService.instance.init(
@@ -497,7 +513,9 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
                 title: effectiveTitle,
                 endTime: endTime,
                 isBackgroundIsolate: false,
-                silent: instance._isAppInForeground,
+                silent: instance._isAppInForeground || !isLive,
+                isLive: isLive,
+                isRegistered: isRegistered,
               );
           instance._iosFallbackNotifiedEventId = eventId;
         }
@@ -514,7 +532,9 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
             title: effectiveTitle,
             endTime: endTime,
             isBackgroundIsolate: isBackgroundIsolate,
-            silent: !isBackgroundIsolate && instance._isAppInForeground,
+            silent: (!isBackgroundIsolate && instance._isAppInForeground) || !isLive,
+            isLive: isLive,
+            isRegistered: isRegistered,
           );
 
       if (!isBackgroundIsolate) {

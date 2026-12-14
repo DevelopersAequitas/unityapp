@@ -46,13 +46,26 @@ class SpeedCollabFcmReceiver : BroadcastReceiver() {
                 ?: extras.getString("scheduled_end_time")
                 ?: extras.getString("endTime")
             val endTimeMs = SpeedCollabStickyHelper.parseEndTimeMs(endTimeRaw)
+            val stateStr = (extras.getString("state") ?: "").trim().lowercase()
+            val isLiveRaw = (extras.getString("is_live") ?: extras.getString("isLive") ?: "")
+                .trim().lowercase()
+            val isLive = when {
+                stateStr == "upcoming" -> false
+                isLiveRaw == "false" || isLiveRaw == "0" -> false
+                else -> true
+            }
+            val isRegRaw = (extras.getString("is_registered") ?: extras.getString("isRegistered") ?: "")
+                .trim().lowercase()
+            val isRegistered = isRegRaw == "true" || isRegRaw == "1"
 
             SpeedCollabStickyHelper.show(
                 context = context.applicationContext,
                 eventId = eventId,
                 title = title,
                 endTimeMs = endTimeMs,
-                silent = isAppInForeground(context.applicationContext)
+                silent = isAppInForeground(context.applicationContext) || !isLive,
+                isLive = isLive,
+                isRegistered = isRegistered
             )
         }
     }
