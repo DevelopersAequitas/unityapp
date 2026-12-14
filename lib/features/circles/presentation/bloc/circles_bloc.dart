@@ -40,7 +40,9 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
     final cachedCategories = await getCachedCirclesUseCase.getCategories();
     if (cachedCircles.isNotEmpty || cachedCategories.isNotEmpty) {
       emit(state.copyWith(
-        status: CirclesStatus.success,
+        status: cachedCircles.isNotEmpty || state.myCircles.isNotEmpty
+            ? CirclesStatus.success
+            : CirclesStatus.loading,
         myCircles: cachedCircles.isNotEmpty ? cachedCircles : state.myCircles,
         categories: cachedCategories.isNotEmpty ? cachedCategories : state.categories,
       ));
