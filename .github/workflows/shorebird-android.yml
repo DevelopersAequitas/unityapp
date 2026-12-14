@@ -41,7 +41,7 @@ permissions:
 
 env:
   FLAVOR: prod
-  TARGET: lib/develop_prod.dart
+  TARGET: lib/main_prod.dart
   PACKAGE_NAME: com.peers.peersunity
 
 jobs:
