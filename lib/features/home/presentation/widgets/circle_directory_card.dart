@@ -17,8 +17,20 @@ class CircleDirectoryCard extends StatelessWidget {
       builder: (context, state) {
         final hasCircle = state.myCircles.isNotEmpty;
         final circle = hasCircle ? state.myCircles.first : null;
-        final title = hasCircle ? (circle?.name ?? 'My Circle') : 'Explore Circles';
-        final subtitle = hasCircle ? '${circle?.membersCount ?? 0} Peers' : 'Tap to join a circle';
+        final isLoading =
+            !hasCircle &&
+            (state.status == CirclesStatus.initial ||
+                state.status == CirclesStatus.loading);
+        final title = hasCircle
+            ? (circle?.name ?? 'My Circle')
+            : isLoading
+                ? 'Loading your circles…'
+                : 'Explore Circles';
+        final subtitle = hasCircle
+            ? '${circle?.membersCount ?? 0} Peers'
+            : isLoading
+                ? 'Checking your joined circles'
+                : 'Tap to join a circle';
 
         return Container(
           clipBehavior: Clip.antiAlias,
@@ -45,13 +57,7 @@ class CircleDirectoryCard extends StatelessWidget {
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
-              onTap: () {
-                if (hasCircle && circle != null) {
-                  Navigator.pushNamed(context, AppRoutes.circleDetails, arguments: circle);
-                } else {
-                  AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
-                }
-              },
+              onTap: () => _openFirstJoinedCircle(context),
               borderRadius: BorderRadius.circular(16),
               child: Container(
                 decoration: BoxDecoration(
@@ -149,5 +155,39 @@ class CircleDirectoryCard extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _openFirstJoinedCircle(BuildContext context) async {
+    final circlesBloc = context.read<CirclesBloc>();
+    var state = circlesBloc.state;
+
+    if (state.myCircles.isEmpty &&
+        (state.status == CirclesStatus.initial ||
+            state.status == CirclesStatus.loading)) {
+      state = await circlesBloc.stream
+          .firstWhere(
+            (next) =>
+                next.myCircles.isNotEmpty ||
+                next.status == CirclesStatus.success ||
+                next.status == CirclesStatus.error,
+          )
+          .timeout(
+            const Duration(seconds: 12),
+            onTimeout: () => circlesBloc.state,
+          );
+    }
+
+    if (!context.mounted) return;
+
+    if (state.myCircles.isNotEmpty) {
+      Navigator.pushNamed(
+        context,
+        AppRoutes.circleDetails,
+        arguments: state.myCircles.first,
+      );
+      return;
+    }
+
+    AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
   }
 }
