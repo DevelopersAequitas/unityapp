@@ -7,8 +7,7 @@ import '../theme/app_typography.dart';
 
 enum SavedTipType { post, peer }
 
-/// Lightweight, reusable floating tip bar shown the first time a user
-/// bookmarks a post or a peer, telling them where to find their saved items.
+/// Confirm each saved post and explain peer bookmarks on first use.
 class SavedDiscoveryTip {
   const SavedDiscoveryTip._();
 
@@ -20,16 +19,15 @@ class SavedDiscoveryTip {
     required SavedTipType type,
     VoidCallback? onViewTap,
   }) async {
-    final key = type == SavedTipType.post
-        ? 'seen_first_post_bookmark_tip'
-        : 'seen_first_peer_bookmark_tip';
-
-    final store = HiveCacheStore();
-    try {
-      final seen = await store.get<bool>(AppCacheBoxes.appCacheBox, key);
-      if (seen == true) return;
-      await store.set(AppCacheBoxes.appCacheBox, key, true);
-    } catch (_) {}
+    if (type == SavedTipType.peer) {
+      const key = 'seen_first_peer_bookmark_tip';
+      final store = HiveCacheStore();
+      try {
+        final seen = await store.get<bool>(AppCacheBoxes.appCacheBox, key);
+        if (seen == true) return;
+        await store.set(AppCacheBoxes.appCacheBox, key, true);
+      } catch (_) {}
+    }
 
     if (!context.mounted) return;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);

@@ -66,6 +66,14 @@ class _LeaderboardView extends StatelessWidget {
             showProfile: false,
             actions: [
               IconButton(
+                icon: const Icon(Icons.history_rounded),
+                tooltip: isImpact ? 'My impact history' : 'My coin history',
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  isImpact ? AppRoutes.lifeImpact : AppRoutes.coins,
+                ),
+              ),
+              IconButton(
                 icon: const Icon(
                   Icons.help_outline_rounded,
                   size: 22,

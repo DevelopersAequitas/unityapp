@@ -83,15 +83,20 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   Future<void> _onFeedFetchRequested(HomeFeedFetchRequested event, Emitter<HomeState> emit) async {
     final filter = event.filter ?? state.activeFilter;
+    final search = state.searchQuery.trim();
     final isDefaultFilter = filter.isEmpty || filter == 'All';
 
     // 1. Fast cache-first load: If local cache exists and feed is not loaded, show cached immediately
-    if (state.items.isEmpty && isDefaultFilter && getCachedTimelineFeedUseCase != null) {
+    if (state.items.isEmpty &&
+        isDefaultFilter &&
+        state.searchQuery.trim().isEmpty &&
+        getCachedTimelineFeedUseCase != null) {
       final cachedRes = await getCachedTimelineFeedUseCase!();
       final cachedPartners = getCachedBrandPartnersUseCase != null
           ? await getCachedBrandPartnersUseCase!()
           : <BrandPartnerEntity>[];
 
+      if (state.searchQuery.trim() != search) return;
       if (cachedRes != null && cachedRes.items.isNotEmpty) {
         emit(state.copyWith(
           status: HomeFeedStatus.success,
@@ -109,8 +114,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     // 2. Background revalidation from remote
     try {
-      final res = await getTimelineFeedUseCase(page: 1, perPage: 20, filter: filter);
+      final res = await getTimelineFeedUseCase(
+        page: 1,
+        perPage: 20,
+        filter: filter,
+        search: search.isEmpty ? null : search,
+      );
       final partners = await getBrandPartnersUseCase();
+      if (state.searchQuery.trim() != search) return;
       emit(state.copyWith(
         status: HomeFeedStatus.success,
         allItems: res.items,
@@ -120,6 +131,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         clearError: true,
       ));
     } catch (e, stack) {
+      if (state.searchQuery.trim() != search) return;
       if (state.allItems.isEmpty) {
         emit(state.copyWith(
           status: HomeFeedStatus.error,
@@ -130,38 +142,55 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   Future<void> _onFeedRefreshRequested(HomeFeedRefreshRequested event, Emitter<HomeState> emit) async {
+    final search = state.searchQuery.trim();
+    final filter = state.activeFilter;
     emit(state.copyWith(isRefreshing: true));
     try {
-      final res = await getTimelineFeedUseCase(page: 1, perPage: 20, filter: state.activeFilter);
+      final res = await getTimelineFeedUseCase(
+        page: 1,
+        perPage: 20,
+        filter: filter,
+        search: search.isEmpty ? null : search,
+      );
       final partners = await getBrandPartnersUseCase();
+      if (state.searchQuery.trim() != search || state.activeFilter != filter) return;
       emit(state.copyWith(
         status: HomeFeedStatus.success,
         allItems: res.items,
         brandPartners: partners,
         pagination: res.pagination,
         isRefreshing: false,
+        clearError: true,
       ));
     } catch (_) {
-      emit(state.copyWith(isRefreshing: false));
+      if (state.searchQuery.trim() == search && state.activeFilter == filter) {
+        emit(state.copyWith(isRefreshing: false));
+      }
     }
   }
 
   Future<void> _onFeedLoadMoreRequested(HomeFeedLoadMoreRequested event, Emitter<HomeState> emit) async {
     if (state.isLoadingMore || !state.pagination.hasMore) return;
+    final search = state.searchQuery.trim();
+    final filter = state.activeFilter;
     emit(state.copyWith(isLoadingMore: true));
     try {
       final res = await getTimelineFeedUseCase(
         page: state.pagination.currentPage + 1,
         perPage: state.pagination.perPage,
-        filter: state.activeFilter,
+        filter: filter,
+        search: search.isEmpty ? null : search,
       );
+      if (state.searchQuery.trim() != search || state.activeFilter != filter) return;
       emit(state.copyWith(
         allItems: List<TimelineItemEntity>.from(state.allItems)..addAll(res.items),
         pagination: res.pagination,
         isLoadingMore: false,
       ));
     } catch (_) {
-      emit(state.copyWith(isLoadingMore: false));
+      if (state.searchQuery.trim() == search && state.activeFilter == filter) {
+        emit(state.copyWith(isLoadingMore: false));
+      }
     }
   }
 
@@ -297,8 +326,40 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     emit(state.copyWith(allItems: updated));
   }
 
-  void _onSearchChanged(HomeSearchChanged event, Emitter<HomeState> emit) {
-    emit(state.copyWith(searchQuery: event.query));
+  Future<void> _onSearchChanged(HomeSearchChanged event, Emitter<HomeState> emit) async {
+    final search = event.query.trim();
+    final filter = state.activeFilter;
+    emit(state.copyWith(
+      searchQuery: event.query,
+      status: state.allItems.isEmpty ? HomeFeedStatus.loading : state.status,
+      isLoadingMore: false,
+      isRefreshing: false,
+      clearError: true,
+    ));
+
+    try {
+      final res = await getTimelineFeedUseCase(
+        page: 1,
+        perPage: 20,
+        filter: filter,
+        search: search.isEmpty ? null : search,
+      );
+      if (state.searchQuery.trim() != search || state.activeFilter != filter) return;
+      emit(state.copyWith(
+        status: HomeFeedStatus.success,
+        allItems: res.items,
+        pagination: res.pagination,
+        clearError: true,
+      ));
+    } catch (e, stack) {
+      if (state.searchQuery.trim() != search || state.activeFilter != filter) return;
+      if (state.allItems.isEmpty) {
+        emit(state.copyWith(
+          status: HomeFeedStatus.error,
+          errorMessage: AppErrorHandler.toUserFriendlyMessage(e, stack),
+        ));
+      }
+    }
   }
 
   void _onFilterChanged(HomeFilterChanged event, Emitter<HomeState> emit) {

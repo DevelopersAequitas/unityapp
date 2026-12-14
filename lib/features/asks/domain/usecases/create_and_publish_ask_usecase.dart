@@ -8,14 +8,23 @@ class CreateAndPublishAskUseCase {
 
   Future<String?> execute(AskSubmissionEntity submission) async {
     final askId = await repository.createAskDraft(submission);
-    final targetId = askId ?? 'draft-${DateTime.now().millisecondsSinceEpoch}';
-    await repository.saveAskDetails(askId: targetId, submission: submission);
-    await repository.saveAskFilters(askId: targetId, submission: submission);
-    await repository.publishAsk(
-      targetId,
+    if (askId == null || askId.isEmpty) {
+      throw Exception('Could not create your Ask. Please try again.');
+    }
+    if (!await repository.saveAskDetails(askId: askId, submission: submission)) {
+      throw Exception('Could not save your Ask details. Please try again.');
+    }
+    if (!await repository.saveAskFilters(askId: askId, submission: submission)) {
+      throw Exception('Could not save your audience. Check your selection and try again.');
+    }
+    final published = await repository.publishAsk(
+      askId,
       postToTimeline: submission.postToTimeline,
       submission: submission,
     );
-    return targetId;
+    if (!published) {
+      throw Exception('Could not confirm publication. Check My Asks before retrying.');
+    }
+    return askId;
   }
 }

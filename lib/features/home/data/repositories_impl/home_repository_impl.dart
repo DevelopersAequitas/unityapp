@@ -20,15 +20,18 @@ class HomeRepositoryImpl implements HomeRepository {
 
   @override
   Future<({List<TimelineItemEntity> items, TimelinePaginationEntity pagination})>
-  getTimelineFeed({int page = 1, int perPage = 20, String? filter}) async {
+  getTimelineFeed({int page = 1, int perPage = 20, String? filter, String? search}) async {
     try {
       final response = await remoteDataSource.getTimelineFeed(
         page: page,
         perPage: perPage,
         filter: filter,
+        search: search,
       );
 
-      if (page == 1 && (filter == null || filter.isEmpty || filter == 'All')) {
+      if (page == 1 &&
+          (filter == null || filter.isEmpty || filter == 'All') &&
+          (search == null || search.trim().isEmpty)) {
         if (response.rawJson != null && localDataSource != null) {
           await localDataSource!.cacheTimelineFeed(response.rawJson!);
         }
@@ -39,7 +42,7 @@ class HomeRepositoryImpl implements HomeRepository {
         pagination: response.toPaginationEntity(),
       );
     } catch (e) {
-      if (page == 1 && localDataSource != null) {
+      if (page == 1 && localDataSource != null && (search == null || search.trim().isEmpty)) {
         final cached = await localDataSource!.getCachedTimelineFeed();
         if (cached != null && cached.items.isNotEmpty) {
           return (

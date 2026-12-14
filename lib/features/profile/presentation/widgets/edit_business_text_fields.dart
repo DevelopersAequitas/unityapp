@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 
@@ -8,6 +9,8 @@ class EditBusinessTextField extends StatelessWidget {
   final String? hintText;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
   final int maxLines;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
@@ -19,6 +22,8 @@ class EditBusinessTextField extends StatelessWidget {
     this.hintText,
     this.validator,
     this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
     this.maxLines = 1,
     this.prefixIcon,
     this.suffixIcon,
@@ -42,6 +47,8 @@ class EditBusinessTextField extends StatelessWidget {
           controller: controller,
           validator: validator,
           keyboardType: keyboardType,
+          textCapitalization: textCapitalization,
+          inputFormatters: inputFormatters,
           maxLines: maxLines,
           style: AppTypography.bodySmall.copyWith(
             color: AppColor.lightTextPrimary,

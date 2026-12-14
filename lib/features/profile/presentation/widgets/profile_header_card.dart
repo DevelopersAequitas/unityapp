@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../utils/profile_completeness_calculator.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/default_cover.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/constants/app_environment.dart';
@@ -122,7 +124,7 @@ class ProfileHeaderCard extends StatelessWidget {
                   child: GestureDetector(
                     onTap: () {
                       if (profile.coverPhotoUrl != null &&
-                          profile.coverPhotoUrl!.isNotEmpty) {
+                          profile.coverPhotoUrl!.trim().isNotEmpty) {
                         MediaPreviewScreen.show(
                           context,
                           media: TimelineMediaEntity(
@@ -137,7 +139,7 @@ class ProfileHeaderCard extends StatelessWidget {
                       ),
                       child:
                           profile.coverPhotoUrl != null &&
-                              profile.coverPhotoUrl!.isNotEmpty
+                              profile.coverPhotoUrl!.trim().isNotEmpty
                           ? CachedNetworkImage(
                               imageUrl: profile.coverPhotoUrl!,
                               fit: BoxFit.cover,
@@ -145,7 +147,10 @@ class ProfileHeaderCard extends StatelessWidget {
                                   Container(color: AppColor.lightSurfaceSubtle),
                               errorWidget: (_, _, _) => _buildDefaultCover(),
                             )
-                          : _buildDefaultCover(),
+                          : DefaultCover(
+                              CoverCategory.profile,
+                              fallback: _buildDefaultCover(),
+                            ),
                     ),
                   ),
                 ),
@@ -241,9 +246,13 @@ class ProfileHeaderCard extends StatelessWidget {
                   ),
                 ),
                 Positioned(
+                  left: 112,
                   right: 14,
                   bottom: 2,
-                  child: Row(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (_effectiveVideoUrl != null) ...[
@@ -252,6 +261,7 @@ class ProfileHeaderCard extends StatelessWidget {
                       ],
                       _buildEditProfileBtn(context),
                     ],
+                  ),
                   ),
                 ),
               ],
@@ -594,8 +604,8 @@ class ProfileHeaderCard extends StatelessWidget {
           padding: const EdgeInsets.all(1),
           child: Container(
             padding: const EdgeInsets.symmetric(
-              horizontal: 9,
-              vertical: 4.5,
+              horizontal: 12,
+              vertical: 7,
             ),
             decoration: BoxDecoration(
               color: AppColor.lightSurface,
@@ -611,14 +621,14 @@ class ProfileHeaderCard extends StatelessWidget {
                 children: [
                   const Icon(
                     Icons.edit_outlined,
-                    size: 12.5,
+                    size: 15,
                     color: Colors.white,
                   ),
                   const SizedBox(width: 3.5),
                   Text(
-                    'Edit Profile',
+                    'Edit Profile · ${ProfileCompletenessCalculator.calculate(profile).overallPercentage}%',
                     style: AppTypography.labelSmall.copyWith(
-                      fontSize: 10.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: Colors.white,
                       letterSpacing: 0.1,

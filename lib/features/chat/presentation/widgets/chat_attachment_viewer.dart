@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import '../../../../core/theme/app_color.dart';
@@ -34,6 +36,28 @@ class ChatAttachmentViewer extends StatelessWidget {
     );
   }
 
+  Future<void> _share(BuildContext context) async {
+    final box = context.findRenderObject() as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & box.size;
+    try {
+      final url = attachment.url;
+      final file = url.startsWith('http')
+          ? await DefaultCacheManager().getSingleFile(url)
+          : File(url);
+      if (!await file.exists()) throw StateError('Missing attachment');
+      if (!context.mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], sharePositionOrigin: origin),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not share this file. Please try again.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -42,6 +66,13 @@ class ChatAttachmentViewer extends StatelessWidget {
         backgroundColor: Colors.black.withValues(alpha: 0.7),
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          Builder(builder: (context) => IconButton(
+            tooltip: 'Share',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => _share(context),
+          )),
+        ],
         title: Text(
           title ?? attachment.fileName ?? 'Media View',
           style: AppTypography.titleMedium.copyWith(
@@ -168,14 +199,39 @@ class _ChatVideoPlayerViewState extends State<_ChatVideoPlayerView> {
 
     _controller.initialize().then((_) {
       if (mounted) {
+        _controller.addListener(_onVideoUpdate);
         setState(() => _initialized = true);
         _controller.play();
       }
     });
   }
 
+  void _onVideoUpdate() {
+    if (mounted) setState(() {});
+  }
+
+  String _formatDuration(Duration value) {
+    final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return value.inHours > 0
+        ? '${value.inHours}:$minutes:$seconds'
+        : '$minutes:$seconds';
+  }
+
+  void _togglePlayback() {
+    if (_controller.value.isPlaying) {
+      _controller.pause();
+      return;
+    }
+    if (_controller.value.position >= _controller.value.duration) {
+      _controller.seekTo(Duration.zero);
+    }
+    _controller.play();
+  }
+
   @override
   void dispose() {
+    if (_initialized) _controller.removeListener(_onVideoUpdate);
     _controller.dispose();
     super.dispose();
   }
@@ -188,42 +244,79 @@ class _ChatVideoPlayerViewState extends State<_ChatVideoPlayerView> {
       );
     }
 
-    return AspectRatio(
-      aspectRatio: _controller.value.aspectRatio,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          VideoPlayer(_controller),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _controller.value.isPlaying
-                    ? _controller.pause()
-                    : _controller.play();
-              });
-            },
-            child: AnimatedOpacity(
-              opacity: _controller.value.isPlaying ? 0.0 : 1.0,
-              duration: const Duration(milliseconds: 200),
-              child: Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
-                  shape: BoxShape.circle,
+    final position = _controller.value.position;
+    final duration = _controller.value.duration;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AspectRatio(
+          aspectRatio: _controller.value.aspectRatio,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              VideoPlayer(_controller),
+              AnimatedOpacity(
+                opacity: _controller.value.isPlaying ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 200),
+                child: IconButton(
+                  tooltip: 'Play video',
+                  onPressed: _togglePlayback,
+                  iconSize: 60,
+                  color: Colors.white,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black54,
+                    shape: const CircleBorder(),
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded),
                 ),
-                child: Icon(
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: _controller.value.isPlaying
+                    ? 'Pause video'
+                    : 'Play video',
+                visualDensity: VisualDensity.compact,
+                color: Colors.white,
+                onPressed: _togglePlayback,
+                icon: Icon(
                   _controller.value.isPlaying
                       ? Icons.pause_rounded
                       : Icons.play_arrow_rounded,
-                  color: Colors.white,
-                  size: 36,
                 ),
               ),
-            ),
+              Text(
+                _formatDuration(position),
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: VideoProgressIndicator(
+                  _controller,
+                  allowScrubbing: true,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  colors: const VideoProgressColors(
+                    playedColor: AppColor.primaryBlue,
+                    bufferedColor: Colors.white38,
+                    backgroundColor: Colors.white24,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _formatDuration(duration),
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

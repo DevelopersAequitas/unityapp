@@ -204,7 +204,42 @@ class ProfileStatsRow extends StatelessWidget {
     return Expanded(
       child: onTap != null
           ? InkWell(
-              onTap: onTap,
+              onTap: () {
+                if (count != '0') {
+                  onTap();
+                  return;
+                }
+                final name = label.replaceAll('\n', ' ');
+                const tips = {
+                  'Lives Impacted': 'Record how you helped a peer to start tracking your impact.',
+                  'Connections': 'Browse Peers and send a connection request.',
+                  'Followers': 'Share your profile so other peers can follow you.',
+                  'Bookmarks': 'Tap the bookmark on a peer profile to save it here.',
+                  'Coins': 'Open your wallet to see how to earn coins.',
+                  'Badges': 'Participate in community activities to earn badges.',
+                  'P2P': 'Schedule a one-to-one meeting with a peer.',
+                  'Referrals': 'Give a referral to introduce a peer to a business opportunity.',
+                  'Deals': 'Record a business deal with a peer.',
+                  'Testimonials': 'Give a testimonial or ask a peer to share their experience.',
+                };
+                showDialog<void>(
+                  context: context,
+                  builder: (dialog) => AlertDialog(
+                    title: Text(name),
+                    content: Text(tips[name] ?? 'No activity yet.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Close')),
+                      FilledButton(
+                        onPressed: () {
+                          Navigator.pop(dialog);
+                          onTap();
+                        },
+                        child: Text('Open $name'),
+                      ),
+                    ],
+                  ),
+                );
+              },
               borderRadius: BorderRadius.circular(6),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),

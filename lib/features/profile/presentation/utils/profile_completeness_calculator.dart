@@ -78,7 +78,7 @@ class ProfileCompletenessCalculator {
       profile.yearOfEstablishment != null,
       _hasValue(profile.annualRevenueRange) || _hasValue(profile.turnoverRange),
       _hasValue(profile.numberOfEmployees),
-      _hasValue(profile.gstNumber),
+      if (profile.isIndianBusiness) _hasValue(profile.gstNumber),
       _hasValue(profile.businessWebsite),
       _hasValue(profile.businessAddress),
       _hasValue(profile.businessCategory) ||

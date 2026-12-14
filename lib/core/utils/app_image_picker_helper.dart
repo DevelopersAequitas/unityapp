@@ -21,8 +21,14 @@ class AppImagePickerHelper {
   }
 
   /// Cover Banner: Fixed 3:1 Banner with Rotate
-  static Future<XFile?> pickCoverPhoto(BuildContext context) {
-    return ImageSourcePickerSheet.showCoverPhotoCropper(context);
+  static Future<XFile?> pickCoverPhoto(
+    BuildContext context, {
+    ImageSource? source,
+  }) {
+    return ImageSourcePickerSheet.showCoverPhotoCropper(
+      context,
+      source: source,
+    );
   }
 
   /// Testimonial Photo: Fixed 1:1 Square (or flexible) with Rotate

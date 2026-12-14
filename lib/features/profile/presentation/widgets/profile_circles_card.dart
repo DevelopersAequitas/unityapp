@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../../../core/services/app_navigation_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
@@ -443,11 +444,13 @@ class _ProfileCirclesCardState extends State<ProfileCirclesCard> {
           const SizedBox(height: 6),
           InkWell(
             onTap: () {
-              Navigator.pushNamed(
-                context,
-                AppRoutes.circles,
-                arguments: 1,
-              );
+              final navigation = AppNavigationService.instance;
+              if (navigation.hasTabSwitcher) {
+                Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == AppRoutes.home);
+                navigation.switchTab(3, circlesSubTab: 1);
+              } else {
+                Navigator.pushNamed(context, AppRoutes.circles, arguments: 1);
+              }
             },
             child: Text(
               'Explore Circles',

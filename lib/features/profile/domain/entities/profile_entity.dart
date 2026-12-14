@@ -96,6 +96,11 @@ class ProfileEntity extends Equatable {
   final String? businessState;
   final String? businessPincode;
   final String? businessCountry;
+  bool get isIndianBusiness {
+    final location = businessCountry?.trim();
+    final value = location == null || location.isEmpty ? country?.trim() : location;
+    return const {'india', 'in', 'ind'}.contains(value?.toLowerCase());
+  }
   final List<String> industriesOfInterest;
   final List<String> collaborationGoals;
   final String? preferredMeetingFormat;

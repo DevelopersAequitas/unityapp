@@ -19,7 +19,8 @@ class ChatAttachmentModel extends ChatAttachmentEntity {
     final isLocalPath = rawUrl.isNotEmpty &&
         !rawUrl.startsWith('http') &&
         (rawUrl.startsWith('/data/') ||
-            rawUrl.startsWith('/storage/') ||
+            rawUrl.startsWith('/storage/emulated/') ||
+            rawUrl.startsWith('/storage/self/') ||
             rawUrl.startsWith('/var/') ||
             rawUrl.startsWith('/private/') ||
             (rawUrl.length > 2 && rawUrl[1] == ':')); // Windows C:\...
@@ -27,14 +28,16 @@ class ChatAttachmentModel extends ChatAttachmentEntity {
     if (rawUrl.isEmpty && id.isNotEmpty) {
       rawUrl = '${AppEnvironment.baseUrl}/files/$id';
     } else if (!isLocalPath && rawUrl.startsWith('/')) {
-      rawUrl = '${AppEnvironment.baseUrl}$rawUrl';
+      rawUrl = rawUrl.startsWith('/api/') || rawUrl.startsWith('/storage/')
+          ? Uri.parse(AppEnvironment.baseUrl).resolve(rawUrl).toString()
+          : '${AppEnvironment.baseUrl}$rawUrl';
     } else if (!isLocalPath && rawUrl.isNotEmpty && !rawUrl.startsWith('http')) {
       rawUrl = '${AppEnvironment.baseUrl}/files/$rawUrl';
     }
 
     // Prefer mime_type from upload response (e.g. "image/webp", "video/mp4")
-    final mimeType = (json['mime_type'] ?? '').toString().toLowerCase();
-    final rawType = (json['file_type'] ?? json['type'] ?? mimeType).toString().toLowerCase();
+    final mimeType = (json['mime_type'] ?? json['mime'] ?? '').toString().toLowerCase();
+    final rawType = (json['file_type'] ?? json['type'] ?? json['kind'] ?? mimeType).toString().toLowerCase();
     final urlLower = rawUrl.toLowerCase();
     String detectedType = 'file';
 

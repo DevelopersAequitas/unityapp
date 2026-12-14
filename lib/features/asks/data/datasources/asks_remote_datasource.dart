@@ -206,23 +206,29 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       };
       final response = await _dio.post(url, data: payload);
       final data = response.data;
-      if (data != null &&
-          (data['success'] == true || data['status'] == 'success')) {
-        return (data['data']?['id'] ??
-                data['data']?['ask_id'] ??
-                data['id'] ??
-                'draft-${DateTime.now().millisecondsSinceEpoch}')
-            .toString();
+      if (data is Map && (data['success'] == true || data['status'] == 'success')) {
+        final draft = data['data'];
+        final id = data['ask_id'] ??
+            (draft is Map ? draft['id'] ?? draft['ask_id'] : null) ??
+            data['id'];
+        return id?.toString().trim();
       }
-      return 'draft-${DateTime.now().millisecondsSinceEpoch}';
+      return null;
     } catch (e) {
       if (kDebugMode) {
         debugPrint(
-          '[ASKS] Create ask draft: fallback local draft ID generated: $e',
+          '[ASKS] Create ask draft failed: $e',
         );
       }
-      return 'draft-${DateTime.now().millisecondsSinceEpoch}';
+      return null;
     }
+  }
+
+  bool _accepted(Response<dynamic> response) {
+    final status = response.statusCode ?? 0;
+    final body = response.data;
+    return status >= 200 && status < 300 &&
+        (body is! Map || body['success'] != false);
   }
 
   @override
@@ -233,12 +239,12 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
     try {
       final url = ApiEndpoints.updateAskDetails(askId);
       final response = await _dio.put(url, data: {'answers': answers});
-      return response.statusCode == 200 || response.statusCode == 201;
+      return _accepted(response);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[ASKS] Save ask details exception: $e');
       }
-      return true; // continue gracefully
+      return false;
     }
   }
 
@@ -250,12 +256,12 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
     try {
       final url = ApiEndpoints.updateAskFilters(askId);
       final response = await _dio.put(url, data: filters);
-      return response.statusCode == 200 || response.statusCode == 201;
+      return _accepted(response);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[ASKS] Save ask filters exception: $e');
       }
-      return true; // continue gracefully
+      return false;
     }
   }
 
@@ -309,7 +315,7 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
           ...sanitizedData,
         },
       );
-      return response.statusCode == 200 || response.statusCode == 201;
+      return _accepted(response);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[ASKS] Publish ask primary endpoint exception: $e');

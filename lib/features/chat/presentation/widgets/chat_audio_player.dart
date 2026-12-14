@@ -22,49 +22,54 @@ class _ChatAudioPlayerState extends State<ChatAudioPlayer> {
   VideoPlayerController? _controller;
   bool _isPlaying = false;
   Duration _position = Duration.zero;
-  Duration _duration = const Duration(seconds: 15);
-  bool _isInitialized = false;
+  Duration _duration = Duration.zero;
+  late Future<void> _ready;
+  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _initAudio();
+    _ready = _initAudio();
   }
 
-  void _initAudio() {
+  @override
+  void didUpdateWidget(ChatAudioPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.audioUrl == oldWidget.audioUrl) return;
+    _controller?.dispose();
+    _controller = null;
+    _position = _duration = Duration.zero;
+    _isPlaying = false;
+    _ready = _initAudio();
+  }
+
+  Future<void> _initAudio() async {
+    VideoPlayerController? player;
     try {
-      if (widget.audioUrl.startsWith('http')) {
-        _controller =
-            VideoPlayerController.networkUrl(Uri.parse(widget.audioUrl));
-      } else if (File(widget.audioUrl).existsSync()) {
-        _controller = VideoPlayerController.file(File(widget.audioUrl));
+      final url = widget.audioUrl;
+      final current = url.startsWith('http')
+          ? VideoPlayerController.networkUrl(Uri.parse(url))
+          : VideoPlayerController.file(File(url));
+      player = _controller = current;
+      await current.initialize();
+      if (!mounted || current != _controller) return;
+      setState(() => _duration = current.value.duration);
+      current.addListener(() {
+        if (!mounted || current != _controller) return;
+        final value = current.value;
+        final playing = value.isPlaying && !value.isCompleted;
+        if (playing == _isPlaying && value.position == _position) return;
+        setState(() {
+          _isPlaying = playing;
+          _position = value.position;
+        });
+      });
+    } catch (_) {
+      if (mounted && _controller == player) {
+        _controller = null;
+        await player?.dispose();
       }
-
-      _controller?.initialize().then((_) {
-        if (mounted) {
-          setState(() {
-            _isInitialized = true;
-            _duration = _controller!.value.duration;
-          });
-        }
-      });
-
-      _controller?.addListener(() {
-        if (mounted && _controller != null) {
-          final isPlaying = _controller!.value.isPlaying;
-          final pos = _controller!.value.position;
-          if (isPlaying != _isPlaying || pos != _position) {
-            setState(() {
-              _isPlaying = isPlaying;
-              _position = pos;
-            });
-          }
-          if (pos >= _duration && _isPlaying) {
-            setState(() => _isPlaying = false);
-          }
-        }
-      });
-    } catch (_) {}
+    }
   }
 
   @override
@@ -73,19 +78,35 @@ class _ChatAudioPlayerState extends State<ChatAudioPlayer> {
     super.dispose();
   }
 
-  void _togglePlay() {
-    if (_controller == null || !_isInitialized) {
-      // Toggle visual state if streaming without player
-      setState(() => _isPlaying = !_isPlaying);
-      return;
-    }
-    if (_isPlaying) {
-      _controller?.pause();
-    } else {
-      if (_position >= _duration) {
-        _controller?.seekTo(Duration.zero);
+  Future<void> _togglePlay() async {
+    if (_busy) return;
+    _busy = true;
+    final url = widget.audioUrl;
+    try {
+      if (_controller == null || _controller!.value.hasError) {
+        _controller?.dispose();
+        _ready = _initAudio();
       }
-      _controller?.play();
+      await _ready;
+      if (!mounted || url != widget.audioUrl) return;
+      final player = _controller;
+      if (player == null) throw StateError('Audio unavailable');
+      if (_isPlaying) {
+        await player.pause();
+      } else {
+        if (player.value.isCompleted || player.value.position >= player.value.duration) {
+          await player.seekTo(Duration.zero);
+        }
+        if (mounted && player == _controller) await player.play();
+      }
+    } catch (_) {
+      if (mounted && widget.audioUrl == url) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not play voice note. Tap to retry.')),
+        );
+      }
+    } finally {
+      _busy = false;
     }
   }
 

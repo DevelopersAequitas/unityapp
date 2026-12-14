@@ -9,6 +9,7 @@ import 'app_snack_bar.dart';
 class ContactPickerResult {
   final String name;
   final String phone;
+  final String? originalPhone;
   final String? email;
   final String? company;
   final String? address;
@@ -16,6 +17,7 @@ class ContactPickerResult {
   const ContactPickerResult({
     required this.name,
     required this.phone,
+    this.originalPhone,
     this.email,
     this.company,
     this.address,
@@ -318,15 +320,33 @@ class _ContactPickerSheetState extends State<ContactPickerSheet> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              onTap: () {
-                                var clean = phone.replaceAll(RegExp(r'\D'), '');
+                              onTap: () async {
+                                var selected = phone;
+                                if (widget.returnResultObject && contact.phones.length > 1) {
+                                  final number = await showModalBottomSheet<String>(
+                                    context: context,
+                                    builder: (sheet) => SafeArea(
+                                      child: ListView(shrinkWrap: true, children: [
+                                        for (final entry in contact.phones)
+                                          ListTile(
+                                            title: Text(entry.number),
+                                            onTap: () => Navigator.pop(sheet, entry.number),
+                                          ),
+                                      ]),
+                                    ),
+                                  );
+                                  if (!context.mounted || number == null) return;
+                                  selected = number;
+                                }
+                                var clean = selected.replaceAll(RegExp(r'\D'), '');
                                 clean = clean.replaceFirst(RegExp(r'^0+'), '');
 
                                 if (widget.returnResultObject) {
                                   Navigator.of(context).pop(
                                     ContactPickerResult(
                                       name: name,
-                                      phone: clean.isNotEmpty ? clean : phone,
+                                      originalPhone: selected,
+                                      phone: clean.isNotEmpty ? clean : selected,
                                       email: email,
                                       company: company,
                                       address: address,

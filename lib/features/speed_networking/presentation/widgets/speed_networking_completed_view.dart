@@ -198,7 +198,8 @@ class _SpeedNetworkingCompletedViewState
                           children: [
                             SpeedNetworkingSummaryShareSection(
                               eventId: widget.eventId,
-                              meetingsCount: localQualifying,
+                              key: ValueKey(peers.isNotEmpty && localQualifying > 0),
+                              meetingsCount: peers.isEmpty ? 0 : localQualifying,
                               impactCount: impactCount,
                               formattedCoins: _formatCoins(coinsCount),
                             ),

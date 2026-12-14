@@ -1,3 +1,4 @@
+import 'dart:convert';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/notification_entity.dart';
 
@@ -47,14 +48,27 @@ class NotificationModel {
   });
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
-    final rawData = json['data'];
-    final rawPayload = json['payload'];
-    Map<String, dynamic>? meta;
-    if (rawData is Map<String, dynamic>) {
-      meta = Map<String, dynamic>.from(rawData);
-    } else if (rawPayload is Map<String, dynamic>) {
-      meta = Map<String, dynamic>.from(rawPayload);
+    Map<String, dynamic> readPayload(dynamic value) {
+      if (value is String && value.trimLeft().startsWith('{')) {
+        try {
+          value = jsonDecode(value);
+        } on FormatException {
+          return {};
+        }
+      }
+      return value is Map<String, dynamic> ? value : {};
     }
+
+    final fields = <String, dynamic>{
+      ...readPayload(json['payload']),
+      ...readPayload(json['data']),
+      for (final key in const [
+        'post_id', 'postId', 'comment_id', 'like_id', 'notification_type',
+        'activity_type', 'event_id', 'occurrence_id',
+      ])
+        if ((json[key]?.toString().trim() ?? '').isNotEmpty) key: json[key],
+    };
+    final meta = fields.isEmpty ? null : fields;
 
     Map<String, dynamic>? fromUser;
     if (meta?['from_user'] is Map<String, dynamic>) {

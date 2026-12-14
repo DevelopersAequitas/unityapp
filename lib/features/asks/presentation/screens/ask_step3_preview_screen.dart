@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/services/in_app_review_service.dart';
 import '../../../../core/theme/app_color.dart';
@@ -39,22 +40,47 @@ class _AskStep3PreviewScreenState extends State<AskStep3PreviewScreen> {
     _postToTimeline = widget.submission.postToTimeline;
   }
 
+  bool _hasCircle(ProfileBloc bloc) {
+    final profile = bloc.state.profile;
+    if (profile == null) return false;
+    final activeIds = {
+      profile.activeCircle?.id.trim(),
+      profile.activeCircleId?.trim(),
+    }..removeWhere((id) => id == null || id.isEmpty);
+    // Older profiles can supply only an active circle ID.
+    if (profile.circleMemberships.isEmpty) return activeIds.isNotEmpty;
+    final now = DateTime.now();
+    return profile.circleMemberships.any((membership) {
+      final id = membership.circleId.trim();
+      if (id.isEmpty) return false;
+      final expiry = DateTime.tryParse(membership.expiresAt ?? '');
+      if (expiry != null && !expiry.isAfter(now)) return false;
+      final status = membership.memberStatus?.trim().toLowerCase() ?? '';
+      if (status.isEmpty) {
+        return activeIds.contains(id) ||
+            DateTime.tryParse(membership.joinedAt ?? '') != null;
+      }
+      return const {'active', 'joined', 'approved', 'accepted'}.contains(status);
+    });
+  }
+
   void _onPost() {
     final finalSubmission = widget.submission.copyWith(
       visibility: _visibility,
-      postToTimeline: _postToTimeline,
+      postToTimeline: _hasCircle(context.read<ProfileBloc>()) && _postToTimeline,
     );
     context.read<AskSubmissionBloc>().add(AskPublishRequested(finalSubmission));
   }
 
   @override
   Widget build(BuildContext context) {
+    final canPost = context.select<ProfileBloc, bool>(_hasCircle);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final finalSubmission = widget.submission.copyWith(
       visibility: _visibility,
-      postToTimeline: _postToTimeline,
+      postToTimeline: canPost && _postToTimeline,
     );
 
     return BlocConsumer<AskSubmissionBloc, AskSubmissionState>(
@@ -154,7 +180,7 @@ class _AskStep3PreviewScreenState extends State<AskStep3PreviewScreen> {
                             ),
                           ),
                           child: InkWell(
-                            onTap: () => setState(() => _postToTimeline = !_postToTimeline),
+                            onTap: !canPost ? null : () => setState(() => _postToTimeline = !_postToTimeline),
                             borderRadius: BorderRadius.circular(8),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,12 +189,12 @@ class _AskStep3PreviewScreenState extends State<AskStep3PreviewScreen> {
                                   width: 20,
                                   height: 20,
                                   child: Checkbox(
-                                    value: _postToTimeline,
+                                    value: canPost && _postToTimeline,
                                     activeColor: AppColor.primaryBlue,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(4),
                                     ),
-                                    onChanged: (val) {
+                                    onChanged: !canPost ? null : (val) {
                                       setState(() {
                                         _postToTimeline = val ?? true;
                                       });
@@ -190,7 +216,9 @@ class _AskStep3PreviewScreenState extends State<AskStep3PreviewScreen> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        'Publish this request to the global feed so peers can discover and help.',
+                                        canPost
+                                            ? 'Show this request on the timeline for the selected audience.'
+                                            : 'Join a circle to post this request to the timeline.',
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,

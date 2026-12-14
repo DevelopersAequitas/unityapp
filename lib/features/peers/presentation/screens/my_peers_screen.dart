@@ -246,7 +246,12 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                   KeepAlivePage(child: _buildAllPeersTab()),
                   const KeepAlivePage(child: ConnectionsScreen(isTab: true)),
                   const KeepAlivePage(child: PeerRequestsScreen(isTab: true)),
-                  const KeepAlivePage(child: MatchesScreen(isTab: true)),
+                  KeepAlivePage(
+                    child: MatchesScreen(
+                      isTab: true,
+                      hasHomeBottomNav: widget.embedded,
+                    ),
+                  ),
                   const KeepAlivePage(child: NearMeScreen(isTab: true)),
                 ],
               ),

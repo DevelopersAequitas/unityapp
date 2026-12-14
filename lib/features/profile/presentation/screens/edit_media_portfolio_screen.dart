@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/default_cover.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/screens/media_preview_screen.dart';
 import '../../../../core/theme/app_color.dart';
@@ -16,6 +17,7 @@ import '../bloc/profile_edit_event.dart';
 import '../bloc/profile_edit_state.dart';
 import '../bloc/profile_event.dart';
 import '../widgets/intro_video_player_dialog.dart';
+import '../widgets/profile_cover_picker.dart';
 
 class EditMediaPortfolioScreen extends StatefulWidget {
   final ProfileEntity profile;
@@ -45,14 +47,18 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
 
   Future<void> _pickAndUploadPhoto({required bool isCover}) async {
     try {
-      final croppedFile = isCover
-          ? await AppImagePickerHelper.pickCoverPhoto(context)
-          : await AppImagePickerHelper.pickProfilePhoto(context);
+      final File? croppedFile;
+      if (isCover) {
+        croppedFile = await pickProfileCover(context);
+      } else {
+        final picked = await AppImagePickerHelper.pickProfilePhoto(context);
+        croppedFile = picked == null ? null : File(picked.path);
+      }
 
       if (croppedFile != null && mounted) {
         context.read<ProfileEditBloc>().add(
               ProfileUploadPhotoRequested(
-                file: File(croppedFile.path),
+                file: croppedFile,
                 isCover: isCover,
               ),
             );
@@ -226,7 +232,7 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
     required bool isAvatar,
     required VoidCallback onUpload,
   }) {
-    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+    final hasImage = imageUrl != null && imageUrl.trim().isNotEmpty;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -354,9 +360,15 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
                 color: AppColor.lightSurfaceSubtle,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Center(
-                child: Icon(isAvatar ? Icons.account_circle_outlined : Icons.image_outlined, size: 28, color: AppColor.lightTextTertiary),
-              ),
+              clipBehavior: Clip.antiAlias,
+              child: isAvatar
+                  ? const Center(child: Icon(Icons.account_circle_outlined,
+                      size: 28, color: AppColor.lightTextTertiary))
+                  : const DefaultCover(
+                      CoverCategory.profile,
+                      fallback: Center(child: Icon(Icons.image_outlined,
+                          size: 28, color: AppColor.lightTextTertiary)),
+                    ),
             ),
         ],
       ),

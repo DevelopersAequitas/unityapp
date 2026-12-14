@@ -272,12 +272,19 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
       final uploaded = await _uploadFile(filePath);
       if (uploaded != null) {
         uploadedUrl = uploaded.url.isNotEmpty ? uploaded.url : null;
-        // Backend expects: attachments: [ { id, type } ]
         payload = {
           'content': textContent,
           'message_text': textContent,
           'message_type': resolvedType,
-          'attachments': [_attachmentObj(uploaded.id, resolvedType)],
+          'attachments': [
+            {
+              ..._attachmentObj(uploaded.id, resolvedType),
+              'file_id': uploaded.id,
+              'kind': resolvedType,
+              'name': filePath.split(RegExp(r'[/\\]')).last,
+              'url': uploadedUrl ?? '/api/v1/files/${uploaded.id}',
+            },
+          ],
         };
       } else {
         // Fallback: multipart direct upload
@@ -286,7 +293,7 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
           'content': textContent,
           'message_text': textContent,
           'message_type': resolvedType,
-          'file': await MultipartFile.fromFile(filePath, filename: fileName),
+          'files[]': await MultipartFile.fromFile(filePath, filename: fileName),
         });
       }
     } else {
@@ -331,14 +338,7 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
         (msgJson['attachments'] == null ||
             (msgJson['attachments'] is List &&
                 (msgJson['attachments'] as List).isEmpty))) {
-      // Use local path for immediate preview before server refreshes
-      msgJson = Map<String, dynamic>.from(msgJson)
-        ..['attachments'] = [
-          {
-            'url': filePath,
-            'file_type': resolvedType,
-          }
-        ];
+      throw Exception('The server did not accept the attachment.');
     }
 
     return ChatMessageModel.fromJson(

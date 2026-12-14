@@ -5,17 +5,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import '../../../../core/widgets/profile_qr.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:unity_app/features/profile/presentation/bloc/profile_bloc.dart';
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/constants/app_environment.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_avatar.dart';
-import '../../../../core/widgets/app_gradient_text.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../domain/entities/profile_entity.dart';
 
@@ -617,64 +614,7 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
                   child: Column(
                     children: [
                       Center(
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            ShaderMask(
-                              shaderCallback: (Rect bounds) {
-                                return AppColor.brandGradient.createShader(
-                                  bounds,
-                                );
-                              },
-                              blendMode: BlendMode.srcIn,
-                              child: QrImageView(
-                                data: _shareUrl,
-                                version: QrVersions.auto,
-                                errorCorrectionLevel: QrErrorCorrectLevel.H,
-                                size: 165.0,
-                                padding: const EdgeInsets.all(4),
-                                gapless: false,
-                                eyeStyle: const QrEyeStyle(
-                                  eyeShape: QrEyeShape.square,
-                                  color: Colors.black,
-                                ),
-                                dataModuleStyle: const QrDataModuleStyle(
-                                  dataModuleShape: QrDataModuleShape.circle,
-                                  color: Colors.black,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              width: 38,
-                              height: 38,
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(9),
-                                border: Border.all(
-                                  color: AppColor.primaryBlue.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                  width: 1.0,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.1),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(7),
-                                child: Image.asset(
-                                  'assets/images/icon-bg.png',
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: ProfileQr(shareUrl: _shareUrl, size: 165),
                       ),
                       const SizedBox(height: 8),
                       Text(
