@@ -1,341 +1,187 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
+import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/utils/media_url_utils.dart';
-import 'package:unity_app/core/widgets/app_snack_bar.dart';
+import 'package:unity_app/core/widgets/app_avatar.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
-import 'theme/timeline_card_theme.dart';
 
-/// 02 Welcome Newest Peers (Wave 1 | Layout: L1 Face rail)
-///
-/// Surfaces 3 to 5 new entrepreneurs who recently joined the platform.
-/// A warm welcome in the first 7 days significantly improves member retention.
 class WelcomeNewestPeersFeedCard extends StatelessWidget {
   final List<PeerEntity> newestPeers;
-  final VoidCallback? onDismiss;
 
-  const WelcomeNewestPeersFeedCard({
-    super.key,
-    required this.newestPeers,
-    this.onDismiss,
-  });
-
-  void _onSayWelcome(BuildContext context, PeerEntity peer) {
-    final peerName = peer.displayName.isNotEmpty ? peer.displayName : 'Peer';
-    final peerId = peer.id;
-
-    if (peerId.isNotEmpty) {
-      Navigator.of(context).pushNamed(
-        AppRoutes.directChat,
-        arguments: {
-          'peerId': peerId,
-          'peerName': peerName,
-          'peerAvatar': peer.profilePhotoUrl != null
-              ? MediaUrlUtils.resolve(peer.profilePhotoUrl!)
-              : null,
-          'initial_message':
-              'Welcome to PeersGlobal, $peerName! Excited to connect and grow together.',
-        },
-      );
-    } else {
-      AppSnackBar.showSuccess(context, 'Welcome note sent to $peerName!');
-    }
-  }
-
-  void _onViewProfile(BuildContext context, PeerEntity peer) {
-    if (peer.id.isNotEmpty) {
-      Navigator.of(context).pushNamed(
-        AppRoutes.peerProfile,
-        arguments: peer.id,
-      );
-    }
-  }
+  const WelcomeNewestPeersFeedCard({super.key, required this.newestPeers});
 
   @override
   Widget build(BuildContext context) {
     if (newestPeers.isEmpty) return const SizedBox.shrink();
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final border = dark ? AppColor.darkBorder : AppColor.lightBorder;
+    final title = dark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final muted = dark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: TimelineCardTheme.cardDecoration(),
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(8, 5, 8, 2),
+      decoration: BoxDecoration(
+        color: dark ? AppColor.darkSurface : AppColor.lightSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── 1. Header Row ───────────────────────────────────────────────────
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(4, 0, 8, 5),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Image.asset(
+                  'assets/logo/peers_global_logo.png',
+                  width: 34,
+                  height: 34,
+                  cacheWidth: 136,
+                  excludeFromSemantics: true,
+                ),
+                const SizedBox(width: 5),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: TimelineCardTheme.red.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              'COMMUNITY',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: TimelineCardTheme.red,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Text(
-                            '· New Joiners',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: TimelineCardTheme.textMuted,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      const Text(
-                        'Welcome our newest peers',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: TimelineCardTheme.navy,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'New entrepreneurs just joined PeersGlobal. Say hello and welcome them.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: TimelineCardTheme.textSecondary,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    'Welcome our new peers',
+                    style: TextStyle(
+                      color: title,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+          for (final peer in newestPeers.take(3)) ...[
+            Divider(height: 1, color: border),
+            _WelcomePeer(peer: peer, title: title, muted: muted),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
-          const SizedBox(height: 14),
+class _WelcomePeer extends StatelessWidget {
+  final PeerEntity peer;
+  final Color title;
+  final Color muted;
 
-          // ── 2. Horizontal Face Rail ─────────────────────────────────────────
-          SizedBox(
-            height: 228,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: newestPeers.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final peer = newestPeers[index];
-                final photoUrl = peer.profilePhotoUrl != null
-                    ? MediaUrlUtils.resolve(peer.profilePhotoUrl!)
-                    : null;
-                final name = peer.displayName.isNotEmpty ? peer.displayName : 'Peer';
-                final business = peer.companyName ?? peer.category ?? 'Entrepreneur';
-                final location = peer.city ?? 'India';
-                const joined = 'Joined recently';
+  const _WelcomePeer({
+    required this.peer,
+    required this.title,
+    required this.muted,
+  });
 
-                return Container(
-                  width: 180,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: TimelineCardTheme.cardBorder,
-                      width: 1.0,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Avatar with red "New" ribbon
-                      Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.center,
-                        children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundColor: TimelineCardTheme.mist,
-                            backgroundImage: photoUrl != null
-                                ? CachedNetworkImageProvider(photoUrl)
-                                : null,
-                            child: photoUrl == null
-                                ? Text(
-                                    name.isNotEmpty ? name[0].toUpperCase() : 'P',
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                      color: TimelineCardTheme.navy,
-                                    ),
-                                  )
-                                : null,
-                          ),
-                          Positioned(
-                            bottom: -4,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: TimelineCardTheme.red,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: const Text(
-                                'NEW',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+  @override
+  Widget build(BuildContext context) {
+    final name = peer.displayName.trim();
+    final photo = MediaUrlUtils.resolve(peer.profilePhotoUrl);
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
-                      const SizedBox(height: 10),
+    String details(String? first, String? second) => [
+      first?.trim() ?? '',
+      second?.trim() ?? '',
+    ].where((part) => part.isNotEmpty).join(' · ');
 
-                      // Name
-                      Text(
-                        name,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: TimelineCardTheme.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
+    final business = details(peer.designation, peer.companyName);
+    final location = details(peer.city, peer.category);
 
-                      // Business / Designation line
-                      Text(
-                        business,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: TimelineCardTheme.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
+    Widget detailRow(IconData icon, String text, Color color) => Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 13, color: muted),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: color, fontSize: 12, height: 1.3),
+            ),
+          ),
+        ],
+      ),
+    );
 
-                      if (peer.category != null &&
-                          peer.category!.trim().isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: TimelineCardTheme.mist,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            peer.category!.trim(),
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w600,
-                              color: TimelineCardTheme.navy,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).pushNamed(
+                AppRoutes.peerProfile,
+                arguments: peer.id,
+              ),
+              child: Row(
+                children: [
+                  AppAvatar(imageUrl: photo, name: name, size: 54),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            color: title,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
                           ),
                         ),
+                        if (business.isNotEmpty)
+                          detailRow(
+                            Icons.business_center_outlined,
+                            business,
+                            title.withValues(alpha: 0.82),
+                          ),
+                        if (location.isNotEmpty)
+                          detailRow(
+                            peer.city?.trim().isNotEmpty == true
+                                ? Icons.location_on_outlined
+                                : Icons.sell_outlined,
+                            location,
+                            muted,
+                          ),
                       ],
-
-                      // City
-                      Text(
-                        location,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: TimelineCardTheme.textMuted,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
-
-                      const Spacer(),
-
-                      // Primary Button: Say Welcome
-                      SizedBox(
-                        width: double.infinity,
-                        height: 32,
-                        child: ElevatedButton(
-                          onPressed: () => _onSayWelcome(context, peer),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: TimelineCardTheme.primaryBlue,
-                            foregroundColor: Colors.white,
-                            padding: EdgeInsets.zero,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: const Text(
-                            'Say Welcome',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      // Secondary Link: View Profile
-                      GestureDetector(
-                        onTap: () => _onViewProfile(context, peer),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 2),
-                          child: Text(
-                            'View Profile',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: TimelineCardTheme.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                );
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: dark ? const Color(0xFF203756) : const Color(0xFFE3F1FF),
+              foregroundColor: dark ? const Color(0xFF93C5FD) : AppColor.primaryBlue,
+              minimumSize: const Size(0, 30),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+              textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+            onPressed: () => Navigator.of(context).pushNamed(
+              AppRoutes.directChat,
+              arguments: {
+                'peerId': peer.id,
+                'peerName': name,
+                'peerAvatar': photo,
+                'initial_message':
+                    'Welcome to PeersGlobal, $name! Excited to connect and grow together.',
               },
             ),
+            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15),
+            label: const Text('Say hi'),
           ),
         ],
       ),

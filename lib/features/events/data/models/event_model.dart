@@ -48,6 +48,8 @@ class EventModel extends EventEntity {
     super.checkedInCount = 0,
     super.imageUrl,
     super.location,
+    super.venueName,
+    super.cityName,
     super.meetingLink,
     super.circleId,
     super.circleIds = const [],
@@ -89,6 +91,8 @@ class EventModel extends EventEntity {
     int? checkedInCount,
     String? imageUrl,
     String? location,
+    String? venueName,
+    String? cityName,
     String? meetingLink,
     String? circleId,
     List<String>? circleIds,
@@ -128,6 +132,8 @@ class EventModel extends EventEntity {
       checkedInCount: checkedInCount ?? this.checkedInCount,
       imageUrl: imageUrl ?? this.imageUrl,
       location: location ?? this.location,
+      venueName: venueName ?? this.venueName,
+      cityName: cityName ?? this.cityName,
       meetingLink: meetingLink ?? this.meetingLink,
       circleId: circleId ?? this.circleId,
       circleIds: circleIds ?? this.circleIds,
@@ -408,6 +414,40 @@ class EventModel extends EventEntity {
       return null;
     }
 
+    final rawLocation =
+        json['location'] ??
+        json['venue'] ??
+        eventObj?['location'] ??
+        eventObj?['venue'];
+    final rawVenue = json['venue'] ?? eventObj?['venue'];
+    String? readString(dynamic value) {
+      if (value is Map) {
+        value = value['name'] ?? value['label'] ?? value['value'];
+      }
+      final text = value?.toString().trim();
+      return text == null || text.isEmpty ? null : text;
+    }
+
+    final venueName = readString(
+      (rawVenue is Map
+          ? rawVenue['venue_name'] ?? rawVenue['venueName'] ?? rawVenue['name']
+          : rawVenue) ??
+          (rawLocation is Map
+              ? rawLocation['venue_name'] ??
+                    rawLocation['venueName'] ??
+                    rawLocation['name']
+              : null),
+    );
+    final cityName = readString(
+      (rawLocation is Map ? rawLocation['city'] : null) ??
+          (rawLocation is Map ? rawLocation['city_name'] : null) ??
+          (rawVenue is Map ? rawVenue['city'] : null) ??
+          (rawVenue is Map ? rawVenue['city_name'] : null) ??
+          json['city'] ??
+          json['city_name'] ??
+          eventObj?['city'] ??
+          eventObj?['city_name'],
+    );
     final location =
         extractLocation(json['location'], json['location_text']) ??
         extractLocation(json['venue'], null) ??
@@ -689,6 +729,8 @@ class EventModel extends EventEntity {
       checkedInCount: checkedInCount,
       imageUrl: imageUrl,
       location: location,
+      venueName: venueName,
+      cityName: cityName,
       meetingLink: meetingLink,
       circleId: circleId,
       circleIds: circleIds,

@@ -35,6 +35,8 @@ class EventEntity extends Equatable {
   final int checkedInCount;
   final String? imageUrl;
   final String? location;
+  final String? venueName;
+  final String? cityName;
   final String? meetingLink;
   final String? circleId;
   final List<String> circleIds;
@@ -79,6 +81,8 @@ class EventEntity extends Equatable {
     this.checkedInCount = 0,
     this.imageUrl,
     this.location,
+    this.venueName,
+    this.cityName,
     this.meetingLink,
     this.circleId,
     this.circleIds = const [],
@@ -285,6 +289,8 @@ class EventEntity extends Equatable {
     int? checkedInCount,
     String? imageUrl,
     String? location,
+    String? venueName,
+    String? cityName,
     String? meetingLink,
     String? circleId,
     List<String>? circleIds,
@@ -324,6 +330,8 @@ class EventEntity extends Equatable {
       checkedInCount: checkedInCount ?? this.checkedInCount,
       imageUrl: imageUrl ?? this.imageUrl,
       location: location ?? this.location,
+      venueName: venueName ?? this.venueName,
+      cityName: cityName ?? this.cityName,
       meetingLink: meetingLink ?? this.meetingLink,
       circleId: circleId ?? this.circleId,
       circleIds: circleIds ?? this.circleIds,
@@ -365,6 +373,8 @@ class EventEntity extends Equatable {
     checkedInCount,
     imageUrl,
     location,
+    venueName,
+    cityName,
     circleId,
     groupStatus,
     isPaid,

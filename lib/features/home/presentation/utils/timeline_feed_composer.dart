@@ -1,6 +1,8 @@
 import 'dart:math';
+import 'package:unity_app/core/utils/media_url_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
 import 'package:unity_app/features/asks/presentation/bloc/peers_feed/peers_feed_bloc.dart';
 import 'package:unity_app/features/asks/presentation/bloc/peers_feed/peers_feed_event.dart';
@@ -15,6 +17,7 @@ import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import 'package:unity_app/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity_app/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity_app/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity_app/features/home/domain/entities/timeline_author_entity.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity_app/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity_app/features/profile/presentation/utils/profile_completeness_calculator.dart';
@@ -22,7 +25,7 @@ import 'package:unity_app/features/store/domain/entities/store_product_entity.da
 import 'package:unity_app/features/store/presentation/bloc/store_home/store_home_bloc.dart';
 import '../../data/models/timeline_cards_config_model.dart';
 import '../../domain/entities/timeline_item_entity.dart';
-import '../widgets/feed_cards/circle_open_category_feed_card.dart';
+import '../widgets/feed_cards/circle_vacancy_feed_cards.dart';
 import '../widgets/feed_cards/event_spotlight_feed_card.dart';
 import '../widgets/feed_cards/matched_peer_feed_card.dart';
 import '../widgets/feed_cards/profile_completion_feed_card.dart';
@@ -42,9 +45,7 @@ import '../widgets/feed_cards/business_anniversary_feed_card.dart';
 import '../widgets/feed_cards/record_intro_video_feed_card.dart';
 import '../widgets/feed_cards/meet_peer_on_video_feed_card.dart';
 import '../widgets/feed_cards/meet_area_leaders_feed_card.dart';
-import '../widgets/feed_cards/message_from_founder_feed_card.dart';
 import '../widgets/feed_cards/vyapaarjagat_story_feed_card.dart';
-import '../widgets/feed_cards/impact_tournament_feed_card.dart';
 import '../widgets/feed_cards/peers_store_showcase_feed_card.dart';
 import '../widgets/feed_cards/invite_joined_feed_card.dart';
 
@@ -52,7 +53,8 @@ import '../widgets/feed_cards/invite_joined_feed_card.dart';
 enum FeedSlotType {
   post,
   profileCompletion,
-  circleOpenCategory,
+  circleReferralVacancy,
+  circleJoinOpportunity,
   eventSpotlight,
   matchedPeer,
   youCanHelp,
@@ -69,9 +71,7 @@ enum FeedSlotType {
   recordIntroVideo,
   meetPeerOnVideo,
   meetAreaLeaders,
-  messageFromFounder,
   vyapaarJagatStory,
-  impactTournament,
   peersStoreShowcase,
   inviteJoined,
 }
@@ -111,6 +111,14 @@ class TimelineFeedComposer {
     _sessionSeed = DateTime.now().millisecondsSinceEpoch;
   }
 
+  int _stableCardOrderValue(String key) {
+    var hash = 0x811c9dc5 ^ _sessionSeed;
+    for (final unit in key.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0x7fffffff;
+    }
+    return hash;
+  }
+
   /// Composes feed reading directly from live BLoCs in BuildContext.
   List<InterleavedFeedItem> composeFeedFromContext(
     BuildContext context, {
@@ -126,10 +134,22 @@ class TimelineFeedComposer {
 
     List<CircleEntity> circles = const [];
     List<CircleCategoryEntity> circleCategories = const [];
+    final pendingCircleJoinIds = <String>{};
     try {
       final cState = context.read<CirclesBloc>().state;
       circles = cState.myCircles;
       circleCategories = cState.categories;
+      for (final request in cState.activeJoinRequests) {
+        if (request.circleId?.trim().isNotEmpty == true) {
+          pendingCircleJoinIds.add(request.circleId!.trim().toLowerCase());
+        }
+        if (request.categoryId.trim().isNotEmpty) {
+          pendingCircleJoinIds.add(request.categoryId.trim().toLowerCase());
+        }
+        if (request.circleName.trim().isNotEmpty) {
+          pendingCircleJoinIds.add(request.circleName.trim().toLowerCase());
+        }
+      }
     } catch (_) {}
 
     List<EventEntity> upcomingEvents = const [];
@@ -138,11 +158,32 @@ class TimelineFeedComposer {
       if (eBloc.state.status == EventsStatus.initial) {
         eBloc.add(const FetchAllEventsEvent());
       }
-      upcomingEvents =
-          eBloc.state.eventsMap['upcoming'] ??
-          eBloc.state.eventsMap['all'] ??
-          const [];
+      upcomingEvents = eBloc.state.upcomingEvents;
     } catch (_) {}
+
+    // Keep the admin preview useful in DEV accounts without scheduled events.
+    // This sample is supplied only to preview the card; the real feed never
+    // receives synthetic event data.
+    if (previewAllCards && upcomingEvents.isEmpty) {
+      final previewStart = DateTime.now().add(const Duration(days: 7));
+      upcomingEvents = [
+        EventEntity(
+          eventId: 'preview_event_spotlight',
+          occurrenceId: 'preview_event_spotlight',
+          title: 'Preview: PeersGlobal community event',
+          description: 'Preview event for the upcoming event spotlight card.',
+          eventType: 'chapter_event',
+          eventCategory: 'Networking',
+          mode: 'in_person',
+          startAt: previewStart,
+          endAt: previewStart.add(const Duration(hours: 2)),
+          status: 'scheduled',
+          groupStatus: 'upcoming',
+          location: 'Your city',
+          registeredCount: 24,
+        ),
+      ];
+    }
 
     List<PeerEntity> peers = const [];
     try {
@@ -160,6 +201,16 @@ class TimelineFeedComposer {
         aBloc.add(const PeersFeedFetchRequested());
       }
       collabAsks = aBloc.state.items;
+    } catch (_) {}
+
+    final currentUserIds = <String>{
+      if (profile?.id.trim().isNotEmpty == true) profile!.id.trim(),
+      if (profile?.userId?.trim().isNotEmpty == true) profile!.userId!.trim(),
+      if (profile?.peerId?.trim().isNotEmpty == true) profile!.peerId!.trim(),
+    };
+    try {
+      final authUserId = context.read<AuthBloc>().state.user?.id?.trim();
+      if (authUserId?.isNotEmpty == true) currentUserIds.add(authUserId!);
     } catch (_) {}
 
     List<StoreProductEntity> storeProducts = const [];
@@ -182,6 +233,8 @@ class TimelineFeedComposer {
       dismissedCardKeys: dismissedCardKeys,
       config: config,
       previewAllCards: previewAllCards,
+      currentUserIds: currentUserIds,
+      pendingCircleJoinIds: pendingCircleJoinIds,
     );
   }
 
@@ -199,11 +252,27 @@ class TimelineFeedComposer {
     Set<String> dismissedCardKeys = const {},
     TimelineCardsConfig? config,
     bool previewAllCards = false,
+    Set<String> currentUserIds = const {},
+    Set<String> pendingCircleJoinIds = const {},
   }) {
     if (posts.isEmpty && !previewAllCards) return const [];
 
     final effectiveConfig =
         config ?? TimelineCardsConfigService.instance.currentConfig;
+    final normalizedCurrentUserIds = currentUserIds
+        .map((id) => id.trim().toLowerCase())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    for (final id in [profile?.id, profile?.userId, profile?.peerId]) {
+      if (id?.trim().isNotEmpty == true) {
+        normalizedCurrentUserIds.add(id!.trim().toLowerCase());
+      }
+    }
+    bool isCurrentUser(String? id) {
+      final normalizedId = id?.trim().toLowerCase() ?? '';
+      return normalizedId.isEmpty ||
+          normalizedCurrentUserIds.contains(normalizedId);
+    }
 
     final List<InterleavedFeedItem> candidateCards = [];
 
@@ -238,22 +307,134 @@ class TimelineFeedComposer {
       if (effectiveAsks.isNotEmpty) {
         for (int aIdx = 0; aIdx < effectiveAsks.length; aIdx++) {
           final ask = effectiveAsks[aIdx];
-          if (ask.id.isNotEmpty && seenAskIds.add(ask.id)) {
+          final rawAuthor =
+              ask.rawData['author'] ??
+              ask.rawData['from_user'] ??
+              ask.rawData['creator'] ??
+              ask.rawData['user'];
+          final authorData = rawAuthor is Map
+              ? rawAuthor
+              : const <String, dynamic>{};
+          final authorId = ask.authorId.isNotEmpty
+              ? ask.authorId
+              : (authorData['id'] ??
+                        authorData['user_id'] ??
+                        ask.rawData['created_by'] ??
+                        '')
+                    .toString();
+          if (ask.id.isNotEmpty &&
+              !isCurrentUser(authorId) &&
+              !ask.isClosed &&
+              !ask.isExpired &&
+              !ask.isFulfilled &&
+              seenAskIds.add(ask.id)) {
+            final rawVerified =
+                authorData['is_verified'] ??
+                authorData['verified'] ??
+                ask.rawData['is_verified'];
+            final designation =
+                (authorData['designation'] ??
+                        authorData['job_title'] ??
+                        authorData['headline'] ??
+                        authorData['role'] ??
+                        authorData['profession'] ??
+                        ask.rawData['designation'] ??
+                        ask.rawData['job_title'] ??
+                        ask.rawData['headline'])
+                    ?.toString();
+            final authorCategory =
+                (authorData['level4_category'] ??
+                        authorData['category_name'] ??
+                        authorData['business_sub_category'] ??
+                        authorData['business_category'] ??
+                        authorData['main_business_category'] ??
+                        authorData['industry'] ??
+                        ask.rawData['level4_category'] ??
+                        ask.rawData['business_category'] ??
+                        ask.rawData['industry'])
+                    ?.toString();
+            final authorName = ask.authorName.isNotEmpty
+                ? ask.authorName
+                : (authorData['display_name'] ??
+                          authorData['full_name'] ??
+                          authorData['name'] ??
+                          ask.rawData['author_name'] ??
+                          ask.rawData['creator_name'] ??
+                          ask.rawData['user_name'] ??
+                          '')
+                      .toString();
+            final authorPhoto =
+                ask.authorAvatar ??
+                (authorData['profile_photo_url'] ??
+                        authorData['profile_image'] ??
+                        authorData['avatar_url'] ??
+                        authorData['photo_url'] ??
+                        authorData['avatar'] ??
+                        ask.rawData['author_avatar'] ??
+                        ask.rawData['profile_photo_url'] ??
+                        ask.rawData['photo_url'])
+                    ?.toString();
+            final authorCompany = ask.authorCompany.isNotEmpty
+                ? ask.authorCompany
+                : (authorData['company_name'] ??
+                          authorData['company'] ??
+                          authorData['business_name'] ??
+                          ask.rawData['company_name'] ??
+                          ask.rawData['business_name'])
+                      ?.toString();
+            final authorCity = ask.authorCity.isNotEmpty
+                ? ask.authorCity
+                : (authorData['city'] ??
+                          authorData['city_name'] ??
+                          authorData['location'] ??
+                          authorData['business_city'] ??
+                          ask.rawData['city'] ??
+                          ask.rawData['city_name'] ??
+                          ask.rawData['location'])
+                      ?.toString();
             collabCardsPool.add(
               InterleavedFeedItem(
                 type: FeedSlotType.youCanHelp,
                 uniqueKey: 'card_you_can_help_${ask.id}',
                 customWidget: YouCanHelpFeedCard(
+                  author: TimelineAuthorEntity(
+                    id: authorId,
+                    displayName: authorName.isNotEmpty
+                        ? authorName
+                        : 'Fellow Peer',
+                    profilePhotoUrl: authorPhoto,
+                    designation: designation?.trim().isNotEmpty == true
+                        ? designation
+                        : null,
+                    companyName: authorCompany?.trim().isNotEmpty == true
+                        ? authorCompany
+                        : null,
+                    level4Category: authorCategory?.trim().isNotEmpty == true
+                        ? authorCategory
+                        : null,
+                    city: authorCity?.trim().isNotEmpty == true
+                        ? authorCity
+                        : null,
+                    isVerified:
+                        rawVerified == true ||
+                        rawVerified == 1 ||
+                        rawVerified?.toString().toLowerCase() == 'true',
+                  ),
+                  createdAt: ask.createdAt ?? '',
                   askId: ask.id,
+                  askerId: authorId,
                   askTitle: ask.title,
-                  askerName: ask.authorName.isNotEmpty
-                      ? ask.authorName
-                      : 'Fellow Peer',
-                  askerPhotoUrl: ask.authorAvatar,
-                  circleName: ask.authorCity.isNotEmpty
-                      ? ask.authorCity
-                      : 'Peers Community',
+                  askerName: authorName.isNotEmpty ? authorName : 'Fellow Peer',
+                  askerPhotoUrl: authorPhoto,
+                  askerCompanyName: authorCompany?.trim().isNotEmpty == true
+                      ? authorCompany
+                      : null,
+                  location: authorCity?.trim().isNotEmpty == true
+                      ? authorCity
+                      : null,
+                  category: ask.category.isNotEmpty ? ask.category : null,
                   askSnippet: ask.subtitle,
+                  timeAgo: ask.timeAgo.isNotEmpty ? ask.timeAgo : null,
                 ),
               ),
             );
@@ -267,6 +448,11 @@ class TimelineFeedComposer {
             (p) =>
                 p.resolvedType == TimelineItemType.askPost &&
                 p.askData != null &&
+                !isCurrentUser(
+                  p.author?.id ??
+                      (p.askData!['author_id'] ?? p.askData!['user_id'])
+                          ?.toString(),
+                ) &&
                 (p.askData!['title'] != null || p.contentText.isNotEmpty),
           )
           .toList();
@@ -278,7 +464,11 @@ class TimelineFeedComposer {
             InterleavedFeedItem(
               type: FeedSlotType.youCanHelp,
               uniqueKey: 'card_you_can_help_post_${ap.id}',
-              customWidget: YouCanHelpFeedCard(askItem: ap),
+              customWidget: YouCanHelpFeedCard(
+                askItem: ap,
+                author: ap.author,
+                createdAt: ap.createdAt,
+              ),
             ),
           );
         }
@@ -302,7 +492,7 @@ class TimelineFeedComposer {
             InterleavedFeedItem(
               type: FeedSlotType.eventSpotlight,
               uniqueKey: 'card_event_spotlight_${e.eventId}',
-              customWidget: EventSpotlightFeedCard(event: e),
+              customWidget: KeepAliveEventSpotlightFeedCard(event: e),
             ),
           );
         }
@@ -315,89 +505,132 @@ class TimelineFeedComposer {
       eventPoolIndex = 1;
     }
 
-    // ── 4. REAL Circle Open Category Vacancy & Join Match ──
-    final List<InterleavedFeedItem> circleCardsPool = [];
+    // ── 4. Separate circle referral and join opportunity widgets ──
     if (effectiveConfig.circleVacancyEnabled &&
-        !dismissedCardKeys.contains('card_circle_vacancy')) {
-      // 4A. If user is in joined circles: create a "Refer a Peer" vacancy card for EACH joined circle!
-      if (circles.isNotEmpty) {
-        for (int cIdx = 0; cIdx < circles.length; cIdx++) {
-          final joinedCircle = circles[cIdx];
-          String vacantCategory = '';
-          if (availableCategories.isNotEmpty) {
-            final catIndex = cIdx % availableCategories.length;
-            vacantCategory = availableCategories[catIndex].name;
-          } else if (joinedCircle.category != null &&
-              joinedCircle.category!.isNotEmpty) {
-            vacantCategory = joinedCircle.category!;
-          }
-
-          circleCardsPool.add(
-            InterleavedFeedItem(
-              type: FeedSlotType.circleOpenCategory,
-              uniqueKey: 'card_circle_refer_vacancy_${joinedCircle.id}_$cIdx',
-              customWidget: CircleOpenCategoryFeedCard(
-                circle: joinedCircle,
-                circleName: joinedCircle.name,
-                categoryName: vacantCategory,
-                isUserMember: true, // USER IS A MEMBER OF THIS CIRCLE!
-                isUserCategoryMatch: false,
-              ),
-            ),
-          );
-        }
-      }
-
-      // 4B. Check for an UNJOINED circle matching user's profession -> "Request to Join"
-      final joinedCircleIds = circles.map((c) => c.id.trim()).toSet();
-      final joinedCircleNames = circles
-          .map((c) => c.name.trim().toLowerCase())
-          .toSet();
-
-      final unjoinedCategories = availableCategories.where((cat) {
-        return !joinedCircleIds.contains(cat.id.trim()) &&
-            !joinedCircleNames.contains(cat.name.trim().toLowerCase());
-      }).toList();
-
-      if (unjoinedCategories.isNotEmpty) {
-        final unjoinedTarget = unjoinedCategories.first;
-        String userCategory = '';
-        if (profile?.categories != null && profile!.categories.isNotEmpty) {
-          userCategory = profile.categories.first.name.trim();
-        } else if (profile?.designation != null &&
-            profile!.designation!.isNotEmpty &&
-            profile.designation!.trim().toLowerCase() != 'member') {
-          userCategory = profile.designation!.trim();
-        }
-
-        if (userCategory.isNotEmpty) {
-          circleCardsPool.add(
-            InterleavedFeedItem(
-              type: FeedSlotType.circleOpenCategory,
-              uniqueKey: 'card_circle_join_match_${unjoinedTarget.id}',
-              customWidget: CircleOpenCategoryFeedCard(
-                circleName: unjoinedTarget.name,
-                categoryName: userCategory,
-                unjoinedCircleId: unjoinedTarget.id,
-                isUserMember: false, // USER IS NOT A MEMBER!
-                isUserCategoryMatch:
-                    true, // Seat available in user's category -> Request to Join!
-              ),
-            ),
-          );
-        }
-      }
+        !dismissedCardKeys.contains('card_circle_referral_vacancy') &&
+        circles.isNotEmpty) {
+      candidateCards.add(
+        InterleavedFeedItem(
+          type: FeedSlotType.circleReferralVacancy,
+          uniqueKey: 'card_circle_referral_vacancy',
+          customWidget: CircleReferralVacancyFeedCard(circles: circles),
+        ),
+      );
     }
 
-    int circlePoolIndex = 0;
-    if (circleCardsPool.isNotEmpty) {
-      candidateCards.add(circleCardsPool[0]);
-      circlePoolIndex = 1;
+    if (effectiveConfig.circleJoinOpportunityEnabled &&
+        !dismissedCardKeys.contains('card_circle_join_opportunity') &&
+        profile != null) {
+      final joinedIds = circles
+          .map((circle) => circle.id.trim().toLowerCase())
+          .toSet();
+      final joinedNames = circles
+          .map((circle) => circle.name.trim().toLowerCase())
+          .toSet();
+      final candidatesById = <String, CircleJoinVacancyCandidate>{};
+      final pathsById = <String, List<List<String>>>{};
 
-      // If user is a member of multiple circles, include the next circle as well!
-      if (circleCardsPool.length > 1) {
-        candidateCards.add(circleCardsPool[1]);
-        circlePoolIndex = 2;
+      for (final profileCategory in profile.categories) {
+        final profileCircleId = profileCategory.circleId.trim();
+        final profileCircleName = profileCategory.circleName.trim();
+        final normalizedCircleId = profileCircleId.toLowerCase();
+        final normalizedCircleName = profileCircleName.toLowerCase();
+        if ((normalizedCircleId.isNotEmpty &&
+                (joinedIds.contains(normalizedCircleId) ||
+                    pendingCircleJoinIds.contains(normalizedCircleId))) ||
+            (normalizedCircleName.isNotEmpty &&
+                (joinedNames.contains(normalizedCircleName) ||
+                    pendingCircleJoinIds.contains(normalizedCircleName)))) {
+          continue;
+        }
+
+        final profilePath =
+            [
+                  profileCategory.level2,
+                  profileCategory.level3,
+                  profileCategory.level4,
+                ]
+                .where((part) => part?.trim().isNotEmpty == true)
+                .map((part) => part!.trim())
+                .toList();
+        if (profilePath.isEmpty &&
+            profileCategory.level1?.trim().isNotEmpty == true) {
+          profilePath.add(profileCategory.level1!.trim());
+        }
+        if (profilePath.isEmpty ||
+            (profileCircleId.isEmpty && profileCircleName.isEmpty)) {
+          continue;
+        }
+
+        CircleCategoryEntity? target;
+        for (final category in availableCategories) {
+          if (normalizedCircleId.isNotEmpty &&
+              category.id.trim().toLowerCase() == normalizedCircleId) {
+            target = category;
+            break;
+          }
+        }
+        if (target == null && normalizedCircleName.isNotEmpty) {
+          for (final category in availableCategories) {
+            if (category.name.trim().toLowerCase() == normalizedCircleName) {
+              target = category;
+              break;
+            }
+          }
+        }
+        target ??= CircleCategoryEntity(
+          id: profileCircleId,
+          name: profileCircleName,
+        );
+        final matchedTarget = target;
+        if (matchedTarget == null) continue;
+
+        final targetId = matchedTarget.id.trim();
+        final targetKey = targetId.toLowerCase();
+        if (targetId.isEmpty ||
+            joinedIds.contains(targetKey) ||
+            pendingCircleJoinIds.contains(targetKey) ||
+            pendingCircleJoinIds.contains(
+              matchedTarget.name.trim().toLowerCase(),
+            )) {
+          continue;
+        }
+
+        candidatesById.putIfAbsent(
+          targetKey,
+          () => CircleJoinVacancyCandidate(
+            circleId: targetId,
+            circleName: profileCircleName.isNotEmpty
+                ? profileCircleName
+                : matchedTarget.name.trim(),
+            circleKey: matchedTarget.circleKey,
+            iconUrl: matchedTarget.iconUrl,
+          ),
+        );
+        final paths = pathsById.putIfAbsent(targetKey, () => []);
+        final pathKey = profilePath.map((part) => part.toLowerCase()).join('|');
+        if (!paths.any(
+          (path) => path.map((part) => part.toLowerCase()).join('|') == pathKey,
+        )) {
+          paths.add(profilePath);
+        }
+      }
+
+      if (candidatesById.isNotEmpty) {
+        final candidates = candidatesById.entries
+            .map(
+              (entry) => entry.value.copyWith(
+                requiredCategoryPaths: pathsById[entry.key] ?? const [],
+              ),
+            )
+            .toList();
+        candidateCards.add(
+          InterleavedFeedItem(
+            type: FeedSlotType.circleJoinOpportunity,
+            uniqueKey: 'card_circle_join_opportunity',
+            customWidget: CircleJoinOpportunityFeedCard(candidates: candidates),
+          ),
+        );
       }
     }
 
@@ -477,8 +710,14 @@ class TimelineFeedComposer {
     if (effectiveConfig.welcomeNewestPeersEnabled &&
         !dismissedCardKeys.contains('card_welcome_peers') &&
         eligiblePeers.length >= 2) {
+      final welcomeIds = <String>{};
       final newestPeersList = eligiblePeers
-          .where((p) => p.displayName.trim().isNotEmpty)
+          .where(
+            (p) =>
+                !isCurrentUser(p.id) &&
+                p.displayName.trim().isNotEmpty &&
+                welcomeIds.add(p.id.trim().toLowerCase()),
+          )
           .take(5)
           .toList();
       if (newestPeersList.length >= 2) {
@@ -488,7 +727,6 @@ class TimelineFeedComposer {
             uniqueKey: 'card_welcome_newest_peers_${newestPeersList.first.id}',
             customWidget: WelcomeNewestPeersFeedCard(
               newestPeers: newestPeersList,
-              onDismiss: () => dismissedCardKeys.add('card_welcome_peers'),
             ),
           ),
         );
@@ -585,48 +823,178 @@ class TimelineFeedComposer {
     // 05. Be the First to Reply (Wave 2 | L3 Help Card) - 100% Real Asks Only
     if (effectiveConfig.beFirstToReplyEnabled &&
         !dismissedCardKeys.contains('card_first_to_reply')) {
-      final realAsk = collabAsks.cast<AskItemEntity?>().firstWhere(
-        (a) => a != null && a.title.trim().isNotEmpty,
-        orElse: () => null,
-      );
-      final askPost = posts.cast<TimelineItemEntity?>().firstWhere(
-        (p) =>
-            p != null &&
-            p.resolvedType == TimelineItemType.askPost &&
-            (p.contentText.trim().isNotEmpty ||
-                (p.askData != null &&
-                    (p.askData!['title'] ?? '').toString().trim().isNotEmpty)),
-        orElse: () => null,
-      );
+      String? firstValue(List<Object?> values) {
+        for (final value in values) {
+          if (value is! String && value is! num) continue;
+          final text = value.toString().trim();
+          if (text.isNotEmpty) return text;
+        }
+        return null;
+      }
 
-      if (realAsk != null || askPost != null) {
+      final sources = <({AskItemEntity? ask, TimelineItemEntity? post})>[
+        for (final ask in collabAsks)
+          if (ask.title.trim().isNotEmpty &&
+              !ask.isClosed &&
+              !ask.isExpired &&
+              !ask.isFulfilled)
+            (ask: ask, post: null),
+        for (final post in posts)
+          if (post.resolvedType == TimelineItemType.askPost)
+            (ask: null, post: post),
+      ];
+
+      for (final source in sources) {
+        final ask = source.ask;
+        final post = source.post;
+        final data = ask?.rawData ?? post?.askData ?? const <String, dynamic>{};
+        final raw =
+            data['author'] ??
+            data['from_user'] ??
+            data['creator'] ??
+            data['user'];
+        final person = raw is Map ? raw : const <String, dynamic>{};
+        final id = firstValue([
+          person['id'],
+          person['user_id'],
+          ask?.authorId,
+          data['author_id'],
+          data['user_id'],
+          data['creator_id'],
+          data['created_by'],
+          post?.author?.id,
+        ]);
+        final askId = firstValue([ask?.id, data['id'], post?.id]);
+        final title = firstValue([
+          ask?.title,
+          data['title'],
+          post?.contentText,
+        ]);
+        if (id == null || isCurrentUser(id) || askId == null || title == null) {
+          continue;
+        }
+
+        // Only enrich the requester with details from the same account.
+        bool matches(String? other) =>
+            other?.trim().toLowerCase() == id.toLowerCase();
+        final peer = peers.where((p) => matches(p.id)).firstOrNull;
+        final author = matches(post?.author?.id)
+            ? post?.author
+            : posts
+                  .map((p) => p.author)
+                  .where((a) => matches(a?.id))
+                  .firstOrNull;
+        final impact =
+            person['life_impacted_count'] ??
+            person['total_life_impact'] ??
+            person['impact_score'] ??
+            data['life_impacted_count'];
+        final verified =
+            person['is_verified'] ?? person['verified'] ?? data['is_verified'];
+        final photo = firstValue([
+          ask?.authorAvatar,
+          person['profile_photo_url'],
+          person['avatar_url'],
+          person['photo_url'],
+          person['profile_image'],
+          person['avatar'],
+          data['author_avatar'],
+          data['profile_photo_url'],
+          author?.profilePhotoUrl,
+          peer?.profilePhotoUrl,
+        ]);
+        final requester = PeerEntity(
+          id: id,
+          displayName:
+              firstValue([
+                person['display_name'],
+                person['full_name'],
+                person['name'],
+                data['author_name'],
+                data['creator_name'],
+                author?.displayName,
+                peer?.displayName,
+              ]) ??
+              'Fellow Peer',
+          profilePhotoUrl: photo == null ? null : MediaUrlUtils.resolve(photo),
+          designation: firstValue([
+            person['designation'],
+            person['job_title'],
+            person['headline'],
+            person['role'],
+            data['designation'],
+            data['job_title'],
+            author?.designation,
+            peer?.designation,
+          ]),
+          companyName: firstValue([
+            person['company_name'],
+            person['company'],
+            person['business_name'],
+            data['company_name'],
+            data['business_name'],
+            author?.companyName,
+            peer?.companyName,
+          ]),
+          city: firstValue([
+            person['city'],
+            person['city_name'],
+            person['business_city'],
+            author?.city,
+            peer?.city,
+            data['city'],
+            data['city_name'],
+          ]),
+          category: firstValue([
+            person['level4_category'],
+            person['category_name'],
+            person['category'],
+            person['business_sub_category'],
+            person['business_category'],
+            person['industry'],
+            data['level4_category'],
+            data['business_category'],
+            author?.level4Category,
+            peer?.category,
+          ]),
+          lifeImpactedCount:
+              (impact is num ? impact.toInt() : int.tryParse('$impact')) ??
+              author?.lifeImpactedCount ??
+              peer?.lifeImpactedCount,
+          isVerified: verified == null
+              ? author?.isVerified ?? peer?.isVerified ?? false
+              : verified == 1 ||
+                    verified == '1' ||
+                    '$verified'.toLowerCase() == 'true',
+          isPro:
+              ask?.isAuthorPro == true ||
+              person['is_pro'] == true ||
+              author?.isPro == true ||
+              peer?.isPro == true,
+          isOnline: ask?.isAuthorOnline == true || peer?.isOnline == true,
+        );
         candidateCards.add(
           InterleavedFeedItem(
             type: FeedSlotType.beFirstToReply,
-            uniqueKey: 'card_first_to_reply_${realAsk?.id ?? askPost!.id}',
+            uniqueKey: 'card_first_to_reply_$askId',
             customWidget: FirstToReplyFeedCard(
-              askItem: askPost,
-              askId: realAsk?.id,
-              askerId:
-                  (realAsk?.rawData['user_id'] ??
-                          realAsk?.rawData['author_id'] ??
-                          realAsk?.rawData['created_by'] ??
-                          askPost?.author?.id)
-                      ?.toString(),
-              askTitle: realAsk?.title ?? askPost!.contentText,
-              askSnippet:
-                  realAsk?.subtitle ??
-                  (askPost?.askData?['description']?.toString() ?? ''),
-              askerName: realAsk?.authorName ?? askPost?.author?.displayName,
-              askerPhotoUrl:
-                  realAsk?.authorAvatar ?? askPost?.author?.profilePhotoUrl,
-              companyName: askPost?.author?.companyName,
-              city: realAsk?.authorCity ?? askPost?.author?.city,
-              hoursUnanswered: '48h',
-              onDismiss: () => dismissedCardKeys.add('card_first_to_reply'),
+              author: requester,
+              askId: askId,
+              askData: data,
+              title: title,
+              snippet:
+                  firstValue([
+                    ask?.subtitle,
+                    data['description'],
+                    data['brief'],
+                    data['summary'],
+                    post?.contentText,
+                  ]) ??
+                  '',
             ),
           ),
         );
+        break;
       }
     }
 
@@ -793,10 +1161,10 @@ class TimelineFeedComposer {
         !dismissedCardKeys.contains('card_record_intro_video') &&
         profile != null) {
       candidateCards.add(
-        const InterleavedFeedItem(
+        InterleavedFeedItem(
           type: FeedSlotType.recordIntroVideo,
           uniqueKey: 'card_record_intro_video_prompt',
-          customWidget: RecordIntroVideoFeedCard(),
+          customWidget: RecordIntroVideoFeedCard(profile: profile),
         ),
       );
     }
@@ -882,33 +1250,6 @@ class TimelineFeedComposer {
       }
     }
 
-    // 13. Message from the Founder (Wave 3 | L5 Founder Note)
-    if (effectiveConfig.messageFromFounderEnabled &&
-        !dismissedCardKeys.contains('card_message_from_founder')) {
-      final founderPost = posts.cast<TimelineItemEntity?>().firstWhere(
-        (p) =>
-            p != null &&
-            (p.author?.isGenie == true ||
-                p.author?.displayName.toLowerCase().contains('pravin') == true),
-        orElse: () => null,
-      );
-      candidateCards.add(
-        InterleavedFeedItem(
-          type: FeedSlotType.messageFromFounder,
-          uniqueKey: 'card_message_from_founder_note',
-          customWidget: MessageFromFounderFeedCard(
-            noteHeadline:
-                founderPost != null && founderPost.contentText.isNotEmpty
-                ? founderPost.contentText.split('\n').first
-                : 'Why Peer Trust is Your Most Scalable Capital in 2026',
-            noteBody: founderPost != null && founderPost.contentText.isNotEmpty
-                ? founderPost.contentText
-                : 'Every MSME has the capacity to build a national footprint. In this community, we do not trade transactions — we invest in long-term relationships and mutual integrity.',
-          ),
-        ),
-      );
-    }
-
     // 14. VyapaarJagat Story (Wave 3 | L2 Story Spotlight) - 100% Real Article Posts
     if (effectiveConfig.vyapaarJagatStoryEnabled &&
         !dismissedCardKeys.contains('card_vyapaarjagat_story')) {
@@ -933,55 +1274,6 @@ class TimelineFeedComposer {
               headline: storyPost.contentText.split('\n').first,
               summary: storyPost.contentText,
               coverImageUrl: storyCover,
-            ),
-          ),
-        );
-      }
-    }
-
-    // 15. Circle vs Circle Impact Tournament (Wave 3 | L6 Leaderboard)
-    if (effectiveConfig.impactTournamentEnabled &&
-        !dismissedCardKeys.contains('card_impact_tournament') &&
-        circles.isNotEmpty) {
-      final userCircle = circles.first;
-      final topCirclesList = <TournamentCircleEntry>[];
-      if (circles.length >= 2) {
-        for (int i = 0; i < min(3, circles.length); i++) {
-          topCirclesList.add(
-            TournamentCircleEntry(
-              rank: i + 1,
-              name: circles[i].name,
-              points: (circles[i].membersCount * 120),
-              city: profile?.city?.name ?? 'National',
-            ),
-          );
-        }
-      } else if (availableCategories.isNotEmpty) {
-        for (int i = 0; i < min(3, availableCategories.length); i++) {
-          topCirclesList.add(
-            TournamentCircleEntry(
-              rank: i + 1,
-              name: '${availableCategories[i].name} Circle',
-              points: 1800 - (i * 200),
-              city: profile?.city?.name ?? 'National',
-            ),
-          );
-        }
-      }
-
-      if (topCirclesList.isNotEmpty) {
-        candidateCards.add(
-          InterleavedFeedItem(
-            type: FeedSlotType.impactTournament,
-            uniqueKey: 'card_impact_tournament_${userCircle.id}',
-            customWidget: ImpactTournamentFeedCard(
-              topCircles: topCirclesList,
-              userCircle: TournamentCircleEntry(
-                rank: 4,
-                name: userCircle.name,
-                points: (userCircle.membersCount * 80),
-                city: profile?.city?.name ?? 'National',
-              ),
             ),
           ),
         );
@@ -1050,32 +1342,40 @@ class TimelineFeedComposer {
       }
     }
 
-    // These designs were retired from the mobile feed. Keep their config
-    // fields parseable for compatibility with older Admin Panel responses, but
-    // never render them in Home or the widget preview.
-    const retiredTimelineWidgets = {
-      FeedSlotType.featuredPeerBusiness,
-      FeedSlotType.peerEarnedTitle,
-      FeedSlotType.nextImpactTitle,
-      FeedSlotType.businessAnniversary,
-      FeedSlotType.meetPeerOnVideo,
-      FeedSlotType.meetAreaLeaders,
-      FeedSlotType.inviteJoined,
+    // These are the only timeline widgets retained for mobile and preview.
+    // Ignore every other flag, including legacy Admin Panel flags that may
+    // still arrive as enabled from older production configuration.
+    const supportedTimelineWidgets = {
+      FeedSlotType.profileCompletion,
+      FeedSlotType.youCanHelp,
+      FeedSlotType.circleReferralVacancy,
+      FeedSlotType.matchedPeer,
+      FeedSlotType.welcomeNewestPeers,
+      FeedSlotType.beFirstToReply,
+      FeedSlotType.recordIntroVideo,
+      FeedSlotType.eventSpotlight,
     };
     candidateCards.removeWhere(
-      (card) => retiredTimelineWidgets.contains(card.type),
+      (card) => !supportedTimelineWidgets.contains(card.type),
     );
 
     if (previewAllCards) {
       return candidateCards;
     }
 
-    // Session-stable randomization: shuffles candidate cards once per session
-    // seed and spaces them at variable random post gaps (2-4 posts) so widgets
-    // never appear in a fixed 1-2-3-4 series or stacked back-to-back.
+    // Keep each card's relative position stable if eligibility/data changes
+    // while the feed is open. This prevents existing cards from jumping when
+    // another async source adds or removes a candidate.
     final rng = Random(_sessionSeed);
     if (candidateCards.length > 1) {
-      candidateCards.shuffle(rng);
+      candidateCards.sort((a, b) {
+        final byStableOrder = _stableCardOrderValue(
+          a.uniqueKey,
+        ).compareTo(_stableCardOrderValue(b.uniqueKey));
+        return byStableOrder != 0
+            ? byStableOrder
+            : a.uniqueKey.compareTo(b.uniqueKey);
+      });
     }
 
     int nextGap() =>
@@ -1108,9 +1408,7 @@ class TimelineFeedComposer {
                 effectiveConfig.suggestedPeersEnabled) ||
             (collabCardsPool.isNotEmpty && effectiveConfig.youCanHelpEnabled) ||
             (eventCardsPool.isNotEmpty &&
-                effectiveConfig.eventsSpotlightEnabled) ||
-            (circleCardsPool.isNotEmpty &&
-                effectiveConfig.circleVacancyEnabled)) {
+                effectiveConfig.eventsSpotlightEnabled)) {
           // Pick a random recurring card pool when initial candidates are exhausted
           final availablePools = <String>[];
           if (profileNudgeItem != null &&
@@ -1123,10 +1421,6 @@ class TimelineFeedComposer {
           }
           if (collabCardsPool.isNotEmpty && effectiveConfig.youCanHelpEnabled) {
             availablePools.add('collab');
-          }
-          if (circleCardsPool.isNotEmpty &&
-              effectiveConfig.circleVacancyEnabled) {
-            availablePools.add('circle');
           }
           if (eventCardsPool.isNotEmpty &&
               effectiveConfig.eventsSpotlightEnabled) {
@@ -1167,17 +1461,6 @@ class TimelineFeedComposer {
                 ),
               );
               collabPoolIndex++;
-            } else if (poolToUse == 'circle' && circleCardsPool.isNotEmpty) {
-              final nextCircleCard =
-                  circleCardsPool[circlePoolIndex % circleCardsPool.length];
-              result.add(
-                InterleavedFeedItem(
-                  type: FeedSlotType.circleOpenCategory,
-                  uniqueKey: '${nextCircleCard.uniqueKey}_feed_$i',
-                  customWidget: nextCircleCard.customWidget,
-                ),
-              );
-              circlePoolIndex++;
             } else if (eventCardsPool.isNotEmpty) {
               final nextEventCard =
                   eventCardsPool[eventPoolIndex % eventCardsPool.length];

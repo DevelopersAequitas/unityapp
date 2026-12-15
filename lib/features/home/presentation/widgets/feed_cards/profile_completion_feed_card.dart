@@ -2,13 +2,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/theme/app_color.dart';
-import 'package:unity_app/core/theme/app_typography.dart';
 import 'package:unity_app/core/utils/media_url_utils.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity_app/features/profile/presentation/utils/profile_completeness_calculator.dart';
 
-/// Style 1: Community Spotlight Post format for Profile Completeness Nudge.
-/// Uses the app's brand red-blue gradient for both the progress bar and the CTA button.
+/// Personal profile completion prompt shown in the timeline.
 class ProfileCompletionFeedCard extends StatelessWidget {
   final ProfileEntity? profile;
   final int? completionPercentage;
@@ -29,28 +27,35 @@ class ProfileCompletionFeedCard extends StatelessWidget {
     if (completionPercentage != null) {
       return completionPercentage!.clamp(0, 100);
     }
-    if (profile != null) {
-      final res = ProfileCompletenessCalculator.calculate(profile!);
-      return res.overallPercentage.clamp(0, 100);
-    }
-    return 0;
+    return profile == null
+        ? 0
+        : ProfileCompletenessCalculator.calculate(
+            profile!,
+          ).overallPercentage.clamp(0, 100);
   }
 
-  List<String> get _resolvedMissingSections {
+  String get _nextStep {
     if (missingFields != null && missingFields!.isNotEmpty) {
-      return missingFields!;
+      return 'Add ${missingFields!.first}';
     }
-    final missing = <String>[];
-    if (profile != null) {
-      final c = ProfileCompletenessCalculator.calculate(profile!);
-      if (c.personalPercentage < 100) missing.add('Personal Info');
-      if (c.businessPercentage < 100) missing.add('Business Details');
-      if (c.professionalPercentage < 100) missing.add('Professional Journey');
-      if (c.interestsPercentage < 100) missing.add('Interests & Goals');
-      if (c.socialPercentage < 100) missing.add('Social Links');
-      if (c.mediaPercentage < 100) missing.add('Media Portfolio');
+    final p = profile;
+    if (p == null) return 'Upload your short';
+    bool empty(String? value) => value == null || value.trim().isEmpty;
+
+    // Prefer useful, specific next steps so the card feels actionable.
+    if (empty(p.profileVideoUrl) && empty(p.profileVideoId)) {
+      return 'Upload your short';
     }
-    return missing;
+    if (empty(p.experienceSummary)) return 'Add your professional summary';
+    if (empty(p.profilePhotoUrl)) return 'Add your profile photo';
+    if (empty(p.designation)) return 'Add your job title';
+    if (empty(p.companyName)) return 'Add your company';
+    if (p.skills.isEmpty) return 'Add your skills';
+    if (p.interests.isEmpty) return 'Add your interests';
+    if (p.iCanHelpWith.isEmpty) return 'Add how you can help';
+    if (p.iAmLookingFor.isEmpty) return 'Add what you’re looking for';
+    if (empty(p.socialLinks?.linkedin)) return 'Add your LinkedIn';
+    return 'Add more profile details';
   }
 
   void _handleTap(BuildContext context) {
@@ -59,6 +64,36 @@ class ProfileCompletionFeedCard extends StatelessWidget {
     } else {
       Navigator.of(context).pushNamed(AppRoutes.editProfileOverview);
     }
+  }
+
+  void _handleNextStepTap(BuildContext context) {
+    final p = profile;
+    if (p == null) {
+      Navigator.of(context).pushNamed(AppRoutes.editMediaPortfolio);
+      return;
+    }
+    if (p != null &&
+        (p.profileVideoUrl == null || p.profileVideoUrl!.trim().isEmpty) &&
+        (p.profileVideoId == null || p.profileVideoId!.trim().isEmpty)) {
+      Navigator.of(
+        context,
+      ).pushNamed(AppRoutes.editMediaPortfolio, arguments: p);
+      return;
+    }
+    if (p != null &&
+        (p.experienceSummary == null || p.experienceSummary!.trim().isEmpty)) {
+      Navigator.of(
+        context,
+      ).pushNamed(AppRoutes.editProfessionalJourney, arguments: p);
+      return;
+    }
+    if (p.interests.isEmpty) {
+      Navigator.of(
+        context,
+      ).pushNamed(AppRoutes.editInterestsGoals, arguments: p);
+      return;
+    }
+    _handleTap(context);
   }
 
   @override
@@ -71,272 +106,241 @@ class ProfileCompletionFeedCard extends StatelessWidget {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor = isDark
+    final foreground = isDark
         ? AppColor.darkTextPrimary
-        : AppColor.lightTextPrimary;
-    final secondaryTextColor = isDark
-        ? AppColor.darkTextSecondary
-        : AppColor.lightTextSecondary;
-    final missing = _resolvedMissingSections;
+        : const Color(0xFF111827);
+    final photoUrl = profile?.profilePhotoUrl;
 
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: isDark ? AppColor.darkSurface : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-          width: 0.9,
+          color: isDark ? AppColor.darkBorder : const Color(0xFFE2E8F0),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.035),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Top Eye-Catching Red-Blue Brand Gradient Accent Strip ──
-            Container(
-              height: 3,
-              width: double.infinity,
-              decoration: const BoxDecoration(gradient: AppColor.brandGradient),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Image.asset(
+                'assets/logo/logo-full.png',
+                width: 112,
+                height: 20,
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.contain,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 330;
+              final photoSize = compact ? 104.0 : 124.0;
+              return Row(
                 children: [
-                  // ── Post Card Header (Profile Nudge) ──
-                  Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: AppColor.brandGradient,
-                        ),
-                        padding: const EdgeInsets.all(2),
-                        child: ClipOval(
-                          child:
-                              (profile?.profilePhotoUrl != null &&
-                                  profile!.profilePhotoUrl!.isNotEmpty)
-                              ? CachedNetworkImage(
-                                  imageUrl: MediaUrlUtils.resolve(
-                                    profile!.profilePhotoUrl!,
-                                  ),
-                                  fit: BoxFit.cover,
-                                  errorWidget: (_, _, _) => const Icon(
-                                    Icons.person_rounded,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.person_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              (profile?.displayName != null &&
-                                      profile!.displayName.trim().isNotEmpty)
-                                  ? profile!.displayName
-                                  : 'Complete Your Profile',
-                              style: AppTypography.titleSmall.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                color: primaryTextColor,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                  SizedBox(
+                    width: photoSize,
+                    height: photoSize,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.none,
+                      children: [
+                        SizedBox(
+                          width: photoSize,
+                          height: photoSize,
+                          child: CircularProgressIndicator(
+                            value: percent / 100,
+                            strokeWidth: 7,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: isDark
+                                ? Colors.white.withValues(alpha: 0.12)
+                                : const Color(0xFFE2E8F0),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFF1684F8),
                             ),
-                            Text(
-                              (profile?.companyName != null &&
-                                      profile!.companyName!.trim().isNotEmpty)
-                                  ? profile!.companyName!
-                                  : 'PeersGlobal Member',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: secondaryTextColor,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  // ── Post Body Text ──
-                  // Text(
-                  //   'Boost your PeersGlobal visibility — complete your profile to get matched faster.',
-                  //   style: TextStyle(
-                  //     fontSize: 12.5,
-                  //     color: isDark
-                  //         ? AppColor.darkTextPrimary
-                  //         : AppColor.lightTextPrimary,
-                  //     height: 1.35,
-                  //   ),
-                  // ),
-                  const SizedBox(height: 12),
-
-                  // ── Inner Embedded Box (Progress & Missing Sections) ──
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _handleTap(context),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColor.darkSurfaceSubtle
-                              : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isDark
-                                ? AppColor.darkBorder
-                                : AppColor.lightBorder,
-                            width: 0.8,
                           ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Your Profile Completeness',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: primaryTextColor,
-                                  ),
-                                ),
-                                Text(
-                                  '$percent%',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFFE11D48),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 8),
-
-                            // Gradient Progress Track
-                            Container(
-                              height: 7,
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: Colors.grey.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: FractionallySizedBox(
-                                alignment: Alignment.centerLeft,
-                                widthFactor: (percent / 100).clamp(0.06, 1.0),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    gradient: AppColor.brandGradient,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 8),
-
-                            Text(
-                              missing.isNotEmpty
-                                  ? 'Add ${missing.take(2).join(' & ')} to complete your profile.'
-                                  : 'Update your details to keep your profile complete.',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: secondaryTextColor,
-                              ),
-                            ),
-                          ],
+                        Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: ClipOval(
+                            child:
+                                photoUrl != null && photoUrl.trim().isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: MediaUrlUtils.resolve(photoUrl),
+                                    width: photoSize - 20,
+                                    height: photoSize - 20,
+                                    fit: BoxFit.cover,
+                                    errorWidget: (_, _, _) =>
+                                        _photoPlaceholder(photoSize - 20),
+                                  )
+                                : _photoPlaceholder(photoSize - 20),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // ── Action Button with Brand Red-Blue Gradient ──
-                  Container(
-                    width: double.infinity,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      gradient: AppColor.brandGradient,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(
-                            0xFF1D4ED8,
-                          ).withValues(alpha: 0.25),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
+                        Positioned(
+                          bottom: -3,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1677F2),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: Text(
+                              '$percent%',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                height: 1,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => _handleTap(context),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.bolt_rounded,
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 6),
-                              const Text(
-                                'Complete Profile',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 1,
+                    height: photoSize - 4,
+                    color: isDark
+                        ? AppColor.darkBorder
+                        : const Color(0xFFE2E8F0),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Your profile',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: compact ? 17 : 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 10),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => _handleNextStepTap(context),
+                            borderRadius: BorderRadius.circular(9),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFE7E2),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.person_outline_rounded,
+                                    color: Color(0xFFFF5948),
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      _nextStep,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFF20243A),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 38,
+                          child: ElevatedButton(
+                            onPressed: () => _handleTap(context),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF1677F2),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'Complete profile',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: compact ? 11 : 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 19,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-            ),
-          ],
-        ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
+
+  Widget _photoPlaceholder(double size) => Container(
+    width: size,
+    height: size,
+    color: const Color(0xFFEAF2FC),
+    alignment: Alignment.center,
+    child: Icon(
+      Icons.person_rounded,
+      color: AppColor.primaryBlue,
+      size: size * 0.52,
+    ),
+  );
 }

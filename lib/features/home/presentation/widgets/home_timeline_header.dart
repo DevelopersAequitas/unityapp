@@ -5,11 +5,13 @@ import '../../../../core/theme/app_typography.dart';
 class HomeTimelineHeader extends StatelessWidget {
   final String activeFilter;
   final VoidCallback? onFilterTap;
+  final VoidCallback? onPreviewTap;
 
   const HomeTimelineHeader({
     super.key,
     this.activeFilter = 'All',
     this.onFilterTap,
+    this.onPreviewTap,
   });
 
   @override
@@ -31,6 +33,13 @@ class HomeTimelineHeader extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
+          if (onPreviewTap != null)
+            TextButton.icon(
+              onPressed: onPreviewTap,
+              icon: const Icon(Icons.widgets_outlined, size: 18),
+              label: const Text('Preview widgets'),
+              style: TextButton.styleFrom(foregroundColor: AppColor.primaryBlue),
+            ),
         ],
       ),
     );

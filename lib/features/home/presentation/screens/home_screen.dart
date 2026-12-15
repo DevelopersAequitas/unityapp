@@ -19,6 +19,9 @@ import '../../../circles/presentation/bloc/circles_bloc.dart';
 import '../../../circles/presentation/bloc/circles_event.dart';
 import '../../../circles/presentation/bloc/circles_state.dart';
 import '../../../events/data/services/event_popup_service.dart';
+import '../../../events/domain/entities/event_entity.dart';
+import '../../../events/presentation/bloc/events_bloc.dart';
+import '../../../events/presentation/bloc/events_state.dart';
 import '../../../events/presentation/widgets/speed_networking_banner_card.dart';
 import '../../../highlights/presentation/bloc/highlights_bloc.dart';
 import '../../../highlights/presentation/bloc/highlights_event.dart';
@@ -122,11 +125,15 @@ class _HomeScreenState extends State<HomeScreen>
   final TimelineFeedComposer _feedComposer = TimelineFeedComposer();
   final Set<String> _dismissedFeedCardKeys = {};
   List<TimelineItemEntity>? _lastFeedItems;
+  List<EventEntity>? _lastUpcomingEvents;
   List<InterleavedFeedItem> _composedFeed = [];
 
   List<InterleavedFeedItem> _getComposedFeed(List<TimelineItemEntity> posts) {
-    if (!listEquals(_lastFeedItems, posts)) {
+    final upcomingEvents = context.read<EventsBloc>().state.upcomingEvents;
+    if (!listEquals(_lastFeedItems, posts) ||
+        !listEquals(_lastUpcomingEvents, upcomingEvents)) {
       _lastFeedItems = List.from(posts);
+      _lastUpcomingEvents = List.from(upcomingEvents);
 
       _composedFeed = _feedComposer.composeFeedFromContext(
         context,
@@ -1101,6 +1108,9 @@ class _HomeScreenState extends State<HomeScreen>
                       child: HomeTimelineHeader(
                         activeFilter: state.activeFilter,
                         onFilterTap: () {},
+                        onPreviewTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.timelineWidgetsPreview,
+                        ),
                       ),
                     ),
                   ),
@@ -1126,8 +1136,9 @@ class _HomeScreenState extends State<HomeScreen>
                   else if (state.items.isEmpty)
                     SliverToBoxAdapter(child: _buildEmptyFeedState())
                   else
-                    Builder(
-                      builder: (context) {
+                    BlocBuilder<EventsBloc, EventsState>(
+                      builder: (context, _) => Builder(
+                        builder: (context) {
                         final composed = _getComposedFeed(state.items);
                         final int totalCount =
                             composed.length + (state.isLoadingMore ? 1 : 0);
@@ -1243,7 +1254,8 @@ class _HomeScreenState extends State<HomeScreen>
                             },
                           ),
                         );
-                      },
+                        },
+                      ),
                     ),
                   SliverToBoxAdapter(
                     child: SizedBox(

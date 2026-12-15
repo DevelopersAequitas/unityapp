@@ -213,9 +213,6 @@ class _SpeedNetworkingCallView extends StatelessWidget {
               }
               if (state is SpeedNetworkingWaitingRoom) {
                 return SpeedNetworkingWaitingView(
-                  attendeesCount: state.activeAttendeesCount,
-                  peersInMeetingsCount: state.peersInMeetingsCount,
-                  availablePeersCount: state.availablePeersCount,
                   isPaused: state.isPaused,
                   message: state.message,
                   onOpenBlockedPeers: () => _openBlockedPeers(context),
@@ -289,8 +286,6 @@ class _SpeedNetworkingCallView extends StatelessWidget {
               }
               if (state is SpeedNetworkingOnBreak) {
                 return SpeedNetworkingWaitingView(
-                  attendeesCount: 0,
-                  peersInMeetingsCount: 0,
                   message:
                       "We're looking for an available peer so you can continue building meaningful connections.",
                   onOpenBlockedPeers: () => _openBlockedPeers(context),

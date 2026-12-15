@@ -21,8 +21,13 @@ import '../widgets/profile_cover_picker.dart';
 
 class EditMediaPortfolioScreen extends StatefulWidget {
   final ProfileEntity profile;
+  final bool openUploadShortOnLoad;
 
-  const EditMediaPortfolioScreen({super.key, required this.profile});
+  const EditMediaPortfolioScreen({
+    super.key,
+    required this.profile,
+    this.openUploadShortOnLoad = false,
+  });
 
   @override
   State<EditMediaPortfolioScreen> createState() => _EditMediaPortfolioScreenState();
@@ -37,6 +42,11 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
     super.initState();
     _currentProfile = widget.profile;
     _profileEditBloc = context.read<ProfileEditBloc>();
+    if (widget.openUploadShortOnLoad) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pickAndUploadVideo();
+      });
+    }
   }
 
   @override

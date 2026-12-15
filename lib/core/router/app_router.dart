@@ -39,6 +39,7 @@ import '../../features/auth/presentation/screens/verify_otp_screen.dart';
 import '../../features/home/presentation/screens/create_post_screen.dart';
 import '../../features/home/domain/entities/timeline_item_entity.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/home/presentation/screens/timeline_widgets_preview_screen.dart';
 import '../../features/peers/presentation/screens/bookmarked_peers_screen.dart';
 import '../../features/peers/presentation/screens/connections_screen.dart';
 import '../../features/peers/presentation/screens/matches_screen.dart';
@@ -227,6 +228,7 @@ class AppRoutes {
   static const String register = '/register';
   static const String linkedInRegister = '/linkedin-register';
   static const String home = '/home';
+  static const String timelineWidgetsPreview = '/timeline-widgets-preview';
   static const String profile = '/profile';
   static const String followers = '/followers';
   static const String whoViewedMyProfile = '/who-viewed-my-profile';
@@ -634,6 +636,11 @@ class AppRouter {
         }
         return SmoothPageRoute.fade(
           builder: (_) => HomeScreen(highlightPostId: highlightPostId),
+          settings: settings,
+        );
+      case AppRoutes.timelineWidgetsPreview:
+        return SmoothPageRoute.fade(
+          builder: (_) => const TimelineWidgetsPreviewScreen(),
           settings: settings,
         );
       case AppRoutes.peers:
@@ -2545,11 +2552,17 @@ class AppRouter {
       case AppRoutes.editMediaPortfolio:
         return MaterialPageRoute(
           builder: (ctx) {
-            final profile =
-                settings.arguments as ProfileEntity? ??
+            final args = settings.arguments;
+            final profile = (args is Map
+                    ? args['profile'] as ProfileEntity?
+                    : args as ProfileEntity?) ??
                 ctx.read<ProfileBloc>().state.profile;
             if (profile != null) {
-              return EditMediaPortfolioScreen(profile: profile);
+              return EditMediaPortfolioScreen(
+                profile: profile,
+                openUploadShortOnLoad:
+                    args is Map && args['openUploadShort'] == true,
+              );
             }
             return const EditProfileOverviewScreen();
           },

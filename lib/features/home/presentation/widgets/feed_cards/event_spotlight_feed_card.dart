@@ -1,31 +1,26 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
 import 'package:unity_app/features/events/domain/entities/event_entity.dart';
 
-enum EventSpotlightScope { city, circle, global, speedCollab }
-
 /// Style 1: Community Spotlight Post format for Upcoming Events Spotlight.
 /// Uses the app's brand red-blue gradient for the primary action button.
 class EventSpotlightFeedCard extends StatelessWidget {
   final EventEntity? event;
-  final EventSpotlightScope scope;
   final String? title;
   final String? dateString;
   final String? locationString;
-  final int? attendeesCount;
   final VoidCallback? onViewDetails;
   final VoidCallback? onDismiss;
 
   const EventSpotlightFeedCard({
     super.key,
     this.event,
-    this.scope = EventSpotlightScope.city,
     this.title,
     this.dateString,
     this.locationString,
-    this.attendeesCount,
     this.onViewDetails,
     this.onDismiss,
   });
@@ -44,32 +39,6 @@ class EventSpotlightFeedCard extends StatelessWidget {
     'NOV',
     'DEC',
   ];
-
-  EventSpotlightScope get _resolvedScope {
-    if (scope == EventSpotlightScope.speedCollab) {
-      return EventSpotlightScope.speedCollab;
-    }
-    if (event != null) {
-      final type = event!.eventType.toLowerCase();
-      final cat = event!.eventCategory.toLowerCase();
-      final t = event!.title.toLowerCase();
-      if (t.contains('speed') ||
-          type.contains('speed') ||
-          cat.contains('speed')) {
-        return EventSpotlightScope.speedCollab;
-      }
-      if (type.contains('circle') || cat.contains('circle')) {
-        return EventSpotlightScope.circle;
-      }
-      if (type.contains('global') ||
-          cat.contains('global') ||
-          event!.mode.toLowerCase() == 'online') {
-        return EventSpotlightScope.global;
-      }
-      return EventSpotlightScope.city;
-    }
-    return scope;
-  }
 
   String get _resolvedTitle {
     if (title != null && title!.isNotEmpty) return title!;
@@ -93,22 +62,6 @@ class EventSpotlightFeedCard extends StatelessWidget {
     return '';
   }
 
-  String get _resolvedScopeLabel {
-    if (event?.eventCategory != null && event!.eventCategory.isNotEmpty) {
-      return event!.eventCategory;
-    }
-    switch (_resolvedScope) {
-      case EventSpotlightScope.city:
-        return 'City Networking Meetup';
-      case EventSpotlightScope.circle:
-        return 'Circle Exclusive Meetup';
-      case EventSpotlightScope.global:
-        return 'Global Virtual Summit';
-      case EventSpotlightScope.speedCollab:
-        return 'Speed Networking Event';
-    }
-  }
-
   String get _resolvedLocation {
     if (locationString != null && locationString!.isNotEmpty) {
       return locationString!;
@@ -121,17 +74,55 @@ class EventSpotlightFeedCard extends StatelessWidget {
       if (event!.circle?.name != null && event!.circle!.name.isNotEmpty) {
         return '${event!.circle!.name} · In-Person';
       }
+      if (event!.mode.toLowerCase() == 'in_person') return 'In-Person Meetup';
       if (event!.mode.isNotEmpty) return event!.mode;
     }
     return 'In-Person Meetup';
   }
 
-  int get _resolvedAttendees {
-    if (attendeesCount != null) return attendeesCount!;
-    if (event != null && event!.registeredCount > 0) {
-      return event!.registeredCount;
+  String? get _resolvedVenue {
+    final venue = event?.venueName?.trim();
+    return venue == null || venue.isEmpty ? null : venue;
+  }
+
+  String? get _resolvedCity {
+    final city = event?.cityName?.trim();
+    return city == null || city.isEmpty ? null : city;
+  }
+
+  String get _resolvedDateTime {
+    final displayParts = [event?.displayDate, event?.displayTime]
+        .whereType<String>()
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (displayParts.isNotEmpty) return displayParts.join(' · ');
+    if (dateString?.trim().isNotEmpty == true) return dateString!.trim();
+    if (event?.startAt != null) {
+      final start = event!.startAt!.toLocal();
+      final hour = start.hour % 12 == 0 ? 12 : start.hour % 12;
+      final minute = start.minute.toString().padLeft(2, '0');
+      final meridiem = start.hour >= 12 ? 'PM' : 'AM';
+      return '${start.day} ${_months[start.month - 1]} · $hour:$minute $meridiem';
     }
-    return 0;
+    return 'Date to be announced';
+  }
+
+  Widget _eventPhoto() {
+    final imageUrl = event?.imageUrl?.trim();
+    final fallback = Image.asset(
+      'assets/images/event-spotlight-default.png',
+      fit: BoxFit.cover,
+    );
+    if (imageUrl == null || imageUrl.isEmpty) return fallback;
+    return CachedNetworkImage(
+      imageUrl: imageUrl,
+      fit: BoxFit.cover,
+      fadeInDuration: Duration.zero,
+      useOldImageOnUrlChange: true,
+      placeholder: (_, _) => const ColoredBox(color: Color(0xFFE9EEF6)),
+      errorWidget: (_, _, _) => fallback,
+    );
   }
 
   void _handleView(BuildContext context) {
@@ -156,8 +147,9 @@ class EventSpotlightFeedCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryTextColor =
         isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryTextColor =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final secondaryTextColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Container(
       width: double.infinity,
@@ -182,247 +174,263 @@ class EventSpotlightFeedCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Top Eye-Catching Red-Blue Brand Gradient Accent Strip ──
-            Container(
-              height: 3,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/logo/logo-full.png',
+                    width: 142,
+                    height: 30,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.centerLeft,
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColor.secondaryBlue.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'UPCOMING EVENT',
+                      style: TextStyle(
+                        color: AppColor.secondaryBlue,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 174,
               width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: AppColor.brandGradient,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _eventPhoto(),
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      width: 58,
+                      height: 62,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _resolvedMonth.isNotEmpty
+                                ? _resolvedMonth
+                                : 'DATE',
+                            style: const TextStyle(
+                              color: AppColor.secondaryBlue,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          Text(
+                            _resolvedDay.isNotEmpty ? _resolvedDay : '—',
+                            style: const TextStyle(
+                              color: Color(0xFF14213D),
+                              fontSize: 23,
+                              fontWeight: FontWeight.w900,
+                              height: 1.05,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-          // ── Post Card Header (Event Spotlight) ──
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColor.secondaryBlue.withValues(alpha: 0.12),
-                ),
-                child: const Icon(
-                  Icons.event_available_rounded,
-                  color: AppColor.secondaryBlue,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Upcoming Event',
-                      style: AppTypography.titleSmall.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: primaryTextColor,
-                      ),
+                  Text(
+                    _resolvedTitle,
+                    style: AppTypography.titleMedium.copyWith(
+                      color: primaryTextColor,
+                      fontWeight: FontWeight.w800,
+                      height: 1.2,
                     ),
-                    Text(
-                      _resolvedScopeLabel,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: secondaryTextColor,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 10),
-
-          // ── Post Body Text ──
-          Text(
-            'Join upcoming meetings and events to connect and collaborate with fellow peers in person.',
-            style: TextStyle(
-              fontSize: 12.5,
-              color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-              height: 1.35,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // ── Inner Embedded Box (Date + Event Details) ──
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _handleView(context),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColor.darkSurfaceSubtle
-                      : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-                    width: 0.8,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                child: Row(
-                  children: [
-                    // Brand Gradient Date Block
-                    Container(
-                      width: 52,
-                      height: 52,
+                  const SizedBox(height: 12),
+                  if (_resolvedVenue != null) ...[
+                    _EventDetailRow(
+                      icon: Icons.location_on_outlined,
+                      label: 'VENUE',
+                      value: _resolvedVenue!,
+                      labelColor: secondaryTextColor,
+                      valueColor: primaryTextColor,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (_resolvedCity != null) ...[
+                    _EventDetailRow(
+                      icon: Icons.location_city_outlined,
+                      label: 'CITY',
+                      value: _resolvedCity!,
+                      labelColor: secondaryTextColor,
+                      valueColor: primaryTextColor,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (_resolvedVenue == null) ...[
+                    _EventDetailRow(
+                      icon: Icons.location_on_outlined,
+                      label: 'VENUE / LOCATION',
+                      value: _resolvedLocation,
+                      labelColor: secondaryTextColor,
+                      valueColor: primaryTextColor,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  _EventDetailRow(
+                    icon: Icons.schedule_rounded,
+                    label: 'DATE & TIME',
+                    value: _resolvedDateTime,
+                    labelColor: secondaryTextColor,
+                    valueColor: primaryTextColor,
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: AppColor.brandGradient,
                         borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF1D4ED8).withValues(alpha: 0.25),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
                       ),
-                      child: _resolvedDay.isNotEmpty
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  _resolvedMonth,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                                Text(
-                                  _resolvedDay,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : const Center(
-                              child: Icon(
-                                Icons.calendar_month_rounded,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => _handleView(context),
+                          borderRadius: BorderRadius.circular(10),
+                          child: const Center(
+                            child: Text(
+                              'View event',
+                              style: TextStyle(
                                 color: Colors.white,
-                                size: 24,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                    ),
-
-                    const SizedBox(width: 12),
-
-                    // Event Info
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _resolvedTitle,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: primaryTextColor,
-                              height: 1.3,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '📍 $_resolvedLocation',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: secondaryTextColor,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _resolvedAttendees > 0
-                                ? '👥 $_resolvedAttendees Peers attending'
-                                : '👥 Open for Registration',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColor.secondaryBlue,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 13,
-                      color: AppColor.secondaryBlue,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // ── Action Button with Brand Red-Blue Gradient ──
-          Container(
-            width: double.infinity,
-            height: 38,
-            decoration: BoxDecoration(
-              gradient: AppColor.brandGradient,
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF1D4ED8).withValues(alpha: 0.25),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => _handleView(context),
-                borderRadius: BorderRadius.circular(8),
-                child: const Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.calendar_month_rounded,
-                          color: Colors.white, size: 15),
-                      SizedBox(width: 6),
-                      Text(
-                        'View Event',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  ],
-),
-),
-);
+    );
+  }
+}
+
+class _EventDetailRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color labelColor;
+  final Color valueColor;
+
+  const _EventDetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.labelColor,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 18, color: AppColor.secondaryBlue),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: labelColor,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.55,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: TextStyle(
+                  color: valueColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Keeps the timeline event card mounted when it scrolls outside the viewport.
+class KeepAliveEventSpotlightFeedCard extends StatefulWidget {
+  final EventEntity event;
+
+  const KeepAliveEventSpotlightFeedCard({super.key, required this.event});
+
+  @override
+  State<KeepAliveEventSpotlightFeedCard> createState() =>
+      _KeepAliveEventSpotlightFeedCardState();
+}
+
+class _KeepAliveEventSpotlightFeedCardState
+    extends State<KeepAliveEventSpotlightFeedCard>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return EventSpotlightFeedCard(event: widget.event);
   }
 }
