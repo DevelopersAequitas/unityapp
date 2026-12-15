@@ -125,7 +125,6 @@ class TimelineFeedComposer {
     required List<TimelineItemEntity> posts,
     Set<String> dismissedCardKeys = const {},
     TimelineCardsConfig? config,
-    bool previewAllCards = false,
   }) {
     ProfileEntity? profile;
     try {
@@ -160,30 +159,6 @@ class TimelineFeedComposer {
       }
       upcomingEvents = eBloc.state.upcomingEvents;
     } catch (_) {}
-
-    // Keep the admin preview useful in DEV accounts without scheduled events.
-    // This sample is supplied only to preview the card; the real feed never
-    // receives synthetic event data.
-    if (previewAllCards && upcomingEvents.isEmpty) {
-      final previewStart = DateTime.now().add(const Duration(days: 7));
-      upcomingEvents = [
-        EventEntity(
-          eventId: 'preview_event_spotlight',
-          occurrenceId: 'preview_event_spotlight',
-          title: 'Preview: PeersGlobal community event',
-          description: 'Preview event for the upcoming event spotlight card.',
-          eventType: 'chapter_event',
-          eventCategory: 'Networking',
-          mode: 'in_person',
-          startAt: previewStart,
-          endAt: previewStart.add(const Duration(hours: 2)),
-          status: 'scheduled',
-          groupStatus: 'upcoming',
-          location: 'Your city',
-          registeredCount: 24,
-        ),
-      ];
-    }
 
     List<PeerEntity> peers = const [];
     try {
@@ -232,7 +207,6 @@ class TimelineFeedComposer {
       storeProducts: storeProducts,
       dismissedCardKeys: dismissedCardKeys,
       config: config,
-      previewAllCards: previewAllCards,
       currentUserIds: currentUserIds,
       pendingCircleJoinIds: pendingCircleJoinIds,
     );
@@ -251,11 +225,10 @@ class TimelineFeedComposer {
     List<StoreProductEntity> storeProducts = const [],
     Set<String> dismissedCardKeys = const {},
     TimelineCardsConfig? config,
-    bool previewAllCards = false,
     Set<String> currentUserIds = const {},
     Set<String> pendingCircleJoinIds = const {},
   }) {
-    if (posts.isEmpty && !previewAllCards) return const [];
+    if (posts.isEmpty) return const [];
 
     final effectiveConfig =
         config ?? TimelineCardsConfigService.instance.currentConfig;
@@ -1359,9 +1332,6 @@ class TimelineFeedComposer {
       (card) => !supportedTimelineWidgets.contains(card.type),
     );
 
-    if (previewAllCards) {
-      return candidateCards;
-    }
 
     // Keep each card's relative position stable if eligibility/data changes
     // while the feed is open. This prevents existing cards from jumping when

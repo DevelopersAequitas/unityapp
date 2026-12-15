@@ -1108,9 +1108,6 @@ class _HomeScreenState extends State<HomeScreen>
                       child: HomeTimelineHeader(
                         activeFilter: state.activeFilter,
                         onFilterTap: () {},
-                        onPreviewTap: () => Navigator.of(context).pushNamed(
-                          AppRoutes.timelineWidgetsPreview,
-                        ),
                       ),
                     ),
                   ),
