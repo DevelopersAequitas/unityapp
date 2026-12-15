@@ -42,7 +42,7 @@ class GenieCelebrationInfo {
       return '🎂 Happy Birthday, $mentionToken! Wishing you a wonderful year ahead filled with happiness, good health, and continued success! 🎉✨';
     }
     if (isWelcome) {
-      return '🎊 Welcome to Peers Global, $mentionToken! Wishing you great connections, collaborations, and continued success ahead! 🎉✨';
+      return '🎊 Welcome to Peers Global, $mentionToken! We are glad you are here. Looking forward to connecting, collaborating, and growing together! 🎉✨';
     }
     return '🎉 Happy Anniversary, $mentionToken! Wishing you many more years of happiness, growth, and great milestones ahead! ✨';
   }
@@ -64,7 +64,7 @@ class GenieCelebrationInfo {
       return '🎂 Happy Birthday, $targetName! Wishing you a fantastic year ahead filled with joy, good health, and great success! 🎉✨';
     }
     if (isWelcome) {
-      return '🎊 Welcome to Peers Global, $targetName! Wishing you great connections, collaborations, and continued success ahead! 🎉✨';
+      return '🎊 Welcome to Peers Global, $targetName! We are glad you are here. Looking forward to connecting, collaborating, and growing together! 🎉✨';
     }
     return '🎉 Happy Anniversary, $targetName! Wishing you continued happiness, growth, and many more wonderful milestones ahead! ✨';
   }

@@ -1,10 +1,10 @@
 # Android delivery with Shorebird (prod flavor).
 #
-#   push to `main`    -> shorebird release android   (new store build, AAB)
+#   push to `develop`    -> shorebird release android   (new store build, AAB)
 #   push to `patch-release` -> shorebird patch android     (code push to an existing release)
 #
 # Version rules (from pubspec.yaml `version:`):
-#   - main:  bump the version before merging. Shorebird refuses to create a
+#   - develop:  bump the version before merging. Shorebird refuses to create a
 #            second Android release for a version that already exists.
 #   - patch-release: keep the SAME version as the release you are patching. The patch
 #            targets exactly that release.
@@ -28,7 +28,7 @@ name: Shorebird Android
 
 on:
   push:
-    branches: [main, patch-release]
+    branches: [develop, patch-release]
   workflow_dispatch:
 
 # One delivery per branch at a time; never cancel a release or patch midway.
@@ -46,8 +46,8 @@ env:
 
 jobs:
   android:
-    name: ${{ github.ref_name == 'main' && 'Release' || 'Patch' }} Android (prod)
-    if: github.ref_name == 'main' || github.ref_name == 'patch-release'
+    name: ${{ github.ref_name == 'develop' && 'Release' || 'Patch' }} Android (prod)
+    if: github.ref_name == 'develop' || github.ref_name == 'patch-release'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -68,6 +68,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+
+      # Do not let a developer machine's absolute JDK path override the CI JDK.
+      - name: Use the CI Java installation
+        run: |
+          for config in android/gradle.properties "$HOME/.gradle/gradle.properties"; do
+            if [ -f "$config" ]; then
+              sed -i '/^[[:space:]]*org\.gradle\.java\.home[[:space:]]*=/d' "$config"
+            fi
+          done
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
 
       - name: Set up Shorebird
         uses: shorebirdtech/setup-shorebird@v1
@@ -128,7 +139,7 @@ jobs:
           echo "App version: $version"
 
       - name: Shorebird release
-        if: github.ref_name == 'main'
+        if: github.ref_name == 'develop'
         run: |
           shorebird release android \
             --flavor "$FLAVOR" \
@@ -145,7 +156,7 @@ jobs:
             --track=stable
 
       - name: Upload release AAB
-        if: github.ref_name == 'main'
+        if: github.ref_name == 'develop'
         uses: actions/upload-artifact@v5
         with:
           name: app-${{ env.FLAVOR }}-release-${{ steps.version.outputs.value }}
@@ -156,7 +167,7 @@ jobs:
       # Release name comes from play_store/release_name.txt; `{version}` is
       # replaced with the pubspec version. Falls back to a default name.
       - name: Read Play release details
-        if: github.ref_name == 'main' && env.HAS_PLAY_ACCOUNT == 'true'
+        if: github.ref_name == 'develop' && env.HAS_PLAY_ACCOUNT == 'true'
         id: play
         run: |
           name_file=play_store/release_name.txt
@@ -181,7 +192,7 @@ jobs:
       # Goes to the Production track with the release notes in
       # play_store/whatsnew/whatsnew-<locale> (e.g. whatsnew-en-US).
       - name: Upload to Google Play (production track)
-        if: github.ref_name == 'main' && env.HAS_PLAY_ACCOUNT == 'true'
+        if: github.ref_name == 'develop' && env.HAS_PLAY_ACCOUNT == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_CONFIG_JSON }}
