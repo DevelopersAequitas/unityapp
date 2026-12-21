@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="peers_widget_background">#FFFFFF</color>
+    <color name="peers_widget_border">#E2E8F0</color>
+    <color name="peers_widget_tile">#F1F5F9</color>
+    <color name="peers_widget_ripple">#331D4ED8</color>
+    <color name="peers_widget_text">#0F172A</color>
+    <color name="peers_widget_text_soft">#64748B</color>
+    <color name="peers_widget_icon_circle">#FFFFFF</color>
 </resources>

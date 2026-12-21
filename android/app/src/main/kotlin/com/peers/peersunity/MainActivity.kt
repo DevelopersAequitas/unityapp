@@ -16,12 +16,28 @@ class MainActivity : FlutterActivity() {
     private val STICKY_CHANNEL = "com.peers.peersunity/speed_collab_sticky_android"
     private val SHORTS_UPLOAD_CHANNEL = "com.peers.peersunity/shorts_upload_android"
     private val PIP_CHANNEL = "com.peers.peersunity/pip"
+    private val WIDGETS_CHANNEL = "com.peers.peersunity/home_widgets"
     private var pipChannel: MethodChannel? = null
     private var isPipEnabled: Boolean = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         PeersTalkService.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+
+        // Lets Home add a Peers widget to the home screen from inside the app.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGETS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "canPin" -> result.success(PeersWidgetPinner.canPin(applicationContext))
+                    "pin" -> result.success(
+                        PeersWidgetPinner.pin(
+                            applicationContext,
+                            call.argument<String>("widget") ?: ""
+                        )
+                    )
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, REFERRER_CHANNEL)
             .setMethodCallHandler { call, result ->

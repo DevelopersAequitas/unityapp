@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/app_navigation_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
@@ -56,7 +57,14 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   @override
   void initState() {
     super.initState();
-    _activeTab = widget.initialTabIndex.clamp(0, 4);
+    var start = widget.initialTabIndex;
+    if (widget.embedded) {
+      // Another screen asked for a sub tab before this tab was built.
+      start = PeersSubTabRequest.pending.value ?? start;
+      PeersSubTabRequest.pending.value = null;
+      PeersSubTabRequest.pending.addListener(_onSubTabRequested);
+    }
+    _activeTab = start.clamp(0, 4);
     _pageController = PageController(initialPage: _activeTab);
     _swipeLocked = _locksSwipe(_activeTab);
     _scrollController.addListener(_onScroll);
@@ -83,6 +91,14 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   }
 
   static bool _locksSwipe(int tab) => tab == 3 || tab == 4;
+
+  /// A request to open one sub tab while this tab is already built.
+  void _onSubTabRequested() {
+    final tab = PeersSubTabRequest.pending.value;
+    if (tab == null) return;
+    PeersSubTabRequest.pending.value = null;
+    _onTabSelected(tab.clamp(0, 4));
+  }
 
   void _selectTab(int index) {
     if (index == _activeTab) return;
@@ -157,6 +173,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     _scrollController.dispose();
     _pageController.dispose();
     _searchController.dispose();
+    PeersSubTabRequest.pending.removeListener(_onSubTabRequested);
     super.dispose();
   }
 

@@ -461,6 +461,12 @@ class AppEnvironment {
     });
   }
 
+  /// Business card link, the address inside a card's QR code. The web page
+  /// shows the card and opens the app when it is installed.
+  static String getCardDeepLink(String slug) {
+    return _buildDeepLinkUrl('/share', {'type': 'card', 'id': slug});
+  }
+
   /// 3. Circle Deep Link
   static String getCircleDeepLink(String circleId) {
     return _buildDeepLinkUrl('/share', {

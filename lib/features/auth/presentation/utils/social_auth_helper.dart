@@ -194,7 +194,7 @@ class SocialAuthHelper {
               email: account.email,
               firstName: firstName,
               lastName: lastName,
-              photoUrl: account.photoUrl,
+              photoUrl: authResponse.user?.avatarUrl,
               token: authResponse.token,
               serverAuthCode: serverAuthCode,
             );

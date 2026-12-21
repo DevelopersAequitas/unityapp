@@ -3,4 +3,21 @@
     <string name="facebook_app_id">1149324997500029</string>
     <string name="fb_login_protocol_scheme">fb1149324997500029</string>
     <string name="facebook_client_token">3a04a6596793f68e51158cd6082acaa4</string>
+    <string name="widget_scan_card">Scan Card</string>
+    <string name="widget_record_meeting">Record Meeting</string>
+    <string name="widget_todo">To-do list</string>
+    <string name="widget_near_me">Near Me</string>
+    <string name="widget_scan_card_label">Peers: Scan Card</string>
+    <string name="widget_record_meeting_label">Peers: Record Meeting</string>
+    <string name="widget_todo_label">Peers: To-do list</string>
+    <string name="widget_near_me_label">Peers: Near Me</string>
+    <string name="widget_scan_card_description">One tap to scan a QR code or a business card.</string>
+    <string name="widget_record_meeting_description">One tap to start recording a meeting.</string>
+    <string name="widget_todo_description">One tap to open your to-do list.</string>
+    <string name="widget_near_me_description">One tap to find peers near you.</string>
+    <string name="widget_scan_card_sub">Scan a QR or card</string>
+    <string name="widget_record_meeting_sub">Start recording</string>
+    <string name="widget_todo_sub">Open your list</string>
+    <string name="widget_near_me_sub">Find peers nearby</string>
+    <string name="widget_brand">Peers Global</string>
 </resources>

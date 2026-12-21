@@ -1,3 +1,17 @@
+import '../../features/activity_planner/presentation/screens/planner_search_screen.dart';
+import '../../features/activity_planner/presentation/templates/planner_template.dart';
+import '../../features/home/presentation/screens/home_widgets_screen.dart';
+import '../../features/planner_notes/presentation/screens/record_meeting_screen.dart';
+import '../../features/scan_card/domain/entities/business_card_entity.dart';
+import '../../features/scan_card/presentation/screens/card_detail_screen.dart';
+import '../../features/scan_card/presentation/screens/card_editor_screen.dart';
+import '../../features/scan_card/presentation/screens/card_preview_screen.dart';
+import '../../features/scan_card/presentation/screens/card_review_screen.dart';
+import '../../features/scan_card/presentation/screens/smart_connect_screen.dart';
+import '../../features/scan_card/presentation/screens/my_card_screen.dart';
+import '../../features/scan_card/presentation/bloc/smart_connect_cubit.dart';
+import '../../features/scan_card/presentation/screens/scan_card_screen.dart';
+import '../../features/activity_planner/presentation/utils/planner_launch_target.dart';
 import 'package:flutter/material.dart';
 import '../../features/leadership/presentation/screens/leadership_form2_screen.dart';
 import '../../features/leadership/presentation/screens/leadership_hub_screen.dart';
@@ -43,7 +57,6 @@ import '../../features/peers/presentation/screens/bookmarked_peers_screen.dart';
 import '../../features/peers/presentation/screens/connections_screen.dart';
 import '../../features/peers/presentation/screens/matches_screen.dart';
 import '../../features/peers/presentation/screens/my_peers_screen.dart';
-import '../../features/peers/presentation/screens/near_me_screen.dart';
 import '../../features/peers/presentation/screens/peer_requests_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../features/home/domain/usecases/toggle_post_like_usecase.dart';
@@ -145,6 +158,25 @@ import '../../features/highlights/presentation/screens/leadership_role_screen.da
 import '../../features/highlights/presentation/screens/partner_with_us_screen.dart';
 import '../../features/highlights/presentation/screens/register_visitor_screen.dart';
 import '../../features/highlights/presentation/screens/life_impact_screen.dart';
+import '../../features/planner_calendar/presentation/screens/planner_calendar_settings_screen.dart';
+import '../../features/planner_notes/domain/entities/planner_note_entity.dart';
+import '../../features/planner_notes/presentation/screens/planner_note_editor_screen.dart';
+import '../../features/activity_planner/domain/entities/planner_task_entity.dart';
+import '../../features/planner_goals/domain/entities/planner_goal_entity.dart';
+import '../../features/planner_goals/presentation/screens/planner_goal_detail_screen.dart';
+import '../../features/planner_goals/presentation/screens/planner_goal_editor_screen.dart';
+import '../../features/planner_goals/presentation/screens/planner_goal_review_screen.dart';
+import '../../features/planner_milestones/domain/entities/planner_milestone_entity.dart';
+import '../../features/planner_milestones/presentation/screens/planner_milestone_detail_screen.dart';
+import '../../features/planner_milestones/presentation/screens/planner_milestone_editor_screen.dart';
+import '../../features/planner_vision/domain/entities/vision_entities.dart';
+import '../../features/planner_vision/presentation/screens/vision_board_screen.dart';
+import '../../features/planner_vision/presentation/screens/vision_entries_screen.dart';
+import '../../features/planner_vision/presentation/screens/vision_form_screen.dart';
+import '../../features/planner_vision/presentation/screens/vision_guide_screen.dart';
+import '../../features/planner_vision/presentation/screens/vision_priority_screen.dart';
+import '../../features/activity_planner/presentation/screens/activity_planner_screen.dart';
+import '../../features/activity_planner/presentation/screens/planner_task_editor_screen.dart';
 import '../../features/menu/presentation/screens/event_gallery_screen.dart';
 import '../../features/menu/presentation/screens/tutorials_screen.dart';
 import '../../features/menu/presentation/screens/circulars_screen.dart';
@@ -178,7 +210,6 @@ import '../../features/events/presentation/screens/event_qr_ticket_screen.dart';
 import '../../features/highlights/presentation/screens/highlights_screen.dart';
 import '../../features/shorts/presentation/screens/shorts_screen.dart';
 import '../../features/home/domain/entities/brand_partner_entity.dart';
-import '../../features/qr/presentation/screens/peers_qr_screen.dart';
 import '../../features/store/domain/entities/store_order_entity.dart';
 import '../../features/store/presentation/screens/store_home_screen.dart';
 import '../../features/store/presentation/screens/product_list_screen.dart';
@@ -297,6 +328,42 @@ class AppRoutes {
   static const String welcomeCreative = '/welcome-creative';
   static const String badges = '/badges';
   static const String coinMilestones = '/milestones';
+  static const String scanCard = '/scan-card';
+  static const String recordMeeting = '/record-meeting';
+  static const String homeWidgets = '/home-widgets';
+  static const String scanCardScanner = '/scan-card/scan';
+  static const String scanCardReview = '/scan-card/review';
+  static const String scanCardPreview = '/scan-card/preview';
+  static const String scanCardEditor = '/scan-card/editor';
+  static const String scanCardMine = '/scan-card/mine';
+  static const String scanCardDetail = '/scan-card/detail';
+  static const String activityPlanner = '/activity-planner';
+  static const String plannerSearch = '/activity-planner/search';
+  static const String activityPlannerTaskEditor = '/activity-planner/task';
+  static const String activityPlannerNoteEditor = '/activity-planner/note';
+  static const String activityPlannerCalendarSettings =
+      '/activity-planner/calendar-settings';
+  static const String activityPlannerMilestoneEditor =
+      '/activity-planner/milestone';
+  static const String activityPlannerMilestoneDetail =
+      '/activity-planner/milestone-detail';
+  static const String activityPlannerGoalEditor = '/activity-planner/goal';
+  static const String activityPlannerGoalDetail =
+      '/activity-planner/goal-detail';
+  static const String activityPlannerGoalReview =
+      '/activity-planner/goal-review';
+  static const String activityPlannerVisionGuide =
+      '/activity-planner/vision-guide';
+  static const String activityPlannerVisionForm =
+      '/activity-planner/vision-form';
+  static const String activityPlannerVisionTimeline =
+      '/activity-planner/vision-timeline';
+  static const String activityPlannerVisionLessons =
+      '/activity-planner/vision-lessons';
+  static const String activityPlannerVisionBoard =
+      '/activity-planner/vision-board';
+  static const String activityPlannerVisionPriority =
+      '/activity-planner/vision-priority';
   static const String lifeImpact = '/life-impact';
   static const String impactScore = '/impact-score';
   static const String topCommunityBuilders = '/top-community-builders';
@@ -387,8 +454,13 @@ class AppRouteObserver extends RouteObserver<ModalRoute<void>> {
   bool isShowingEvent(String eventId, String occurrenceId) {
     final settings = _top?.settings;
     if (eventId.isEmpty) return settings?.name == AppRoutes.events;
-    if (!const {AppRoutes.eventDetail, '/event_detail', '/event_details', '/event-details'}
-        .contains(settings?.name)) return false;
+    if (!const {
+      AppRoutes.eventDetail,
+      '/event_detail',
+      '/event_details',
+      '/event-details',
+    }.contains(settings?.name))
+      return false;
     final args = settings?.arguments;
     if (args is String) return args == eventId && occurrenceId.isEmpty;
     if (args is EventEntity) {
@@ -666,8 +738,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.nearMe:
+        // Near Me lives inside the Peers screen as its last tab.
         return MaterialPageRoute(
-          builder: (_) => const NearMeScreen(),
+          builder: (_) => const MyPeersScreen(initialTabIndex: 4),
           settings: settings,
         );
       case AppRoutes.matches:
@@ -1608,8 +1681,8 @@ class AppRouter {
         final askId = (args['askId'] ?? '').toString();
         final title = (args['title'] ?? '').toString();
         final flowName = (args['flowName'] ?? 'Collaboration').toString();
-        final initialStance =
-            (args['initialStance'] ?? 'can_help_directly').toString();
+        final initialStance = (args['initialStance'] ?? 'can_help_directly')
+            .toString();
         final peer =
             args['peer'] as AskMatchPeerEntity? ??
             AskMatchPeerEntity(
@@ -2114,6 +2187,215 @@ class AppRouter {
           builder: (_) => const WelcomeCreativeTemplateScreen(),
           settings: settings,
         );
+      case AppRoutes.recordMeeting:
+        return MaterialPageRoute(
+          builder: (_) => const RecordMeetingScreen(),
+          settings: settings,
+        );
+      case AppRoutes.homeWidgets:
+        return MaterialPageRoute(
+          builder: (_) => const HomeWidgetsScreen(),
+          settings: settings,
+        );
+      case AppRoutes.scanCard:
+        return MaterialPageRoute(
+          builder: (_) => ScanCardScreen(
+            args: settings.arguments is ScanCardArgs
+                ? settings.arguments as ScanCardArgs
+                : const ScanCardArgs(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.scanCardScanner:
+        return MaterialPageRoute(
+          builder: (_) => const SmartConnectScreen(),
+          settings: settings,
+        );
+      case AppRoutes.scanCardReview:
+        return MaterialPageRoute(
+          builder: (_) => CardReviewScreen(
+            args: settings.arguments is CardReviewArgs
+                ? settings.arguments as CardReviewArgs
+                : const CardReviewArgs(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.scanCardPreview:
+        return MaterialPageRoute(
+          builder: (_) => CardPreviewScreen(
+            raw: settings.arguments is String
+                ? settings.arguments as String
+                : '',
+          ),
+          settings: settings,
+        );
+      case AppRoutes.scanCardEditor:
+        return MaterialPageRoute(
+          builder: (_) => CardEditorScreen(
+            args: settings.arguments is CardEditorArgs
+                ? settings.arguments as CardEditorArgs
+                : const CardEditorArgs(isMine: true),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.scanCardMine:
+      case AppRoutes.scanCardDetail:
+        final card = settings.arguments;
+        if (card is! BusinessCardEntity) {
+          return MaterialPageRoute(
+            builder: (_) => const ScanCardScreen(),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => settings.name == AppRoutes.scanCardMine
+              ? MyCardScreen(card: card)
+              : CardDetailScreen(card: card),
+          settings: settings,
+        );
+      case AppRoutes.plannerSearch:
+        return MaterialPageRoute(
+          builder: (_) => const PlannerSearchScreen(),
+          settings: settings,
+        );
+      case AppRoutes.activityPlanner:
+        return MaterialPageRoute(
+          builder: (_) => ActivityPlannerScreen(
+            target: settings.arguments is PlannerLaunchTarget
+                ? settings.arguments as PlannerLaunchTarget
+                : null,
+          ),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerNoteEditor:
+        return MaterialPageRoute(
+          builder: (_) => PlannerNoteEditorScreen(
+            note: settings.arguments is PlannerNoteEntity
+                ? settings.arguments as PlannerNoteEntity
+                : null,
+            template: settings.arguments is PlannerTemplate
+                ? settings.arguments as PlannerTemplate
+                : null,
+          ),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerMilestoneEditor:
+        return MaterialPageRoute(
+          builder: (_) => PlannerMilestoneEditorScreen(
+            args: settings.arguments is PlannerMilestoneEditorArgs
+                ? settings.arguments as PlannerMilestoneEditorArgs
+                : const PlannerMilestoneEditorArgs(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerMilestoneDetail:
+        final milestone = settings.arguments;
+        if (milestone is! PlannerMilestoneEntity) {
+          return MaterialPageRoute(
+            builder: (_) => const ActivityPlannerScreen(),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => PlannerMilestoneDetailScreen(milestone: milestone),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerGoalEditor:
+        return MaterialPageRoute(
+          builder: (_) => PlannerGoalEditorScreen(
+            args: settings.arguments is PlannerGoalEditorArgs
+                ? settings.arguments as PlannerGoalEditorArgs
+                : const PlannerGoalEditorArgs(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerGoalDetail:
+        final goal = settings.arguments;
+        if (goal is! PlannerGoalEntity) {
+          return MaterialPageRoute(
+            builder: (_) => const ActivityPlannerScreen(),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => PlannerGoalDetailScreen(goal: goal),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerGoalReview:
+        final reviewGoal = settings.arguments;
+        if (reviewGoal is! PlannerGoalEntity) {
+          return MaterialPageRoute(
+            builder: (_) => const ActivityPlannerScreen(),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => PlannerGoalReviewScreen(goal: reviewGoal),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerVisionGuide:
+        return MaterialPageRoute(
+          builder: (_) => const VisionGuideScreen(),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerVisionForm:
+        final form = settings.arguments;
+        if (form is! VisionFormArgs) {
+          return MaterialPageRoute(
+            builder: (_) => const ActivityPlannerScreen(),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute<bool>(
+          builder: (_) => VisionFormScreen(args: form),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerVisionTimeline:
+        return MaterialPageRoute(
+          builder: (_) =>
+              const VisionEntriesScreen(kind: VisionEntryKind.timeline),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerVisionLessons:
+        return MaterialPageRoute(
+          builder: (_) =>
+              const VisionEntriesScreen(kind: VisionEntryKind.lesson),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerVisionBoard:
+        return MaterialPageRoute(
+          builder: (_) => const VisionBoardScreen(),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerVisionPriority:
+        final priority = settings.arguments;
+        if (priority is! VisionPriorityEntity) {
+          return MaterialPageRoute(
+            builder: (_) => const ActivityPlannerScreen(),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => VisionPriorityScreen(priority: priority),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerCalendarSettings:
+        return MaterialPageRoute(
+          builder: (_) => const PlannerCalendarSettingsScreen(),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerTaskEditor:
+        return MaterialPageRoute(
+          builder: (_) => PlannerTaskEditorScreen(
+            task: settings.arguments is PlannerTaskEntity
+                ? settings.arguments as PlannerTaskEntity
+                : null,
+            template: settings.arguments is PlannerTemplate
+                ? settings.arguments as PlannerTemplate
+                : null,
+          ),
+          settings: settings,
+        );
       case AppRoutes.badges:
       case AppRoutes.coinMilestones:
       case '/my-badges':
@@ -2546,7 +2828,8 @@ class AppRouter {
         return MaterialPageRoute(
           builder: (ctx) {
             final args = settings.arguments;
-            final profile = (args is Map
+            final profile =
+                (args is Map
                     ? args['profile'] as ProfileEntity?
                     : args as ProfileEntity?) ??
                 ctx.read<ProfileBloc>().state.profile;
@@ -2856,15 +3139,20 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.qrCode:
-        int initialTab = 0;
+        // The old Peers QR screen is the Connect with People screen now: its
+        // scanner tab is the QR scanner, and its My QR tab is My cards.
+        int oldTab = 0;
         if (settings.arguments is int) {
-          initialTab = settings.arguments as int;
+          oldTab = settings.arguments as int;
         } else if (settings.arguments is Map) {
-          final map = settings.arguments as Map;
-          initialTab = map['tab'] as int? ?? 0;
+          oldTab = (settings.arguments as Map)['tab'] as int? ?? 0;
         }
         return MaterialPageRoute(
-          builder: (_) => PeersQrScreen(initialTabIndex: initialTab),
+          builder: (_) => ScanCardScreen(
+            args: oldTab == 1
+                ? const ScanCardArgs(tab: ScanCardArgs.mine)
+                : const ScanCardArgs(mode: SmartConnectMode.qr),
+          ),
           settings: settings,
         );
       case AppRoutes.storeHome:

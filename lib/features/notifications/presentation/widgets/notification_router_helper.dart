@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../home/presentation/screens/notification_post_screen.dart';
+import '../../../../core/services/app_navigation_service.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../business_deal/presentation/bloc/business_deals_event.dart';
@@ -1517,7 +1518,10 @@ class NotificationRouterHelper {
         safePush(AppRoutes.matches);
         return;
       } else if (normalizedDest == '/near-me') {
-        safePush(AppRoutes.nearMe);
+        final nav =
+            DeepLinkService.instance.navigatorKey.currentState ??
+            Navigator.maybeOf(context);
+        if (nav != null) AppNavigationService.instance.openNearMe(nav);
         return;
       } else if (normalizedDest == '/invite-contacts') {
         safePush(AppRoutes.inviteContacts);

@@ -42,6 +42,7 @@ class TimelineAuthorRow extends StatelessWidget {
     final designation = author?.designation;
     final companyName = author?.companyName;
     final category = author?.level4Category;
+    final city = author?.city?.trim() ?? '';
 
     final subLine = [
       if (designation != null && designation.isNotEmpty) designation,
@@ -100,11 +101,11 @@ class TimelineAuthorRow extends StatelessWidget {
                     : AppColor.primaryBlue.withValues(alpha: 0.1),
                 backgroundImage: (photoUrl != null && photoUrl.isNotEmpty)
                     ? (photoUrl.startsWith('http')
-                        ? NetworkImage(photoUrl)
-                        : AssetImage(photoUrl) as ImageProvider)
+                          ? NetworkImage(photoUrl)
+                          : AssetImage(photoUrl) as ImageProvider)
                     : (isGenie
-                        ? const AssetImage('assets/images/icon.png')
-                        : null),
+                          ? const AssetImage('assets/images/icon.png')
+                          : null),
                 child: (photoUrl == null || photoUrl.isEmpty) && !isGenie
                     ? Text(
                         initial,
@@ -167,6 +168,21 @@ class TimelineAuthorRow extends StatelessWidget {
                         ],
                       ],
                     ),
+
+                    // City, on its own line right under the name.
+                    if (city.isNotEmpty) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        city,
+                        style: TextStyle(
+                          color: secondaryTextColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
 
                     // Designation · Company
                     if (subLine.isNotEmpty) ...[

@@ -25,6 +25,10 @@ class RegStepMobile extends StatelessWidget {
   final VoidCallback? onToggleMode;
   final VoidCallback? onSkip;
 
+  /// The invite code. It arrives filled in from an invite link, and the
+  /// member can type or change it. Leave null to hide the field.
+  final TextEditingController? referralController;
+
   const RegStepMobile({
     super.key,
     required this.phoneController,
@@ -37,6 +41,7 @@ class RegStepMobile extends StatelessWidget {
     this.allowEmailSwitch = false,
     this.onToggleMode,
     this.onSkip,
+    this.referralController,
   });
 
   static String extractErrorMessage(Object error) {
@@ -344,6 +349,33 @@ class RegStepMobile extends StatelessWidget {
               ),
               child: Text(
                 isEmailMode ? 'Continue with  number' : 'Continue with email',
+              ),
+            ),
+          ),
+        ],
+        if (referralController != null) ...[
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: isDark ? AppColor.darkSurface : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDark ? AppColor.darkBorder : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: TextField(
+              controller: referralController,
+              textCapitalization: TextCapitalization.characters,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9_-]')),
+                LengthLimitingTextInputFormatter(24),
+              ],
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                hintText: 'Invite code (optional)',
+                icon: Icon(Icons.card_giftcard_outlined, size: 20),
               ),
             ),
           ),

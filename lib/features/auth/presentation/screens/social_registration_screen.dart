@@ -146,7 +146,10 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     } catch (_) {}
   }
 
-  Future<void> _persistSessionIfAvailable({String? phone}) async {
+  Future<void> _persistSessionIfAvailable({
+    String? phone,
+    String? avatarUrl,
+  }) async {
     try {
       final su = widget.socialUser;
       final token = su.token;
@@ -155,6 +158,10 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
         final localDataSource = AuthLocalDataSourceImpl(cacheStore: store);
         final cached = await localDataSource.getAuthData();
         final currentUser = cached.user;
+        final resolvedAvatar =
+            (avatarUrl != null && avatarUrl.trim().isNotEmpty)
+                ? avatarUrl.trim()
+                : (_remotePhotoUrl ?? currentUser?.avatarUrl);
         final user = UserModel(
           id: (currentUser?.id.isNotEmpty == true)
               ? currentUser!.id
@@ -172,7 +179,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
           lastName: _editedLastName.isNotEmpty
               ? _editedLastName
               : (currentUser?.lastName ?? su.lastName),
-          avatarUrl: _remotePhotoUrl ?? currentUser?.avatarUrl,
+          avatarUrl: resolvedAvatar,
           phone: phone ?? currentUser?.phone,
         );
         await localDataSource.saveAuthData(user: user, token: token);
@@ -557,9 +564,14 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
         final profileRemote = ProfileRemoteDataSourceImpl(
           dioClient: _remoteDataSource.dioClient,
         );
-        await profileRemote.updateProfile({
-          'profile_photo_file_id': fileId,
+        final updatedProfile = await profileRemote.updateProfile({
+          'profile_photo_id': fileId,
         });
+        final savedUrl = updatedProfile.profilePhotoUrl?.trim();
+        if (savedUrl != null && savedUrl.isNotEmpty) {
+          _remotePhotoUrl = savedUrl;
+          await _persistSessionIfAvailable(avatarUrl: savedUrl);
+        }
       } catch (e) {
         debugPrint('[SocialRegistrationScreen] photo upload error: $e');
         if (mounted) {

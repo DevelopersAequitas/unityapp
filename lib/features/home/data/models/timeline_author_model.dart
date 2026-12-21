@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/timeline_author_entity.dart';
 
@@ -42,6 +43,15 @@ class TimelineAuthorModel {
     }
     final s = val.toString().trim();
     return (s.isEmpty || s.toLowerCase() == 'null') ? null : s;
+  }
+
+  static String? _firstNestedCity(List<dynamic> maps) {
+    for (final m in maps) {
+      if (m is! Map) continue;
+      final c = _extractString(m['city']) ?? _extractString(m['city_name']);
+      if (c != null) return c;
+    }
+    return null;
   }
 
   factory TimelineAuthorModel.fromJson(Map<String, dynamic> json) {
@@ -92,11 +102,24 @@ class TimelineAuthorModel {
             ? _extractString((json['categories'] as List).first)
             : null);
 
+    // The feed sends `city` and `city_name`. The rest are older or nested
+    // shapes, kept so a city is never dropped when it is present somewhere.
+    final nested = [json['profile'], json['address'], json['business']];
     final resolvedCity =
         _extractString(json['city']) ??
         _extractString(json['city_name']) ??
+        _extractString(json['current_city']) ??
+        _extractString(json['business_city']) ??
         _extractString(json['location']) ??
-        _extractString(json['business_city']);
+        _firstNestedCity(nested);
+    if (kDebugMode && resolvedCity == null) {
+      // Shows in the console when a post arrives with no city at all, which
+      // means the server did not send it.
+      debugPrint(
+        '[TimelineAuthor] no city for "${json['display_name'] ?? json['id']}". '
+        'Keys: ${json.keys.toList()}',
+      );
+    }
 
     final bool isPro =
         json['is_pro'] == true ||

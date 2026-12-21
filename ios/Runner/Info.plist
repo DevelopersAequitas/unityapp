@@ -113,6 +113,10 @@
 	<key>UIRequiresFullScreen</key>
 	<true/>
 	<!-- Hardware & System Permissions (App Store Guidelines Compliant) -->
+	<key>NSCalendarsUsageDescription</key>
+	<string>Peers Global Unity reads your calendar so your meetings appear next to your tasks. Events stay on your device.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Peers Global Unity reads your calendar so your meetings appear next to your tasks. Events stay on your device.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Peers Global accesses your contacts to help you invite fellow entrepreneurs to your circle, share referral opportunities, and autofill contact details.</string>
 	<key>NSCameraUsageDescription</key>

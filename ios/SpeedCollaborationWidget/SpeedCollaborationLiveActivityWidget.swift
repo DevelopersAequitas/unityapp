@@ -223,10 +223,141 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
   }
 }
 
+// MARK: - Home screen widgets: Scan Card, Record Meeting, To-do list
+//
+// Each widget opens the app through a peersunity:// link, the same links the
+// app shortcuts and the Android widgets use. They show no live data, so they
+// never refresh. They live in this file so they are already part of the widget
+// extension target.
+
+struct PeersShortcutsEntry: TimelineEntry {
+  let date: Date
+}
+
+struct PeersShortcutsProvider: TimelineProvider {
+  func placeholder(in context: Context) -> PeersShortcutsEntry {
+    PeersShortcutsEntry(date: Date())
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (PeersShortcutsEntry) -> Void) {
+    completion(PeersShortcutsEntry(date: Date()))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<PeersShortcutsEntry>) -> Void) {
+    completion(Timeline(entries: [PeersShortcutsEntry(date: Date())], policy: .never))
+  }
+}
+
+// MARK: - One-tile home screen widgets (small)
+//
+// Scan Card, Record Meeting and To-do list, each as its own small widget. The
+// whole widget is one tap target, which is what the small size allows.
+
+struct PeersSingleTileView: View {
+  let symbol: String
+  let title: String
+  let subtitle: String
+  let link: String
+
+  var body: some View {
+    ZStack {
+      // The Peers Global logo, faint, in the middle behind everything.
+      Image("PeersLogo")
+        .resizable()
+        .scaledToFit()
+        .padding(16)
+        .opacity(0.12)
+      VStack(alignment: .leading, spacing: 0) {
+        // The icon on the left, the app name on the right.
+        HStack(alignment: .center) {
+          Image(systemName: symbol)
+            .font(.system(size: 16, weight: .regular))
+            .foregroundColor(Color(red: 0.114, green: 0.306, blue: 0.847))
+            .frame(width: 34, height: 34)
+            .background(Circle().fill(Color.primary.opacity(0.08)))
+          Spacer()
+        }
+        Spacer()
+        // The name and what it does, bottom left.
+        Text(title)
+          .font(.system(size: 15, weight: .semibold))
+          .foregroundColor(.primary)
+          .lineLimit(2)
+          .minimumScaleFactor(0.8)
+        Text(subtitle)
+          .font(.system(size: 12, weight: .regular))
+          .foregroundColor(.secondary)
+          .lineLimit(1)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+    .widgetURL(URL(string: link)!)
+  }
+}
+
+private func peersSingleConfiguration(
+  kind: String, symbol: String, title: String, subtitle: String, link: String,
+  description: String
+) -> some WidgetConfiguration {
+  StaticConfiguration(kind: kind, provider: PeersShortcutsProvider()) { _ in
+    if #available(iOS 17.0, *) {
+      PeersSingleTileView(symbol: symbol, title: title, subtitle: subtitle, link: link)
+        .containerBackground(Color(UIColor.systemBackground), for: .widget)
+    } else {
+      PeersSingleTileView(symbol: symbol, title: title, subtitle: subtitle, link: link)
+        .padding(12)
+        .background(Color(UIColor.systemBackground))
+    }
+  }
+  .configurationDisplayName(title)
+  .description(description)
+  .supportedFamilies([.systemSmall])
+}
+
+struct PeersScanCardWidget: Widget {
+  var body: some WidgetConfiguration {
+    peersSingleConfiguration(
+      kind: "PeersScanCardWidget", symbol: "qrcode.viewfinder", title: "Scan Card",
+      subtitle: "Scan a QR or card",
+      link: "peersunity://scan_card", description: "One tap to scan a QR code or a business card.")
+  }
+}
+
+struct PeersRecordMeetingWidget: Widget {
+  var body: some WidgetConfiguration {
+    peersSingleConfiguration(
+      kind: "PeersRecordMeetingWidget", symbol: "mic.fill", title: "Record Meeting",
+      subtitle: "Start recording",
+      link: "peersunity://record_meeting", description: "One tap to start recording a meeting.")
+  }
+}
+
+struct PeersTodoWidget: Widget {
+  var body: some WidgetConfiguration {
+    peersSingleConfiguration(
+      kind: "PeersTodoWidget", symbol: "checklist", title: "To-do list",
+      subtitle: "Open your list",
+      link: "peersunity://todo", description: "One tap to open your to-do list.")
+  }
+}
+
+struct PeersNearMeWidget: Widget {
+  var body: some WidgetConfiguration {
+    peersSingleConfiguration(
+      kind: "PeersNearMeWidget", symbol: "location.fill", title: "Near Me",
+      subtitle: "Find peers nearby",
+      link: "peersunity://near_me", description: "One tap to find peers near you.")
+  }
+}
+
 @available(iOS 16.1, *)
 @main
 struct SpeedCollaborationWidgetBundle: WidgetBundle {
   var body: some Widget {
     SpeedCollaborationLiveActivityWidget()
+    PeersScanCardWidget()
+    PeersRecordMeetingWidget()
+    PeersTodoWidget()
+    PeersNearMeWidget()
   }
 }
