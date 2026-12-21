@@ -18,6 +18,11 @@ class AppCacheKeys {
   AppCacheKeys._();
 
   static const String authToken = 'auth_token';
+
+  // Peers Activity calendar (stored in the session box, cleared on logout)
+  static const String plannerCalendarEnabled = 'planner_calendar_enabled';
+  static const String plannerCalendarSelected = 'planner_calendar_selected';
+  static const String plannerCalendarAsked = 'planner_calendar_asked';
   static const String authUser = 'auth_user';
   static const String lastActiveEmail = 'last_active_email';
   static const String lastSyncedAt = 'last_synced_at';

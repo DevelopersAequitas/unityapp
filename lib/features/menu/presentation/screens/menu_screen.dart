@@ -175,6 +175,14 @@ class _MenuScreenState extends State<MenuScreen> {
                       ),
                     ),
                     MenuItemTile(
+                      icon: Icons.contact_page_outlined,
+                      title: 'Scan Card',
+                      subtitle: 'Share your card, save others',
+                      iconColor: AppColor.primaryPink,
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.scanCard),
+                    ),
+                    MenuItemTile(
                       icon: Icons.analytics_outlined,
                       title: 'Activity Summary',
                       iconColor: AppColor.primaryPink,

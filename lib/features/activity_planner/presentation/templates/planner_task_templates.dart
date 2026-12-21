@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+import '../../domain/entities/planner_task_entity.dart';
+import 'planner_template.dart';
+
+/// Everyday jobs of a business owner or professional.
+const plannerTaskTemplates = <PlannerTemplate>[
+  PlannerTemplate(
+    kind: PlannerTemplateKind.task,
+    title: 'Follow up with a new connection',
+    chip: 'Follow-up',
+    hint: 'Message them while the meeting is fresh',
+    icon: Icons.handshake_outlined,
+    body:
+        'Send a short message, mention where we met and suggest a one-to-one.',
+    inDays: 1,
+    hour: 10,
+    reminders: [30],
+  ),
+  PlannerTemplate(
+    kind: PlannerTemplateKind.task,
+    title: 'Send proposal or quote',
+    chip: 'Send proposal',
+    hint: 'Get the offer in front of the client',
+    icon: Icons.description_outlined,
+    body: 'Confirm scope, price and timeline, then send for approval.',
+    priority: PlannerTaskPriority.high,
+    inDays: 2,
+    hour: 11,
+    reminders: [60],
+  ),
+  PlannerTemplate(
+    kind: PlannerTemplateKind.task,
+    title: 'Chase an unpaid invoice',
+    chip: 'Chase invoice',
+    hint: 'Polite reminder with the invoice attached',
+    icon: Icons.receipt_long_outlined,
+    body: 'Share the invoice again and ask for a payment date.',
+    priority: PlannerTaskPriority.high,
+    inDays: 1,
+    hour: 11,
+    reminders: [60],
+  ),
+  PlannerTemplate(
+    kind: PlannerTemplateKind.task,
+    title: 'Prepare for tomorrow\'s meeting',
+    chip: 'Meeting prep',
+    hint: 'Agenda, numbers and questions ready tonight',
+    icon: Icons.event_note_outlined,
+    body: 'Read the last notes, set the agenda and list what I need to ask.',
+    hour: 18,
+    reminders: [0],
+  ),
+  PlannerTemplate(
+    kind: PlannerTemplateKind.task,
+    title: 'Ask a happy customer for a referral',
+    chip: 'Ask for referral',
+    hint: 'Name one person who could use your service',
+    icon: Icons.group_add_outlined,
+    body: 'Thank them and ask who else could benefit from my work.',
+    inDays: 3,
+  ),
+  PlannerTemplate(
+    kind: PlannerTemplateKind.task,
+    title: 'Send a thank-you after a meeting',
+    chip: 'Thank-you',
+    hint: 'A short note keeps the relationship warm',
+    icon: Icons.favorite_border,
+    body: 'Thank them, recap what we agreed and confirm the next step.',
+    inDays: 1,
+  ),
+  PlannerTemplate(
+    kind: PlannerTemplateKind.task,
+    title: 'Weekly review',
+    chip: 'Weekly review',
+    hint: 'What worked, what slipped, what is next',
+    icon: Icons.fact_check_outlined,
+    body: 'Review deals, collections and follow-ups, then plan next week.',
+    priority: PlannerTaskPriority.low,
+    inDays: 5,
+    hour: 17,
+    reminders: [30],
+  ),
+];

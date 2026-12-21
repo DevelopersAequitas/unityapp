@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/hive_cache_store.dart';
+import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/datasources/location_remote_datasource.dart';
 import '../../../../core/models/city_entity.dart';
@@ -43,6 +45,7 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
   final _emailController = TextEditingController();
   final _otpController = TextEditingController();
   final _cityController = TextEditingController();
+  final _referralController = TextEditingController();
 
   String _countryCode = '+91';
   String? _selectedDob;
@@ -67,7 +70,42 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
       LocationRemoteDataSourceImpl(dioClient: _remoteDataSource.dioClient);
 
   @override
+  void initState() {
+    super.initState();
+    _loadReferralCode();
+  }
+
+  /// Fills the invite code from the link that brought the member here, or from
+  /// the one saved when they opened it. They can still type or change it.
+  Future<void> _loadReferralCode() async {
+    final queued = DeepLinkService.instance.queuedReferralCode;
+    if (queued != null && queued.trim().isNotEmpty) {
+      _referralController.text = queued.trim().toUpperCase();
+      return;
+    }
+    try {
+      final store = HiveCacheStore();
+      final code =
+          await store.get<String>(
+            AppCacheBoxes.authBox,
+            'pending_referral_code',
+          ) ??
+          await store.get<String>(
+            AppCacheBoxes.authBox,
+            'pending_event_referral_code',
+          );
+      if (code != null &&
+          code.trim().isNotEmpty &&
+          mounted &&
+          _referralController.text.trim().isEmpty) {
+        _referralController.text = code.trim().toUpperCase();
+      }
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
+    _referralController.dispose();
     _cooldownTimer?.cancel();
     _firstNameController.dispose();
     _lastNameController.dispose();
@@ -269,6 +307,9 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
         phoneVerificationToken: isEmailMode ? null : _phoneVerificationToken,
         emailVerificationToken: isEmailMode ? _emailVerificationToken : null,
         profilePhotoId: null,
+        referralCode: _referralController.text.trim().isEmpty
+            ? null
+            : _referralController.text.trim(),
       );
 
       final authResponse = await _remoteDataSource.register(requestModel);
@@ -410,7 +451,7 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
       final profileRemote =
           ProfileRemoteDataSourceImpl(dioClient: _remoteDataSource.dioClient);
       await profileRemote.updateProfile({
-        'profile_photo_file_id': fileId,
+        'profile_photo_id': fileId,
       });
 
       if (!mounted) return;
@@ -524,6 +565,7 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
                           countryCode: _countryCode,
                           mode: _contactMode,
                           allowEmailSwitch: true,
+                          referralController: _referralController,
                           onToggleMode: () => setState(() {
                             _contactMode = _contactMode == RegContactMode.phone
                                 ? RegContactMode.email

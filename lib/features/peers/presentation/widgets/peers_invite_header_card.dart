@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/app_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,7 +9,6 @@ import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
-import '../../../qr/presentation/screens/peers_qr_screen.dart';
 import '../../../referrals/presentation/screens/invite_contacts_screen.dart';
 import '../../../../core/models/referral_campaign_config.dart';
 
@@ -247,7 +247,9 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColor.primaryBlue.withValues(alpha: 0.25),
+                              color: AppColor.primaryBlue.withValues(
+                                alpha: 0.25,
+                              ),
                               blurRadius: 4,
                               offset: const Offset(0, 1),
                             ),
@@ -436,12 +438,10 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
                     iconColor: isDark ? Colors.white : Colors.black87,
                     tooltip: 'Open QR Screen',
                     onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              const PeersQrScreen(initialTabIndex: 1),
-                        ),
-                      );
+                      // Opens My cards, where the Peers Global card is first.
+                      Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.qrCode, arguments: 1);
                     },
                   ),
                 ],

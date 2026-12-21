@@ -91,6 +91,8 @@ import '../../features/milestones/data/repositories_impl/milestone_repository_im
 import '../../features/milestones/domain/repositories/milestone_repository.dart';
 import '../../features/milestones/domain/usecases/get_latest_milestone_usecase.dart';
 import '../../features/milestones/domain/usecases/get_milestone_history_usecase.dart';
+import 'planner_dependencies.dart';
+import 'scan_card_dependencies.dart';
 import '../../features/highlights/data/datasources/leadership_certification_remote_datasource.dart';
 import '../../features/highlights/data/repositories_impl/leadership_certification_repository_impl.dart';
 import '../../features/highlights/domain/repositories/leadership_certification_repository.dart';
@@ -228,6 +230,7 @@ import '../../features/leaderboard/domain/repositories/leaderboard_repository.da
 import '../../features/leaderboard/domain/usecases/get_coins_leaderboard_usecase.dart';
 import '../../features/leaderboard/domain/usecases/get_impacts_leaderboard_usecase.dart';
 import '../../core/services/contacts_sync_service.dart';
+import '../../core/services/app_shortcuts_service.dart';
 import '../../core/services/deep_link_service.dart';
 import '../../core/services/location_sync_service.dart';
 import '../../core/services/network_connectivity_service.dart';
@@ -628,6 +631,8 @@ class AppDependencies {
   final MilestoneRepository milestoneRepository;
   final GetLatestMilestoneUseCase getLatestMilestoneUseCase;
   final GetMilestoneHistoryUseCase getMilestoneHistoryUseCase;
+  final PlannerDependencies planner;
+  final ScanCardDependencies scanCard;
   final LeadershipCertificationRepository leadershipCertificationRepository;
   final GetLeadershipCertificationQuestionsUseCase
   getLeadershipCertificationQuestionsUseCase;
@@ -1106,6 +1111,8 @@ class AppDependencies {
     required this.milestoneRepository,
     required this.getLatestMilestoneUseCase,
     required this.getMilestoneHistoryUseCase,
+    required this.planner,
+    required this.scanCard,
     required this.leadershipCertificationRepository,
     required this.getLeadershipCertificationQuestionsUseCase,
     required this.getLeadershipCertificationSubmissionsUseCase,
@@ -1251,6 +1258,7 @@ class AppDependencies {
     // Initialize deep linking service, local notification service, network listener, and Shorebird updater
     await Future.wait([
       DeepLinkService.instance.init(),
+      AppShortcutsService.instance.init(),
       LocalNotificationService.instance.init(),
       NetworkConnectivityService.instance.init(),
       ShorebirdUpdateService.instance.initialize(autoCheckAndDownload: true),
@@ -1547,6 +1555,10 @@ class AppDependencies {
     final getMilestoneHistoryUseCase = GetMilestoneHistoryUseCase(
       milestoneRepository,
     );
+
+    // Peers Activity planner (Today, Tasks)
+    final planner = PlannerDependencies.create(dioClient, cacheStore);
+    final scanCard = ScanCardDependencies.create(dioClient);
 
     // Certifications Data Sources & Repositories
     final leadershipCertificationRemoteDataSource =
@@ -2526,6 +2538,8 @@ class AppDependencies {
       milestoneRepository: milestoneRepository,
       getLatestMilestoneUseCase: getLatestMilestoneUseCase,
       getMilestoneHistoryUseCase: getMilestoneHistoryUseCase,
+      planner: planner,
+      scanCard: scanCard,
       leadershipCertificationRepository: leadershipCertificationRepository,
       getLeadershipCertificationQuestionsUseCase:
           getLeadershipCertificationQuestionsUseCase,

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Color;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'push_notification_service.dart';
 
 /// Deterministic 32-bit FNV-1a hash for mapping a backend recall_key/dedupe_key
@@ -518,6 +519,77 @@ class LocalNotificationService {
         '[LocalNotificationService] Error cancelling live sticky notification: $e',
       );
     }
+  }
+
+  static const String _reminderChannelId = 'peers_planner_reminders';
+
+  /// Alerts waiting to fire, so a caller can find and remove its own.
+  Future<List<PendingNotificationRequest>> pendingNotifications() async {
+    await init(requestPermissions: false);
+    return _localNotifications.pendingNotificationRequests();
+  }
+
+  Future<void> cancelById(int id) async {
+    await init(requestPermissions: false);
+    await _localNotifications.cancel(id: id);
+  }
+
+  /// Shows a notification at [at] (device time), even if the app is closed.
+  /// It is exact when the phone allows exact alarms and within a few minutes
+  /// otherwise. Asks for notification permission the first time.
+  Future<void> scheduleAt({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    required Map<String, dynamic> payload,
+  }) async {
+    await init(requestPermissions: true);
+    final android = _localNotifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    var exact = false;
+    if (android != null) {
+      await android.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _reminderChannelId,
+          'Peers Activity reminders',
+          description: 'Alerts for tasks, notes and milestones you set',
+          importance: Importance.high,
+        ),
+      );
+      exact = await android.canScheduleExactNotifications() ?? false;
+    }
+    const darwin = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+    );
+    await _localNotifications.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _reminderChannelId,
+          'Peers Activity reminders',
+          channelDescription: 'Alerts for tasks, notes and milestones you set',
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          icon: '@mipmap/ic_launcher',
+        ),
+        iOS: darwin,
+        macOS: darwin,
+      ),
+      androidScheduleMode: exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: jsonEncode(payload),
+    );
   }
 
   /// Callback when user taps on the native system notification banner

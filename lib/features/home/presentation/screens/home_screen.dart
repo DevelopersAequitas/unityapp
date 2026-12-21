@@ -23,6 +23,8 @@ import '../../../events/domain/entities/event_entity.dart';
 import '../../../events/presentation/bloc/events_bloc.dart';
 import '../../../events/presentation/bloc/events_state.dart';
 import '../../../events/presentation/widgets/speed_networking_banner_card.dart';
+import '../widgets/home_add_widget_card.dart';
+import '../widgets/home_tools_section.dart';
 import '../../../highlights/presentation/bloc/highlights_bloc.dart';
 import '../../../highlights/presentation/bloc/highlights_event.dart';
 import '../../../highlights/presentation/bloc/highlights_state.dart';
@@ -80,6 +82,8 @@ import '../../../ai_chatbot/presentation/widgets/ai_chatbot_home_banner.dart';
 import '../../../maintenance/presentation/widgets/scheduled_maintenance_banner.dart';
 import '../../../maintenance/services/maintenance_service.dart';
 import '../../../notifications/presentation/bloc/notifications_bloc.dart';
+import '../../../chat/presentation/bloc/chat_list/chat_list_bloc.dart';
+import '../../../chat/presentation/bloc/chat_list/chat_list_event.dart';
 import '../../../notifications/presentation/bloc/notifications_event.dart';
 import '../../../speed_networking/services/speed_collaboration_live_notification_service.dart';
 
@@ -237,6 +241,9 @@ class _HomeScreenState extends State<HomeScreen>
     if (peersBloc.state.allPeers.isEmpty) {
       peersBloc.add(const PeersFetchRequested());
     }
+    // The chat badge in the app bar needs the unread count from the start, not
+    // only after the Messages screen has been opened once.
+    context.read<ChatListBloc>().add(const RefreshChatListEvent());
 
     _loadReferralConfig();
     WidgetsBinding.instance.addObserver(this);
@@ -445,6 +452,7 @@ class _HomeScreenState extends State<HomeScreen>
         context.read<NotificationsBloc>().add(
           const NotificationsRefreshRequested(),
         );
+        context.read<ChatListBloc>().add(const RefreshChatListEvent());
         try {
           context.read<AutoPayBloc>().add(
             const AutoPayLoadRequested(silent: true),
@@ -709,6 +717,7 @@ class _HomeScreenState extends State<HomeScreen>
     int tabIndex, {
     String? searchQuery,
     int? circlesSubTab,
+    int? peersSubTab,
   }) {
     if (tabIndex == 1 && searchQuery != null && searchQuery.trim().isNotEmpty) {
       // The Peers tab inside Home has no app bar (so no search box), so a
@@ -719,6 +728,9 @@ class _HomeScreenState extends State<HomeScreen>
         arguments: {'searchQuery': searchQuery},
       );
       return;
+    }
+    if (tabIndex == 1 && peersSubTab != null) {
+      PeersSubTabRequest.pending.value = peersSubTab;
     }
     _onTabSelected(tabIndex);
     if (tabIndex == 3 && circlesSubTab != null) {
@@ -1047,6 +1059,18 @@ class _HomeScreenState extends State<HomeScreen>
                     child: Padding(
                       padding: EdgeInsets.only(top: 12, bottom: 12),
                       child: HomeMetricCards(),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(14, 0, 14, 12),
+                      child: HomeToolsSection(),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(14, 0, 14, 12),
+                      child: HomeAddWidgetCard(),
                     ),
                   ),
                   const SliverToBoxAdapter(child: AiChatbotHomeBanner()),

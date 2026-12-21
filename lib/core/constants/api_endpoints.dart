@@ -72,6 +72,7 @@ class ApiEndpoints {
       '/ai/execute/profile_image_verifier';
   static const String aiSuggestBusinessCategory =
       '/ai/execute/suggest_business_category';
+  static const String aiSummarizeNote = '/ai/execute/summarize_note';
   static const String aiChatbotConfig = '/ai/chatbot/config';
   static const String aiChatbotMessage = '/ai/chatbot/message';
   static const String aiChatbotExecute = '/ai/execute/peers_chatbot';
@@ -485,6 +486,70 @@ class ApiEndpoints {
   static const String rewardsStore = '/rewards/store/items';
   static const String industryInsights = '/insights/industry';
   static const String dailySummary = '/activities/daily-summary';
+
+  // Scan Card: the member's own cards, cards saved from others, public lookup
+  static const String cards = '/cards';
+  static String card(String id) => '/cards/$id';
+  static const String savedCards = '/cards/saved';
+  static String savedCard(String id) => '/cards/saved/$id';
+  static String publicCard(String slug) => '/cards/public/$slug';
+
+  /// PG Genie flow that reads a business card photo.
+  static const String aiScanBusinessCard = '/ai/execute/scan_business_card';
+
+  // Peers Activity planner (Today, Tasks)
+  static const String plannerToday = '/planner/today';
+  static const String plannerTasks = '/planner/tasks';
+  static String plannerTask(String id) => '/planner/tasks/$id';
+  static String plannerTaskStatus(String id) => '/planner/tasks/$id/status';
+  static String plannerTaskSnooze(String id) => '/planner/tasks/$id/snooze';
+  static String plannerTaskReschedule(String id) =>
+      '/planner/tasks/$id/reschedule';
+
+  // Peers Activity planner (Notes)
+  static const String plannerNotes = '/planner/notes';
+  static String plannerNote(String id) => '/planner/notes/$id';
+  static String plannerNoteActionItemTask(String noteId, String itemId) =>
+      '/planner/notes/$noteId/action-items/$itemId/task';
+
+  // Peers Activity planner (Calendar)
+  static const String plannerCalendar = '/planner/calendar';
+  // Milestones
+  static const String plannerMilestones = '/planner/milestones';
+  static String plannerMilestone(String id) => '/planner/milestones/$id';
+  static String plannerMilestoneAchieve(String id) =>
+      '/planner/milestones/$id/achieve';
+  static String plannerMilestoneReschedule(String id) =>
+      '/planner/milestones/$id/reschedule';
+  static String plannerMilestoneTasks(String id) =>
+      '/planner/milestones/$id/tasks';
+  // Goals
+  static const String plannerGoals = '/planner/goals';
+  static String plannerGoal(String id) => '/planner/goals/$id';
+  static String plannerGoalCheckIns(String id) =>
+      '/planner/goals/$id/check-ins';
+  static String plannerGoalCheckInMatch(String id, String checkInId) =>
+      '/planner/goals/$id/check-ins/$checkInId/match';
+  static String plannerGoalReviews(String id) => '/planner/goals/$id/reviews';
+  static String plannerGoalAchievement(String id) =>
+      '/planner/goals/$id/achievement';
+  static const String plannerCheckIns = '/planner/check-ins';
+  // Vision (guided plan)
+  static const String plannerVisionOverview = '/planner/vision/overview';
+  static const String plannerVisionBoard = '/planner/vision/board';
+  static const String plannerVisionProfile = '/planner/vision/profile';
+  static const String plannerVisionTimeline = '/planner/vision/timeline';
+  static String plannerVisionTimelineEntry(String id) =>
+      '/planner/vision/timeline/$id';
+  static const String plannerVisionLessons = '/planner/vision/lessons';
+  static String plannerVisionLesson(String id) => '/planner/vision/lessons/$id';
+  static const String plannerVisionIdeas = '/planner/vision/ideas';
+  static String plannerVisionIdea(String id) => '/planner/vision/ideas/$id';
+  static const String plannerVisionPriorities = '/planner/vision/priorities';
+  static String plannerVisionPriority(String id) =>
+      '/planner/vision/priorities/$id';
+  static String plannerVisionPriorityTask(String id) =>
+      '/planner/vision/priorities/$id/next-action/task';
   static const String myGlobalPeerCertificate = '/my/global-peer-certificate';
   static const String regenerateGlobalPeerCertificate =
       '/my/global-peer-certificate/regenerate';

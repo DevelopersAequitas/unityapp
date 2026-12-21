@@ -212,6 +212,7 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
                           myProfile.companyName ?? rawPost.author?.companyName,
                       level4Category: myProfile.mainBusinessCategory ??
                           rawPost.author?.level4Category,
+                      city: rawPost.author?.city ?? myProfile.city?.name,
                     ),
                   )
                 : rawPost;

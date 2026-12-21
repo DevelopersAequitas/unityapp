@@ -5,10 +5,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cache/app_cache_keys.dart';
 import '../cache/hive_cache_store.dart';
 import '../constants/api_endpoints.dart';
+import '../constants/app_environment.dart';
 import '../network/dio_client.dart';
 import '../router/app_router.dart';
+import 'app_navigation_service.dart';
 import '../../features/auth/data/models/referral_validation_model.dart';
 import '../../features/auth/domain/entities/user_entity.dart';
+import '../../features/scan_card/domain/utils/card_link.dart';
+import '../../features/scan_card/domain/utils/card_vcard.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/utils/google_auth_helper.dart';
@@ -308,6 +312,11 @@ class DeepLinkService with WidgetsBindingObserver {
     } catch (_) {}
     return true;
   }
+
+  /// Opens a link from inside the app, such as an app shortcut. It goes the
+  /// same way as a link from outside: it waits if the app is not ready or the
+  /// member is not signed in yet.
+  void openUri(Uri uri) => _handleIncomingPlatformUri(uri);
 
   void _handleIncomingPlatformUri(Uri uri) {
     if (!_isValidDeepLinkUri(uri)) return;
@@ -857,6 +866,47 @@ class DeepLinkService with WidgetsBindingObserver {
         });
         break;
 
+      // Home screen shortcuts and widgets: peersunity://record_meeting and
+      // peersunity://todo.
+      case 'record_meeting':
+      case 'meeting_recorder':
+        safePush(AppRoutes.recordMeeting);
+        break;
+
+      case 'todo':
+      case 'todo_list':
+      case 'to_do':
+      case 'peers_activity':
+      case 'activity_planner':
+        safePush(AppRoutes.activityPlanner);
+        break;
+
+      case 'card':
+      case 'c':
+      case 'business_card':
+      case 'scan_card':
+        if (cleanId == null || cleanId.isEmpty) {
+          // Only one scanner at a time: a second Scan Card screen would fight
+          // the first for the camera. Any Scan Card screen already on top is
+          // replaced by a fresh one.
+          try {
+            final nav = navigatorKey.currentState ??
+                (navContext.mounted ? Navigator.of(navContext) : null);
+            nav?.pushNamedAndRemoveUntil(
+              AppRoutes.scanCard,
+              (route) => route.settings.name != AppRoutes.scanCard,
+            );
+          } catch (e) {
+            debugPrint('[DeepLinkService] Navigation error for scan card: $e');
+          }
+        } else {
+          safePush(
+            AppRoutes.scanCardPreview,
+            arguments: AppEnvironment.getCardDeepLink(cleanId),
+          );
+        }
+        break;
+
       case 'peer_profile':
       case 'member_profile':
       case 'peer':
@@ -916,7 +966,14 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'near_me':
       case 'nearme':
       case 'nearby':
-        safePush(AppRoutes.nearMe);
+        // Near Me is a sub tab of the Peers tab in Home, not its own screen.
+        try {
+          final nav = navigatorKey.currentState ??
+              (navContext.mounted ? Navigator.of(navContext) : null);
+          if (nav != null) AppNavigationService.instance.openNearMe(nav);
+        } catch (e) {
+          debugPrint('[DeepLinkService] Navigation error for near me: $e');
+        }
         break;
 
       case 'connections':
@@ -1781,6 +1838,15 @@ class DeepLinkService with WidgetsBindingObserver {
     if (trimmed.isEmpty) return;
 
     debugPrint('[DeepLinkService] handleScannedContent: $trimmed');
+
+    // A business card: a Peers card link or a vCard QR. It opens a preview
+    // where the member chooses to save it.
+    if (CardLink.slugFrom(trimmed) != null || CardVCard.looksLike(trimmed)) {
+      final nav = navigatorKey.currentState ??
+          (context.mounted ? Navigator.of(context) : null);
+      nav?.pushNamed(AppRoutes.scanCardPreview, arguments: trimmed);
+      return;
+    }
 
     // 1. Normalize candidates
     String candidate = trimmed;

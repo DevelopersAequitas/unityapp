@@ -1,3 +1,4 @@
+import '../../features/activity_planner/presentation/utils/planner_launch_target.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -17,6 +18,8 @@ import '../constants/api_endpoints.dart';
 import '../network/dio_client.dart';
 import 'deep_link_service.dart';
 import 'local_notification_service.dart';
+import '../../features/chat/presentation/bloc/chat_list/chat_list_bloc.dart';
+import '../../features/chat/presentation/bloc/chat_list/chat_list_event.dart';
 import '../../features/notifications/domain/entities/notification_entity.dart';
 import '../../features/notifications/presentation/bloc/notifications_bloc.dart';
 import '../../features/notifications/presentation/bloc/notifications_event.dart';
@@ -33,7 +36,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
   } catch (_) {}
-  debugPrint('[PushNotificationService] Background message received: ${message.messageId}');
+  debugPrint(
+    '[PushNotificationService] Background message received: ${message.messageId}',
+  );
   try {
     if (message.data['type'] == 'notification_recall') {
       final recallKey = (message.data['recall_key'] ?? '').toString().trim();
@@ -52,7 +57,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       );
     }
   } catch (e) {
-    debugPrint('[PushNotificationService] Background live collab handler note: $e');
+    debugPrint(
+      '[PushNotificationService] Background live collab handler note: $e',
+    );
   }
 }
 
@@ -132,7 +139,9 @@ class PushNotificationService {
       );
 
       if (authToken == null || authToken.trim().isEmpty) {
-        debugPrint('[PushNotificationService] User not logged in, skipping token backend registration');
+        debugPrint(
+          '[PushNotificationService] User not logged in, skipping token backend registration',
+        );
         return;
       }
 
@@ -141,7 +150,9 @@ class PushNotificationService {
           _lastSyncedAuthToken == authToken &&
           _lastSyncTime != null &&
           now.difference(_lastSyncTime!).inMilliseconds < 3000) {
-        debugPrint('[PushNotificationService] Skipping duplicate token sync (already synced in last 3s)');
+        debugPrint(
+          '[PushNotificationService] Skipping duplicate token sync (already synced in last 3s)',
+        );
         return;
       }
 
@@ -153,7 +164,9 @@ class PushNotificationService {
       final platform = _getPlatform();
       final appVersion = await _getAppVersion();
 
-      debugPrint('[PushNotificationService] Syncing FCM token to backend: ${SecretRedactor.mask(fcmToken)}');
+      debugPrint(
+        '[PushNotificationService] Syncing FCM token to backend: ${SecretRedactor.mask(fcmToken)}',
+      );
 
       // 1. /notifications/push-token (Member app isolated endpoint)
       try {
@@ -167,9 +180,13 @@ class PushNotificationService {
             'app': 'member',
           },
         );
-        debugPrint('[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.notificationsPushToken}');
+        debugPrint(
+          '[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.notificationsPushToken}',
+        );
       } catch (e) {
-        debugPrint('[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.notificationsPushToken}: $e');
+        debugPrint(
+          '[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.notificationsPushToken}: $e',
+        );
       }
 
       // 2. /user/push-token
@@ -184,7 +201,9 @@ class PushNotificationService {
             'app': 'member',
           },
         );
-        debugPrint('[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.pushTokenRegistration}');
+        debugPrint(
+          '[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.pushTokenRegistration}',
+        );
         if (!kIsWeb && Platform.isIOS) {
           unawaited(
             SpeedCollaborationLiveNotificationService.instance
@@ -192,7 +211,9 @@ class PushNotificationService {
           );
         }
       } catch (e) {
-        debugPrint('[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.pushTokenRegistration}: $e');
+        debugPrint(
+          '[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.pushTokenRegistration}: $e',
+        );
       }
 
       // 3. /push-tokens
@@ -206,17 +227,25 @@ class PushNotificationService {
             'app': 'member',
           },
         );
-        debugPrint('[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.pushTokens}');
+        debugPrint(
+          '[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.pushTokens}',
+        );
       } catch (e) {
-        debugPrint('[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.pushTokens}: $e');
+        debugPrint(
+          '[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.pushTokens}: $e',
+        );
       }
     } catch (e, st) {
-      debugPrint('[PushNotificationService] ❌ Failed to register push token: $e\n$st');
+      debugPrint(
+        '[PushNotificationService] ❌ Failed to register push token: $e\n$st',
+      );
     }
   }
 
   /// Ensures a fresh new token is generated and updated on restart / login
-  Future<void> updateFcmTokenOnRestartOrLogin({bool forceNewToken = true}) async {
+  Future<void> updateFcmTokenOnRestartOrLogin({
+    bool forceNewToken = true,
+  }) async {
     if (_isRegenerating) return;
     _isRegenerating = true;
 
@@ -233,28 +262,30 @@ class PushNotificationService {
 
       if (forceNewToken) {
         try {
-          debugPrint('[PushNotificationService] 🔄 Deleting previous cached FCM token to force generation of a new token...');
+          debugPrint(
+            '[PushNotificationService] 🔄 Deleting previous cached FCM token to force generation of a new token...',
+          );
           await _messaging.deleteToken();
           // Give Firebase & Google Play Services a brief moment to clear cache
           await Future.delayed(const Duration(milliseconds: 300));
         } catch (e) {
-          debugPrint('[PushNotificationService] ⚠️ Note on deleting FCM token: $e');
+          debugPrint(
+            '[PushNotificationService] ⚠️ Note on deleting FCM token: $e',
+          );
         }
       }
 
       String? fcmToken = await _messaging.getToken();
       if (fcmToken == null || fcmToken.isEmpty) {
-        debugPrint('[PushNotificationService] FCM token is null, waiting and retrying...');
+        debugPrint(
+          '[PushNotificationService] FCM token is null, waiting and retrying...',
+        );
         await Future.delayed(const Duration(milliseconds: 800));
         fcmToken = await _messaging.getToken();
       }
 
       if (fcmToken != null && fcmToken.isNotEmpty) {
-        await store.set(
-          AppCacheBoxes.authBox,
-          'last_fcm_token',
-          fcmToken,
-        );
+        await store.set(AppCacheBoxes.authBox, 'last_fcm_token', fcmToken);
 
         final isDifferent = oldToken != null && oldToken != fcmToken;
 
@@ -269,7 +300,9 @@ class PushNotificationService {
         await sendTokenToBackend(fcmToken);
       }
     } catch (e) {
-      debugPrint('[PushNotificationService] Error updating FCM token on restart/login: $e');
+      debugPrint(
+        '[PushNotificationService] Error updating FCM token on restart/login: $e',
+      );
     } finally {
       _isRegenerating = false;
     }
@@ -318,7 +351,8 @@ class PushNotificationService {
   bool _hasHandledTerminatedInitialMessage = false;
 
   bool get hasPendingNotification =>
-      _pendingNotificationPayload != null && _pendingNotificationPayload!.isNotEmpty;
+      _pendingNotificationPayload != null &&
+      _pendingNotificationPayload!.isNotEmpty;
 
   /// Extracts comprehensive data map from RemoteMessage (combining data, notification title/body, messageId)
   Map<String, dynamic> extractPayloadFromRemoteMessage(RemoteMessage message) {
@@ -340,12 +374,15 @@ class PushNotificationService {
   /// Stashes or immediately routes the notification payload
   void setPendingNotificationPayload(Map<String, dynamic> data) {
     if (data.isEmpty) return;
-    if (_isAppReadyForNavigation && DeepLinkService.instance.navigatorKey.currentContext != null) {
+    if (_isAppReadyForNavigation &&
+        DeepLinkService.instance.navigatorKey.currentContext != null) {
       _pendingNotificationPayload = null;
       _hasHandledTerminatedInitialMessage = true;
       handleNotificationTap(data);
     } else {
-      debugPrint('[PushNotificationService] Stashing pending notification payload: $data');
+      debugPrint(
+        '[PushNotificationService] Stashing pending notification payload: $data',
+      );
       _pendingNotificationPayload = Map<String, dynamic>.from(data);
     }
   }
@@ -353,29 +390,39 @@ class PushNotificationService {
   /// Called by SplashScreen / Navigation container when the base route (Home) is mounted
   void onAppReadyForNavigation() {
     _isAppReadyForNavigation = true;
-    if (_pendingNotificationPayload != null && _pendingNotificationPayload!.isNotEmpty) {
+    if (_pendingNotificationPayload != null &&
+        _pendingNotificationPayload!.isNotEmpty) {
       final payload = Map<String, dynamic>.from(_pendingNotificationPayload!);
       _pendingNotificationPayload = null;
       _hasHandledTerminatedInitialMessage = true;
-      debugPrint('[PushNotificationService] Dispatching pending notification payload: $payload');
+      debugPrint(
+        '[PushNotificationService] Dispatching pending notification payload: $payload',
+      );
       Future.delayed(const Duration(milliseconds: 350), () {
         handleNotificationTap(payload);
       });
     } else if (!_hasHandledTerminatedInitialMessage) {
       _hasHandledTerminatedInitialMessage = true;
       // Safety check: verify if there is an unhandled terminated FCM launch message (run at most once)
-      _messaging.getInitialMessage().then((msg) {
+      _messaging
+          .getInitialMessage()
+          .then((msg) {
         if (msg != null) {
           final payload = extractPayloadFromRemoteMessage(msg);
           if (payload.isNotEmpty) {
-            debugPrint('[PushNotificationService] Found getInitialMessage onAppReady: $payload');
+                debugPrint(
+                  '[PushNotificationService] Found getInitialMessage onAppReady: $payload',
+                );
             Future.delayed(const Duration(milliseconds: 350), () {
               handleNotificationTap(payload);
             });
           }
         }
-      }).catchError((e) {
-        debugPrint('[PushNotificationService] getInitialMessage check error: $e');
+          })
+          .catchError((e) {
+            debugPrint(
+              '[PushNotificationService] getInitialMessage check error: $e',
+            );
       });
     }
   }
@@ -390,7 +437,9 @@ class PushNotificationService {
     _activeChatId = chatId;
     _activeChatPeerId = peerUserId;
     _isChatScreenActive = true;
-    debugPrint('[PushNotificationService] Active Direct Chat set: peer=$peerUserId, chat=$chatId');
+    debugPrint(
+      '[PushNotificationService] Active Direct Chat set: peer=$peerUserId, chat=$chatId',
+    );
   }
 
   /// Clears active direct chat screen
@@ -405,7 +454,9 @@ class PushNotificationService {
   void setActiveCircleChat(String? circleId) {
     _activeCircleId = circleId;
     _isChatScreenActive = true;
-    debugPrint('[PushNotificationService] Active Circle Chat set: circle=$circleId');
+    debugPrint(
+      '[PushNotificationService] Active Circle Chat set: circle=$circleId',
+    );
   }
 
   /// Clears active circle chat screen
@@ -426,7 +477,8 @@ class PushNotificationService {
         innerData.forEach((key, value) {
           result.putIfAbsent(key, () => value);
         });
-      } else if (data['data'] is String && data['data'].toString().trim().startsWith('{')) {
+      } else if (data['data'] is String &&
+          data['data'].toString().trim().startsWith('{')) {
         try {
           final decoded = jsonDecode(data['data'] as String);
           if (decoded is Map) {
@@ -445,7 +497,8 @@ class PushNotificationService {
         innerPayload.forEach((key, value) {
           result.putIfAbsent(key, () => value);
         });
-      } else if (data['payload'] is String && data['payload'].toString().trim().startsWith('{')) {
+      } else if (data['payload'] is String &&
+          data['payload'].toString().trim().startsWith('{')) {
         try {
           final decoded = jsonDecode(data['payload'] as String);
           if (decoded is Map) {
@@ -463,19 +516,31 @@ class PushNotificationService {
   /// Evaluates whether an incoming message notification should be suppressed (e.g. user is actively inside the chat)
   bool shouldSuppressNotification(Map<String, dynamic> rawData) {
     final data = _normalizePayloadData(rawData);
-    final type = (data['type'] ?? data['notification_type'] ?? data['activity_type'] ?? '')
+    final type =
+        (data['type'] ??
+                data['notification_type'] ??
+                data['activity_type'] ??
+                '')
         .toString()
         .toLowerCase()
         .trim();
     final category = (data['category'] ?? '').toString().toLowerCase().trim();
-    final screen = (data['screen'] ?? data['navigation_screen'] ?? data['tap_destination'] ?? '')
+    final screen =
+        (data['screen'] ??
+                data['navigation_screen'] ??
+                data['tap_destination'] ??
+                '')
         .toString()
         .toLowerCase()
         .trim();
     final title = (data['title'] ?? '').toString().toLowerCase().trim();
-    final body = (data['body'] ?? data['message'] ?? '').toString().toLowerCase().trim();
+    final body = (data['body'] ?? data['message'] ?? '')
+        .toString()
+        .toLowerCase()
+        .trim();
 
-    final isChatMsg = type.contains('chat') ||
+    final isChatMsg =
+        type.contains('chat') ||
         type.contains('message') ||
         type == 'direct_message' ||
         type == 'direct_chat' ||
@@ -490,19 +555,32 @@ class PushNotificationService {
     if (!isChatMsg) return false;
 
     if (_isChatScreenActive) {
-      final incomingPeerId = (data['peer_id'] ?? data['sender_id'] ?? data['from_user_id'] ?? data['user_id'] ?? '')
+      final incomingPeerId =
+          (data['peer_id'] ??
+                  data['sender_id'] ??
+                  data['from_user_id'] ??
+                  data['user_id'] ??
+                  '')
+              .toString()
+              .trim();
+      final incomingChatId = (data['chat_id'] ?? data['conversation_id'] ?? '')
           .toString()
           .trim();
-      final incomingChatId = (data['chat_id'] ?? data['conversation_id'] ?? '').toString().trim();
       final incomingCircleId = (data['circle_id'] ?? '').toString().trim();
 
-      if (_activeChatPeerId != null && incomingPeerId.isNotEmpty && _activeChatPeerId == incomingPeerId) {
+      if (_activeChatPeerId != null &&
+          incomingPeerId.isNotEmpty &&
+          _activeChatPeerId == incomingPeerId) {
         return true;
       }
-      if (_activeChatId != null && incomingChatId.isNotEmpty && _activeChatId == incomingChatId) {
+      if (_activeChatId != null &&
+          incomingChatId.isNotEmpty &&
+          _activeChatId == incomingChatId) {
         return true;
       }
-      if (_activeCircleId != null && incomingCircleId.isNotEmpty && _activeCircleId == incomingCircleId) {
+      if (_activeCircleId != null &&
+          incomingCircleId.isNotEmpty &&
+          _activeCircleId == incomingCircleId) {
         return true;
       }
 
@@ -529,7 +607,9 @@ class PushNotificationService {
         provisional: false,
       );
 
-      debugPrint('[PushNotificationService] Permission status: ${settings.authorizationStatus}');
+      debugPrint(
+        '[PushNotificationService] Permission status: ${settings.authorizationStatus}',
+      );
 
       // 2. Set foreground presentation options (iOS)
       await _messaging.setForegroundNotificationPresentationOptions(
@@ -543,7 +623,9 @@ class PushNotificationService {
 
       // 4. Foreground message listener -> Show local notification (suppressed if chat active)
       FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-        debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
+        debugPrint(
+          '[PushNotificationService] Foreground message received: ${message.messageId}',
+        );
         final data = extractPayloadFromRemoteMessage(message);
 
         // Handle silent notification recall (e.g. post unliked)
@@ -559,16 +641,24 @@ class PushNotificationService {
         }
 
         // Handle Speed Networking sticky live start / end triggers first
-        final handledLive = await SpeedCollaborationLiveNotificationService
-            .handleRemoteLiveEventPayload(
+        final handledLive =
+            await SpeedCollaborationLiveNotificationService.handleRemoteLiveEventPayload(
               data,
               suppressInAppSound:
                   !kIsWeb && Platform.isIOS && message.notification != null,
             );
         if (handledLive) return;
 
+        // A push means something changed on the server: bring the bell and the
+        // chat badge in the home app bar up to date without waiting for a
+        // screen change.
+        refreshInAppNotifications();
+        if (_isChatPayload(data)) refreshChatUnread();
+
         if (shouldSuppressNotification(data)) {
-          debugPrint('[PushNotificationService] Suppressing foreground chat notification because chat is active.');
+          debugPrint(
+            '[PushNotificationService] Suppressing foreground chat notification because chat is active.',
+          );
           return;
         }
 
@@ -587,7 +677,9 @@ class PushNotificationService {
 
       // 5. On Token Refresh listener
       _messaging.onTokenRefresh.listen((newToken) {
-        debugPrint('[PushNotificationService] FCM token refreshed: ${SecretRedactor.mask(newToken)}');
+        debugPrint(
+          '[PushNotificationService] FCM token refreshed: ${SecretRedactor.mask(newToken)}',
+        );
         final store = _cacheStore ?? HiveCacheStore();
         store.set(AppCacheBoxes.authBox, 'last_fcm_token', newToken);
         sendTokenToBackend(newToken);
@@ -596,7 +688,9 @@ class PushNotificationService {
       // 6. Interactive Tap handling when app is opened from Background
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
         final payload = extractPayloadFromRemoteMessage(message);
-        debugPrint('[PushNotificationService] Notification tapped in background: $payload');
+        debugPrint(
+          '[PushNotificationService] Notification tapped in background: $payload',
+        );
         handleNotificationTap(payload);
       });
 
@@ -606,12 +700,16 @@ class PushNotificationService {
         if (initialMessage != null) {
           final payload = extractPayloadFromRemoteMessage(initialMessage);
           if (payload.isNotEmpty) {
-            debugPrint('[PushNotificationService] Terminated app launch via FCM: $payload');
+            debugPrint(
+              '[PushNotificationService] Terminated app launch via FCM: $payload',
+            );
             setPendingNotificationPayload(payload);
           }
         }
       } catch (e) {
-        debugPrint('[PushNotificationService] Error checking initial message: $e');
+        debugPrint(
+          '[PushNotificationService] Error checking initial message: $e',
+        );
       }
 
       // 8. Trigger initial token sync
@@ -635,16 +733,59 @@ class PushNotificationService {
     } catch (_) {}
   }
 
+  Timer? _chatUnreadTimer;
+
+  /// Refreshes the unread chat count shown on the chat icon in the app bars.
+  /// Waits a moment so the server has counted the new message, and merges a
+  /// burst of messages into one request.
+  void refreshChatUnread() {
+    _chatUnreadTimer?.cancel();
+    _chatUnreadTimer = Timer(const Duration(milliseconds: 700), () {
+      final context = DeepLinkService.instance.navigatorKey.currentContext;
+      if (context == null || !context.mounted) return;
+      try {
+        context.read<ChatListBloc>().add(const RefreshChatListEvent());
+      } catch (_) {}
+    });
+  }
+
+  bool _isChatPayload(Map<String, dynamic> rawData) {
+    final data = _normalizePayloadData(rawData);
+    final type =
+        (data['type'] ??
+                data['notification_type'] ??
+                data['activity_type'] ??
+                '')
+            .toString()
+            .toLowerCase();
+    final screen =
+        (data['screen'] ??
+                data['navigation_screen'] ??
+                data['tap_destination'] ??
+                '')
+            .toString()
+            .toLowerCase();
+    return type.contains('chat') ||
+        type.contains('message') ||
+        screen.contains('chat') ||
+        data['chat_id'] != null ||
+        data['conversation_id'] != null;
+  }
+
   String? _lastHandledMessageKey;
   DateTime? _lastHandledMessageTime;
 
   /// Helper to route notifications using NotificationRouterHelper
-  void handleNotificationTap(Map<String, dynamic> rawData, {int retryCount = 0}) {
+  void handleNotificationTap(
+    Map<String, dynamic> rawData, {
+    int retryCount = 0,
+  }) {
     if (rawData.isEmpty) return;
     final data = _normalizePayloadData(rawData);
 
     // Prevent duplicate triggers for the same notification payload within 2 seconds
-    final messageKey = data['message_id']?.toString() ??
+    final messageKey =
+        data['message_id']?.toString() ??
         data['notification_id']?.toString() ??
         data['id']?.toString() ??
         (data['order_id'] != null
@@ -668,18 +809,24 @@ class PushNotificationService {
     if (_lastHandledMessageKey == messageKey &&
         _lastHandledMessageTime != null &&
         now.difference(_lastHandledMessageTime!).inMilliseconds < 2000) {
-      debugPrint('[PushNotificationService] Ignoring duplicate notification tap for key: $messageKey');
+      debugPrint(
+        '[PushNotificationService] Ignoring duplicate notification tap for key: $messageKey',
+      );
       return;
     }
     final context = DeepLinkService.instance.navigatorKey.currentContext;
     if (context == null) {
       if (retryCount < 15) {
-        debugPrint('[PushNotificationService] Context not ready yet (attempt $retryCount), retrying...');
+        debugPrint(
+          '[PushNotificationService] Context not ready yet (attempt $retryCount), retrying...',
+        );
         Future.delayed(const Duration(milliseconds: 300), () {
           handleNotificationTap(data, retryCount: retryCount + 1);
         });
       } else {
-        debugPrint('[PushNotificationService] Storing as pending notification after retries.');
+        debugPrint(
+          '[PushNotificationService] Storing as pending notification after retries.',
+        );
         _pendingNotificationPayload = Map<String, dynamic>.from(data);
       }
       return;
@@ -690,8 +837,10 @@ class PushNotificationService {
       _lastHandledMessageKey = messageKey;
       _lastHandledMessageTime = now;
       _pendingNotificationPayload = null;
+      if (PlannerLaunchTarget.open(context, data)) return;
       debugPrint('[PushNotificationService] Routing notification tap: $data');
-      final destination = data['tap_destination']?.toString() ??
+      final destination =
+          data['tap_destination']?.toString() ??
           data['screen']?.toString() ??
           data['navigation_screen']?.toString() ??
           data['route']?.toString() ??
@@ -699,7 +848,8 @@ class PushNotificationService {
           data['destination']?.toString();
 
       final category = data['category']?.toString() ?? '';
-      final type = data['type']?.toString() ??
+      final type =
+          data['type']?.toString() ??
           data['notification_type']?.toString() ??
           data['activity_type']?.toString() ??
           '';
@@ -713,7 +863,8 @@ class PushNotificationService {
         message: data['message']?.toString() ?? '',
         screen: destination,
         tapDestination: destination,
-        referenceId: data['order_id']?.toString() ??
+        referenceId:
+            data['order_id']?.toString() ??
             data['orderId']?.toString() ??
             data['product_id']?.toString() ??
             data['productId']?.toString() ??
@@ -731,13 +882,17 @@ class PushNotificationService {
             data['sender_id']?.toString() ??
             data['peer_id']?.toString() ??
             data['chat_id']?.toString(),
-        referenceType: data['reference_type']?.toString() ?? data['referenceType']?.toString(),
+        referenceType:
+            data['reference_type']?.toString() ??
+            data['referenceType']?.toString(),
         metaData: data,
       );
 
       NotificationRouterHelper.handleNotificationTap(context, notification);
     } catch (e, st) {
-      debugPrint('[PushNotificationService] Error navigating on notification tap: $e\n$st');
+      debugPrint(
+        '[PushNotificationService] Error navigating on notification tap: $e\n$st',
+      );
     }
   }
 }
