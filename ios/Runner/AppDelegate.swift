@@ -109,6 +109,7 @@ public struct SpeedCollaborationActivityAttributes: ActivityAttributes {
 final class SpeedCollaborationLiveActivityBridge {
   static let shared = SpeedCollaborationLiveActivityBridge()
   private var pushToStartTask: Task<Void, Never>?
+  private var activityUpdatesTask: Task<Void, Never>?
   private var tokenTasks: [String: Task<Void, Never>] = [:]
 
   func handle(
@@ -124,6 +125,7 @@ final class SpeedCollaborationLiveActivityBridge {
       if #available(iOS 17.2, *) {
         observePushToStartToken(channel: channel)
       }
+      observeActivityUpdates(channel: channel)
       result(nil)
 
     case "startOrUpdate":
@@ -172,6 +174,22 @@ final class SpeedCollaborationLiveActivityBridge {
         await MainActor.run {
           channel?.invokeMethod("onPushToStartToken", arguments: ["token": token])
         }
+      }
+    }
+  }
+
+  /// A Live Activity started by an APNs push-to-start (app terminated) is not created by
+  /// our own code, so nobody has asked it for its update token yet. Without that token the
+  /// backend can never update or end it. Watch for every activity the system adds and
+  /// forward its token to Flutter (also covers ones already running when the app opens).
+  private func observeActivityUpdates(channel: FlutterMethodChannel?) {
+    activityUpdatesTask?.cancel()
+    for activity in Activity<SpeedCollaborationActivityAttributes>.activities {
+      observeActivityPushToken(activity: activity, channel: channel)
+    }
+    activityUpdatesTask = Task {
+      for await activity in Activity<SpeedCollaborationActivityAttributes>.activityUpdates {
+        self.observeActivityPushToken(activity: activity, channel: channel)
       }
     }
   }

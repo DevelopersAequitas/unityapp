@@ -224,6 +224,21 @@
             android:name=".SpeedCollabStickyDismissReceiver"
             android:exported="false" />
 
+        <!-- Shows the LIVE NOW notification at the event start time, even if the app was swiped away -->
+        <receiver
+            android:name=".SpeedCollabStartAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Arms the start-time alarm again after a restart or app update -->
+        <receiver
+            android:name=".SpeedCollabStartAlarmBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Immediate native FCM handler for speed_collaboration_live / speed_collaboration_ended -->
         <receiver
             android:name=".SpeedCollabFcmReceiver"

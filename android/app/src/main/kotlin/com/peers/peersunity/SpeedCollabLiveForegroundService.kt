@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
@@ -59,7 +60,28 @@ class SpeedCollabLiveForegroundService : Service() {
             )
             isRunning = true
         } catch (_: Exception) {
+            // Android 12+ refuses startForeground() when this start was not triggered by a
+            // high-priority FCM push or an exact alarm. Still show the notification (sound
+            // included) instead of ending with nothing on screen.
             isRunning = false
+            if (!(isLive && endTimeMs > 0L && endTimeMs <= System.currentTimeMillis())) {
+                try {
+                    NotificationManagerCompat.from(this).notify(
+                        SpeedCollabStickyHelper.NOTIFICATION_ID,
+                        SpeedCollabStickyHelper.buildNotification(
+                            context = applicationContext,
+                            eventId = eventId,
+                            title = title,
+                            endTimeMs = endTimeMs,
+                            silent = silent,
+                            isLive = isLive,
+                            isRegistered = isRegistered
+                        )
+                    )
+                } catch (_: SecurityException) {
+                    // POST_NOTIFICATIONS not granted.
+                }
+            }
             stopSelf()
             return START_NOT_STICKY
         }

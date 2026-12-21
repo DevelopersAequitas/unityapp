@@ -505,6 +505,72 @@ class LocalNotificationService {
     );
   }
 
+  static const int _speedCollabStartAlertId = speedCollabLiveNotificationId + 2;
+
+  /// Makes the phone itself announce "Speed Networking is live" at [startAt],
+  /// even when the app was swiped away and no push reaches it.
+  /// - Android: an alarm that shows the pinned LIVE NOW notification with sound.
+  /// - iOS: a scheduled alert with the start sound (iOS cannot pin anything
+  ///   from a local alert; only a Live Activity push can).
+  Future<void> scheduleSpeedCollaborationStartAlert({
+    required String eventId,
+    required String title,
+    required DateTime startAt,
+    DateTime? endAt,
+  }) async {
+    if (kIsWeb || !startAt.isAfter(DateTime.now())) return;
+    final cleanTitle = title.trim().isNotEmpty
+        ? title.trim()
+        : 'Speed Networking';
+    try {
+      if (Platform.isAndroid) {
+        await _androidStickyChannel.invokeMethod<bool>('scheduleStart', {
+          'event_id': eventId,
+          'title': cleanTitle,
+          'start_time_ms': startAt.millisecondsSinceEpoch,
+          'end_time_ms': endAt?.millisecondsSinceEpoch ?? 0,
+        });
+      } else if (Platform.isIOS) {
+        await init(requestPermissions: false);
+        const darwin = DarwinNotificationDetails(
+          presentAlert: true,
+          presentBanner: true,
+          presentList: true,
+          sound: '$_speedCollabLiveSoundName.wav',
+          interruptionLevel: InterruptionLevel.timeSensitive,
+        );
+        await _localNotifications.zonedSchedule(
+          id: _speedCollabStartAlertId,
+          title: 'LIVE NOW · $cleanTitle',
+          body: 'Speed Networking is live! Join 1-on-1 collaboration now.',
+          scheduledDate: tz.TZDateTime.from(startAt, tz.UTC),
+          notificationDetails: const NotificationDetails(iOS: darwin),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: jsonEncode(<String, dynamic>{
+            'type': 'speed_collaboration_live',
+            'screen': 'speed_networking_event_details',
+            'event_id': eventId,
+            'title': cleanTitle,
+          }),
+        );
+      }
+    } catch (e) {
+      debugPrint('[LocalNotificationService] Start alert schedule note: $e');
+    }
+  }
+
+  /// Removes the alert made by [scheduleSpeedCollaborationStartAlert].
+  Future<void> cancelSpeedCollaborationStartAlert() async {
+    if (kIsWeb) return;
+    try {
+      if (Platform.isAndroid) {
+        await _androidStickyChannel.invokeMethod<bool>('cancelStart');
+      } else if (Platform.isIOS) {
+        await _localNotifications.cancel(id: _speedCollabStartAlertId);
+      }
+    } catch (_) {}
+  }
+
   /// Dismisses the persistent Speed Networking live notification.
   Future<void> cancelSpeedCollaborationLiveNotification() async {
     if (!kIsWeb && Platform.isAndroid) {

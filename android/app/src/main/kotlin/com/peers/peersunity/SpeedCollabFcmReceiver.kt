@@ -1,6 +1,5 @@
 package com.peers.peersunity
 
-import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -26,7 +25,13 @@ class SpeedCollabFcmReceiver : BroadcastReceiver() {
         if (type.isEmpty()) return
 
         if (LIVE_END_TYPES.contains(type)) {
-            SpeedCollabStickyHelper.cancel(context.applicationContext)
+            val endedEventId = (
+                extras.getString("event_id")
+                    ?: extras.getString("eventId")
+                    ?: extras.getString("id")
+                    ?: ""
+                ).trim()
+            SpeedCollabStickyHelper.cancelIfEvent(context.applicationContext, endedEventId)
             return
         }
 
@@ -63,25 +68,10 @@ class SpeedCollabFcmReceiver : BroadcastReceiver() {
                 eventId = eventId,
                 title = title,
                 endTimeMs = endTimeMs,
-                silent = isAppInForeground(context.applicationContext) || !isLive,
+                silent = SpeedCollabStickyHelper.isAppVisible || !isLive,
                 isLive = isLive,
                 isRegistered = isRegistered
             )
-        }
-    }
-
-    private fun isAppInForeground(context: Context): Boolean {
-        return try {
-            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-                ?: return false
-            val procs = am.runningAppProcesses ?: return false
-            val pkg = context.packageName
-            procs.any {
-                it.processName == pkg &&
-                    it.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-            }
-        } catch (_: Exception) {
-            false
         }
     }
 
