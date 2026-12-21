@@ -73,6 +73,20 @@ class MainActivity : FlutterActivity() {
                         SpeedCollabStickyHelper.cancel(applicationContext)
                         result.success(true)
                     }
+                    "scheduleStart" -> {
+                        SpeedCollabStartAlarm.schedule(
+                            context = applicationContext,
+                            eventId = call.argument<String>("event_id") ?: "",
+                            title = call.argument<String>("title") ?: "Speed Networking",
+                            startMs = call.argument<Number>("start_time_ms")?.toLong() ?: 0L,
+                            endTimeMs = call.argument<Number>("end_time_ms")?.toLong() ?: 0L
+                        )
+                        result.success(true)
+                    }
+                    "cancelStart" -> {
+                        SpeedCollabStartAlarm.cancel(applicationContext)
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -171,6 +185,16 @@ class MainActivity : FlutterActivity() {
             }
         }
         return false
+    }
+
+    override fun onStart() {
+        super.onStart()
+        SpeedCollabStickyHelper.isAppVisible = true
+    }
+
+    override fun onStop() {
+        SpeedCollabStickyHelper.isAppVisible = false
+        super.onStop()
     }
 
     override fun onUserLeaveHint() {

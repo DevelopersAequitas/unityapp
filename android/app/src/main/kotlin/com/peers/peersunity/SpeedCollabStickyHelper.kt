@@ -51,6 +51,16 @@ object SpeedCollabStickyHelper {
     private const val ACTION_DISMISSED =
         "com.peers.peersunity.ACTION_SPEED_COLLAB_STICKY_DISMISSED"
 
+    /**
+     * True only while [MainActivity] is on screen (set from onStart / onStop).
+     *
+     * Do NOT replace this with ActivityManager process importance: when an FCM push or an alarm
+     * wakes a terminated app, the process can be reported as "foreground" while our receiver is
+     * running, which made the start notification go out on the silent channel (no sound).
+     */
+    @Volatile
+    var isAppVisible: Boolean = false
+
     private fun isNotificationCurrentlyVisible(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
@@ -65,6 +75,7 @@ object SpeedCollabStickyHelper {
         return SpeedCollabLiveForegroundService.isRunning
     }
 
+    @Synchronized
     fun show(
         context: Context,
         eventId: String,
@@ -258,7 +269,10 @@ object SpeedCollabStickyHelper {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setOnlyAlertOnce(true)
+            // Only a silent re-post may stay quiet. When this post must make a sound (the
+            // "TODAY" notification turning into "LIVE NOW" under the same id), onlyAlertOnce
+            // would swallow the sound and the heads-up because the notification already exists.
+            .setOnlyAlertOnce(silent)
             .setSilent(silent)
             .setShowWhen(false)
             .setContentIntent(tapPendingIntent)
@@ -351,6 +365,19 @@ object SpeedCollabStickyHelper {
         )
     }
 
+    /**
+     * Handles an "ended" push. Only removes the pinned notification when it belongs to that
+     * event, so the end of another event can never take down the one that is still live.
+     * A push without an event id (older backend) still removes it, as before.
+     */
+    fun cancelIfEvent(context: Context, endedEventId: String) {
+        val activeId = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_EVENT_ID, "") ?: ""
+        if (endedEventId.isEmpty() || activeId.isEmpty() || endedEventId == activeId) {
+            cancel(context)
+        }
+    }
+
     fun cancel(context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -362,6 +389,7 @@ object SpeedCollabStickyHelper {
             .remove(KEY_LAST_REPOST_MS)
             .apply()
 
+        SpeedCollabStartAlarm.cancel(context.applicationContext)
         SpeedCollabLiveForegroundService.stop(context.applicationContext)
 
         try {

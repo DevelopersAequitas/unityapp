@@ -189,9 +189,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
         );
       }
     } catch (e) {
-      debugPrint(
-        '[SpeedCollabLiveNotif] iOS push-to-start observer note: $e',
-      );
+      debugPrint('[SpeedCollabLiveNotif] iOS push-to-start observer note: $e');
     }
   }
 
@@ -374,9 +372,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
     final start = event.startDateTime;
     final now = DateTime.now();
-    final isTodayUpcoming = start != null &&
-        start.isAfter(now) &&
-        _isSameLocalDay(start, now);
+    final isTodayUpcoming =
+        start != null && start.isAfter(now) && _isSameLocalDay(start, now);
     if (isTodayUpcoming) {
       liveEventNotifier.value = event;
     } else if (liveEventNotifier.value != null) {
@@ -405,6 +402,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       return;
     }
 
+    unawaited(_syncStartAlert(sticky, event));
+
     await _showOrUpdateLiveSticky(
       eventId: sticky.eventId,
       title: sticky.title,
@@ -425,6 +424,29 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
+  /// Keeps a phone-side alert armed for the start time of an upcoming event so
+  /// the start sound and pinned notification still appear when the app is
+  /// terminated and no push arrives. Removed again once the event is live.
+  Future<void> _syncStartAlert(
+    _StickyState sticky,
+    SpeedNetworkingEventEntity? event,
+  ) async {
+    final notifications = LocalNotificationService.instance;
+    final startAt = sticky.targetTime;
+    if (sticky.isLive || startAt == null || !startAt.isAfter(DateTime.now())) {
+      await notifications.cancelSpeedCollaborationStartAlert();
+      return;
+    }
+    await notifications.scheduleSpeedCollaborationStartAlert(
+      eventId: sticky.eventId,
+      title: sticky.title,
+      startAt: startAt,
+      endAt: event != null && event.id == sticky.eventId
+          ? event.endDateTime
+          : null,
+    );
+  }
+
   /// Refreshes the notification right after the user registers.
   Future<void> markEventRegistered(String eventId) => syncActiveEvent();
 
@@ -435,13 +457,11 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     bool isBackgroundIsolate = false,
     bool suppressInAppSound = false,
   }) async {
-    final type = (data['type'] ??
-            data['notification_type'] ??
-            data['event_type'] ??
-            '')
-        .toString()
-        .toLowerCase()
-        .trim();
+    final type =
+        (data['type'] ?? data['notification_type'] ?? data['event_type'] ?? '')
+            .toString()
+            .toLowerCase()
+            .trim();
 
     if (liveEndTypes.contains(type)) {
       await LocalNotificationService.instance.init(
@@ -456,11 +476,10 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
 
     if (liveStartTypes.contains(type)) {
-      final eventId =
-          (data['event_id'] ?? data['eventId'] ?? data['id'] ?? '').toString().trim();
-      final title = (data['event_title'] ??
-              data['title'] ??
-              'Speed Networking')
+      final eventId = (data['event_id'] ?? data['eventId'] ?? data['id'] ?? '')
+          .toString()
+          .trim();
+      final title = (data['event_title'] ?? data['title'] ?? 'Speed Networking')
           .toString()
           .trim();
       final endTimeRaw =
@@ -470,8 +489,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       final participants =
           int.tryParse((data['participants_count'] ?? '0').toString()) ?? 0;
 
-      final effectiveTitle =
-          title.isNotEmpty ? title : 'Speed Networking';
+      final effectiveTitle = title.isNotEmpty ? title : 'Speed Networking';
       final stateStr = (data['state'] ?? '').toString().toLowerCase().trim();
       final isLiveRaw = (data['is_live'] ?? data['isLive'] ?? '')
           .toString()
@@ -485,6 +503,13 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
           .toLowerCase()
           .trim();
       final isRegistered = isRegRaw == 'true' || isRegRaw == '1';
+
+      if (!isBackgroundIsolate && isLive) {
+        unawaited(
+          LocalNotificationService.instance
+              .cancelSpeedCollaborationStartAlert(),
+        );
+      }
 
       if (!isBackgroundIsolate && isLive && eventId.isNotEmpty) {
         if (suppressInAppSound) {
@@ -532,7 +557,9 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
             title: effectiveTitle,
             endTime: endTime,
             isBackgroundIsolate: isBackgroundIsolate,
-            silent: (!isBackgroundIsolate && instance._isAppInForeground) || !isLive,
+            silent:
+                (!isBackgroundIsolate && instance._isAppInForeground) ||
+                !isLive,
             isLive: isLive,
             isRegistered: isRegistered,
           );
@@ -593,7 +620,10 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
             eventId: eventId,
             title: title,
             endTime: endTime,
-            silent: _isAppInForeground || !isLive || (isSameEvent && !transitionedToLive),
+            silent:
+                _isAppInForeground ||
+                !isLive ||
+                (isSameEvent && !transitionedToLive),
             isLive: isLive,
             isRegistered: isRegistered,
           );
@@ -618,7 +648,10 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
               eventId: eventId,
               title: title,
               endTime: endTime,
-              silent: _isAppInForeground || !isLive || (isSameEvent && !transitionedToLive),
+              silent:
+                  _isAppInForeground ||
+                  !isLive ||
+                  (isSameEvent && !transitionedToLive),
               isLive: isLive,
               isRegistered: isRegistered,
             );
@@ -712,12 +745,14 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
 
   /// Navigates to the active Speed Networking event or lobby.
   void openLiveEvent([BuildContext? explicitContext, String? explicitEventId]) {
-    final nav = DeepLinkService.instance.navigatorKey.currentState ??
+    final nav =
+        DeepLinkService.instance.navigatorKey.currentState ??
         (explicitContext != null ? Navigator.of(explicitContext) : null);
     if (nav == null) return;
 
     final live = currentLiveEvent;
-    final targetId = (explicitEventId != null && explicitEventId.trim().isNotEmpty)
+    final targetId =
+        (explicitEventId != null && explicitEventId.trim().isNotEmpty)
         ? explicitEventId.trim()
         : (live?.id.trim() ?? '');
 
