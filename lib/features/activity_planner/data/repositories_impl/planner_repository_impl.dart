@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../domain/entities/planner_task_details.dart';
 import '../../domain/entities/planner_task_entity.dart';
 import '../../domain/entities/planner_task_page_entity.dart';
+import '../../domain/entities/planner_template.dart';
 import '../../domain/entities/planner_today_entity.dart';
 import '../../domain/entities/save_planner_task_params.dart';
 import '../../domain/repositories/planner_repository.dart';
@@ -119,6 +120,10 @@ class PlannerRepositoryImpl implements PlannerRepository {
     );
     return _scheduled(model.toEntity());
   }
+
+  @override
+  Future<List<PlannerTemplate>> getTemplates() =>
+      remoteDataSource.getTemplates();
 
   @override
   Future<PlannerAttachment> uploadAttachment(String filePath) async {

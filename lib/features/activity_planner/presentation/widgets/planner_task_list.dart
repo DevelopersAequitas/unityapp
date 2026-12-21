@@ -7,7 +7,7 @@ import '../bloc/planner_tasks_event.dart';
 import '../bloc/planner_tasks_state.dart';
 import 'planner_task_actions.dart';
 import 'planner_template_suggestions.dart';
-import '../templates/planner_templates.dart';
+import '../templates/planner_template.dart';
 import 'planner_completing_tile.dart';
 
 class PlannerTaskList extends StatelessWidget {

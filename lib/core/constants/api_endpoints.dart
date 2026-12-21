@@ -500,6 +500,7 @@ class ApiEndpoints {
   // Peers Activity planner (Today, Tasks)
   static const String plannerToday = '/planner/today';
   static const String plannerTasks = '/planner/tasks';
+  static const String plannerTemplates = '/planner/templates';
   static String plannerTask(String id) => '/planner/tasks/$id';
   static String plannerTaskStatus(String id) => '/planner/tasks/$id/status';
   static String plannerTaskSnooze(String id) => '/planner/tasks/$id/snooze';

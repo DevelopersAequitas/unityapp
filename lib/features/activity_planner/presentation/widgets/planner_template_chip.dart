@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../templates/planner_template.dart';
 import '../utils/planner_palette.dart';
+import '../utils/planner_template_icons.dart';
 
 /// A template as one slim pill: icon and short name on a single line.
 class PlannerTemplateChip extends StatelessWidget {
@@ -31,7 +32,11 @@ class PlannerTemplateChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(template.icon, size: 20, color: p.accent),
+                Icon(
+                  PlannerTemplateIcons.of(template.iconKey),
+                  size: 20,
+                  color: p.accent,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   template.shortTitle,

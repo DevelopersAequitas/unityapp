@@ -13,7 +13,7 @@ import 'planner_skeleton_list.dart';
 import 'planner_task_actions.dart';
 import 'planner_completing_tile.dart';
 import 'planner_template_suggestions.dart';
-import '../templates/planner_templates.dart';
+import '../templates/planner_template.dart';
 
 /// Today as one plain list, with no section titles: late work first, then
 /// what is due today, then what is coming this week and the follow-ups. Each

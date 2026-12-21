@@ -1,6 +1,7 @@
 import '../entities/planner_task_details.dart';
 import '../entities/planner_task_entity.dart';
 import '../entities/planner_task_page_entity.dart';
+import '../entities/planner_template.dart';
 import '../entities/planner_today_entity.dart';
 import '../entities/save_planner_task_params.dart';
 
@@ -32,6 +33,10 @@ abstract class PlannerRepository {
     DateTime dueAt, {
     required bool isAllDay,
   });
+
+  /// The suggestions to show, from the admin panel. Throws when they cannot
+  /// be loaded.
+  Future<List<PlannerTemplate>> getTemplates();
 
   /// Uploads a file and returns its stored attachment.
   Future<PlannerAttachment> uploadAttachment(String filePath);

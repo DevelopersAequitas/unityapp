@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
+import '../bloc/planner_templates_cubit.dart';
+import '../templates/planner_template.dart';
 import 'planner_add_choices.dart';
 import 'planner_add_sheet.dart';
 import 'planner_capture_actions.dart';
@@ -24,7 +27,12 @@ class PlannerAddActions {
   }
 
   static Future<void> _chooseAndAdd(BuildContext context) async {
-    final result = await PlannerAddSheet.show(context);
+    final result = await PlannerAddSheet.show(
+      context,
+      templates: context.read<PlannerTemplatesCubit>().state.of(
+        PlannerTemplateKind.task,
+      ),
+    );
     if (result == null || !context.mounted) return;
     final template = result.template;
     if (template != null) return PlannerTemplateActions.open(context, template);

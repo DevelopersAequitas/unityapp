@@ -18,6 +18,7 @@ import '../../domain/entities/planner_task_entity.dart';
 import 'planner_goal_chooser.dart';
 import '../bloc/planner_agenda_cubit.dart';
 import '../bloc/planner_meetings_cubit.dart';
+import '../bloc/planner_templates_cubit.dart';
 import '../bloc/planner_tasks_bloc.dart';
 import '../bloc/planner_tasks_event.dart';
 import '../bloc/planner_today_bloc.dart';
@@ -119,6 +120,7 @@ class PlannerHubActions {
       const PlannerCheckInsRequested(refresh: true),
     );
     context.read<PlannerAgendaCubit>().load();
+    context.read<PlannerTemplatesCubit>().load();
     // The calendar shows booked meetings, so it waits for them to load.
     final calendar = context.read<PlannerCalendarBloc>();
     context.read<PlannerMeetingsCubit>().load().whenComplete(

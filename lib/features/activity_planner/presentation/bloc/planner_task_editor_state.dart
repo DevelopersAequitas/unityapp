@@ -19,6 +19,7 @@ class PlannerTaskEditorState extends Equatable {
   final List<PlannerPersonEntity> people;
   final PlannerTaskDetails details;
   final PlannerRepeatScope scope;
+  final bool isFollowUp;
   final bool showDetails;
   final bool isUploading;
   final PlannerEditorStatus status;
@@ -37,6 +38,7 @@ class PlannerTaskEditorState extends Equatable {
     this.people = const [],
     this.details = const PlannerTaskDetails(),
     this.scope = PlannerRepeatScope.thisOne,
+    this.isFollowUp = false,
     this.showDetails = false,
     this.isUploading = false,
     this.status = PlannerEditorStatus.editing,
@@ -57,6 +59,7 @@ class PlannerTaskEditorState extends Equatable {
       reminderOffsets: task.reminderOffsets,
       people: task.people,
       details: task.details,
+      isFollowUp: task.isFollowUp ?? false,
       showDetails: !task.details.isEmpty || task.people.isNotEmpty,
     );
   }
@@ -78,6 +81,7 @@ class PlannerTaskEditorState extends Equatable {
       isAllDay: t.hour == null,
       priority: t.priority,
       reminderOffsets: t.hour == null ? const [] : t.reminders,
+      isFollowUp: t.isFollowUp,
     );
   }
 
@@ -94,6 +98,7 @@ class PlannerTaskEditorState extends Equatable {
     List<PlannerPersonEntity>? people,
     PlannerTaskDetails? details,
     PlannerRepeatScope? scope,
+    bool? isFollowUp,
     bool? showDetails,
     bool? isUploading,
     PlannerEditorStatus? status,
@@ -112,6 +117,7 @@ class PlannerTaskEditorState extends Equatable {
       people: people ?? this.people,
       details: details ?? this.details,
       scope: scope ?? this.scope,
+      isFollowUp: isFollowUp ?? this.isFollowUp,
       showDetails: showDetails ?? this.showDetails,
       isUploading: isUploading ?? this.isUploading,
       status: status ?? this.status,
@@ -133,6 +139,7 @@ class PlannerTaskEditorState extends Equatable {
     people,
     details,
     scope,
+    isFollowUp,
     showDetails,
     isUploading,
     status,

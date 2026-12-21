@@ -47,6 +47,9 @@ class PlannerTaskEditorBloc
     on<PlannerEditorStatusChanged>(
       (e, emit) => emit(state.copyWith(taskStatus: e.value)),
     );
+    on<PlannerEditorFollowUpChanged>(
+      (e, emit) => emit(state.copyWith(isFollowUp: e.value)),
+    );
     on<PlannerEditorReminderToggled>(_onReminderToggled);
     on<PlannerEditorPersonAdded>(_onPersonAdded);
     on<PlannerEditorPersonRemoved>(
@@ -126,6 +129,7 @@ class PlannerTaskEditorBloc
       externalPeople: state.people.where((p) => p.isExternal).toList(),
       details: cleanedDetails(state.details),
       scope: state.scope,
+      isFollowUp: state.isFollowUp,
     );
     try {
       final id = state.taskId;

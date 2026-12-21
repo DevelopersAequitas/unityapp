@@ -22,6 +22,9 @@ class SavePlannerTaskParams extends Equatable {
   final PlannerTaskDetails details;
   final PlannerRepeatScope scope;
 
+  /// Whether the task is a follow-up. Null leaves it to the server.
+  final bool? isFollowUp;
+
   const SavePlannerTaskParams({
     required this.title,
     this.description,
@@ -34,6 +37,7 @@ class SavePlannerTaskParams extends Equatable {
     this.externalPeople = const [],
     this.details = const PlannerTaskDetails(),
     this.scope = PlannerRepeatScope.thisOne,
+    this.isFollowUp,
   });
 
   @override
@@ -49,5 +53,6 @@ class SavePlannerTaskParams extends Equatable {
     externalPeople,
     details,
     scope,
+    isFollowUp,
   ];
 }

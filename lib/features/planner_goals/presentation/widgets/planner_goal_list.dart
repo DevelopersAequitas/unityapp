@@ -6,7 +6,7 @@ import '../bloc/planner_goals_bloc.dart';
 import '../bloc/planner_goals_event.dart';
 import '../bloc/planner_goals_state.dart';
 import 'planner_goal_card.dart';
-import 'package:unity_app/features/activity_planner/presentation/templates/planner_templates.dart';
+import 'package:unity_app/features/activity_planner/presentation/templates/planner_template.dart';
 import 'package:unity_app/features/activity_planner/presentation/widgets/planner_template_suggestions.dart';
 
 class PlannerGoalList extends StatelessWidget {

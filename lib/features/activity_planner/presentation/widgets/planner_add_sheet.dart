@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../templates/planner_templates.dart';
+import '../templates/planner_template.dart';
 import '../utils/planner_palette.dart';
 import 'planner_add_choices.dart';
 import 'planner_sheet_frame.dart';
@@ -19,9 +19,15 @@ class PlannerAddResult {
 /// from a task suggestion. It does not save anything
 /// itself. It pops with the choice, and the planner does the rest.
 class PlannerAddSheet extends StatefulWidget {
-  const PlannerAddSheet({super.key});
+  /// Task suggestions from the admin panel. None means none are shown.
+  final List<PlannerTemplate> templates;
 
-  static Future<PlannerAddResult?> show(BuildContext context) {
+  const PlannerAddSheet({super.key, required this.templates});
+
+  static Future<PlannerAddResult?> show(
+    BuildContext context, {
+    required List<PlannerTemplate> templates,
+  }) {
     final p = PlannerPalette.of(context);
     return showModalBottomSheet<PlannerAddResult>(
       context: context,
@@ -29,7 +35,7 @@ class PlannerAddSheet extends StatefulWidget {
       useSafeArea: true,
       backgroundColor: p.surface,
       shape: PlannerSheetFrame.shape,
-      builder: (_) => const PlannerAddSheet(),
+      builder: (_) => PlannerAddSheet(templates: templates),
     );
   }
 
@@ -55,7 +61,7 @@ class _PlannerAddSheetState extends State<PlannerAddSheet> {
   @override
   Widget build(BuildContext context) {
     final p = PlannerPalette.of(context);
-    final templates = PlannerTemplates.of(PlannerTemplateKind.task);
+    final templates = widget.templates;
     final label = AppTypography.bodySmall.copyWith(color: p.textSecondary);
     return Padding(
       padding: const EdgeInsets.only(top: 24),
@@ -95,21 +101,23 @@ class _PlannerAddSheetState extends State<PlannerAddSheet> {
           PlannerAddChoices(
             onPick: (k) => Navigator.pop(context, PlannerAddResult(kind: k)),
           ),
-          const SizedBox(height: 16),
-          Text('Suggestions', style: label),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final t in templates.take(6))
-                PlannerTemplateChip(
-                  template: t,
-                  onTap: () =>
-                      Navigator.pop(context, PlannerAddResult(template: t)),
-                ),
-            ],
-          ),
+          if (templates.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('Suggestions', style: label),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in templates)
+                  PlannerTemplateChip(
+                    template: t,
+                    onTap: () =>
+                        Navigator.pop(context, PlannerAddResult(template: t)),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

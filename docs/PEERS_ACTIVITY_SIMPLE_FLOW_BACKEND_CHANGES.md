@@ -42,7 +42,7 @@ On Tasks, Notes, Milestones and Goals the button opens that tab's own form. On T
 | Task, Note, Goal, Milestone buttons | their normal editors and endpoints |
 | Meeting | the existing P2P meeting request |
 | Record | the existing record meeting flow, which saves a meeting note |
-| Suggestions | built into the app, no endpoint |
+| Suggestions | `GET /planner/templates`, see `PEERS_ACTIVITY_SUGGESTIONS_BACKEND_CHANGES.md` |
 
 The typed line is understood on the phone ("Call Ravi tomorrow 5pm" becomes a
 task with a date). No request is sent until the member taps Save.
@@ -94,13 +94,17 @@ called "Ping Ravi again" is.
 
 - Add `is_follow_up` (boolean, default `false`) to the task, in the response of
   every task endpoint, and accept it on `POST` and `PUT /planner/tasks`.
-- The app already reads `is_follow_up` when it is present and uses it instead of
-  guessing. It does not send the field yet, so a task created in the app will
-  have `false` until we add a way to set it.
+- The app reads `is_follow_up` and uses it instead of guessing. The task form
+  has a **Follow-up** switch, and the app sends `is_follow_up` (true or false)
+  on create and edit. Tasks added from the quick line send nothing, so the
+  backend should apply the backfill rule (title contains "follow" and a person
+  is attached) when the field is missing on create.
 - Existing tasks: set `true` where the title contains "follow" (case blind) and
   at least one person is attached. Everything else `false`.
 
 ### 3.3 Suggestions from the member's own data (optional, later)
+
+The shared list of suggestions, set in the admin panel, is a separate and required change: see `PEERS_ACTIVITY_SUGGESTIONS_BACKEND_CHANGES.md`. This section is only about suggestions made for one member.
 
 **Why:** the suggestions in the Add sheet are the same for everyone. A better
 list would say "Follow up with Anita, you met on Friday".
@@ -125,8 +129,8 @@ GET /planner/suggestions?tab=today|tasks|calendar|notes|milestones|goals&limit=6
 ```
 
 - `kind` is one of `task`, `note`, `milestone`, `goal`.
-- Return an empty list when there is nothing useful. The app then shows the
-  built-in suggestions.
+- Return an empty list when there is nothing useful. The app does not read this
+  endpoint yet.
 - Only use data the member can already see (their own meetings, connections and
   open tasks).
 

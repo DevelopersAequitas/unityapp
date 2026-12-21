@@ -58,6 +58,15 @@ class PlannerEditorStatusChanged extends PlannerTaskEditorEvent {
   List<Object?> get props => [value];
 }
 
+class PlannerEditorFollowUpChanged extends PlannerTaskEditorEvent {
+  final bool value;
+
+  const PlannerEditorFollowUpChanged(this.value);
+
+  @override
+  List<Object?> get props => [value];
+}
+
 class PlannerEditorReminderToggled extends PlannerTaskEditorEvent {
   final int offsetMinutes;
 

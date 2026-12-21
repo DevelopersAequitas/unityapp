@@ -26,6 +26,7 @@ class PlannerTaskRequestModel {
         for (final e in p.externalPeople)
           {'name': e.name, 'phone': e.phone, 'company': e.company},
       ],
+      if (p.isFollowUp != null) 'is_follow_up': p.isFollowUp,
       ..._details(p),
       'utc_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
     };

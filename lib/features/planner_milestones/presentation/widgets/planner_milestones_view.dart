@@ -12,7 +12,7 @@ import '../bloc/planner_milestones_event.dart';
 import '../bloc/planner_milestones_state.dart';
 import '../planner_milestone_formatters.dart';
 import 'planner_milestone_list.dart';
-import 'package:unity_app/features/activity_planner/presentation/templates/planner_templates.dart';
+import 'package:unity_app/features/activity_planner/presentation/templates/planner_template.dart';
 import 'package:unity_app/features/activity_planner/presentation/widgets/planner_template_suggestions.dart';
 
 class PlannerMilestonesView extends StatelessWidget {

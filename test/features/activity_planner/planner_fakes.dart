@@ -1,6 +1,7 @@
 import 'package:unity_app/features/activity_planner/domain/entities/planner_task_details.dart';
 import 'package:unity_app/features/activity_planner/domain/entities/planner_task_entity.dart';
 import 'package:unity_app/features/activity_planner/domain/entities/planner_task_page_entity.dart';
+import 'package:unity_app/features/activity_planner/domain/entities/planner_template.dart';
 import 'package:unity_app/features/activity_planner/domain/entities/planner_today_entity.dart';
 import 'package:unity_app/features/activity_planner/domain/entities/save_planner_task_params.dart';
 import 'package:unity_app/features/activity_planner/domain/repositories/planner_repository.dart';
@@ -14,6 +15,9 @@ class FakePlannerRepository implements PlannerRepository {
   final List<String> snoozed = [];
   final Map<String, DateTime> rescheduled = {};
   Object? failWith;
+
+  @override
+  Future<List<PlannerTemplate>> getTemplates() async => const [];
 
   @override
   Future<PlannerTaskEntity> createTask(SavePlannerTaskParams params) async {

@@ -4,7 +4,7 @@ import '../../../../core/widgets/offline_prompt_dialog.dart';
 import '../../../planner_goals/presentation/bloc/planner_goal_seed.dart';
 import '../../../planner_goals/presentation/screens/planner_goal_editor_screen.dart';
 import '../../../planner_milestones/presentation/screens/planner_milestone_editor_screen.dart';
-import '../templates/planner_templates.dart';
+import '../templates/planner_template.dart';
 import 'planner_hub_actions.dart';
 
 /// Opens the right editor for a template, already filled in.

@@ -11,7 +11,7 @@ import 'planner_filter_strip.dart';
 import 'planner_skeleton_list.dart';
 import 'planner_task_list.dart';
 import 'planner_template_suggestions.dart';
-import '../templates/planner_templates.dart';
+import '../templates/planner_template.dart';
 
 class PlannerTasksView extends StatelessWidget {
   final ValueChanged<PlannerTaskEntity> onEdit;

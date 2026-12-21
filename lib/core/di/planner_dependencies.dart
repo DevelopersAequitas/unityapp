@@ -5,6 +5,7 @@ import '../../features/activity_planner/domain/repositories/planner_repository.d
 import '../../features/activity_planner/domain/usecases/create_planner_task_usecase.dart';
 import '../../features/activity_planner/domain/usecases/delete_planner_task_usecase.dart';
 import '../../features/activity_planner/domain/usecases/get_planner_tasks_usecase.dart';
+import '../../features/activity_planner/domain/usecases/get_planner_templates_usecase.dart';
 import '../../features/activity_planner/domain/usecases/get_planner_today_usecase.dart';
 import '../../features/activity_planner/domain/usecases/update_planner_task_status_usecase.dart';
 import '../../features/activity_planner/domain/usecases/reschedule_planner_task_usecase.dart';
@@ -29,6 +30,7 @@ class PlannerDependencies {
   final PlannerRepository repository;
   final GetPlannerTodayUseCase getToday;
   final GetPlannerTasksUseCase getTasks;
+  final GetPlannerTemplatesUseCase getTemplates;
   final CreatePlannerTaskUseCase createTask;
   final UpdatePlannerTaskUseCase updateTask;
   final UpdatePlannerTaskStatusUseCase updateTaskStatus;
@@ -46,6 +48,7 @@ class PlannerDependencies {
     required this.repository,
     required this.getToday,
     required this.getTasks,
+    required this.getTemplates,
     required this.createTask,
     required this.updateTask,
     required this.updateTaskStatus,
@@ -71,6 +74,7 @@ class PlannerDependencies {
       repository: repository,
       getToday: GetPlannerTodayUseCase(repository),
       getTasks: GetPlannerTasksUseCase(repository),
+      getTemplates: GetPlannerTemplatesUseCase(repository),
       createTask: CreatePlannerTaskUseCase(repository),
       updateTask: UpdatePlannerTaskUseCase(repository),
       updateTaskStatus: UpdatePlannerTaskStatusUseCase(repository),

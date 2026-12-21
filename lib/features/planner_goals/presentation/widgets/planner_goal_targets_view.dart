@@ -13,7 +13,7 @@ import '../bloc/planner_goals_event.dart';
 import '../bloc/planner_goals_state.dart';
 import '../utils/planner_goal_formatters.dart';
 import 'planner_goal_list.dart';
-import 'package:unity_app/features/activity_planner/presentation/templates/planner_templates.dart';
+import 'package:unity_app/features/activity_planner/presentation/templates/planner_template.dart';
 import 'package:unity_app/features/activity_planner/presentation/widgets/planner_template_suggestions.dart';
 
 /// The Targets view: every goal as a dashboard card.

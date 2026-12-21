@@ -14,6 +14,7 @@ import '../../../planner_notes/presentation/bloc/planner_notes_bloc.dart';
 import '../../../planner_notes/presentation/bloc/planner_notes_event.dart';
 import '../bloc/planner_agenda_cubit.dart';
 import '../bloc/planner_meetings_cubit.dart';
+import '../bloc/planner_templates_cubit.dart';
 import '../bloc/planner_tasks_bloc.dart';
 import '../bloc/planner_tasks_event.dart';
 import '../bloc/planner_today_bloc.dart';
@@ -88,6 +89,10 @@ class ActivityPlannerScreen extends StatelessWidget {
         ),
         BlocProvider(
           create: (_) => PlannerAgendaCubit(getTasks: deps.getTasks),
+        ),
+        BlocProvider(
+          create: (_) =>
+              PlannerTemplatesCubit(getTemplates: deps.getTemplates)..load(),
         ),
         BlocProvider(
           create: (ctx) => PlannerCalendarBloc(

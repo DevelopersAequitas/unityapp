@@ -66,7 +66,7 @@ class PlannerCaptureActions {
       kind: PlannerTemplateKind.milestone,
       title: out.title,
       hint: '',
-      icon: Icons.flag_outlined,
+      iconKey: 'flag',
       inDays: days,
       hasDate: when != null,
       reminders: out.reminderDays,

@@ -10,6 +10,7 @@ import '../../utils/planner_formatters.dart';
 import '../../utils/planner_palette.dart';
 import 'planner_choice_chips.dart';
 import 'planner_field_label.dart';
+import 'planner_follow_up_switch.dart';
 
 class PlannerPriorityStatus extends StatelessWidget {
   final PlannerTaskEditorBloc bloc;
@@ -57,6 +58,8 @@ class PlannerPriorityStatus extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 8),
+        const PlannerFollowUpSwitch(),
       ],
     );
   }

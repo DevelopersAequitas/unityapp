@@ -4,8 +4,11 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../domain/entities/planner_template.dart';
+import '../models/planner_json.dart';
 import '../models/planner_task_model.dart';
 import '../models/planner_task_page_model.dart';
+import '../models/planner_template_model.dart';
 import '../models/planner_today_model.dart';
 
 abstract class PlannerRemoteDataSource {
@@ -27,6 +30,9 @@ abstract class PlannerRemoteDataSource {
   Future<PlannerTaskModel> snoozeTask(String id);
 
   Future<PlannerTaskModel> rescheduleTask(String id, Map<String, dynamic> body);
+
+  /// The suggestions turned on in the admin panel, in the order to show them.
+  Future<List<PlannerTemplate>> getTemplates();
 
   /// Returns the stored file URL.
   Future<String> uploadFile(String path);
@@ -123,6 +129,17 @@ class PlannerRemoteDataSourceImpl implements PlannerRemoteDataSource {
       data: body,
     );
     return PlannerTaskModel.fromJson(_unwrap(response.data));
+  }
+
+  @override
+  Future<List<PlannerTemplate>> getTemplates() async {
+    final response = await dioClient.dio.get(ApiEndpoints.plannerTemplates);
+    final raw = response.data;
+    final list = raw is Map ? raw['data'] : raw;
+    return [
+      for (final item in PlannerJson.maps(list))
+        ?PlannerTemplateModel.fromJson(item),
+    ];
   }
 
   @override

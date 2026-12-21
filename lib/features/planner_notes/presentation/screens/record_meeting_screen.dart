@@ -140,7 +140,7 @@ class _Editor extends StatelessWidget {
             kind: PlannerTemplateKind.note,
             title: saved.title,
             hint: '',
-            icon: Icons.mic_none_outlined,
+            iconKey: 'mic',
             isMeeting: true,
           ),
         );
