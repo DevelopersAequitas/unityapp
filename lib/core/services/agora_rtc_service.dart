@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../constants/agora_constants.dart';
+import 'rtc_ownership.dart';
 
 class AgoraRtcService {
   RtcEngine? _engine;
@@ -63,6 +64,9 @@ class AgoraRtcService {
     String? appId,
     required RtcEngineEventHandler eventHandler,
   }) async {
+    if (!RtcOwnership.acquire(this)) {
+      throw StateError('Leave Group Discussion before starting a video call.');
+    }
     try {
       await WakelockPlus.enable();
     } catch (_) {}
@@ -77,7 +81,13 @@ class AgoraRtcService {
       return engine;
     }
     _initFuture = _doInitialize(appId: appId, eventHandler: eventHandler);
-    return _initFuture!;
+    try {
+      return await _initFuture!;
+    } catch (_) {
+      await dispose();
+      _initFuture = null;
+      rethrow;
+    }
   }
 
   Future<RtcEngine> _doInitialize({
@@ -320,5 +330,6 @@ class AgoraRtcService {
         _initFuture = null;
       }
     }
+    RtcOwnership.release(this);
   }
 }

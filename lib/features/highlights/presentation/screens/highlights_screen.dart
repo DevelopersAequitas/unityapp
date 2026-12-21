@@ -13,6 +13,8 @@ import '../bloc/highlights_state.dart';
 import '../../../home/data/models/timeline_cards_config_model.dart';
 import '../widgets/highlights_navigation_handler.dart';
 import '../widgets/highlights_sections_grid.dart';
+import '../../../peers_talk/presentation/peers_talk.dart';
+import '../../domain/entities/highlight_section.dart';
 
 class HighlightsScreen extends StatefulWidget {
   const HighlightsScreen({super.key});
@@ -28,7 +30,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
   @override
   void initState() {
     super.initState();
-    TimelineCardsConfigService.instance.fetchConfig();
+    TimelineCardsConfigService.instance.fetchConfig(forceRefresh: true);
     final bloc = context.read<HighlightsBloc>();
     if (bloc.state.status == HighlightsStatus.initial) {
       bloc.add(const HighlightsFetchRequested());
@@ -97,9 +99,14 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
               ),
               body: RefreshIndicator(
                 color: AppColor.primaryBlue,
-                onRefresh: () async => context.read<HighlightsBloc>().add(
-                  const HighlightsRefreshRequested(),
-                ),
+                onRefresh: () async {
+                  context.read<HighlightsBloc>().add(
+                    const HighlightsRefreshRequested(),
+                  );
+                  await TimelineCardsConfigService.instance.fetchConfig(
+                    forceRefresh: true,
+                  );
+                },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(top: 14),
@@ -138,28 +145,51 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
     if (state.status == HighlightsStatus.failure && state.allSections.isEmpty) {
       return _buildErrorState();
     }
-    if (state.filteredSections.isEmpty) {
+    final showDiscussion = PeersTalkEntry.matches(state.searchQuery);
+    if (state.filteredSections.isEmpty && !showDiscussion) {
       return _buildEmptySearchState();
     }
 
     return ValueListenableBuilder<TimelineCardsConfig>(
       valueListenable: TimelineCardsConfigService.instance.configNotifier,
       builder: (context, config, _) {
-        final visibleSections = state.filteredSections.where((section) {
-          if (section.id == 'leadership_selection') {
-            return config.leadershipOpportunitiesEnabled;
-          }
-          if (section.id == 'peers_global_awards') {
-            return config.awardOpportunitiesEnabled;
-          }
-          return true;
-        }).toList();
+        final visibleSections = List<HighlightSection>.of(
+          state.filteredSections.where((section) {
+            if (section.id == 'leadership_selection') {
+              return config.leadershipOpportunitiesEnabled;
+            }
+            if (section.id == 'peers_global_awards') {
+              return config.awardOpportunitiesEnabled;
+            }
+            return true;
+          }),
+        );
 
+        if (showDiscussion) {
+          final store = visibleSections.indexWhere(
+            (s) => s.id == 'peers_store',
+          );
+          visibleSections.insert(
+            store < 0 ? 0 : store,
+            const HighlightSection(
+              id: 'group_discussion',
+              title: 'Group Discussion',
+              assetImage: 'assets/icons-svg/group_discussion.svg',
+              icon: Icons.forum_rounded,
+              accentColor: Color(0xFF2563EB),
+            ),
+          );
+        }
         return HighlightsSectionsGrid(
           sections: visibleSections,
           isSearching: _isSearching,
-          onSectionTap: (item) =>
-              HighlightsNavigationHandler.handleTap(context, item),
+          onSectionTap: (item) {
+            if (item.id == 'group_discussion') {
+              PeersTalkEntry.open(context);
+              return;
+            }
+            HighlightsNavigationHandler.handleTap(context, item);
+          },
         );
       },
     );

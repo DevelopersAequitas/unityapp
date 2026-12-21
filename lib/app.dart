@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/auth/presentation/bloc/auth_state.dart';
+import 'features/peers_talk/presentation/peers_talk.dart';
+import 'features/profile/presentation/bloc/profile_bloc.dart';
+import 'features/profile/presentation/bloc/profile_state.dart';
 import 'app/app_config.dart';
 import 'core/di/app_dependencies.dart';
 import 'core/di/app_providers.dart';
@@ -69,7 +75,86 @@ class MyApp extends StatelessWidget {
                   if (maintenance != null && maintenance.isMaintenanceActive) {
                     return const MaintenanceScreen();
                   }
-                  return child ?? const SizedBox.shrink();
+                  return BlocBuilder<ProfileBloc, ProfileState>(
+                    builder: (context, profileState) {
+                      final profile = profileState.profile;
+                      final ownIndustryId =
+                          profile?.mainBusinessCategoryId?.toString() ??
+                          profile?.businessCategoryId?.toString() ??
+                          profile?.categories
+                              .map((category) => category.circleId)
+                              .where((id) => id.isNotEmpty)
+                              .firstOrNull;
+                      final ownIndustryName =
+                          profile?.mainBusinessCategory?.trim().isNotEmpty ==
+                              true
+                          ? profile!.mainBusinessCategory!.trim()
+                          : profile?.businessCategory?.trim().isNotEmpty == true
+                          ? profile!.businessCategory!.trim()
+                          : profile?.businessSubCategory?.trim().isNotEmpty ==
+                                true
+                          ? profile!.businessSubCategory!.trim()
+                          : profile?.businessType?.trim().isNotEmpty == true
+                          ? profile!.businessType!.trim()
+                          : profile?.categories
+                                .map((category) => category.level1)
+                                .whereType<String>()
+                                .map((name) => name.trim())
+                                .where((name) => name.isNotEmpty)
+                                .firstOrNull;
+                      return PeersTalkSession(
+                        live: true,
+                        ownIndustryId: ownIndustryId,
+                        ownIndustryName: ownIndustryName,
+                        industries: () async => {
+                          for (final category
+                              in await dependencies.circlesRepository
+                                  .getCircleCategories())
+                            if (category.isActive) category.id: category.name,
+                        },
+                        circles: () => {
+                          for (final circle
+                              in context
+                                      .read<ProfileBloc>()
+                                      .state
+                                      .profile
+                                      ?.circleMemberships ??
+                                  const [])
+                            circle.circleId: circle.circleName,
+                        },
+                        attendeeProfile: dependencies.peersRepository.getMemberProfile,
+                        sendInviteMessage: (peerId, content) async {
+                          final chats = dependencies.chatRepository;
+                          final chat = await chats.getOrCreateDirectChat(peerId);
+                          await chats.sendDirectMessage(chat.id, content: content);
+                        },
+                        connections: (search) async => {
+                          for (final peer
+                              in await dependencies.peersRepository.getAllPeers(
+                                search: search,
+                              ))
+                            peer.id: {
+                              'display_name': peer.displayName,
+                              'profile_photo_url': peer.profilePhotoUrl,
+                              'designation': peer.designation,
+                              'company_name': peer.companyName,
+                              'city': peer.city,
+                              'category': peer.category,
+                              'is_online': peer.isOnline,
+                              'is_verified': peer.isVerified,
+                              'is_pro': peer.isPro,
+                            },
+                        },
+                        navigator: DeepLinkService.instance.navigatorKey,
+                        signOut: context
+                            .read<AuthBloc>()
+                            .stream
+                            .where((state) => state is AuthUnauthenticated)
+                            .map<void>((_) {}),
+                        child: child ?? const SizedBox.shrink(),
+                      );
+                    },
+                  );
                 },
               ),
             ),

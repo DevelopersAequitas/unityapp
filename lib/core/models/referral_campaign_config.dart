@@ -13,7 +13,7 @@ class ReferralCampaignConfig {
   final bool showSendInviteButton;
 
   const ReferralCampaignConfig({
-    this.showFloatingBadge = true,
+    this.showFloatingBadge = false,
     this.autoOpenBadgeScreen = false,
     this.floatingBadgeDelaySeconds = 10,
     this.autoOpenDelaySeconds = 30,
@@ -48,9 +48,10 @@ class ReferralCampaignConfig {
     final showBadgeVal = data['showFloatingBadge'] ??
         data['show_floating_badge'] ??
         data['showBadge'] ??
-        data['show_badge'] ??
-        data['isActive'] ??
-        data['is_active'];
+        data['show_badge'];
+    final campaignEnabled = [json, data].every((source) =>
+        ['success', 'isActive', 'is_active', 'active'].every((key) =>
+            !source.containsKey(key) || parseBool(source[key], false)));
 
     final autoOpenVal = data['autoOpenBadgeScreen'] ??
         data['auto_open_badge_screen'] ??
@@ -102,8 +103,8 @@ class ReferralCampaignConfig {
     final imageStr = imageVal?.toString().trim();
 
     return ReferralCampaignConfig(
-      showFloatingBadge: parseBool(showBadgeVal, true),
-      autoOpenBadgeScreen: parseBool(autoOpenVal, false),
+      showFloatingBadge: campaignEnabled && parseBool(showBadgeVal, false),
+      autoOpenBadgeScreen: campaignEnabled && parseBool(autoOpenVal, false),
       floatingBadgeDelaySeconds: parseInt(badgeDelayVal, 10),
       autoOpenDelaySeconds: parseInt(autoOpenDelayVal, 30),
       rewardTitle: (titleStr != null && titleStr.isNotEmpty)
@@ -170,7 +171,9 @@ class ReferralCampaignService {
       debugPrint('[ReferralCampaignService] Error loading campaign config from API: $e');
     }
 
-    return _cachedConfig ?? const ReferralCampaignConfig();
+    // A failed refresh must never revive an earlier promotion.
+    _cachedConfig = null;
+    return const ReferralCampaignConfig();
   }
 }
 

@@ -257,6 +257,24 @@ class ProfileModel extends ProfileEntity {
         (json.containsKey('data') && json['data'] is Map<String, dynamic>)
         ? json['data'] as Map<String, dynamic>
         : json;
+    final user = root['user'] is Map
+        ? Map<String, dynamic>.from(root['user'] as Map)
+        : const <String, dynamic>{};
+    final profile = root['profile'] is Map
+        ? Map<String, dynamic>.from(root['profile'] as Map)
+        : const <String, dynamic>{};
+    dynamic categoryField(String name) {
+      for (final source in [root, profile, user]) {
+        final value = source[name];
+        if (value == null) continue;
+        if (value is String &&
+            (value.trim().isEmpty || value.trim().toLowerCase() == 'null')) {
+          continue;
+        }
+        return value;
+      }
+      return null;
+    }
 
     final explicitPro = switch (root['is_pro']
         ?.toString()
@@ -345,8 +363,9 @@ class ProfileModel extends ProfileEntity {
 
     // Categories parsing
     final List<ProfileCategoryEntity> categoriesList = [];
-    if (root['categories'] is List) {
-      for (final item in root['categories']) {
+    final rawCategories = categoryField('categories');
+    if (rawCategories is List) {
+      for (final item in rawCategories) {
         if (item is Map<String, dynamic>) {
           final l1 =
               extractCategoryText(item['level1_category']) ??
@@ -632,14 +651,14 @@ class ProfileModel extends ProfileEntity {
                 '0',
           ) ??
           0,
-      businessType: root['business_type']?.toString(),
+      businessType: categoryField('business_type')?.toString(),
       experienceYears: int.tryParse(root['experience_years']?.toString() ?? ''),
       experienceSummary: root['experience_summary']?.toString(),
       bio: root['bio']?.toString(),
       longBioHtml: root['long_bio_html']?.toString(),
       skills: parseStringList(root['skills']),
       interests: parseStringList(root['interests']),
-      industryTags: parseStringList(root['industry_tags']),
+      industryTags: parseStringList(categoryField('industry_tags')),
       targetRegions: parseStringList(root['target_regions']),
       targetBusinessCategories: parseStringList(
         root['target_business_categories'],
@@ -697,35 +716,48 @@ class ProfileModel extends ProfileEntity {
       contactVisibility: root['contact_visibility']?.toString(),
       sustainabilityAreas: parseStringList(root['sustainability_areas']),
       greenpreneurGoals: parseStringList(root['greenpreneur_goals']),
-      otherCategoryName: extractCategoryText(root['other_category_name']),
+      otherCategoryName: extractCategoryText(
+        categoryField('other_category_name'),
+      ),
       businessSubCategory:
-          extractCategoryText(root['business_sub_category']) ??
-          extractCategoryText(root['business_subcategory']) ??
-          extractCategoryText(root['level4_category']) ??
-          extractCategoryText(root['level4_category_name']) ??
-          extractCategoryText(root['business_category']),
-      businessCategory: extractCategoryText(root['business_category']),
-      mainBusinessCategory: root['main_business_category'] is Map
-          ? (root['main_business_category']['name'] ??
-                    root['main_business_category']['title'])
+          extractCategoryText(categoryField('business_sub_category')) ??
+          extractCategoryText(categoryField('business_subcategory')) ??
+          extractCategoryText(categoryField('level4_category')) ??
+          extractCategoryText(categoryField('level4_category_name')) ??
+          extractCategoryText(categoryField('business_category')),
+      businessCategory: extractCategoryText(categoryField('business_category')),
+      mainBusinessCategory: categoryField('main_business_category') is Map
+          ? (categoryField('main_business_category')['name'] ??
+                    categoryField('main_business_category')['title'])
                 ?.toString()
-          : (root['main_business_category']?.toString() ??
-                root['business_type']?.toString()),
+          : (categoryField('main_business_category')?.toString() ??
+                categoryField('business_type')?.toString()),
       mainBusinessCategoryId:
-          int.tryParse(root['main_business_category_id']?.toString() ?? '') ??
-          (root['main_business_category'] is Map
+          int.tryParse(
+            categoryField('main_business_category_id')?.toString() ?? '',
+          ) ??
+          (categoryField('main_business_category') is Map
               ? int.tryParse(
-                  root['main_business_category']['id']?.toString() ?? '',
+                  categoryField('main_business_category')['id']?.toString() ??
+                      '',
                 )
               : null),
       businessCategoryId:
-          int.tryParse(root['business_category_id']?.toString() ?? '') ??
-          int.tryParse(root['business_subcategory_id']?.toString() ?? '') ??
-          int.tryParse(root['business_sub_category_id']?.toString() ?? '') ??
-          (root['business_category'] is Map
-              ? int.tryParse(root['business_category']['id']?.toString() ?? '')
+          int.tryParse(
+            categoryField('business_category_id')?.toString() ?? '',
+          ) ??
+          int.tryParse(
+            categoryField('business_subcategory_id')?.toString() ?? '',
+          ) ??
+          int.tryParse(
+            categoryField('business_sub_category_id')?.toString() ?? '',
+          ) ??
+          (categoryField('business_category') is Map
+              ? int.tryParse(
+                  categoryField('business_category')['id']?.toString() ?? '',
+                )
               : null),
-      isOtherCategory: root['is_other_category'] == true,
+      isOtherCategory: categoryField('is_other_category') == true,
       introducedByUser: introducedEntity,
       isPro:
           explicitPro ??

@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../../../core/services/deep_link_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ class ChatBubbleItem extends StatelessWidget {
   final ValueChanged<String>? onReactionTap;
   final bool showSenderName;
   final bool isLeadership;
+  final bool isDirect;
 
   const ChatBubbleItem({
     super.key,
@@ -24,11 +26,16 @@ class ChatBubbleItem extends StatelessWidget {
     this.onReactionTap,
     this.showSenderName = false,
     this.isLeadership = false,
+    this.isDirect = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isMine = message.isMine;
+    final invite = isDirect && message.content.startsWith('Group Discussion • ')
+        ? RegExp(r'\npeersunity://peers-talk/room/([a-zA-Z0-9_-]+)$')
+            .firstMatch(message.content)
+        : null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasReactions = message.reactions.isNotEmpty;
 
@@ -240,12 +247,22 @@ class ChatBubbleItem extends StatelessWidget {
                             ? const EdgeInsets.only(top: 2)
                             : EdgeInsets.zero,
                         child: Text(
-                          message.content,
+                          invite == null
+                              ? message.content
+                              : message.content.substring(0, invite.start),
                           style: AppTypography.bodyLarge.copyWith(
                             color: textColor,
                             height: 1.35,
                           ),
                         ),
+                      ),
+                    if (invite != null)
+                      TextButton.icon(
+                        onPressed: () => DeepLinkService.instance
+                            .routePeersTalkLink(roomId: invite.group(1)),
+                        icon: const Icon(Icons.forum_outlined),
+                        label: const Text('View discussion'),
+                        style: TextButton.styleFrom(foregroundColor: textColor),
                       ),
                     const SizedBox(height: 3),
                     Row(

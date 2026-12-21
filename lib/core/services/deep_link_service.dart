@@ -23,6 +23,7 @@ class DeepLinkService with WidgetsBindingObserver {
 
   void Function(Uri uri)? onLinkedInCallback;
   void Function(Uri uri)? onGoogleCallback;
+  void Function({String? roomId, String? chapterId})? onPeersTalkLink;
   Uri? _lastHandledUri;
   DateTime? _lastHandledTime;
 
@@ -108,6 +109,10 @@ class DeepLinkService with WidgetsBindingObserver {
     if (!deepLinkActiveNotifier.value) {
       deepLinkActiveNotifier.value = true;
     }
+  }
+
+  void routePeersTalkLink({String? roomId, String? chapterId}) {
+    onPeersTalkLink?.call(roomId: roomId, chapterId: chapterId);
   }
 
   @visibleForTesting
@@ -201,7 +206,8 @@ class DeepLinkService with WidgetsBindingObserver {
       );
       if (!context.mounted) return;
       final authState = context.read<AuthBloc>().state;
-      final isAuthenticated = (token != null && token.trim().isNotEmpty) ||
+      final isAuthenticated =
+          (token != null && token.trim().isNotEmpty) ||
           (authState is AuthAuthenticated || authState is AuthVerifySuccess);
 
       // Do not navigate unauthenticated users to the event screen; keep queued until they register/login
@@ -216,15 +222,25 @@ class DeepLinkService with WidgetsBindingObserver {
 
         // Also clean up any legacy Hive keys if present
         try {
-          await HiveCacheStore().delete(AppCacheBoxes.authBox, 'pending_event_id');
-          await HiveCacheStore().delete(AppCacheBoxes.authBox, 'pending_event_occurrence_id');
-          await HiveCacheStore().delete(AppCacheBoxes.authBox, 'pending_event_referral_code');
+          await HiveCacheStore().delete(
+            AppCacheBoxes.authBox,
+            'pending_event_id',
+          );
+          await HiveCacheStore().delete(
+            AppCacheBoxes.authBox,
+            'pending_event_occurrence_id',
+          );
+          await HiveCacheStore().delete(
+            AppCacheBoxes.authBox,
+            'pending_event_referral_code',
+          );
         } catch (_) {}
 
         debugPrint(
           '[DeepLinkService] 🚀 Navigating to queued pending event: $eventId (occ: $occId)',
         );
-        final nav = navigatorKey.currentState ??
+        final nav =
+            navigatorKey.currentState ??
             (context.mounted ? Navigator.of(context) : null);
         nav?.pushNamed(
           AppRoutes.eventDetail,
@@ -286,9 +302,13 @@ class DeepLinkService with WidgetsBindingObserver {
   }
 
   @override
-  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+  Future<bool> didPushRouteInformation(
+    RouteInformation routeInformation,
+  ) async {
     final uri = routeInformation.uri;
-    debugPrint('[DeepLinkService] 🧭 didPushRouteInformation intercepted: $uri');
+    debugPrint(
+      '[DeepLinkService] 🧭 didPushRouteInformation intercepted: $uri',
+    );
     if (_isValidDeepLinkUri(uri)) {
       _markDeepLinkActive();
       _handleIncomingPlatformUri(uri);
@@ -344,7 +364,9 @@ class DeepLinkService with WidgetsBindingObserver {
         _lastHandledUri == uri &&
         _lastHandledTime != null &&
         now.difference(_lastHandledTime!).inMilliseconds < 1500) {
-      debugPrint('[DeepLinkService] ⏭️ Skipping duplicate URI callback within 1.5s: $uri');
+      debugPrint(
+        '[DeepLinkService] ⏭️ Skipping duplicate URI callback within 1.5s: $uri',
+      );
       return;
     }
     _lastHandledUri = uri;
@@ -365,14 +387,18 @@ class DeepLinkService with WidgetsBindingObserver {
 
   Future<void> _handleUri(Uri uri, BuildContext context) async {
     debugPrint(
-        '[DeepLinkService] Handling URI: $uri (path: ${uri.path}, host: ${uri.host}, query: ${uri.queryParameters})');
+      '[DeepLinkService] Handling URI: $uri (path: ${uri.path}, host: ${uri.host}, query: ${uri.queryParameters})',
+    );
 
     // ── Special Case: LinkedIn OAuth Deep Link Callback ──
-    final isLinkedIn = uri.path.contains('linkedin') ||
+    final isLinkedIn =
+        uri.path.contains('linkedin') ||
         (uri.scheme == 'peersunity' &&
             (uri.host.contains('linkedin') || uri.path.contains('linkedin')));
     if (isLinkedIn) {
-      debugPrint('[DeepLinkService] 🔗 Intercepted LinkedIn OAuth deep link: $uri');
+      debugPrint(
+        '[DeepLinkService] 🔗 Intercepted LinkedIn OAuth deep link: $uri',
+      );
       final code = uri.queryParameters['code'];
       if (onLinkedInCallback != null) {
         onLinkedInCallback!(uri);
@@ -383,11 +409,14 @@ class DeepLinkService with WidgetsBindingObserver {
     }
 
     // ── Special Case: Google OAuth Deep Link Callback ──
-    final isGoogle = uri.path.contains('google') ||
+    final isGoogle =
+        uri.path.contains('google') ||
         (uri.scheme == 'peersunity' &&
             (uri.host.contains('google') || uri.path.contains('google')));
     if (isGoogle) {
-      debugPrint('[DeepLinkService] 🔗 Intercepted Google OAuth deep link: $uri');
+      debugPrint(
+        '[DeepLinkService] 🔗 Intercepted Google OAuth deep link: $uri',
+      );
       final code = uri.queryParameters['code'];
       if (onGoogleCallback != null) {
         onGoogleCallback!(uri);
@@ -399,16 +428,23 @@ class DeepLinkService with WidgetsBindingObserver {
 
     // ── Special Case: Leadership Selection Deep Links ──
     final lowerPath = uri.path.toLowerCase();
-    if (lowerPath.contains('/leadership/') || lowerPath.contains('/candidate/votes')) {
+    if (lowerPath.contains('/leadership/') ||
+        lowerPath.contains('/candidate/votes')) {
       final nav = navigatorKey.currentState ?? Navigator.of(context);
       final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
       final lastId = segments.isNotEmpty ? segments.last : '';
       if (lowerPath.contains('/leadership/creative/') && lastId.isNotEmpty) {
-        nav.pushNamed(AppRoutes.leadershipTracker, arguments: {'nominationId': lastId});
+        nav.pushNamed(
+          AppRoutes.leadershipTracker,
+          arguments: {'nominationId': lastId},
+        );
         return;
       }
       if (lowerPath.contains('/leadership/form-2/') && lastId.isNotEmpty) {
-        nav.pushNamed(AppRoutes.leadershipForm2, arguments: {'nominationId': lastId});
+        nav.pushNamed(
+          AppRoutes.leadershipForm2,
+          arguments: {'nominationId': lastId},
+        );
         return;
       }
       if (lowerPath.contains('/candidate/votes')) {
@@ -446,11 +482,47 @@ class DeepLinkService with WidgetsBindingObserver {
 
     // Handle path-based links
     if (type == null || type.isEmpty) {
+      if (uri.scheme != 'http' &&
+          uri.scheme != 'https' &&
+          {
+            'peers-talk',
+            'peers_talk',
+            'talk',
+          }.contains(uri.host.toLowerCase())) {
+        type = 'peers_talk';
+        if (segments.length > 1 &&
+            {'room', 'invite'}.contains(segments.first.toLowerCase())) {
+          type = 'peers_talk_room';
+          id = segments[1];
+        } else if (segments.isNotEmpty &&
+            {'chapters', 'chapter'}.contains(segments.first.toLowerCase())) {
+          type = 'peers_talk_chapters';
+          if (segments.length > 1) id = segments[1];
+        } else if (segments.isNotEmpty) {
+          id = segments.first;
+        }
+      }
+    }
+    if (type == null || type.isEmpty) {
       if (segments.isNotEmpty) {
         final first = segments.first.toLowerCase();
         if (first == 'share') {
           type = uri.queryParameters['type'];
-        } else if (first == 'register' || first == 'invite' || first == 'join') {
+        } else if (first == 'peers-talk' || first == 'peerstalk') {
+          final second = segments.length > 1 ? segments[1].toLowerCase() : '';
+          if (second == 'chapters' || second == 'chapter') {
+            type = 'peers_talk_chapters';
+            if (segments.length > 2) id = segments[2];
+          } else if (second == 'room' || second == 'invite') {
+            type = 'peers_talk_room';
+            if (segments.length > 2) id = segments[2];
+          } else {
+            type = 'peers_talk';
+            if (segments.length > 1) id = segments[1];
+          }
+        } else if (first == 'register' ||
+            first == 'invite' ||
+            first == 'join') {
           type = 'register';
           if (segments.length > 1) {
             ref = segments[1];
@@ -532,6 +604,10 @@ class DeepLinkService with WidgetsBindingObserver {
         'orderId',
         'product_id',
         'productId',
+        'room_id',
+        'roomId',
+        'chapter_id',
+        'chapterId',
       ]);
     }
 
@@ -545,21 +621,17 @@ class DeepLinkService with WidgetsBindingObserver {
     final navContext = navigatorKey.currentContext ?? context;
     if (!navContext.mounted) return;
     final authState = navContext.read<AuthBloc>().state;
-    final isAuthenticated = (token != null && token.trim().isNotEmpty) ||
+    final isAuthenticated =
+        (token != null && token.trim().isNotEmpty) ||
         (authState is AuthAuthenticated || authState is AuthVerifySuccess);
 
     void routeToRegister({String? referralCode}) {
       try {
-        final nav = navigatorKey.currentState ??
+        final nav =
+            navigatorKey.currentState ??
             (navContext.mounted ? Navigator.of(navContext) : null);
-        nav?.pushNamedAndRemoveUntil(
-          AppRoutes.welcome,
-          (route) => false,
-        );
-        nav?.pushNamed(
-          AppRoutes.register,
-          arguments: referralCode,
-        );
+        nav?.pushNamedAndRemoveUntil(AppRoutes.welcome, (route) => false);
+        nav?.pushNamed(AppRoutes.register, arguments: referralCode);
       } catch (e) {
         debugPrint('[DeepLinkService] Navigation error for register: $e');
       }
@@ -567,7 +639,8 @@ class DeepLinkService with WidgetsBindingObserver {
 
     void safePush(String routeName, {Object? arguments}) {
       try {
-        final nav = navigatorKey.currentState ??
+        final nav =
+            navigatorKey.currentState ??
             (navContext.mounted ? Navigator.of(navContext) : null);
         nav?.pushNamed(routeName, arguments: arguments);
       } catch (e) {
@@ -575,11 +648,13 @@ class DeepLinkService with WidgetsBindingObserver {
       }
     }
 
-    final explicitCircleParam = uri.queryParameters['circle_name'] ??
+    final explicitCircleParam =
+        uri.queryParameters['circle_name'] ??
         uri.queryParameters['circleName'] ??
         uri.queryParameters['circle'];
 
-    final circleCandidate = explicitCircleParam ??
+    final circleCandidate =
+        explicitCircleParam ??
         uri.queryParameters['name'] ??
         uri.queryParameters['category'] ??
         cleanId;
@@ -616,15 +691,51 @@ class DeepLinkService with WidgetsBindingObserver {
         debugPrint(
           '[DeepLinkService] 🎯 Direct circle deep link detected: $matchedCircle',
         );
-        safePush(AppRoutes.circles, arguments: {
-          'initialTabIndex': 1,
-          'highlightCircleName': matchedCircle,
-        });
+        safePush(
+          AppRoutes.circles,
+          arguments: {
+            'initialTabIndex': 1,
+            'highlightCircleName': matchedCircle,
+          },
+        );
         return;
       }
     }
 
     switch (cleanType) {
+      case 'peers_talk':
+      case 'peers_talk_room':
+      case 'peers_talk_invitation':
+      case 'peers_talk_speaker_invite':
+      case 'talk':
+      case 'talk_room':
+      case 'talk_invitation':
+        if (!isAuthenticated) {
+          routeToRegister(referralCode: ref);
+        } else if (onPeersTalkLink != null) {
+          final roomId =
+              getFirstNonEmptyParam(['room_id', 'roomId', 'room', 'id']) ??
+              cleanId;
+          final chapterId = getFirstNonEmptyParam(['chapter_id', 'chapterId']);
+          onPeersTalkLink!(roomId: roomId, chapterId: chapterId);
+        } else {
+          safePush(AppRoutes.highlights);
+        }
+        break;
+
+      case 'peers_talk_chapters':
+      case 'talk_chapters':
+      case 'chapter_rooms':
+        if (!isAuthenticated) {
+          routeToRegister(referralCode: ref);
+        } else {
+          onPeersTalkLink?.call(
+            chapterId:
+                getFirstNonEmptyParam(['chapter_id', 'chapterId']) ?? cleanId,
+          );
+        }
+        break;
+
       // Store & Orders
       case 'store':
       case 'peers_store':
@@ -649,7 +760,10 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'orders':
       case 'my_orders':
       case 'order_detail':
-        if (cleanId != null && cleanId.isNotEmpty && cleanId != 'orders' && cleanId != 'my_orders') {
+        if (cleanId != null &&
+            cleanId.isNotEmpty &&
+            cleanId != 'orders' &&
+            cleanId != 'my_orders') {
           safePush(AppRoutes.orderDetail, arguments: cleanId);
         } else {
           safePush(AppRoutes.myOrders);
@@ -694,7 +808,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'open_unity':
       case 'explore_mission':
       case 'mission':
-        final homeNav = navigatorKey.currentState ??
+        final homeNav =
+            navigatorKey.currentState ??
             (navContext.mounted ? Navigator.of(navContext) : null);
         if (homeNav != null && homeNav.canPop()) {
           homeNav.popUntil((route) => route.isFirst);
@@ -731,13 +846,14 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'intro_video':
       case 'pitch_video':
       case 'peer_intro':
-        final peerIdParam = uri.queryParameters['peer_id'] ??
+        final peerIdParam =
+            uri.queryParameters['peer_id'] ??
             uri.queryParameters['peerId'] ??
             uri.queryParameters['user_id'];
-        safePush(AppRoutes.shorts, arguments: {
-          'videoId': cleanId,
-          'peerId': peerIdParam,
-        });
+        safePush(
+          AppRoutes.shorts,
+          arguments: {'videoId': cleanId, 'peerId': peerIdParam},
+        );
         break;
 
       // 2. Peers / Connections / Matches
@@ -779,25 +895,28 @@ class DeepLinkService with WidgetsBindingObserver {
         try {
           profileForDistrict = navContext.read<ProfileBloc>().state.profile;
         } catch (_) {}
-        final rawDistrict = (uri.queryParameters['district'] ??
-                uri.queryParameters['city'] ??
-                uri.queryParameters['query'] ??
-                uri.queryParameters['search'] ??
-                cleanId)
-            ?.trim();
+        final rawDistrict =
+            (uri.queryParameters['district'] ??
+                    uri.queryParameters['city'] ??
+                    uri.queryParameters['query'] ??
+                    uri.queryParameters['search'] ??
+                    cleanId)
+                ?.trim();
         final fallbackDistrict =
             (profileForDistrict?.city?.name.trim().isNotEmpty == true)
-                ? profileForDistrict!.city!.name.trim()
-                : profileForDistrict?.businessCity?.trim();
-        final districtQuery =
-            (rawDistrict != null && rawDistrict.isNotEmpty)
-                ? rawDistrict
-                : fallbackDistrict;
-        safePush(AppRoutes.peers, arguments: {
-          'initialTabIndex': 0,
-          if (districtQuery != null && districtQuery.isNotEmpty)
-            'searchQuery': districtQuery,
-        });
+            ? profileForDistrict!.city!.name.trim()
+            : profileForDistrict?.businessCity?.trim();
+        final districtQuery = (rawDistrict != null && rawDistrict.isNotEmpty)
+            ? rawDistrict
+            : fallbackDistrict;
+        safePush(
+          AppRoutes.peers,
+          arguments: {
+            'initialTabIndex': 0,
+            if (districtQuery != null && districtQuery.isNotEmpty)
+              'searchQuery': districtQuery,
+          },
+        );
         break;
 
       case 'peer_search_by_states':
@@ -809,11 +928,12 @@ class DeepLinkService with WidgetsBindingObserver {
         try {
           profileForState = navContext.read<ProfileBloc>().state.profile;
         } catch (_) {}
-        final rawState = (uri.queryParameters['state'] ??
-                uri.queryParameters['query'] ??
-                uri.queryParameters['search'] ??
-                cleanId)
-            ?.trim();
+        final rawState =
+            (uri.queryParameters['state'] ??
+                    uri.queryParameters['query'] ??
+                    uri.queryParameters['search'] ??
+                    cleanId)
+                ?.trim();
         String? extractFormattedState(String? formatted) {
           if (formatted == null || !formatted.contains(',')) return null;
           final parts = formatted
@@ -826,35 +946,42 @@ class DeepLinkService with WidgetsBindingObserver {
 
         final fallbackState =
             (profileForState?.state?.trim().isNotEmpty == true)
-                ? profileForState!.state!.trim()
-                : ((profileForState?.businessState?.trim().isNotEmpty == true)
-                    ? profileForState!.businessState!.trim()
-                    : extractFormattedState(
-                        profileForState?.city?.formattedLocation,
-                      ));
+            ? profileForState!.state!.trim()
+            : ((profileForState?.businessState?.trim().isNotEmpty == true)
+                  ? profileForState!.businessState!.trim()
+                  : extractFormattedState(
+                      profileForState?.city?.formattedLocation,
+                    ));
         final stateQuery = (rawState != null && rawState.isNotEmpty)
             ? rawState
             : fallbackState;
-        safePush(AppRoutes.peers, arguments: {
-          'initialTabIndex': 0,
-          if (stateQuery != null && stateQuery.isNotEmpty)
-            'searchQuery': stateQuery,
-        });
+        safePush(
+          AppRoutes.peers,
+          arguments: {
+            'initialTabIndex': 0,
+            if (stateQuery != null && stateQuery.isNotEmpty)
+              'searchQuery': stateQuery,
+          },
+        );
         break;
 
       case 'peer_search_by_community':
       case 'peer_search_by_community_screen':
       case 'peer_community':
       case 'community':
-        final communityQuery = uri.queryParameters['community'] ??
+        final communityQuery =
+            uri.queryParameters['community'] ??
             uri.queryParameters['query'] ??
             uri.queryParameters['search'] ??
             cleanId;
-        safePush(AppRoutes.peers, arguments: {
-          'initialTabIndex': 0,
-          if (communityQuery != null && communityQuery.isNotEmpty)
-            'searchQuery': communityQuery,
-        });
+        safePush(
+          AppRoutes.peers,
+          arguments: {
+            'initialTabIndex': 0,
+            if (communityQuery != null && communityQuery.isNotEmpty)
+              'searchQuery': communityQuery,
+          },
+        );
         break;
 
       case 'peer_profile':
@@ -1061,10 +1188,13 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'browse_industry_circles_screen':
       case 'browse_all_industry_circles':
       case 'industry_circles':
-        safePush(AppRoutes.circles, arguments: {
-          'initialTabIndex': 1,
-          'highlightCircleName': 'Manufacturing & Engineering Circles',
-        });
+        safePush(
+          AppRoutes.circles,
+          arguments: {
+            'initialTabIndex': 1,
+            'highlightCircleName': 'Manufacturing & Engineering Circles',
+          },
+        );
         break;
 
       case 'browser_purpose_corcles':
@@ -1075,10 +1205,13 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'explore_10_purpose_circle':
       case 'explore_10_purpose_circle_screen':
       case 'purpose_circles':
-        safePush(AppRoutes.circles, arguments: {
-          'initialTabIndex': 1,
-          'highlightCircleName': 'Startup Founders',
-        });
+        safePush(
+          AppRoutes.circles,
+          arguments: {
+            'initialTabIndex': 1,
+            'highlightCircleName': 'Startup Founders',
+          },
+        );
         break;
 
       // 5. Stories & Certifications
@@ -1111,11 +1244,12 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'certification_approved':
       case 'view_my_certificate':
       case 'my_certificate':
-        final certType = (uri.queryParameters['certification_type'] ??
-                uri.queryParameters['cert_type'] ??
-                uri.queryParameters['type'] ??
-                '')
-            .toLowerCase();
+        final certType =
+            (uri.queryParameters['certification_type'] ??
+                    uri.queryParameters['cert_type'] ??
+                    uri.queryParameters['type'] ??
+                    '')
+                .toLowerCase();
         if (certType.contains('leader')) {
           safePush(AppRoutes.leadershipCertificate);
         } else {
@@ -1155,23 +1289,30 @@ class DeepLinkService with WidgetsBindingObserver {
         final normalizedAskTab = tab?.toLowerCase().trim();
         final askInitialTab =
             (normalizedAskTab == 'my' || normalizedAskTab == '0')
-                ? 0
-                : ((normalizedAskTab == '2' ||
-                        normalizedAskTab == 'leaderboard')
-                    ? 2
-                    : 1);
-        safePush(AppRoutes.openAsks, arguments: {
-          'initialTab': askInitialTab,
-          if (cleanId != null && cleanId.isNotEmpty) 'highlightAskId': cleanId,
-        });
+            ? 0
+            : ((normalizedAskTab == '2' || normalizedAskTab == 'leaderboard')
+                  ? 2
+                  : 1);
+        safePush(
+          AppRoutes.openAsks,
+          arguments: {
+            'initialTab': askInitialTab,
+            if (cleanId != null && cleanId.isNotEmpty)
+              'highlightAskId': cleanId,
+          },
+        );
         break;
 
       case 'my_asks':
       case 'my_requirements':
-        safePush(AppRoutes.openAsks, arguments: {
-          'initialTab': 0,
-          if (cleanId != null && cleanId.isNotEmpty) 'highlightAskId': cleanId,
-        });
+        safePush(
+          AppRoutes.openAsks,
+          arguments: {
+            'initialTab': 0,
+            if (cleanId != null && cleanId.isNotEmpty)
+              'highlightAskId': cleanId,
+          },
+        );
         break;
 
       // 7. Collaborations / Sales / Opportunities
@@ -1185,11 +1326,11 @@ class DeepLinkService with WidgetsBindingObserver {
         final normalizedCollabTab = tab?.toLowerCase().trim();
         final collabTab =
             (normalizedCollabTab == 'my' || normalizedCollabTab == '0')
-                ? 0
-                : ((normalizedCollabTab == '2' ||
-                        normalizedCollabTab == 'leaderboard')
-                    ? 2
-                    : 1);
+            ? 0
+            : ((normalizedCollabTab == '2' ||
+                      normalizedCollabTab == 'leaderboard')
+                  ? 2
+                  : 1);
         safePush(AppRoutes.collaborations, arguments: collabTab);
         break;
 
@@ -1211,7 +1352,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'join_event':
       case 'view_event':
         if (cleanId != null && cleanId.isNotEmpty) {
-          final occId = uri.queryParameters['occurrence_id']?.trim() ??
+          final occId =
+              uri.queryParameters['occurrence_id']?.trim() ??
               uri.queryParameters['occurrenceId']?.trim() ??
               '';
 
@@ -1349,7 +1491,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'lives_impacted_badge':
       case 'life_impact_badges':
       case 'life_impact_badge':
-        final targetUserId = uri.queryParameters['user_id'] ??
+        final targetUserId =
+            uri.queryParameters['user_id'] ??
             uri.queryParameters['userId'] ??
             uri.queryParameters['peer_id'] ??
             uri.queryParameters['peerId'];
@@ -1376,7 +1519,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'member_intro_badge':
       case 'peers_introduced':
       case 'peer_introduced':
-        final targetUserId = uri.queryParameters['user_id'] ??
+        final targetUserId =
+            uri.queryParameters['user_id'] ??
             uri.queryParameters['userId'] ??
             uri.queryParameters['peer_id'] ??
             uri.queryParameters['peerId'];
@@ -1405,22 +1549,25 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'view_my_achievement':
       case 'achievement':
       case 'achievements':
-        final rawBadgeTab = (tab ??
-                uri.queryParameters['section'] ??
-                uri.queryParameters['category'] ??
-                uri.queryParameters['sub_tab'] ??
-                uri.queryParameters['subTab'] ??
-                cleanId ??
-                '')
-            .toLowerCase()
-            .replaceAll('-', '_')
-            .trim();
-        final isPeersIntroducedTab = rawBadgeTab == '1' ||
+        final rawBadgeTab =
+            (tab ??
+                    uri.queryParameters['section'] ??
+                    uri.queryParameters['category'] ??
+                    uri.queryParameters['sub_tab'] ??
+                    uri.queryParameters['subTab'] ??
+                    cleanId ??
+                    '')
+                .toLowerCase()
+                .replaceAll('-', '_')
+                .trim();
+        final isPeersIntroducedTab =
+            rawBadgeTab == '1' ||
             rawBadgeTab.contains('growth') ||
             rawBadgeTab.contains('peer') ||
             rawBadgeTab.contains('intro') ||
             rawBadgeTab.contains('member');
-        final targetUserId = uri.queryParameters['user_id'] ??
+        final targetUserId =
+            uri.queryParameters['user_id'] ??
             uri.queryParameters['userId'] ??
             uri.queryParameters['peer_id'] ??
             uri.queryParameters['peerId'];
@@ -1494,7 +1641,6 @@ class DeepLinkService with WidgetsBindingObserver {
         safePush(AppRoutes.addTestimonial);
         break;
 
-
       // 16. Highlights & Other Actions
       case 'recommend_peer':
       case 'introduce_peer':
@@ -1551,16 +1697,20 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'apply_leadership':
       case 'apply_leadership_leader':
       case 'apply_leader':
-        final roleParam = uri.queryParameters['role'] ??
+        final roleParam =
+            uri.queryParameters['role'] ??
             uri.queryParameters['selected_role'] ??
             uri.queryParameters['selectedRole'];
         if (!isAuthenticated) {
           safePush(AppRoutes.login);
           return;
         }
-        safePush(AppRoutes.leadershipRole, arguments: {
-          if (roleParam != null && roleParam.isNotEmpty) 'role': roleParam,
-        });
+        safePush(
+          AppRoutes.leadershipRole,
+          arguments: {
+            if (roleParam != null && roleParam.isNotEmpty) 'role': roleParam,
+          },
+        );
         break;
 
       case 'start_a_circle':
@@ -1658,7 +1808,8 @@ class DeepLinkService with WidgetsBindingObserver {
             if (!navContext.mounted) return;
             final authState = navContext.read<AuthBloc>().state;
             currentUser = authState.user;
-            isAuthenticated = authState is AuthAuthenticated ||
+            isAuthenticated =
+                authState is AuthAuthenticated ||
                 authState is AuthVerifySuccess ||
                 currentUser != null;
           } catch (_) {}
@@ -1672,8 +1823,9 @@ class DeepLinkService with WidgetsBindingObserver {
           if (!context.mounted) return;
 
           if (isAuthenticated || hasToken) {
-            final target =
-                (cleanId != null && cleanId.isNotEmpty) ? cleanId : ref;
+            final target = (cleanId != null && cleanId.isNotEmpty)
+                ? cleanId
+                : ref;
             if (target != null && target.trim().isNotEmpty) {
               final trimmedTarget = target.trim();
               ProfileEntity? currentProfile;
@@ -1681,8 +1833,7 @@ class DeepLinkService with WidgetsBindingObserver {
                 currentProfile = context.read<ProfileBloc>().state.profile;
               } catch (_) {}
 
-              final currentUserId =
-                  currentProfile?.id ?? currentUser?.id;
+              final currentUserId = currentProfile?.id ?? currentUser?.id;
               final currentRefCode = currentProfile?.referralCode?.trim();
               final dioClient = DioClient();
 
@@ -1693,7 +1844,8 @@ class DeepLinkService with WidgetsBindingObserver {
                       trimmedTarget.toLowerCase() ==
                           currentRefCode.toLowerCase())) {
                 debugPrint(
-                    '[DeepLinkService] Current user scanned/opened own referral link -> opening ProfileScreen');
+                  '[DeepLinkService] Current user scanned/opened own referral link -> opening ProfileScreen',
+                );
                 safePush(AppRoutes.profile);
                 return;
               }
@@ -1707,8 +1859,8 @@ class DeepLinkService with WidgetsBindingObserver {
                 final resData = res.data;
                 final map = resData is Map<String, dynamic>
                     ? (resData['data'] is Map<String, dynamic>
-                        ? resData['data'] as Map<String, dynamic>
-                        : resData)
+                          ? resData['data'] as Map<String, dynamic>
+                          : resData)
                     : null;
                 if (map != null) {
                   final refModel = ReferralValidationModel.fromJson(map);
@@ -1716,7 +1868,8 @@ class DeepLinkService with WidgetsBindingObserver {
                   if (referrerId != null && referrerId.isNotEmpty) {
                     if (referrerId == currentUserId) {
                       debugPrint(
-                          '[DeepLinkService] Validated referral belongs to current user -> opening ProfileScreen');
+                        '[DeepLinkService] Validated referral belongs to current user -> opening ProfileScreen',
+                      );
                       safePush(AppRoutes.profile);
                       return;
                     }
@@ -1725,16 +1878,19 @@ class DeepLinkService with WidgetsBindingObserver {
                 }
               } catch (e) {
                 debugPrint(
-                    '[DeepLinkService] Referral code validation check error: $e');
+                  '[DeepLinkService] Referral code validation check error: $e',
+                );
               }
 
               debugPrint(
-                  '[DeepLinkService] Navigating to peer profile: $resolvedPeerId');
+                '[DeepLinkService] Navigating to peer profile: $resolvedPeerId',
+              );
               safePush(AppRoutes.peerProfile, arguments: resolvedPeerId);
               return;
             }
             debugPrint(
-                '[DeepLinkService] User is already signed in; no inviter peer id found in invite link.');
+              '[DeepLinkService] User is already signed in; no inviter peer id found in invite link.',
+            );
             safePush(AppRoutes.peers);
             return;
           }
@@ -1749,20 +1905,25 @@ class DeepLinkService with WidgetsBindingObserver {
         break;
 
       default:
-        final fallbackMatchedCircle = matchDirectCircleName(circleCandidate) ??
+        final fallbackMatchedCircle =
+            matchDirectCircleName(circleCandidate) ??
             matchDirectCircleName(type) ??
             matchDirectCircleName(cleanType);
         if (fallbackMatchedCircle != null) {
           debugPrint(
             '[DeepLinkService] 🎯 Fallback circle deep link detected: $fallbackMatchedCircle',
           );
-          safePush(AppRoutes.circles, arguments: {
-            'initialTabIndex': 1,
-            'highlightCircleName': fallbackMatchedCircle,
-          });
+          safePush(
+            AppRoutes.circles,
+            arguments: {
+              'initialTabIndex': 1,
+              'highlightCircleName': fallbackMatchedCircle,
+            },
+          );
         } else {
           debugPrint('[DeepLinkService] Unhandled deep link type: $type');
-          final fallbackNav = navigatorKey.currentState ??
+          final fallbackNav =
+              navigatorKey.currentState ??
               (navContext.mounted ? Navigator.of(navContext) : null);
           if (fallbackNav != null && fallbackNav.canPop()) {
             fallbackNav.popUntil((route) => route.isFirst);
@@ -1776,7 +1937,9 @@ class DeepLinkService with WidgetsBindingObserver {
 
   /// Public handler for content scanned from QR code or barcode inside the app
   Future<void> handleScannedContent(
-      String rawContent, BuildContext context) async {
+    String rawContent,
+    BuildContext context,
+  ) async {
     final trimmed = rawContent.trim();
     if (trimmed.isEmpty) return;
 
@@ -1801,7 +1964,8 @@ class DeepLinkService with WidgetsBindingObserver {
     String targetIdOrCode = trimmed;
     final uri = Uri.tryParse(candidate);
     if (uri != null) {
-      final refParam = uri.queryParameters['ref'] ??
+      final refParam =
+          uri.queryParameters['ref'] ??
           uri.queryParameters['code'] ??
           uri.queryParameters['id'] ??
           uri.queryParameters['peer_id'] ??
@@ -1831,7 +1995,8 @@ class DeepLinkService with WidgetsBindingObserver {
       }
     }
 
-    final nav = navigatorKey.currentState ??
+    final nav =
+        navigatorKey.currentState ??
         (context.mounted ? Navigator.of(context) : null);
 
     // 3. Check if target belongs to the current user
@@ -1850,7 +2015,9 @@ class DeepLinkService with WidgetsBindingObserver {
           (currentRefCode != null &&
               currentRefCode.isNotEmpty &&
               targetIdOrCode.toLowerCase() == currentRefCode.toLowerCase())) {
-        debugPrint('[DeepLinkService] In-app scan belongs to current user -> opening ProfileScreen');
+        debugPrint(
+          '[DeepLinkService] In-app scan belongs to current user -> opening ProfileScreen',
+        );
         nav?.pushNamed(AppRoutes.profile);
         return;
       }
@@ -1865,8 +2032,8 @@ class DeepLinkService with WidgetsBindingObserver {
         final resData = res.data;
         final map = resData is Map<String, dynamic>
             ? (resData['data'] is Map<String, dynamic>
-                ? resData['data'] as Map<String, dynamic>
-                : resData)
+                  ? resData['data'] as Map<String, dynamic>
+                  : resData)
             : null;
         if (map != null) {
           final refModel = ReferralValidationModel.fromJson(map);
@@ -1881,7 +2048,9 @@ class DeepLinkService with WidgetsBindingObserver {
         }
       } catch (_) {}
 
-      debugPrint('[DeepLinkService] In-app scan -> opening PeerProfile: $resolvedPeerId');
+      debugPrint(
+        '[DeepLinkService] In-app scan -> opening PeerProfile: $resolvedPeerId',
+      );
       nav?.pushNamed(AppRoutes.peerProfile, arguments: resolvedPeerId);
     } catch (e) {
       debugPrint('[DeepLinkService] In-app scan dispatch error: $e');
@@ -1893,4 +2062,3 @@ class DeepLinkService with WidgetsBindingObserver {
     _linkSubscription?.cancel();
   }
 }
-

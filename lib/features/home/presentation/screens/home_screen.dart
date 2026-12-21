@@ -108,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _timelineConfigPollTimer;
   ReferralCampaignConfig? _referralConfig;
   bool _showReferralBadge = false;
+  int _referralLoadId = 0;
   // Floating buttons slide away while scrolling down the feed so they don't
   // cover post actions, and come back on scroll up or near the top.
   // Bottom nav + floating buttons hide on scroll down, return on scroll up.
@@ -372,15 +373,22 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _loadReferralConfig() async {
+    final loadId = ++_referralLoadId;
+    _floatingBadgeTimer?.cancel();
+    _autoOpenBadgeTimer?.cancel();
+    if (_showReferralBadge) {
+      setState(() => _showReferralBadge = false);
+    }
     try {
       final config = await ReferralCampaignService.fetchConfig(
         forceRefresh: true,
       );
-      if (!mounted) return;
+      if (!mounted || loadId != _referralLoadId) return;
       setState(() => _referralConfig = config);
 
       final hasPendingEvent = await DeepLinkService.instance
           .hasPendingQueuedEvent();
+      if (!mounted || loadId != _referralLoadId) return;
       final isDeepLinking = _shouldSuppressStartupFlows || hasPendingEvent;
 
       if (config.showFloatingBadge && !isDeepLinking) {

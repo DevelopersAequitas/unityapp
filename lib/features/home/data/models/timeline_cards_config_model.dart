@@ -14,8 +14,10 @@ class TimelineCardsConfig {
   final bool profileCompletionEnabled;
   final bool youCanHelpEnabled;
   final bool eventsSpotlightEnabled;
+
   /// Referral widget for an open seat in a circle the member already joined.
   final bool circleVacancyEnabled;
+
   /// Join widget for a matching profile category in an unjoined circle.
   final bool circleJoinOpportunityEnabled;
   final bool suggestedPeersEnabled;
@@ -99,6 +101,8 @@ class TimelineCardsConfig {
           impactTournamentEnabled == other.impactTournamentEnabled &&
           peersStoreShowcaseEnabled == other.peersStoreShowcaseEnabled &&
           inviteJoinedEnabled == other.inviteJoinedEnabled &&
+          leadershipOpportunitiesEnabled ==
+              other.leadershipOpportunitiesEnabled &&
           awardOpportunitiesEnabled == other.awardOpportunitiesEnabled;
 
   @override
@@ -126,6 +130,7 @@ class TimelineCardsConfig {
     impactTournamentEnabled,
     peersStoreShowcaseEnabled,
     inviteJoinedEnabled,
+    leadershipOpportunitiesEnabled,
     awardOpportunitiesEnabled,
   ]);
 
@@ -176,9 +181,9 @@ class TimelineCardsConfig {
       absorbMap(rawJson['data']);
     }
 
-    // Absorb nested dictionaries if present in backend
+    final features = merged['features'];
+    // Keep feature switches separate from timeline widget settings.
     for (final subKey in [
-      'features',
       'timeline_cards',
       'timeline_card_configs',
       'timelineCardConfigs',
@@ -452,15 +457,12 @@ class TimelineCardsConfig {
       'referral_joined_enabled',
       'invite_celebration',
     ]);
-    final leadershipOppVal = findVal([
-      'leadership_opportunities_enabled',
-      'leadershipOpportunitiesEnabled',
-    ]);
-    final awardOppVal = findVal([
-      'award_opportunities_enabled',
-      'awardOpportunitiesEnabled',
-      'timeline_cards.award_opportunities_enabled',
-    ]);
+    final leadershipOppVal = features is Map
+        ? features['leadership_opportunities_enabled']
+        : null;
+    final awardOppVal = features is Map
+        ? features['award_opportunities_enabled']
+        : null;
 
     return TimelineCardsConfig(
       profileCompletionEnabled: parseBool(profileVal, true),
@@ -520,8 +522,10 @@ class TimelineCardsConfig {
     'impact_tournament_enabled': impactTournamentEnabled,
     'peers_store_showcase_enabled': peersStoreShowcaseEnabled,
     'invite_joined_enabled': inviteJoinedEnabled,
-    'leadership_opportunities_enabled': leadershipOpportunitiesEnabled,
-    'award_opportunities_enabled': awardOpportunitiesEnabled,
+    'features': {
+      'leadership_opportunities_enabled': leadershipOpportunitiesEnabled,
+      'award_opportunities_enabled': awardOpportunitiesEnabled,
+    },
   };
 }
 
@@ -569,21 +573,22 @@ class TimelineCardsConfigService {
     } catch (_) {}
   }
 
-  /// Fast parallel fetch querying candidate endpoints with timeout.
-  Future<TimelineCardsConfig> fetchConfig({bool forceRefresh = false}) async {
-    if (!forceRefresh && _hasLoadedFromBackend) {
-      return currentConfig;
-    }
+  Future<TimelineCardsConfig>? _pending;
 
+  Future<TimelineCardsConfig> fetchConfig({bool forceRefresh = false}) async {
+    if (_pending != null) return _pending!;
+    if (!forceRefresh && _hasLoadedFromBackend) return currentConfig;
+    return _pending = _fetch().whenComplete(() => _pending = null);
+  }
+
+  Future<TimelineCardsConfig> _fetch() async {
     final dioClient = DioClient();
     final dio = dioClient.dio;
 
-    // Run primary endpoint and unified /app-config in parallel for instant (<500ms) resolution
     final endpointsToTry = [
-      ApiEndpoints.timelineCardsConfig, // '/app-config/timeline-cards'
-      ApiEndpoints.appConfig, // '/app-config'
-      '/admin/timeline-cards/config',
-      '/timeline-cards/config',
+      '/app/config',
+      ApiEndpoints.appConfig,
+      ApiEndpoints.timelineCardsConfig,
     ];
 
     for (final endpoint in endpointsToTry) {
@@ -596,6 +601,7 @@ class TimelineCardsConfigService {
               endpoint,
               queryParameters: {'product': 'peers'},
               options: Options(
+                headers: {'Cache-Control': 'no-cache'},
                 receiveTimeout: const Duration(seconds: 4),
                 sendTimeout: const Duration(seconds: 4),
               ),
@@ -604,12 +610,20 @@ class TimelineCardsConfigService {
 
         if (response.statusCode == 200 && response.data != null) {
           final dynamic rawData = response.data;
-          debugPrint(
-            '[TimelineCardsConfigService] Received from $endpoint: $rawData',
-          );
-
-          final newConfig = TimelineCardsConfig.fromJson(rawData);
-          _hasLoadedFromBackend = true;
+          if (rawData is! Map || rawData['success'] == false) continue;
+          final data = rawData['data'] ?? rawData;
+          final standalone = endpoint == ApiEndpoints.timelineCardsConfig;
+          if (!standalone && (data is! Map || data['features'] is! Map))
+            continue;
+          final newConfig = TimelineCardsConfig.fromJson({
+            'features': standalone
+                ? currentConfig.toJson()['features']
+                : data['features'],
+            'timeline_cards': standalone
+                ? (data is Map ? data['timeline_cards'] ?? data : data)
+                : data['timeline_cards'] ?? currentConfig.toJson(),
+          });
+          _hasLoadedFromBackend = !standalone;
 
           if (newConfig != configNotifier.value) {
             configNotifier.value = newConfig;

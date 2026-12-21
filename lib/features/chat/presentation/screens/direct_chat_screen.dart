@@ -309,6 +309,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                                 children: [
                                   if (showDate) ChatDateHeader(date: msg.createdAt),
                                   ChatBubbleItem(
+                                    isDirect: true,
                                     message: msg,
                                     onLongPress: () => _showMessageActions(msg),
                                     onReactionTap: (emoji) {
