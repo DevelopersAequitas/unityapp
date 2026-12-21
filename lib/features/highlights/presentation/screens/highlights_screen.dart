@@ -145,14 +145,15 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
     if (state.status == HighlightsStatus.failure && state.allSections.isEmpty) {
       return _buildErrorState();
     }
-    final showDiscussion = PeersTalkEntry.matches(state.searchQuery);
-    if (state.filteredSections.isEmpty && !showDiscussion) {
+    final matchesDiscussion = PeersTalkEntry.matches(state.searchQuery);
+    if (state.filteredSections.isEmpty && !matchesDiscussion) {
       return _buildEmptySearchState();
     }
 
     return ValueListenableBuilder<TimelineCardsConfig>(
       valueListenable: TimelineCardsConfigService.instance.configNotifier,
       builder: (context, config, _) {
+        final showDiscussion = matchesDiscussion && config.peersTalkEnabled;
         final visibleSections = List<HighlightSection>.of(
           state.filteredSections.where((section) {
             if (section.id == 'leadership_selection') {
