@@ -1,6 +1,8 @@
-﻿import 'dart:async';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../../core/router/app_router.dart';
@@ -393,9 +395,8 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(
-                    0xFF6366F1,
-                  ).withValues(alpha: isDark ? 0.16 : 0.08),
+                  color: const Color(0xFF6366F1)
+                      .withValues(alpha: isDark ? 0.16 : 0.08),
                   blurRadius: 12,
                   offset: const Offset(0, 3),
                 ),
@@ -562,8 +563,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                           const SizedBox(height: 2),
                           Text(
                             title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w500,
@@ -669,7 +669,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w500,
                             color: AppColor.primaryPink,
                           ),
@@ -677,8 +677,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                       const SizedBox(height: 4),
                       Text(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w500,
@@ -825,8 +824,6 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                     color: textPrimary,
                     letterSpacing: -0.2,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -848,9 +845,8 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(
-                        0xFF6366F1,
-                      ).withValues(alpha: 0.25 + (0.2 * v)),
+                      color: const Color(0xFF6366F1)
+                          .withValues(alpha: 0.25 + (0.2 * v)),
                       blurRadius: 6 + (4 * v),
                       offset: const Offset(0, 2),
                     ),
@@ -943,8 +939,6 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                     color: textPrimary,
                     letterSpacing: -0.2,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
