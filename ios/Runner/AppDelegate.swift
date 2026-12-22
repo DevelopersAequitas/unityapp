@@ -189,7 +189,24 @@ final class SpeedCollaborationLiveActivityBridge {
     }
     activityUpdatesTask = Task {
       for await activity in Activity<SpeedCollaborationActivityAttributes>.activityUpdates {
+        self.endOlderActivities(sameEventAs: activity)
         self.observeActivityPushToken(activity: activity, channel: channel)
+      }
+    }
+  }
+
+  /// A push-to-start always creates a NEW card. When the "LIVE NOW" push arrives while the
+  /// "TODAY" card of the same event is still there, keep only the newest one.
+  private func endOlderActivities(sameEventAs newest: Activity<SpeedCollaborationActivityAttributes>) {
+    let eventId = newest.attributes.eventId
+    Task {
+      for other in Activity<SpeedCollaborationActivityAttributes>.activities
+      where other.id != newest.id && other.attributes.eventId == eventId {
+        if #available(iOS 16.2, *) {
+          await other.end(nil, dismissalPolicy: .immediate)
+        } else {
+          await other.end(dismissalPolicy: .immediate)
+        }
       }
     }
   }

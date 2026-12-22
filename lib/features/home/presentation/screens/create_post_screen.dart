@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/paywall_gate_helper.dart';
@@ -561,6 +562,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       _statusText = hasMedia ? 'Uploading media...' : 'Publishing post...';
     });
 
+    // True once the post itself is on its way: after that a lost reply does not
+    // mean the post was not saved.
+    var publishRequestSent = false;
+
     try {
       final createPostUseCase = context.read<CreatePostUseCase>();
       final List<Map<String, String>> mediaList = [];
@@ -608,6 +613,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         }
       }
 
+      publishRequestSent = true;
       await createPostUseCase(
         contentText: postText.isEmpty ? '\u200B' : postText,
         visibility: 'public',
@@ -617,22 +623,39 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       if (mounted) {
         AppSnackBar.showSuccess(context, 'Post published successfully!');
-        try {
-          context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
-        } catch (_) {}
-        try {
-          context.read<ProfilePostsBloc>().add(
-            const ProfilePostsRefreshRequested(),
-          );
-        } catch (_) {}
+        _refreshFeeds();
         Navigator.of(context).pop(true);
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      // No reply or a server error after the post was sent: it may be saved.
+      final status = e is ApiException ? e.statusCode : null;
+      final outcomeUnknown =
+          publishRequestSent &&
+          e is ApiException &&
+          (status == null || status >= 500);
+      if (outcomeUnknown) {
+        _refreshFeeds();
+        AppSnackBar.showWarning(
+          context,
+          'Your post may already be published. Please check your feed before posting again.',
+        );
+      } else {
         AppSnackBar.showError(context, 'Failed to create post: $e');
       }
     }
+  }
+
+  void _refreshFeeds() {
+    try {
+      context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
+    } catch (_) {}
+    try {
+      context.read<ProfilePostsBloc>().add(
+        const ProfilePostsRefreshRequested(),
+      );
+    } catch (_) {}
   }
 
   Widget _buildMentionSuggestionsList(
@@ -825,210 +848,223 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     final profileState = context.watch<ProfileBloc>().state;
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: surfaceColor,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          icon: Icon(Icons.close_rounded, color: primaryTextColor, size: 22),
-          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          widget.editPost != null ? 'Edit Post' : 'Create Post',
-          style: AppTypography.titleMedium.copyWith(
-            fontWeight: FontWeight.w500,
-            color: primaryTextColor,
+    return PopScope(
+      // Leaving mid-upload hides the result, and people post the same thing again.
+      canPop: !_isSubmitting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        AppSnackBar.showInfo(
+          context,
+          'Your post is still uploading. Please wait.',
+        );
+      },
+      child: Scaffold(
+        backgroundColor: bgColor,
+        appBar: AppBar(
+          backgroundColor: surfaceColor,
+          elevation: 0,
+          centerTitle: false,
+          leading: IconButton(
+            icon: Icon(Icons.close_rounded, color: primaryTextColor, size: 22),
+            onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
           ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12, top: 10, bottom: 10),
-            child: SizedBox(
-              height: 34,
-              child: ElevatedButton(
-                onPressed: _isSubmitting ? null : _handleSubmit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColor.primaryBlue,
-                  disabledBackgroundColor: AppColor.primaryBlue.withValues(
-                    alpha: 0.5,
-                  ),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  elevation: 0,
-                ),
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      )
-                    : Text(
-                        widget.editPost != null ? 'Update' : 'Post',
-                        style: AppTypography.labelLarge.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-              ),
+          title: Text(
+            widget.editPost != null ? 'Edit Post' : 'Create Post',
+            style: AppTypography.titleMedium.copyWith(
+              fontWeight: FontWeight.w500,
+              color: primaryTextColor,
             ),
           ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              if (_isSubmitting)
-                LinearProgressIndicator(
-                  value: _uploadProgress > 0 ? _uploadProgress : null,
-                  backgroundColor: AppColor.primaryBlue.withValues(alpha: 0.2),
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColor.primaryBlue,
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12, top: 10, bottom: 10),
+              child: SizedBox(
+                height: 34,
+                child: ElevatedButton(
+                  onPressed: _isSubmitting ? null : _handleSubmit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColor.primaryBlue,
+                    disabledBackgroundColor: AppColor.primaryBlue.withValues(
+                      alpha: 0.5,
+                    ),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    elevation: 0,
                   ),
-                  minHeight: 3,
-                ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CreatePostUserHeader(
-                        profile: profileState.profile,
-                        isDark: isDark,
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: _contentController,
-                        focusNode: _focusNode,
-                        maxLines: null,
-                        minLines: 4,
-                        enabled: !_isSubmitting,
-                        style: AppTypography.bodyMedium.copyWith(
-                          color: primaryTextColor,
-                        ),
-                        decoration: InputDecoration(
-                          hintText:
-                              "What do you want to share with peers? (Use @ to mention)",
-                          hintStyle: AppTypography.bodyMedium.copyWith(
-                            color: isDark
-                                ? AppColor.darkTextSecondary
-                                : AppColor.lightTextDisabled,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
+                        )
+                      : Text(
+                          widget.editPost != null ? 'Update' : 'Post',
+                          style: AppTypography.labelLarge.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (_selectedMediaFile != null) ...[
-                        CreatePostMediaPreview(
-                          file: _selectedMediaFile!,
-                          mediaType: _selectedMediaType,
-                          videoPlayerController: _videoPlayerController,
-                          videoDuration: _videoDuration,
-                          isSubmitting: _isSubmitting,
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: Stack(
+          children: [
+            Column(
+              children: [
+                if (_isSubmitting)
+                  LinearProgressIndicator(
+                    value: _uploadProgress > 0 ? _uploadProgress : null,
+                    backgroundColor: AppColor.primaryBlue.withValues(
+                      alpha: 0.2,
+                    ),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppColor.primaryBlue,
+                    ),
+                    minHeight: 3,
+                  ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CreatePostUserHeader(
+                          profile: profileState.profile,
                           isDark: isDark,
-                          rotationQuarterTurns: _imageRotationQuarterTurns,
-                          onRotate: _rotateSelectedImage,
-                          onRotateLeft: _rotateSelectedImageLeft,
-                          onRemove: _removeSelectedMedia,
-                          onToggleVideoPlayback: () {
-                            if (_videoPlayerController != null) {
-                              setState(() {
-                                if (_videoPlayerController!.value.isPlaying) {
-                                  _videoPlayerController!.pause();
-                                } else {
-                                  _videoPlayerController!.play();
-                                }
-                              });
-                            }
-                          },
                         ),
                         const SizedBox(height: 16),
+                        TextField(
+                          controller: _contentController,
+                          focusNode: _focusNode,
+                          maxLines: null,
+                          minLines: 4,
+                          enabled: !_isSubmitting,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: primaryTextColor,
+                          ),
+                          decoration: InputDecoration(
+                            hintText:
+                                "What do you want to share with peers? (Use @ to mention)",
+                            hintStyle: AppTypography.bodyMedium.copyWith(
+                              color: isDark
+                                  ? AppColor.darkTextSecondary
+                                  : AppColor.lightTextDisabled,
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        if (_selectedMediaFile != null) ...[
+                          CreatePostMediaPreview(
+                            file: _selectedMediaFile!,
+                            mediaType: _selectedMediaType,
+                            videoPlayerController: _videoPlayerController,
+                            videoDuration: _videoDuration,
+                            isSubmitting: _isSubmitting,
+                            isDark: isDark,
+                            rotationQuarterTurns: _imageRotationQuarterTurns,
+                            onRotate: _rotateSelectedImage,
+                            onRotateLeft: _rotateSelectedImageLeft,
+                            onRemove: _removeSelectedMedia,
+                            onToggleVideoPlayback: () {
+                              if (_videoPlayerController != null) {
+                                setState(() {
+                                  if (_videoPlayerController!.value.isPlaying) {
+                                    _videoPlayerController!.pause();
+                                  } else {
+                                    _videoPlayerController!.play();
+                                  }
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              _buildMentionSuggestionsList(
-                isDark,
-                surfaceColor,
-                primaryTextColor,
-              ),
-              CreatePostBottomBar(
-                isSubmitting: _isSubmitting,
-                isDark: isDark,
-                onPickCameraPhoto: () => _pickImage(ImageSource.camera),
-                onPickGalleryPhoto: () => _pickImage(ImageSource.gallery),
-                onRecordVideo: _recordVideo,
-                onPickGalleryVideo: _pickVideoFromGallery,
-                onShowAllOptions: () => CreatePostOptionsSheet.show(
-                  context,
+                _buildMentionSuggestionsList(
+                  isDark,
+                  surfaceColor,
+                  primaryTextColor,
+                ),
+                CreatePostBottomBar(
+                  isSubmitting: _isSubmitting,
                   isDark: isDark,
                   onPickCameraPhoto: () => _pickImage(ImageSource.camera),
                   onPickGalleryPhoto: () => _pickImage(ImageSource.gallery),
                   onRecordVideo: _recordVideo,
                   onPickGalleryVideo: _pickVideoFromGallery,
+                  onShowAllOptions: () => CreatePostOptionsSheet.show(
+                    context,
+                    isDark: isDark,
+                    onPickCameraPhoto: () => _pickImage(ImageSource.camera),
+                    onPickGalleryPhoto: () => _pickImage(ImageSource.gallery),
+                    onRecordVideo: _recordVideo,
+                    onPickGalleryVideo: _pickVideoFromGallery,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          if (_isSubmitting)
-            Container(
-              color: Colors.black.withValues(alpha: 0.3),
-              alignment: Alignment.center,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 20,
-                ),
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColor.primaryBlue,
+              ],
+            ),
+            if (_isSubmitting)
+              Container(
+                color: Colors.black.withValues(alpha: 0.3),
+                alignment: Alignment.center,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 20,
+                  ),
+                  decoration: BoxDecoration(
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColor.primaryBlue,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      _statusText.isNotEmpty ? _statusText : 'Processing...',
-                      style: AppTypography.bodySmall.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: primaryTextColor,
+                      const SizedBox(height: 16),
+                      Text(
+                        _statusText.isNotEmpty ? _statusText : 'Processing...',
+                        style: AppTypography.bodySmall.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: primaryTextColor,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

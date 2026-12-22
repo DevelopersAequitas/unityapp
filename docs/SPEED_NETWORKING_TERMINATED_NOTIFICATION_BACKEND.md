@@ -337,3 +337,20 @@ production.
   `stale-date`, `isRegistered: true`, and no alert (the FCM alert plays the sound once).
 * `FcmService`: optional `ttl` for data-only pushes; `interruption-level: time-sensitive` on the
   iOS Speed Networking alert only.
+
+## 7. "TODAY" card when the app is closed (added)
+
+Backend: command `speed-networking:push-upcoming` (every minute, in background) sends, once per
+event, when the upcoming window opens (same rule as the sticky API: start of the event day, or
+`SPEED_NETWORKING_STICKY_SHOW_FROM_TIME`, or `..._LEAD_MINUTES` before the start):
+
+* Android: data-only FCM `type=speed_collaboration_live`, `state=upcoming`, `is_live=false`,
+  `is_registered` per user, `end_time` = the START time. Pinned silently, Register/Registered button.
+* iOS 17.2+: Live Activity push-to-start with `statusText: TODAY`, `isLive: false`, no alert.
+  At live time the LIVE push creates a new card; the app ends the older card of the same event.
+
+Settings: `SPEED_NETWORKING_UPCOMING_PUSH_ENABLED` (kill switch) and
+`SPEED_NETWORKING_UPCOMING_PUSH_AUDIENCE` = `all` (default, everyone who can see the event) or
+`registered`. Tip: set `SPEED_NETWORKING_STICKY_SHOW_FROM_TIME=08:00` so the card is not pushed at midnight.
+Known limit: if an event is cancelled or never starts, the pinned TODAY card stays on phones with
+a closed app until the app is opened once.

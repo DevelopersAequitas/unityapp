@@ -3,6 +3,7 @@ package com.peers.peersunity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 
 /**
  * Native FCM broadcast listener for Speed Networking live start/end pushes.
@@ -23,6 +24,7 @@ class SpeedCollabFcmReceiver : BroadcastReceiver() {
             ).trim().lowercase()
 
         if (type.isEmpty()) return
+        Log.i("SpeedCollab", "push received type=$type event=${extras.getString("event_id")} state=${extras.getString("state")}")
 
         if (LIVE_END_TYPES.contains(type)) {
             val endedEventId = (
@@ -62,6 +64,15 @@ class SpeedCollabFcmReceiver : BroadcastReceiver() {
             val isRegRaw = (extras.getString("is_registered") ?: extras.getString("isRegistered") ?: "")
                 .trim().lowercase()
             val isRegistered = isRegRaw == "true" || isRegRaw == "1"
+
+            // "TODAY" card pushed in the morning: also arm the phone's own alarm for the start time
+            // (live_end_time = when the event finishes), in case the later LIVE push is lost.
+            if (!isLive && endTimeMs > System.currentTimeMillis()) {
+                val liveEndMs = SpeedCollabStickyHelper.parseEndTimeMs(extras.getString("live_end_time"))
+                if (liveEndMs > endTimeMs) {
+                    SpeedCollabStartAlarm.schedule(context.applicationContext, eventId, title, endTimeMs, liveEndMs)
+                }
+            }
 
             SpeedCollabStickyHelper.show(
                 context = context.applicationContext,
