@@ -8,6 +8,7 @@ import 'discussion_action_style.dart';
 import 'widgets/discussion_choice_chip.dart';
 import 'widgets/global_room_card.dart';
 import 'widgets/room_status_badge.dart';
+import 'widgets/room_title_waveform.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'discussion_sheet.dart';
 import 'widgets/raised_hand_request_card.dart';
@@ -1339,7 +1340,7 @@ class _CreatePublicState extends State<_CreatePublic> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppCommonBar(
-      title: editing ? 'Edit room' : 'Host a room',
+      title: editing ? 'Edit room' : 'Host a Room',
       showBack: true,
     ),
     body: SafeArea(
@@ -2110,26 +2111,16 @@ class _LiveStageState extends State<_LiveStage> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            if (stage || handRaised || active)
+            if (stage || active)
               Container(
                 margin: const EdgeInsets.only(top: 3),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Color(
-                    stage
-                        ? background
-                        : handRaised
-                        ? 0xffffefbb
-                        : 0xffd4f9e2,
-                  ),
+                  color: Color(stage ? background : 0xffd4f9e2),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
-                  stage
-                      ? label
-                      : handRaised
-                      ? 'Hand raised'
-                      : 'Speaking',
+                  stage ? label : 'Speaking',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
@@ -2253,7 +2244,7 @@ class _LiveStageState extends State<_LiveStage> {
                       ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
-                        color: AppColor.creativeNavy,
+                        gradient: AppColor.brandGradient,
                       ),
                       child: Row(
                         children: [
@@ -2267,11 +2258,7 @@ class _LiveStageState extends State<_LiveStage> {
                               ),
                             ),
                           ),
-                          const Icon(
-                            Icons.graphic_eq_rounded,
-                            size: 36,
-                            color: Colors.white30,
-                          ),
+                          const RoomTitleWaveform(),
                         ],
                       ),
                     ),

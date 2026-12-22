@@ -801,6 +801,7 @@ void main() {
       await tester.tap(find.text('Join room'));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-title-waveform')), findsOneWidget);
       expect(audio.open, isTrue);
       expect(audio.prompts, 0);
       await tester.tap(find.text('Raise hand'));
