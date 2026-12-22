@@ -1,10 +1,20 @@
 import 'dart:async';
 import 'dart:math' as math;
 import '../../../core/theme/app_color.dart';
+import '../../../core/widgets/app_common_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'discussion_action_style.dart';
+import 'widgets/discussion_choice_chip.dart';
+import 'widgets/global_room_card.dart';
+import 'widgets/room_status_badge.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'discussion_sheet.dart';
+import 'widgets/raised_hand_request_card.dart';
+import 'bloc/raised_hands_bloc.dart';
+import 'bloc/raised_hands_event.dart';
+import 'bloc/raised_hands_state.dart';
+import '../domain/entities/raised_hand_entity.dart';
 import '../talk_api.dart';
 import '../talk_session.dart';
 import '../../peers/domain/entities/peer_entity.dart';
@@ -164,10 +174,16 @@ class _DiscussionLoaderState extends State<_DiscussionLoader>
   }
 }
 
-void openLiveRoom(NavigatorState nav, TalkSession talk) {
+void openLiveRoom(
+  NavigatorState nav,
+  TalkSession talk,
+  RaisedHandsBloc handsBloc,
+) {
   if (talk.room == null) return;
   talk.minimize(false);
-  nav.push(MaterialPageRoute<void>(builder: (_) => _LiveStage(talk)));
+  nav.push(
+    MaterialPageRoute<void>(builder: (_) => _LiveStage(talk, handsBloc)),
+  );
 }
 
 String _message(Object e) => e is TalkError
@@ -209,6 +225,7 @@ class LiveRooms extends StatefulWidget {
     this.ownIndustryName,
     this.initialRoomId,
     this.initialChapterId,
+    required this.handsBloc,
   });
   final Future<Map<String, String>> Function()? industries;
   final Map<String, String> Function()? circles;
@@ -218,6 +235,7 @@ class LiveRooms extends StatefulWidget {
   final String? ownIndustryName;
   final TalkSession talk;
   final String? initialRoomId, initialChapterId;
+  final RaisedHandsBloc handsBloc;
   @override
   State<LiveRooms> createState() => _LiveRoomsState();
 }
@@ -292,6 +310,7 @@ class _LiveRoomsState extends State<LiveRooms> {
   @override
   void initState() {
     super.initState();
+    widget.handsBloc.add(const RaisedHandsStarted());
     pendingRoomId = widget.initialRoomId;
     chapterId = widget.initialChapterId;
     if (chapterId != null) filter = 'Chapter rooms';
@@ -302,6 +321,7 @@ class _LiveRoomsState extends State<LiveRooms> {
   @override
   void dispose() {
     debounce?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -448,7 +468,7 @@ class _LiveRoomsState extends State<LiveRooms> {
   Future<void> details(Json summary) => run(() async {
     if (talk.room != null) {
       if (talk.room!['id'] == summary['id']) {
-        openLiveRoom(Navigator.of(context), talk);
+        openLiveRoom(Navigator.of(context), talk, widget.handsBloc);
         return;
       }
       throw const TalkError('Leave your current room before joining another.');
@@ -483,7 +503,7 @@ class _LiveRoomsState extends State<LiveRooms> {
                     r['name']?.toString() ?? 'Group Discussion',
                     style: Theme.of(c).textTheme.headlineSmall?.copyWith(
                       color: const Color(0xff17233f),
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if ((r['topic']?.toString() ?? '').isNotEmpty) ...[
@@ -520,11 +540,13 @@ class _LiveRoomsState extends State<LiveRooms> {
               )
             else if (r['status'] == 'live' && _allowed(r, 'join'))
               FilledButton(
+                style: discussionActionStyle,
                 onPressed: () => Navigator.pop(c, 'join'),
                 child: Text(isHost ? 'Return to your room' : 'Join room'),
               )
             else if (_allowed(r, 'start'))
               FilledButton(
+                style: discussionActionStyle,
                 onPressed: () => Navigator.pop(c, 'start'),
                 child: const Text('Start room'),
               )
@@ -590,7 +612,7 @@ class _LiveRoomsState extends State<LiveRooms> {
         return;
       }
       if (talk.room != null) {
-        openLiveRoom(Navigator.of(context), talk);
+        openLiveRoom(Navigator.of(context), talk, widget.handsBloc);
       } else {
         throw TalkError(talk.error);
       }
@@ -679,14 +701,15 @@ class _LiveRoomsState extends State<LiveRooms> {
     if (!scheduled) {
       try {
         await talk.enter({...draft, ...result}, start: true);
-        if (talk.room?['id'] == result['id'])
+        if (talk.room?['id'] == result['id']) {
           talk.invitedPeers.addAll(confirmedGuests);
+        }
         if (!mounted) {
           if (talk.room != null) talk.minimize(true);
           return;
         }
         if (talk.room == null) throw TalkError(talk.error);
-        openLiveRoom(Navigator.of(context), talk);
+        openLiveRoom(Navigator.of(context), talk, widget.handsBloc);
       } catch (e) {
         delivery = 'Room created. ${_message(e)} Open it from All to retry.';
       }
@@ -748,7 +771,7 @@ class _LiveRoomsState extends State<LiveRooms> {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w700),
+            style: const TextStyle(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 6),
           Text(hint, textAlign: TextAlign.center),
@@ -763,207 +786,106 @@ class _LiveRoomsState extends State<LiveRooms> {
   }
 
   Widget card(Json r) {
-    final pinned = r['is_global'] == true;
-    if (pinned) {
-      final live = r['status'] == 'live';
-      return Card(
+    final globalRoom = r['is_global'] == true || r['id'] == 'room_global';
+    final live = r['status'] == 'live';
+    final date = DateTime.tryParse(r['starts_at']?.toString() ?? '')?.toLocal();
+    final status = live
+        ? 'LIVE'
+        : date != null && r['status'] == 'scheduled'
+        ? '${MaterialLocalizations.of(context).formatMediumDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}'
+        : _roomStatusLabel(r['status']);
+    if (globalRoom) {
+      return GlobalRoomCard(
         key: ValueKey('group-discussion-room-${r['id']}'),
-        margin: const EdgeInsets.only(bottom: 14),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: InkWell(
-          onTap: busy ? null : () => details(r),
-          child: AspectRatio(
-            aspectRatio: 3.1,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xff07194d), Color(0xff123779)],
-                ),
-              ),
-              child: Stack(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Global Room',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Open to all Peers',
-                        style: TextStyle(
-                          color: Color(0xffd7edff),
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    top: 9,
-                    right: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: live ? const Color(0xff128342) : Colors.white24,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        live ? 'LIVE' : 'NOT STARTED',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        status: status,
+        live: live,
+        onTap: busy ? null : () => details(r),
       );
     }
     final host = r['host'];
-    final roomId = r['id']?.toString() ?? 'unknown';
-    final date = DateTime.tryParse(r['starts_at']?.toString() ?? '')?.toLocal();
-    final label = date == null
-        ? _roomStatusLabel(r['status'])
-        : '${MaterialLocalizations.of(context).formatMediumDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}';
-    const foreground = Color(0xff10234f);
-    const muted = Color(0xff65738d);
-    final live = r['status'] == 'live';
+    final colors = Theme.of(context).colorScheme;
+    final ink = colors.onSurface;
+    final style = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      color: ink,
+      fontSize: 14,
+      fontWeight: FontWeight.w400,
+    );
     return Card(
-      key: ValueKey('group-discussion-room-$roomId'),
-      margin: const EdgeInsets.only(bottom: 14),
-      elevation: 1,
-      shadowColor: const Color(0xff253b70).withValues(alpha: .10),
+      key: ValueKey('group-discussion-room-${r['id']}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
-      color: const Color(0xffeaf5ff),
+      color: colors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: const Color(0xffd5e6f8)),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       child: InkWell(
         onTap: busy ? null : () => details(r),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: live
-                          ? const Color(0xffe8f8f1)
-                          : const Color(0xfff1f3f7),
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (live) ...[
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: Color(0xff18b77a),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Text(
-                          live ? 'LIVE' : label.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: live ? const Color(0xff13734f) : muted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              Text(
-                r['name']?.toString() ?? 'Group Discussion',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: 21,
-                  height: 1.15,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.35,
-                ),
-              ),
-              if ((r['topic']?.toString() ?? '').trim().isNotEmpty) ...[
-                const SizedBox(height: 7),
-                Text(
-                  r['topic'].toString(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: muted, height: 1.35, fontSize: 14),
-                ),
-              ],
-              if (pinned)
-                const Padding(
-                  padding: EdgeInsets.only(top: 9),
-                  child: Text(
-                    'Open to all Peers',
-                    style: TextStyle(color: Color(0xff41618f), fontSize: 13),
-                  ),
-                ),
-              if (!pinned) ...[
-                const SizedBox(height: 16),
-                Divider(height: 1, color: muted.withValues(alpha: .22)),
-                const SizedBox(height: 13),
-                Row(
+              LayoutBuilder(
+                builder: (context, bounds) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (host is Json) ...[
-                      _Avatar(host),
-                      const SizedBox(width: 9),
-                    ] else
-                      Icon(
-                        Icons.account_circle_outlined,
-                        color: muted,
-                        size: 34,
-                      ),
                     Expanded(
                       child: Text(
-                        host is Json
-                            ? host['display_name']?.toString() ?? 'Host'
-                            : 'Group Discussion',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: foreground,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                        r['name']?.toString() ?? 'Group Discussion',
+                        style: style.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: muted, size: 22),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: bounds.maxWidth * .5,
+                      ),
+                      child: RoomStatusBadge(
+                        live ? 'LIVE' : _roomStatusLabel(r['status']),
+                        live: live,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (date != null && r['status'] == 'scheduled') ...[
+                const SizedBox(height: 8),
+                Text(
+                  status,
+                  style: style.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ],
+              if ((r['topic']?.toString() ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  r['topic'].toString(),
+                  style: style,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              if (host is Json) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    _Avatar(host, radius: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        host['display_name']?.toString() ??
+                            host['name']?.toString() ??
+                            'Host',
+                        style: style,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_outlined),
                   ],
                 ),
               ],
@@ -974,10 +896,36 @@ class _LiveRoomsState extends State<LiveRooms> {
     );
   }
 
+  final _searchController = TextEditingController();
+  bool _searching = false;
+
+  void _changeSearch(String value) {
+    debounce?.cancel();
+    search = value.trim();
+    if (search.isEmpty) {
+      load();
+    } else {
+      debounce = Timer(const Duration(milliseconds: 400), load);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Group Discussion'),
+    appBar: AppCommonBar(
+      title: 'Group Discussion',
+      showBack: Navigator.canPop(context),
+      showSearch: true,
+      searchBeforeActions: true,
+      isSearching: _searching,
+      searchController: _searchController,
+      searchHint: 'Search discussions',
+      onSearchTap: () => setState(() => _searching = true),
+      onSearchChanged: _changeSearch,
+      onSearchClose: () {
+        _searchController.clear();
+        setState(() => _searching = false);
+        _changeSearch('');
+      },
       actions: [
         IconButton(
           tooltip: 'Room history',
@@ -1000,42 +948,16 @@ class _LiveRoomsState extends State<LiveRooms> {
             onRefresh: load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.sizeOf(context).width >= 600 ? 24 : 16,
+                vertical: 8,
+              ),
               children: [
-                if (global != null &&
-                    filter != 'My rooms' &&
-                    filter != 'My industry')
-                  card(global!),
-                TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Search discussions',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    filled: true,
-                    fillColor: const Color(0xfff5f7fb),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xffe7ebf2)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xff415987)),
-                    ),
-                  ),
-                  onChanged: (s) {
-                    search = s.trim();
-                    debounce?.cancel();
-                    debounce = Timer(const Duration(milliseconds: 400), load);
-                  },
-                ),
-                const SizedBox(height: 10),
+                if (global != null) card(global!),
+                const SizedBox(height: 4),
                 Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final t in [
                       'All',
@@ -1047,32 +969,14 @@ class _LiveRoomsState extends State<LiveRooms> {
                         filter,
                       'More',
                     ])
-                      ChoiceChip(
-                        showCheckmark: false,
-                        label: Text(t),
+                      DiscussionChoiceChip(
+                        label: t,
                         selected: filter == t,
-                        selectedColor: const Color(0xff203765),
-                        backgroundColor: Colors.white,
-                        side: BorderSide(
-                          color: filter == t
-                              ? const Color(0xff203765)
-                              : const Color(0xffe7ebf2),
-                        ),
-                        labelStyle: TextStyle(
-                          color: filter == t
-                              ? Colors.white
-                              : const Color(0xff33415c),
-                          fontWeight: filter == t
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        onSelected: (_) => selectFilter(t),
+                        onTap: () => selectFilter(t),
                       ),
                   ],
                 ),
+                const SizedBox(height: 12),
                 ...rooms.map(card),
                 if (loading) const _DiscussionLoader(cards: true),
                 if (error.isNotEmpty) ...[
@@ -1100,8 +1004,9 @@ class _LiveRoomsState extends State<LiveRooms> {
     ),
     bottomNavigationBar: SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: FilledButton.icon(
+          style: discussionActionStyle,
           onPressed: busy ? null : create,
           icon: const Icon(Icons.add),
           label: const Text('Host a room'),
@@ -1141,7 +1046,16 @@ class _CreatePublicState extends State<_CreatePublic> {
   final assignments = <String, String>{};
   bool chat = true, hands = true;
   String? industry;
-  int capacity = 500, seats = 12;
+  int? capacity, seats;
+
+  bool get invalidLimits {
+    final peers = capacity;
+    final speakers = seats;
+    return (peers != null && (peers < 2 || peers > 1000)) ||
+        (speakers != null && (speakers < 1 || speakers > 30)) ||
+        (peers != null && speakers != null && speakers > peers);
+  }
+
   int? minutes;
   static const durations = {
     '': 'No time limit',
@@ -1179,6 +1093,7 @@ class _CreatePublicState extends State<_CreatePublic> {
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
+                  style: discussionActionStyle,
                   onPressed: valid ? () => Navigator.pop(c, value) : null,
                   child: const Text('Set duration'),
                 ),
@@ -1386,13 +1301,33 @@ class _CreatePublicState extends State<_CreatePublic> {
                   style: const TextStyle(
                     color: Color(0xff263f70),
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ),
           ),
       ],
+    );
+  }
+
+  InputDecoration _roomField(String label) {
+    final colors = Theme.of(context).colorScheme;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: colors.outline),
+    );
+    return InputDecoration(
+      labelText: label,
+      alignLabelWithHint: true,
+      filled: true,
+      fillColor: colors.surfaceContainerLowest,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border.copyWith(
+        borderSide: BorderSide(color: colors.primary, width: 1.5),
+      ),
     );
   }
 
@@ -1403,89 +1338,71 @@ class _CreatePublicState extends State<_CreatePublic> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(editing ? 'Edit room' : 'Host a room')),
+    appBar: AppCommonBar(
+      title: editing ? 'Edit room' : 'Host a room',
+      showBack: true,
+    ),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          Container(
-            padding: const EdgeInsets.all(17),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xff182f5b), Color(0xff31518a)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(22),
+          if (!editing) ...[
+            Text(
+              'Who can join?',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-            child: const Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: Color(0x33ffffff),
-                  child: Icon(Icons.graphic_eq_rounded, color: Colors.white),
-                ),
-                SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bring Peers together',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Set up your group discussion',
-                        style: TextStyle(color: Color(0xffdce5f6)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          if (!editing)
+            const SizedBox(height: 8),
             Wrap(
-              spacing: 6,
+              spacing: 8,
+              runSpacing: 4,
               children: [
-                for (final option in [
-                  'public',
-                  if (widget.circles.isNotEmpty) 'circle',
-                  if (widget.connections != null) 'private',
-                ])
-                  ChoiceChip(
-                    label: Text(option),
-                    selected: scope == option,
-                    onSelected: (_) => setState(() {
-                      if (scope != option) {
+                for (final option in {
+                  'public': 'Public',
+                  if (widget.circles.isNotEmpty) 'circle': 'Circle',
+                  if (widget.connections != null) 'private': 'Private',
+                }.entries)
+                  DiscussionChoiceChip(
+                    label: option.value,
+                    selected: scope == option.key,
+                    onTap: () => setState(() {
+                      if (scope != option.key) {
                         assignments.clear();
                         selected.clear();
                       }
-                      scope = option;
+                      scope = option.key;
                     }),
                   ),
               ],
             ),
-          if (scope == 'public')
-            const Padding(
-              padding: EdgeInsets.only(top: 8, bottom: 12),
-              child: Text(
-                'Visible to all eligible Peers.',
-                style: TextStyle(color: Color(0xff68758d)),
+            const SizedBox(height: 8),
+            Text(
+              switch (scope) {
+                'private' =>
+                  industry == null
+                      ? 'Only Peers you invite can join.'
+                      : 'Only invited Peers in the selected industry can join.',
+                'circle' =>
+                  industry == null
+                      ? 'Only members of the Circle you choose can join.'
+                      : 'Only members of this Circle who belong to the selected industry can join.',
+                _ =>
+                  industry == null
+                      ? 'Any Peer can join without an invitation.'
+                      : 'All Peers can see the room. Only Peers in the selected industry can join.',
+              },
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-          if (!editing && scope == 'circle')
-            DiscussionChoice(
-              title: 'Choose your Circle',
-              options: widget.circles,
-              value: circle,
-              onChanged: (v) => setState(() => circle = v),
-            ),
+            const SizedBox(height: 16),
+            if (scope == 'circle')
+              DiscussionChoice(
+                title: 'Choose your Circle',
+                options: widget.circles,
+                value: circle,
+                onChanged: (v) => setState(() => circle = v),
+              ),
+          ],
           if (!editing && widget.connections != null) ...[
             Container(
               padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
@@ -1502,7 +1419,7 @@ class _CreatePublicState extends State<_CreatePublic> {
                         ? 'Invite Peers'
                         : 'Assign speakers & moderators',
                     style: const TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                       fontSize: 15,
                     ),
                   ),
@@ -1580,7 +1497,7 @@ class _CreatePublicState extends State<_CreatePublic> {
                 padding: EdgeInsets.only(top: 12, bottom: 3),
                 child: Text(
                   'Search results',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: FontWeight.w500),
                 ),
               ),
               ConstrainedBox(
@@ -1618,14 +1535,14 @@ class _CreatePublicState extends State<_CreatePublic> {
                           const Expanded(
                             child: Text(
                               'Selected Peers',
-                              style: TextStyle(fontWeight: FontWeight.w800),
+                              style: TextStyle(fontWeight: FontWeight.w500),
                             ),
                           ),
                           Text(
                             '${selected.length}',
                             style: const TextStyle(
                               color: Color(0xff334f82),
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
@@ -1654,7 +1571,7 @@ class _CreatePublicState extends State<_CreatePublic> {
           Text(
             'Room details',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
               color: const Color(0xff20345d),
             ),
           ),
@@ -1662,48 +1579,27 @@ class _CreatePublicState extends State<_CreatePublic> {
           TextFormField(
             initialValue: title,
             maxLength: 120,
-            decoration: InputDecoration(
-              labelText: 'Discussion title',
-              prefixIcon: const Icon(Icons.title_rounded),
-              filled: true,
-              fillColor: const Color(0xfff8f9fc),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: const BorderSide(color: Color(0xffe7ebf2)),
-              ),
-            ),
+            decoration: _roomField('Discussion title'),
             onChanged: (v) => setState(() => title = v.trim()),
           ),
           TextFormField(
             initialValue: topic,
             maxLength: 280,
             maxLines: 3,
-            decoration: InputDecoration(
-              labelText: 'Topic',
-              alignLabelWithHint: true,
-              prefixIcon: const Icon(Icons.subject_rounded),
-              filled: true,
-              fillColor: const Color(0xfff8f9fc),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: const BorderSide(color: Color(0xffe7ebf2)),
-              ),
-            ),
+            decoration: _roomField('Topic'),
             onChanged: (v) => setState(() => topic = v.trim()),
           ),
           if (widget.industries.isNotEmpty || selectableIndustries.isNotEmpty)
-            _industryPicker(
-              selectableIndustries,
-              industry,
-              (v) => setState(() => industry = v),
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 12),
+              child: DiscussionChoice(
+                title: 'Industry',
+                fieldDecoration: _roomField('Industry'),
+                options: {'': 'All industries', ...selectableIndustries},
+                value: industry ?? '',
+                onChanged: (v) =>
+                    setState(() => industry = v.isEmpty ? null : v),
+              ),
             ),
           Card(
             elevation: 0,
@@ -1729,30 +1625,32 @@ class _CreatePublicState extends State<_CreatePublic> {
               ],
             ),
           ),
-          if (!editing)
+          if (!editing) ...[
+            const SizedBox(height: 16),
             Column(
-              spacing: 12,
+              spacing: 16,
               children: [
                 TextFormField(
-                  initialValue: '500',
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Peers (2–1000)',
+                  decoration: _roomField('Peers (2–1000)'),
+                  onChanged: (v) => setState(
+                    () => capacity = v.trim().isEmpty
+                        ? null
+                        : int.tryParse(v) ?? 0,
                   ),
-                  onChanged: (v) =>
-                      setState(() => capacity = int.tryParse(v) ?? 0),
                 ),
                 TextFormField(
-                  initialValue: '12',
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Speakers (1–30)',
+                  decoration: _roomField('Speakers (1–30)'),
+                  onChanged: (v) => setState(
+                    () =>
+                        seats = v.trim().isEmpty ? null : int.tryParse(v) ?? 0,
                   ),
-                  onChanged: (v) =>
-                      setState(() => seats = int.tryParse(v) ?? 0),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+          ],
           if (widget.existing?['status'] != 'live')
             DiscussionChoice(
               title: 'Room duration',
@@ -1788,7 +1686,9 @@ class _CreatePublicState extends State<_CreatePublic> {
                       ),
               ),
             ),
+          const SizedBox(height: 24),
           FilledButton(
+            style: discussionActionStyle,
             onPressed:
                 title.length < 3 ||
                     (editing &&
@@ -1798,11 +1698,7 @@ class _CreatePublicState extends State<_CreatePublic> {
                         scope == 'private' &&
                         (selected.isEmpty || selected.length > 50)) ||
                     (!editing && scope == 'circle' && circle == null) ||
-                    capacity < 2 ||
-                    capacity > 1000 ||
-                    seats < 1 ||
-                    seats > 30 ||
-                    seats > capacity ||
+                    invalidLimits ||
                     title.toLowerCase() == 'global room'
                 ? null
                 : () {
@@ -1839,8 +1735,8 @@ class _CreatePublicState extends State<_CreatePublic> {
                                   )?.toLocal()))
                         'ends_at': null,
                       if (!editing) ...{
-                        'max_speakers': seats,
-                        'max_participants': capacity,
+                        if (seats != null) 'max_speakers': seats,
+                        if (capacity != null) 'max_participants': capacity,
                         for (final role in ['Speaker', 'Moderator'])
                           'preassigned_${role.toLowerCase()}_ids': assignments
                               .keys
@@ -1884,6 +1780,7 @@ Future<bool> _confirm(BuildContext c, String title) async =>
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: discussionActionStyle,
             onPressed: () => Navigator.pop(d, true),
             child: const Text('Confirm'),
           ),
@@ -1950,15 +1847,16 @@ class _RoomCountdownState extends State<_RoomCountdown> {
           : '$clock left',
       style: TextStyle(
         color: warning ? AppColor.primaryPink : null,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
     );
   }
 }
 
 class _LiveStage extends StatefulWidget {
-  const _LiveStage(this.talk);
+  const _LiveStage(this.talk, this.handsBloc);
   final TalkSession talk;
+  final RaisedHandsBloc handsBloc;
   @override
   State<_LiveStage> createState() => _LiveStageState();
 }
@@ -1990,7 +1888,7 @@ class _LiveStageState extends State<_LiveStage> {
   }
 
   Future<void> leaveRoom() async {
-    if (t.role == 'host') {
+    if (t.isHost) {
       final choice = await discussionSheet<String>(
         context: context,
         builder: (sheet) => ListView(
@@ -2013,11 +1911,11 @@ class _LiveStageState extends State<_LiveStage> {
       );
       if (!mounted || session != t.session || choice == null) return;
       if (choice == 'end') {
-        if (t.role == 'host' &&
+        if (t.isHost &&
             await _confirm(context, 'End this room for everyone?') &&
             mounted &&
             session == t.session &&
-            t.role == 'host') {
+            t.isHost) {
           await t.act('end');
           if (mounted && session != t.session) {
             Navigator.pop(context);
@@ -2034,7 +1932,7 @@ class _LiveStageState extends State<_LiveStage> {
     final user = p['user'] as Json;
     final id = segment(p['user_id']);
     final own = p['user_id'] == t.snapshot['my_participant']?['user_id'];
-    final host = t.role == 'host';
+    final host = t.isHost;
     final manage =
         !own &&
         t.manages &&
@@ -2059,17 +1957,19 @@ class _LiveStageState extends State<_LiveStage> {
             for (final entry in <String, String>{
               'profile': 'View business profile',
               if (manage) ...{
-                if (p['role'] == 'listener')
-                  'invite': 'Invite to stage'
-                else ...{
+                if (p['role'] == 'listener' &&
+                    p['can_publish_audio'] != true) ...{
+                  if (!t.handRaised(p)) 'invite': 'Invite to speak',
+                } else ...{
                   'mute': 'Mute speaker',
                   'demote': 'Move to audience',
                 },
                 if (host) ...{
-                  if (p['role'] == 'moderator')
-                    'revoke_moderator': 'Remove moderator role'
-                  else
-                    'grant_moderator': 'Make moderator',
+                  if (!t.globalRoom)
+                    if (p['role'] == 'moderator')
+                      'revoke_moderator': 'Remove moderator role'
+                    else
+                      'grant_moderator': 'Make moderator',
                   'transfer_host': 'Transfer hosting',
                 },
                 'remove': 'Remove from room',
@@ -2103,66 +2003,19 @@ class _LiveStageState extends State<_LiveStage> {
     }
   }
 
-  Widget raisedHandCard(Json hand) {
-    final user = hand['user'] is Json
-        ? hand['user'] as Json
-        : <String, dynamic>{};
-    final name = user['display_name']?.toString().trim();
-    final requestId = segment(hand['id']);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      color: const Color(0xfff5f8ff),
-      child: ListTile(
-        dense: true,
-        leading: _Avatar(user, radius: 17),
-        contentPadding: const EdgeInsets.only(left: 12, right: 4),
-        title: Text(
-          '${name == null || name.isEmpty ? 'A listener' : name} wants to speak',
-          style: const TextStyle(fontWeight: FontWeight.w700),
+  Widget raisedHandCard(RaisedHandEntity hand, RaisedHandsState handsState) =>
+      RaisedHandRequestCard(
+        hand: hand,
+        isProcessing: handsState.workingRequestIds.contains(hand.id),
+        onApprove: () => widget.handsBloc.add(
+          RaisedHandDecisionRequested(requestId: hand.id, approve: true),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Decline',
-              color: AppColor.primaryPink,
-              onPressed: () => t.act('hands/$requestId/decline'),
-              icon: const Icon(Icons.close),
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Approve',
-              color: Colors.green,
-              onPressed: () => t.act('hands/$requestId/approve'),
-              icon: const Icon(Icons.check),
-            ),
-          ],
+        onDecline: () => widget.handsBloc.add(
+          RaisedHandDecisionRequested(requestId: hand.id, approve: false),
         ),
-      ),
-    );
-  }
+      );
 
-  bool _handRaised(Json participant) {
-    final userId = participant['user_id']?.toString();
-    final myUserId = t.snapshot['my_participant']?['user_id']?.toString();
-    if (userId != null && userId == myUserId) return t.raised;
-    if (participant['hand_raised'] == true ||
-        participant['has_raised_hand'] == true) {
-      return true;
-    }
-    if (userId == null) return false;
-    return t.pendingHands.any((hand) {
-      final user = hand['user'];
-      final handUserId =
-          hand['user_id']?.toString() ??
-          hand['peer_id']?.toString() ??
-          (user is Json ? user['id']?.toString() : null);
-      return handUserId == userId;
-    });
-  }
-
-  Widget peer(Json p) {
+  Widget peer(Json p, RaisedHandsSnapshotEntity handsSnapshot) {
     final user = p['user'];
     if (user is! Json) return const SizedBox.shrink();
     final active =
@@ -2174,7 +2027,10 @@ class _LiveStageState extends State<_LiveStage> {
       'moderator' => ('Moderator', 0xffeae5ff, 0xff48348e),
       _ => ('Speaker', 0xffd4f9e2, 0xff116139),
     };
-    final handRaised = _handRaised(p);
+    final userId = p['user_id']?.toString();
+    final handRaised = userId == handsSnapshot.ownUserId
+        ? handsSnapshot.isRaised
+        : handsSnapshot.raisedUserIds.contains(userId);
     return SizedBox(
       width: stage ? 94 : 68,
       child: InkWell(
@@ -2188,13 +2044,17 @@ class _LiveStageState extends State<_LiveStage> {
                 shape: BoxShape.circle,
                 border: Border.all(
                   width: 3,
-                  color: active ? const Color(0xff10c65c) : Colors.transparent,
+                  color: active
+                      ? AppColor.success
+                      : Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0),
                 ),
               ),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  _Avatar(user, radius: stage ? 35 : 23),
+                  _Avatar(user, radius: stage ? 32 : 24),
                   if (active)
                     const Positioned(
                       bottom: -5,
@@ -2203,12 +2063,12 @@ class _LiveStageState extends State<_LiveStage> {
                       child: Center(
                         child: CircleAvatar(
                           radius: 10,
-                          backgroundColor: Color(0xff0bac51),
+                          backgroundColor: AppColor.success,
                           child: Icon(
                             Icons.graphic_eq_rounded,
                             semanticLabel: 'Speaking',
                             size: 15,
-                            color: Colors.white,
+                            color: AppColor.white,
                           ),
                         ),
                       ),
@@ -2223,14 +2083,17 @@ class _LiveStageState extends State<_LiveStage> {
                           width: 22,
                           height: 22,
                           decoration: BoxDecoration(
-                            color: const Color(0xffffd56a),
+                            color: AppColor.warning,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.surface,
+                              width: 2,
+                            ),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.front_hand_rounded,
                             size: 13,
-                            color: Color(0xff49370b),
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -2267,7 +2130,7 @@ class _LiveStageState extends State<_LiveStage> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Color(stage ? ink : 0xff253048),
                   ),
                 ),
@@ -2279,307 +2142,339 @@ class _LiveStageState extends State<_LiveStage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: t,
-    builder: (context, _) {
-      if (t.session != session) {
-        return Scaffold(
-          appBar: AppBar(title: const Text('Group Discussion')),
-          body: Center(
-            child: Text(t.error.isEmpty ? 'You left the room.' : t.error),
-          ),
-        );
-      }
-      final invite = t.invitation;
-      return PopScope(
-        onPopInvokedWithResult: (popped, _) {
-          if (popped && session == t.session) t.minimize(true);
-        },
-        child: Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            title: const Text('Group Discussion'),
-            actions: [
-              if (t.canInvitePeers)
-                IconButton(
-                  tooltip: 'Add peers',
-                  icon: const Icon(Icons.person_add_alt_1_outlined),
-                  onPressed: () async {
-                    final message = await discussionSheet<String>(
-                      context: context,
-                      builder: (_) => _InvitePeers(t),
-                    );
-                    if (context.mounted &&
-                        message != null &&
-                        t.session == session) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(message)));
-                    }
-                  },
-                ),
-              if (t.chatAllowed)
-                IconButton(
-                  tooltip: 'Room chat',
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(builder: (_) => _RoomChat(t)),
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<RaisedHandsBloc, RaisedHandsState>(
+    bloc: widget.handsBloc,
+    builder: (context, handsState) => ListenableBuilder(
+      listenable: t,
+      builder: (context, _) {
+        if (t.session != session) {
+          return Scaffold(
+            appBar: const AppCommonBar(
+              title: 'Group Discussion',
+              showBack: true,
+            ),
+            body: Center(
+              child: Text(t.error.isEmpty ? 'You left the room.' : t.error),
+            ),
+          );
+        }
+        final invite = t.invitation;
+        return PopScope(
+          onPopInvokedWithResult: (popped, _) {
+            if (popped && session == t.session) t.minimize(true);
+          },
+          child: Scaffold(
+            appBar: AppCommonBar(
+              title: 'Group Discussion',
+              actions: [
+                if (t.canInvitePeers)
+                  IconButton(
+                    tooltip: 'Add peers',
+                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                    onPressed: () async {
+                      final message = await discussionSheet<String>(
+                        context: context,
+                        builder: (_) => _InvitePeers(t),
+                      );
+                      if (context.mounted &&
+                          message != null &&
+                          t.session == session) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(message)));
+                      }
+                    },
                   ),
-                ),
-            ],
-          ),
-          body: SafeArea(
-            bottom: false,
-            child: RefreshIndicator(
-              onRefresh: t.sync,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 14,
-                    runSpacing: 6,
-                    children: [
-                      Text(
-                        t.status == 'Connected' ? '●  LIVE' : t.status,
-                        style: const TextStyle(
-                          color: AppColor.primaryPink,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (t.room?['scope'] case final String scope)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              scope == 'private'
-                                  ? Icons.lock_outline
-                                  : Icons.public,
-                              size: 16,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              scope.isEmpty
-                                  ? 'Room'
-                                  : scope[0].toUpperCase() + scope.substring(1),
-                            ),
-                          ],
-                        ),
-                      if (t.endsAt case final end?) _RoomCountdown(end),
-                    ],
+                if (t.chatAllowed)
+                  IconButton(
+                    tooltip: 'Room chat',
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(builder: (_) => _RoomChat(t)),
+                    ),
                   ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 20,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xff10265c), Color(0xff1948aa)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                    child: Row(
+              ],
+            ),
+            body: SafeArea(
+              bottom: false,
+              child: RefreshIndicator(
+                onRefresh: t.sync,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 14,
+                      runSpacing: 6,
                       children: [
-                        Expanded(
-                          child: Text(
-                            t.name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        Text(
+                          t.status == 'Connected' ? '●  LIVE' : t.status,
+                          style: const TextStyle(
+                            color: AppColor.primaryPink,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const Icon(
-                          Icons.graphic_eq_rounded,
-                          size: 36,
-                          color: Colors.white30,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (t.handApproved && t.canSpeak)
-                    Card(
-                      color: const Color(0xffe9f7f0),
-                      child: ListTile(
-                        leading: const Icon(
-                          Icons.check_circle_outline,
-                          color: Color(0xff13845c),
-                        ),
-                        title: const Text('The host approved your request'),
-                        subtitle: const Text(
-                          'You can unmute and speak when you’re ready.',
-                        ),
-                        trailing: IconButton(
-                          tooltip: 'Dismiss',
-                          onPressed: t.dismissHandApproval,
-                          icon: const Icon(Icons.close),
-                        ),
-                      ),
-                    ),
-                  if (t.error.isNotEmpty)
-                    ListTile(
-                      title: Text(t.error),
-                      trailing: TextButton(
-                        onPressed: t.sync,
-                        child: const Text('Retry'),
-                      ),
-                    ),
-                  if (invite != null)
-                    Card(
-                      child: Column(
-                        children: [
-                          const Text('You’re invited to speak'),
-                          Wrap(
+                        if (t.room?['scope'] case final String scope)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              TextButton(
-                                onPressed: () =>
-                                    perform(() => t.refresh(accept: invite)),
-                                child: const Text('Accept muted'),
+                              Icon(
+                                scope == 'private'
+                                    ? Icons.lock_outline
+                                    : Icons.public,
+                                size: 16,
                               ),
-                              TextButton(
-                                onPressed: () => perform(
-                                  () => t.act(
-                                    'speaker-invites/${segment(invite)}/decline',
-                                  ),
-                                ),
-                                child: const Text('Decline'),
+                              const SizedBox(width: 4),
+                              Text(
+                                scope.isEmpty
+                                    ? 'Room'
+                                    : scope[0].toUpperCase() +
+                                          scope.substring(1),
                               ),
                             ],
+                          ),
+                        if (t.endsAt case final end?) _RoomCountdown(end),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 20,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: AppColor.creativeNavy,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              t.name,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.graphic_eq_rounded,
+                            size: 36,
+                            color: Colors.white30,
                           ),
                         ],
                       ),
                     ),
+                    if (t.handApproved && t.canSpeak)
+                      Card(
+                        color: const Color(0xffe9f7f0),
+                        child: ListTile(
+                          leading: const Icon(
+                            Icons.check_circle_outline,
+                            color: Color(0xff13845c),
+                          ),
+                          title: const Text('The host approved your request'),
+                          subtitle: const Text(
+                            'You can unmute and speak when you’re ready.',
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Dismiss',
+                            onPressed: t.dismissHandApproval,
+                            icon: const Icon(Icons.close),
+                          ),
+                        ),
+                      ),
+                    if (t.error.isNotEmpty)
+                      ListTile(
+                        title: Text(t.error),
+                        trailing: TextButton(
+                          onPressed: t.sync,
+                          child: const Text('Retry'),
+                        ),
+                      ),
+                    if (invite != null)
+                      Card(
+                        child: Column(
+                          children: [
+                            const Text('You’re invited to speak'),
+                            Wrap(
+                              children: [
+                                TextButton(
+                                  onPressed: () =>
+                                      perform(() => t.refresh(accept: invite)),
+                                  child: const Text('Accept muted'),
+                                ),
+                                TextButton(
+                                  onPressed: () => perform(
+                                    () => t.act(
+                                      'speaker-invites/${segment(invite)}/decline',
+                                    ),
+                                  ),
+                                  child: const Text('Decline'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
 
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'On stage',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
+                    const SizedBox(height: 20),
+                    if (!t.globalRoom) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'On stage',
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                          _countPill(context, t.stage.length),
+                        ],
                       ),
-                      _countPill(context, t.snapshot['speaker_count'] ?? 0),
-                    ],
-                  ),
-                  const SizedBox(height: 9),
-                  if (rows(t.snapshot['stage']).isEmpty)
-                    const Center(child: Text('The stage is quiet right now.'))
-                  else
-                    Wrap(
-                      alignment: WrapAlignment.spaceEvenly,
-                      runSpacing: 14,
-                      children: rows(t.snapshot['stage']).map(peer).toList(),
-                    ),
-                  if (t.manages) ...[
-                    const SizedBox(height: 10),
-                    for (final hand in t.pendingHands) raisedHandCard(hand),
-                  ],
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Listening',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                      const SizedBox(height: 9),
+                      if (t.stage.isEmpty)
+                        const Center(
+                          child: Text('The stage is quiet right now.'),
+                        )
+                      else
+                        Wrap(
+                          alignment: WrapAlignment.spaceEvenly,
+                          runSpacing: 14,
+                          children: t.stage
+                              .map(
+                                (participant) =>
+                                    peer(participant, handsState.snapshot),
+                              )
+                              .toList(),
                         ),
-                      ),
-                      _countPill(context, t.snapshot['listener_count'] ?? 0),
                     ],
-                  ),
-                  const SizedBox(height: 9),
-                  Wrap(
-                    alignment: WrapAlignment.spaceEvenly,
-                    runSpacing: 12,
-                    children: t.listeners.map(peer).toList(),
-                  ),
-                  if (t.lastPage > 1)
+                    if (handsState.status == RaisedHandsStatus.error &&
+                        handsState.errorMessage != null)
+                      Text(handsState.errorMessage!),
+                    if (t.isHost) ...[
+                      const SizedBox(height: 10),
+                      for (final hand in handsState.snapshot.pendingHands)
+                        raisedHandCard(hand, handsState),
+                    ],
+                    const SizedBox(height: 18),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        IconButton(
-                          onPressed: t.page > 1
-                              ? () {
-                                  t.page--;
-                                  t.sync();
-                                }
-                              : null,
-                          icon: const Icon(Icons.chevron_left),
+                        Expanded(
+                          child: Text(
+                            'Listening',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w500),
+                          ),
                         ),
-                        Text('${t.page} / ${t.lastPage}'),
-                        IconButton(
-                          onPressed: t.page < t.lastPage
-                              ? () {
-                                  t.page++;
-                                  t.sync();
-                                }
-                              : null,
-                          icon: const Icon(Icons.chevron_right),
-                        ),
+                        _countPill(context, t.audienceCount),
                       ],
                     ),
-                ],
+                    const SizedBox(height: 9),
+                    Wrap(
+                      alignment: WrapAlignment.spaceEvenly,
+                      runSpacing: 12,
+                      children: t.audience
+                          .map(
+                            (participant) =>
+                                peer(participant, handsState.snapshot),
+                          )
+                          .toList(),
+                    ),
+                    if (t.lastPage > 1)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            onPressed: t.page > 1
+                                ? () {
+                                    t.page--;
+                                    t.sync();
+                                  }
+                                : null,
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          Text('${t.page} / ${t.lastPage}'),
+                          IconButton(
+                            onPressed: t.page < t.lastPage
+                                ? () {
+                                    t.page++;
+                                    t.sync();
+                                  }
+                                : null,
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Wrap(
-                alignment: WrapAlignment.spaceEvenly,
-                children: [
-                  if (t.canSpeak)
+            bottomNavigationBar: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceEvenly,
+                  children: [
+                    if (t.canSpeak)
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                          foregroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onSurface,
+                          minimumSize: const Size(130, 48),
+                        ),
+                        onPressed: busy
+                            ? null
+                            : () =>
+                                  perform(() => t.setMic(!t.mic, report: true)),
+                        icon: Icon(t.mic ? Icons.mic : Icons.mic_off),
+                        label: Text(t.mic ? 'Mute' : 'Unmute'),
+                      )
+                    else if (t.role == 'listener' &&
+                        t.handsAllowed &&
+                        invite == null)
+                      OutlinedButton(
+                        onPressed: busy || t.changingHand
+                            ? null
+                            : () => widget.handsBloc.add(
+                                RaisedHandSetRequested(
+                                  !handsState.snapshot.isRaised,
+                                ),
+                              ),
+                        child: Text(
+                          handsState.snapshot.isRaised
+                              ? 'Lower hand'
+                              : 'Raise hand',
+                        ),
+                      ),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xffe5edff),
-                        foregroundColor: const Color(0xff13234a),
+                        backgroundColor: AppColor.primaryPink,
+                        foregroundColor: AppColor.white,
                         minimumSize: const Size(130, 48),
                       ),
-                      onPressed: busy
-                          ? null
-                          : () => perform(() => t.setMic(!t.mic, report: true)),
-                      icon: Icon(t.mic ? Icons.mic : Icons.mic_off),
-                      label: Text(t.mic ? 'Mute' : 'Unmute'),
-                    )
-                  else if (t.role == 'listener' &&
-                      t.handsAllowed &&
-                      invite == null)
-                    OutlinedButton(
-                      onPressed: busy || t.changingHand
-                          ? null
-                          : () => t.act(
-                              t.raised ? 'hands/me' : 'hands',
-                              delete: t.raised,
-                            ),
-                      child: Text(t.raised ? 'Lower hand' : 'Raise hand'),
+                      icon: const Icon(Icons.call_end_rounded),
+                      onPressed: () => perform(leaveRoom),
+                      label: const Text('Leave'),
                     ),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColor.primaryPink,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(130, 48),
-                    ),
-                    icon: const Icon(Icons.call_end_rounded),
-                    onPressed: () => perform(leaveRoom),
-                    label: const Text('Leave'),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
 
   Widget _countPill(BuildContext context, Object count) => Container(
@@ -2592,7 +2487,7 @@ class _LiveStageState extends State<_LiveStage> {
       '$count',
       style: const TextStyle(
         color: Color(0xff263f70),
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w500,
       ),
     ),
   );

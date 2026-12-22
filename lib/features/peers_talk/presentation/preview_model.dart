@@ -160,7 +160,7 @@ class _Face extends StatelessWidget {
         _people[id].$1[0],
         style: TextStyle(
           color: Colors.white,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           fontSize: size * .44,
         ),
         textScaler: TextScaler.noScaling,

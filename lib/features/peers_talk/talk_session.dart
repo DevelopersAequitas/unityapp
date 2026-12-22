@@ -121,6 +121,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
   bool? _changingHand;
   bool get changingHand => _changingHand != null;
   bool get raised => _changingHand ?? _raised;
+  Set<String> get raisedUserIds => Set.unmodifiable(_raisedIds);
   final _deciding = <String>{};
   int _handRevision = 0;
   Iterable<Json> get pendingHands => rows(
@@ -137,7 +138,103 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
   String get session => _grant?.session ?? '';
   String get role => _grant?.role ?? 'listener';
   bool get canSpeak => !_publishBlocked && _grant?.publish == true;
-  bool get manages => role == 'host' || role == 'moderator';
+  bool get globalRoom =>
+      room?['is_global'] == true || room?['id'] == 'room_global';
+  bool _manager = false;
+  bool get isHost {
+    if (!globalRoom) return role == 'host';
+    final host = snapshot['host'];
+    final hostId =
+        snapshot['host_user_id'] ?? (host is Json ? host['id'] : null);
+    return _manager &&
+        (hostId == null || hostId == snapshot['my_participant']?['user_id']);
+  }
+
+  bool get manages => isHost || (!globalRoom && role == 'moderator');
+  final _raisedIds = <String>{};
+  final _approvedListeners = <String>{};
+  final _handOwners = <String, String>{};
+  String? _owner(Json p) =>
+      (p['user_id'] ??
+              p['peer_id'] ??
+              (p['user'] is Json ? p['user']['id'] : null))
+          ?.toString();
+
+  bool handRaised(Json p) {
+    final id = _owner(p);
+    if (id != null &&
+        id == snapshot['my_participant']?['user_id']?.toString()) {
+      return raised;
+    }
+    return _raisedIds.contains(id) ||
+        p['hand_raised'] == true ||
+        p['has_raised_hand'] == true ||
+        (id != null && pendingHands.any((hand) => _owner(hand) == id));
+  }
+
+  void _trackHands(Json data) {
+    // Older servers can return an approved listener in the next stage list.
+    final previouslyRaised = {
+      ..._raisedIds,
+      ...listeners.where(handRaised).map(_owner),
+    };
+    final pending = rows(data['pending_hands']);
+    if (data['raised_hand_user_ids'] is List) {
+      _raisedIds
+        ..clear()
+        ..addAll((data['raised_hand_user_ids'] as List).whereType<String>());
+    }
+    for (final hand in pending) {
+      final id = _owner(hand);
+      if (id != null && hand['id'] != null) {
+        _handOwners[hand['id'].toString()] = id;
+      }
+    }
+    for (final p in rows(data['stage'])) {
+      final id = _owner(p);
+      if (id != null &&
+          p['role'] == 'speaker' &&
+          (_handOwners.containsValue(id) ||
+              previouslyRaised.contains(id) ||
+              p['hand_status'] == 'approved')) {
+        _approvedListeners.add(id);
+        _raisedIds.remove(id);
+      }
+    }
+    if (data.containsKey('pending_hands')) {
+      final ids = pending.map((h) => h['id']?.toString()).toSet();
+      _handOwners.removeWhere((key, _) => !ids.contains(key));
+    }
+  }
+
+  bool _inAudience(Json p) =>
+      globalRoom ||
+      p['role'] == 'listener' ||
+      (p['role'] == 'speaker' && _approvedListeners.contains(_owner(p)));
+  List<Json> get stage =>
+      rows(snapshot['stage']).where((p) => !_inAudience(p)).toList();
+  List<Json> get audience {
+    final seen = <String>{};
+    return [
+      for (final p in [
+        ...rows(snapshot['stage']).where(_inAudience),
+        ...listeners,
+      ])
+        if (_owner(p) == null || seen.add(_owner(p)!))
+          {...p, 'role': 'listener'},
+    ];
+  }
+
+  int get audienceCount {
+    final total = snapshot['listener_count'];
+    if (total is! int) return audience.length;
+    final ids = listeners.map(_owner).toSet();
+    final moved = rows(
+      snapshot['stage'],
+    ).where((p) => _inAudience(p) && !ids.contains(_owner(p))).length;
+    return total + moved;
+  }
+
   void dismissHandApproval() {
     handApproved = false;
     emit();
@@ -188,6 +285,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
       );
       if (!valid(epoch)) return;
       _grant = TalkGrant.parse(raw, expected: start ? null : id);
+      _manager = raw['can_manage'] == true;
       room = target;
       endsAt = DateTime.tryParse(
         (raw.containsKey('ends_at') ? raw['ends_at'] : target['ends_at'])
@@ -296,6 +394,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
       await audio.rejoin(next);
       if (!valid(epoch)) return;
       _grant = next;
+      if (raw['can_manage'] is bool) _manager = raw['can_manage'] == true;
       _publishBlocked = !next.publish;
       _schedule(epoch);
       await sync();
@@ -338,6 +437,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
       await audio.applyGrant(next, publish: next.publish);
       if (!valid(epoch)) return;
       _grant = next;
+      if (raw['can_manage'] is bool) _manager = raw['can_manage'] == true;
       _publishBlocked = !next.publish;
       _schedule(epoch);
       error = '';
@@ -417,7 +517,25 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
       if (seq > _version + 1) chatVersion++;
       _version = seq;
     }
-    if (type == 'hand_declined') {
+    final handOwner =
+        _owner(payload) ?? _handOwners[payload['hand_id']?.toString()];
+    if (type == 'hand_raised' && handOwner != null) {
+      _raisedIds.add(handOwner);
+      emit();
+    } else if (const {
+          'hand_lowered',
+          'hand_declined',
+          'hand_approved',
+          'hand_cancelled',
+        }.contains(type) &&
+        handOwner != null) {
+      _raisedIds.remove(handOwner);
+      if (type == 'hand_approved') _approvedListeners.add(handOwner);
+      emit();
+    }
+    if (type == 'hand_declined' &&
+        (handOwner == null ||
+            handOwner == _owner(snapshot['my_participant'] as Json? ?? {}))) {
       _raised = false;
       handApproved = false;
       emit();
@@ -480,6 +598,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
         _version = version;
       }
       final wasRaised = raised;
+      if (data['can_manage'] is bool) _manager = data['can_manage'] == true;
       final handStatus = data['my_hand_request']?['status']?.toString();
       if (handRevision == _handRevision &&
           data.containsKey('my_hand_request')) {
@@ -496,6 +615,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
                 snapshot['my_hand_request']?['status'] != 'approved' ||
             wasRaised && me['can_publish_audio'] == true) {
           handApproved = true;
+          _approvedListeners.add(me['user_id'].toString());
           _raised = false;
         }
         final uid = segment(me['user_id']);
@@ -520,6 +640,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
       if (data.containsKey('ends_at')) {
         endsAt = DateTime.tryParse(data['ends_at']?.toString() ?? '');
       }
+      _trackHands(data);
       snapshot = handRevision == _handRevision
           ? data
           : {...data, 'pending_hands': snapshot['pending_hands']};
@@ -558,7 +679,15 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
       if (changingHand) return;
       _changingHand = !delete;
     }
-    if (decision != null && !_deciding.add(decision)) return;
+    if (decision != null && (!isHost || !_deciding.add(decision))) return;
+    final decidingUser = decision == null
+        ? null
+        : _handOwners[decision] ??
+              _owner(
+                rows(
+                  snapshot['pending_hands'],
+                ).firstWhere((h) => h['id'] == decision, orElse: () => {}),
+              );
     if (handAction) emit();
     try {
       await api.request(
@@ -577,6 +706,10 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
           _raised = !delete && !canSpeak && invitation == null;
           if (_raised) handApproved = false;
         } else {
+          if (decidingUser != null) {
+            _raisedIds.remove(decidingUser);
+            if (path.endsWith('/approve')) _approvedListeners.add(decidingUser);
+          }
           snapshot = {
             ...snapshot,
             'pending_hands': rows(
@@ -667,6 +800,10 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
     speaking = null;
     invitation = null;
     snapshot = {};
+    _manager = false;
+    _raisedIds.clear();
+    _handOwners.clear();
+    _approvedListeners.clear();
     endsAt = null;
     listeners = [];
     page = 1;

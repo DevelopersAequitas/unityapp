@@ -106,7 +106,7 @@ void main() {
     await tap(find.bySemanticsLabel('Open Global Room preview'));
     expect(find.text('Lower hand'), findsOneWidget);
     await tap(find.byTooltip('Minimize'));
-    await tester.pageBack();
+    await tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
@@ -180,10 +180,11 @@ void main() {
     await tap(find.byTooltip('Room options'));
     await tap(find.text('Simulate hand request'));
     expect(find.text('Raised hands · 1'), findsOneWidget);
+    expect(find.text('On stage · 4'), findsOneWidget);
     await tap(find.widgetWithText(ActionChip, 'Dev'));
     await tap(find.text('Approve hand'));
     expect(find.text('Raised hands · 0'), findsOneWidget);
-    expect(find.text('On stage · 5'), findsOneWidget);
+    expect(find.text('On stage · 4'), findsOneWidget);
     await tap(find.text('Leave preview'));
   });
 }

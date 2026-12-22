@@ -30,7 +30,7 @@ class _HostState extends State<_Host> {
   Widget build(BuildContext context) {
     final reserved = title.toLowerCase() == 'global room';
     return Scaffold(
-      appBar: AppBar(title: const Text('Host a room')),
+      appBar: const AppCommonBar(title: 'Host a room', showBack: true),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -57,10 +57,10 @@ class _HostState extends State<_Host> {
               spacing: 6,
               children: [
                 for (final c in _topics)
-                  ChoiceChip(
-                    label: Text(c),
+                  DiscussionChoiceChip(
+                    label: c,
                     selected: category == c,
-                    onSelected: (_) => setState(() => category = c),
+                    onTap: () => setState(() => category = c),
                   ),
               ],
             ),
@@ -73,10 +73,10 @@ class _HostState extends State<_Host> {
               spacing: 6,
               children: [
                 for (final c in _scopes)
-                  ChoiceChip(
-                    label: Text(c),
+                  DiscussionChoiceChip(
+                    label: c,
                     selected: scope == c,
-                    onSelected: (_) => setState(() {
+                    onTap: () => setState(() {
                       scope = c;
                       if (scope != 'Private') roles.clear();
                     }),
@@ -151,6 +151,7 @@ class _HostState extends State<_Host> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton(
+            style: discussionActionStyle,
             onPressed: title.isEmpty || reserved
                 ? null
                 : () {

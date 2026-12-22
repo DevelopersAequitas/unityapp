@@ -3,6 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/peers_talk/presentation/peers_talk.dart';
+import 'features/peers_talk/data/datasources/raised_hands_data_source.dart';
+import 'features/peers_talk/data/repositories_impl/raised_hands_repository_impl.dart';
+import 'features/peers_talk/domain/usecases/decide_raised_hand_use_case.dart';
+import 'features/peers_talk/domain/usecases/set_raised_hand_use_case.dart';
+import 'features/peers_talk/domain/usecases/watch_raised_hands_use_case.dart';
+import 'features/peers_talk/presentation/bloc/raised_hands_bloc.dart';
 import 'features/profile/presentation/bloc/profile_bloc.dart';
 import 'features/profile/presentation/bloc/profile_state.dart';
 import 'app/app_config.dart';
@@ -104,6 +110,20 @@ class MyApp extends StatelessWidget {
                                 .firstOrNull;
                       return PeersTalkSession(
                         live: true,
+                        createRaisedHandsBloc: (session) {
+                          final repository = RaisedHandsRepositoryImpl(
+                            TalkSessionRaisedHandsDataSource(session),
+                          );
+                          return RaisedHandsBloc(
+                            watchRaisedHands: WatchRaisedHandsUseCase(
+                              repository,
+                            ),
+                            setRaisedHand: SetRaisedHandUseCase(repository),
+                            decideRaisedHand: DecideRaisedHandUseCase(
+                              repository,
+                            ),
+                          );
+                        },
                         ownIndustryId: ownIndustryId,
                         ownIndustryName: ownIndustryName,
                         industries: () async => {
@@ -122,11 +142,17 @@ class MyApp extends StatelessWidget {
                                   const [])
                             circle.circleId: circle.circleName,
                         },
-                        attendeeProfile: dependencies.peersRepository.getMemberProfile,
+                        attendeeProfile:
+                            dependencies.peersRepository.getMemberProfile,
                         sendInviteMessage: (peerId, content) async {
                           final chats = dependencies.chatRepository;
-                          final chat = await chats.getOrCreateDirectChat(peerId);
-                          await chats.sendDirectMessage(chat.id, content: content);
+                          final chat = await chats.getOrCreateDirectChat(
+                            peerId,
+                          );
+                          await chats.sendDirectMessage(
+                            chat.id,
+                            content: content,
+                          );
                         },
                         connections: (search) async => {
                           for (final peer

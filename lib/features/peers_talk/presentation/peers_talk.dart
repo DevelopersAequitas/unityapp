@@ -3,8 +3,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
+import 'discussion_action_style.dart';
+import 'widgets/discussion_choice_chip.dart';
+import 'bloc/raised_hands_bloc.dart';
+import 'bloc/raised_hands_event.dart';
 import 'discussion_sheet.dart';
 import '../../../core/theme/app_color.dart';
+import '../../../core/widgets/app_common_bar.dart';
 import '../../../core/services/deep_link_service.dart';
 import '../talk_session.dart';
 import '../talk_api.dart';
@@ -29,7 +34,8 @@ class PeersTalkSession extends StatefulWidget {
     this.attendeeProfile,
     this.ownIndustryId,
     this.ownIndustryName,
-  });
+    this.createRaisedHandsBloc,
+  }) : assert(!live || createRaisedHandsBloc != null);
   final bool live;
   final Future<Map<String, String>> Function()? industries;
   final Map<String, String> Function()? circles;
@@ -38,6 +44,7 @@ class PeersTalkSession extends StatefulWidget {
   final AttendeeProfile? attendeeProfile;
   final String? ownIndustryId;
   final String? ownIndustryName;
+  final RaisedHandsBloc Function(TalkSession session)? createRaisedHandsBloc;
   final GlobalKey<NavigatorState> navigator;
   final Widget child;
   final Stream<void>? signOut;
@@ -55,11 +62,16 @@ class _SessionState extends State<PeersTalkSession> {
           sendInviteMessage: widget.sendInviteMessage,
         )
       : null;
+  late final raisedHands = live != null
+      ? widget.createRaisedHandsBloc?.call(live!)
+      : null;
+  RaisedHandsBloc? get hands => raisedHands;
   StreamSubscription<void>? logout;
 
   @override
   void initState() {
     super.initState();
+    raisedHands?.add(const RaisedHandsStarted());
     DeepLinkService.instance.onPeersTalkLink = _openPeersTalkLink;
     logout = widget.signOut?.listen((_) {
       position.value = null;
@@ -81,6 +93,7 @@ class _SessionState extends State<PeersTalkSession> {
           attendeeProfile: widget.attendeeProfile,
           ownIndustryId: widget.ownIndustryId,
           ownIndustryName: widget.ownIndustryName,
+          handsBloc: raisedHands!,
           initialRoomId: roomId,
           initialChapterId: chapterId,
         ),
@@ -94,6 +107,7 @@ class _SessionState extends State<PeersTalkSession> {
       DeepLinkService.instance.onPeersTalkLink = null;
     }
     logout?.cancel();
+    raisedHands?.close();
     live?.dispose();
     position.dispose();
     model.dispose();
@@ -152,6 +166,7 @@ class _SessionState extends State<PeersTalkSession> {
                               model,
                               navigator: widget.navigator,
                               live: live,
+                              handsBloc: raisedHands,
                             ),
                           ),
                         ),
@@ -187,6 +202,7 @@ class PeersTalkEntry extends StatefulWidget {
                 attendeeProfile: options.attendeeProfile,
                 ownIndustryId: options.ownIndustryId,
                 ownIndustryName: options.ownIndustryName,
+                handsBloc: owner!.hands!,
               )
             : owner != null || preview != null
             ? PeersTalkScreen._(owner?.model ?? preview!)
@@ -268,7 +284,7 @@ class _EntryState extends State<PeersTalkEntry> {
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 19,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       SizedBox(height: 3),
@@ -294,7 +310,7 @@ class _Dock extends StatelessWidget {
     inherit: false,
     color: Colors.white,
     fontSize: 16,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w500,
     height: 1.25,
   );
 
@@ -312,8 +328,9 @@ class _Dock extends StatelessWidget {
     return math.max(62.0, height.ceilToDouble());
   }
 
-  const _Dock(this.model, {this.navigator, this.live});
+  const _Dock(this.model, {this.navigator, this.live, this.handsBloc});
   final TalkSession? live;
+  final RaisedHandsBloc? handsBloc;
   final GlobalKey<NavigatorState>? navigator;
   final _Preview model;
   @override
@@ -436,7 +453,7 @@ class _Dock extends StatelessWidget {
         ? Navigator.of(context)
         : navigator!.currentState;
     if (nav != null && live != null) {
-      openLiveRoom(nav, live!);
+      openLiveRoom(nav, live!, handsBloc!);
       return;
     }
     if (nav != null && room != null && model.active == room) {
@@ -629,7 +646,7 @@ class _HomeState extends State<PeersTalkScreen> {
                             style: TextStyle(
                               fontSize: 10,
                               color: Color(0xff065f46),
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           side: BorderSide.none,
@@ -643,7 +660,7 @@ class _HomeState extends State<PeersTalkScreen> {
                     style: TextStyle(
                       color: ink,
                       fontSize: 20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -671,7 +688,7 @@ class _HomeState extends State<PeersTalkScreen> {
                             : '${r.count + (r.mine || model.active == r ? 1 : 0)} peers',
                         style: TextStyle(
                           color: ink,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       Icon(Icons.arrow_forward_rounded, color: ink, size: 18),
@@ -704,8 +721,9 @@ class _HomeState extends State<PeersTalkScreen> {
             );
       }).toList();
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Group Discussion'),
+        appBar: AppCommonBar(
+          title: 'Group Discussion',
+          showBack: Navigator.canPop(context),
           actions: [
             IconButton(
               tooltip: 'Activity',
@@ -759,16 +777,10 @@ class _HomeState extends State<PeersTalkScreen> {
                     'My circles',
                     'My rooms',
                   ])
-                    Padding(
-                      padding: EdgeInsets.zero,
-                      child: ChoiceChip(
-                        labelPadding: const EdgeInsets.symmetric(horizontal: 3),
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        showCheckmark: false,
-                        label: Text(t),
-                        selected: tab == t,
-                        onSelected: (_) => setState(() => tab = t),
-                      ),
+                    DiscussionChoiceChip(
+                      label: t,
+                      selected: tab == t,
+                      onTap: () => setState(() => tab = t),
                     ),
                 ],
               ),
@@ -783,7 +795,7 @@ class _HomeState extends State<PeersTalkScreen> {
                           t,
                           style: TextStyle(
                             fontWeight: topic == t
-                                ? FontWeight.w900
+                                ? FontWeight.w500
                                 : FontWeight.normal,
                             decoration: topic == t
                                 ? TextDecoration.underline
@@ -818,6 +830,7 @@ class _HomeState extends State<PeersTalkScreen> {
                     context.findAncestorStateOfType<_SessionState>() == null)
                   _Dock(model),
                 FilledButton.icon(
+                  style: discussionActionStyle,
                   onPressed: create,
                   icon: const Icon(Icons.add),
                   label: const Text('Host a room'),
