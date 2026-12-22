@@ -2030,7 +2030,10 @@ class _LiveStageState extends State<_LiveStage> {
     final userId = p['user_id']?.toString();
     final handRaised = userId == handsSnapshot.ownUserId
         ? handsSnapshot.isRaised
-        : handsSnapshot.raisedUserIds.contains(userId);
+        : handsSnapshot.raisedUserIds.contains(userId) ||
+              (t.isHost &&
+                  handsSnapshot.pendingHands.any((h) => h.userId == userId)) ||
+              (t.globalRoom && handsSnapshot.approvedUserIds.contains(userId));
     return SizedBox(
       width: stage ? 94 : 68,
       child: InkWell(
@@ -2168,6 +2171,7 @@ class _LiveStageState extends State<_LiveStage> {
           child: Scaffold(
             appBar: AppCommonBar(
               title: 'Group Discussion',
+              showBack: true,
               actions: [
                 if (t.canInvitePeers)
                   IconButton(
@@ -2443,17 +2447,23 @@ class _LiveStageState extends State<_LiveStage> {
                     else if (t.role == 'listener' &&
                         t.handsAllowed &&
                         invite == null)
-                      OutlinedButton(
-                        onPressed: busy || t.changingHand
+                      OutlinedButton.icon(
+                        onPressed:
+                            busy ||
+                                t.changingHand ||
+                                handsState.snapshot.isRaised
                             ? null
                             : () => widget.handsBloc.add(
-                                RaisedHandSetRequested(
-                                  !handsState.snapshot.isRaised,
-                                ),
+                                const RaisedHandSetRequested(true),
                               ),
-                        child: Text(
+                        icon: Icon(
                           handsState.snapshot.isRaised
-                              ? 'Lower hand'
+                              ? Icons.hourglass_top_rounded
+                              : Icons.front_hand_outlined,
+                        ),
+                        label: Text(
+                          handsState.snapshot.isRaised
+                              ? 'Request pending'
                               : 'Raise hand',
                         ),
                       ),

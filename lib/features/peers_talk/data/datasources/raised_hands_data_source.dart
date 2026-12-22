@@ -20,6 +20,7 @@ class TalkSessionRaisedHandsDataSource implements RaisedHandsDataSource {
         .toList(growable: false),
     isRaised: _session.raised,
     ownUserId: _session.snapshot['my_participant']?['user_id']?.toString(),
+    approvedUserIds: _session.approvedUserIds,
   );
 
   @override

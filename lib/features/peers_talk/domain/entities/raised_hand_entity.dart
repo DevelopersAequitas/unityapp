@@ -23,13 +23,21 @@ class RaisedHandsSnapshotEntity extends Equatable {
     this.pendingHands = const [],
     this.isRaised = false,
     this.ownUserId,
+    this.approvedUserIds = const {},
   });
 
   final Set<String> raisedUserIds;
   final List<RaisedHandEntity> pendingHands;
   final bool isRaised;
   final String? ownUserId;
+  final Set<String> approvedUserIds;
 
   @override
-  List<Object?> get props => [raisedUserIds, pendingHands, isRaised, ownUserId];
+  List<Object?> get props => [
+    raisedUserIds,
+    pendingHands,
+    isRaised,
+    ownUserId,
+    approvedUserIds,
+  ];
 }

@@ -15,6 +15,7 @@ class RaisedHandsRepositoryImpl implements RaisedHandsRepository {
           .toList(growable: false),
       isRaised: model.isRaised,
       ownUserId: model.ownUserId,
+      approvedUserIds: model.approvedUserIds,
     ),
   );
 

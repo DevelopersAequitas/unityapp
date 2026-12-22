@@ -50,10 +50,12 @@ class RaisedHandsSnapshotModel {
     required this.pendingHands,
     required this.isRaised,
     this.ownUserId,
+    this.approvedUserIds = const {},
   });
 
   final Set<String> raisedUserIds;
   final List<RaisedHandModel> pendingHands;
   final bool isRaised;
   final String? ownUserId;
+  final Set<String> approvedUserIds;
 }

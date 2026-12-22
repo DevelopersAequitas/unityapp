@@ -558,6 +558,23 @@ void main() {
     expect(api.requests.where((r) => r.contains('/hands/')), isEmpty);
     await talk.leave();
   });
+  testWidgets('listeners cannot withdraw a raised hand request', (
+    tester,
+  ) async {
+    final api = Api();
+    final talk = TalkSession(api, audio: Audio());
+    addTearDown(talk.dispose);
+    await talk.enter(room);
+    await talk.act('hands');
+    expect(talk.raised, isTrue);
+    await talk.act('hands', delete: true);
+    expect(talk.raised, isTrue);
+    expect(
+      api.requests.where((request) => request == 'DELETE sessions/sid/hands'),
+      isEmpty,
+    );
+    await talk.leave();
+  });
   testWidgets('approval keeps the listener off stage alongside real speakers', (
     tester,
   ) async {
@@ -783,6 +800,7 @@ void main() {
       expect(audio.open, isFalse);
       await tester.tap(find.text('Join room'));
       await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
       expect(audio.open, isTrue);
       expect(audio.prompts, 0);
       await tester.tap(find.text('Raise hand'));
