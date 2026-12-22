@@ -1072,16 +1072,6 @@ class _CreatePublicState extends State<_CreatePublic> {
   final assignments = <String, String>{};
   bool chat = true, hands = true;
   String? industry;
-  int? capacity, seats;
-
-  bool get invalidLimits {
-    final peers = capacity;
-    final speakers = seats;
-    return (peers != null && (peers < 2 || peers > 1000)) ||
-        (speakers != null && (speakers < 1 || speakers > 30)) ||
-        (peers != null && speakers != null && speakers > peers);
-  }
-
   int? minutes;
   static const durations = {
     '': 'No time limit',
@@ -1090,6 +1080,9 @@ class _CreatePublicState extends State<_CreatePublic> {
     '120': '2 hours',
     '1440': 'Full day (24 hours)',
   };
+  String get durationLabel => minutes == null
+      ? 'No time limit'
+      : durations['$minutes'] ?? '$minutes minutes';
 
   Future<void> chooseDuration(String choice) async {
     if (choice != 'custom') {
@@ -1130,6 +1123,40 @@ class _CreatePublicState extends State<_CreatePublic> {
       ),
     );
     if (mounted && result != null) setState(() => minutes = result);
+  }
+
+  Future<void> selectDuration() async {
+    final options = {
+      ...durations,
+      if (minutes != null && !durations.containsKey('$minutes'))
+        '$minutes': '$minutes minutes',
+      'custom': 'Custom duration',
+    };
+    final choice = await discussionSheet<String>(
+      context: context,
+      builder: (c) => ListView(
+        shrinkWrap: true,
+        children: [
+          ListTile(
+            title: Text(
+              'Room duration',
+              style: Theme.of(c).textTheme.titleLarge,
+            ),
+          ),
+          for (final option in options.entries)
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: Text(option.value),
+              selected: option.key == (minutes?.toString() ?? ''),
+              trailing: option.key == (minutes?.toString() ?? '')
+                  ? const Icon(Icons.check_circle_outline)
+                  : null,
+              onTap: () => Navigator.pop(c, option.key),
+            ),
+        ],
+      ),
+    );
+    if (mounted && choice != null) await chooseDuration(choice);
   }
 
   bool get editing => widget.existing != null;
@@ -1251,18 +1278,92 @@ class _CreatePublicState extends State<_CreatePublic> {
           ),
           for (final option in [
             if (scope == 'private')
-              ('Listener', 'Listener', 'Invite them to listen.'),
-            ('Speaker', 'Speaker', 'Invite them to join the stage.'),
-            ('Moderator', 'Moderator', 'Let them help manage the room.'),
+              (
+                'Listener',
+                'Listener',
+                'Invite them to listen.',
+                Icons.headphones_outlined,
+              ),
+            (
+              'Speaker',
+              'Speaker',
+              'Invite them to join the stage.',
+              Icons.mic_none_outlined,
+            ),
+            (
+              'Moderator',
+              'Moderator',
+              'Let them help manage the room.',
+              Icons.shield_outlined,
+            ),
           ])
-            ListTile(
-              title: Text(option.$2),
-              subtitle: Text(option.$3),
-              selected: assignments[id] == option.$1,
-              trailing: assignments[id] == option.$1
-                  ? const Icon(Icons.check_rounded)
-                  : null,
-              onTap: () => Navigator.pop(c, option.$1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Builder(
+                builder: (context) {
+                  final selectedRole = assignments[id] == option.$1;
+                  final colors = Theme.of(context).colorScheme;
+                  final shape = RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: selectedRole
+                          ? colors.primary
+                          : colors.outlineVariant,
+                    ),
+                  );
+                  return Material(
+                    color: selectedRole
+                        ? colors.primaryContainer.withValues(alpha: 0.42)
+                        : colors.surface,
+                    shape: shape,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.pop(c, option.$1),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Icon(
+                              option.$4,
+                              color: selectedRole
+                                  ? colors.primary
+                                  : colors.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    option.$2,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  Text(
+                                    option.$3,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              selectedRole
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_unchecked,
+                              color: selectedRole
+                                  ? colors.primary
+                                  : colors.outline,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
         ],
       ),
@@ -1651,67 +1752,107 @@ class _CreatePublicState extends State<_CreatePublic> {
               ],
             ),
           ),
-          if (!editing) ...[
+          if (widget.existing?['status'] != 'live') ...[
             const SizedBox(height: 16),
-            Column(
-              spacing: 16,
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                minimumSize: const Size.fromHeight(56),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
+              onPressed: selectDuration,
+              child: Row(
+                children: [
+                  const Icon(Icons.timer_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Room duration',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        Text(
+                          durationLabel,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.expand_more_rounded),
+                ],
+              ),
+            ),
+          ],
+          if (!editing || widget.existing?['status'] != 'live') ...[
+            const SizedBox(height: 16),
+            Row(
               children: [
-                TextFormField(
-                  keyboardType: TextInputType.number,
-                  decoration: _roomField('Peers (2–1000)'),
-                  onChanged: (v) => setState(
-                    () => capacity = v.trim().isEmpty
-                        ? null
-                        : int.tryParse(v) ?? 0,
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      alignment: Alignment.centerLeft,
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
+                      minimumSize: const Size.fromHeight(56),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
+                    onPressed: schedule,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.schedule_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Schedule for later',
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                              Text(
+                                date == null
+                                    ? 'Choose date and time'
+                                    : '${MaterialLocalizations.of(context).formatMediumDate(date!)} · ${TimeOfDay.fromDateTime(date!).format(context)}',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
                   ),
                 ),
-                TextFormField(
-                  keyboardType: TextInputType.number,
-                  decoration: _roomField('Speakers (1–30)'),
-                  onChanged: (v) => setState(
-                    () =>
-                        seats = v.trim().isEmpty ? null : int.tryParse(v) ?? 0,
+                if (date != null) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Clear scheduled time',
+                    onPressed: () => setState(() => date = null),
+                    icon: const Icon(Icons.close_rounded),
                   ),
-                ),
+                ],
               ],
             ),
-            const SizedBox(height: 8),
           ],
-          if (widget.existing?['status'] != 'live')
-            DiscussionChoice(
-              title: 'Room duration',
-              leading: const Icon(Icons.timer_outlined),
-              options: {
-                ...durations,
-                if (minutes != null && !durations.containsKey('$minutes'))
-                  '$minutes': '$minutes minutes',
-                'custom': 'Custom duration',
-              },
-              value: minutes?.toString() ?? '',
-              onChanged: chooseDuration,
-            ),
-          if (!editing || widget.existing?['status'] != 'live')
-            Card(
-              elevation: 0,
-              color: const Color(0xfff8f9fc),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: Color(0xffe7ebf2)),
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.schedule_rounded),
-                onTap: schedule,
-                title: Text(
-                  date == null ? 'Schedule for later' : date.toString(),
-                ),
-                trailing: date == null
-                    ? null
-                    : IconButton(
-                        onPressed: () => setState(() => date = null),
-                        icon: const Icon(Icons.close),
-                      ),
-              ),
-            ),
           const SizedBox(height: 24),
           FilledButton(
             style: discussionActionStyle,
@@ -1724,7 +1865,6 @@ class _CreatePublicState extends State<_CreatePublic> {
                         scope == 'private' &&
                         (selected.isEmpty || selected.length > 50)) ||
                     (!editing && scope == 'circle' && circle == null) ||
-                    invalidLimits ||
                     title.toLowerCase() == 'global room'
                 ? null
                 : () {
@@ -1761,8 +1901,6 @@ class _CreatePublicState extends State<_CreatePublic> {
                                   )?.toLocal()))
                         'ends_at': null,
                       if (!editing) ...{
-                        if (seats != null) 'max_speakers': seats,
-                        if (capacity != null) 'max_participants': capacity,
                         for (final role in ['Speaker', 'Moderator'])
                           'preassigned_${role.toLowerCase()}_ids': assignments
                               .keys
@@ -2235,42 +2373,10 @@ class _LiveStageState extends State<_LiveStage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 14,
-                      runSpacing: 6,
-                      children: [
-                        Text(
-                          t.status == 'Connected' ? '●  LIVE' : t.status,
-                          style: const TextStyle(
-                            color: AppColor.primaryPink,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        if (t.room?['scope'] case final String scope)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                scope == 'private'
-                                    ? Icons.lock_outline
-                                    : Icons.public,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                scope.isEmpty
-                                    ? 'Room'
-                                    : scope[0].toUpperCase() +
-                                          scope.substring(1),
-                              ),
-                            ],
-                          ),
-                        if (t.endsAt case final end?) _RoomCountdown(end),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
+                    if (t.endsAt case final end?) ...[
+                      Center(child: _RoomCountdown(end)),
+                      const SizedBox(height: 14),
+                    ],
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
@@ -2393,7 +2499,7 @@ class _LiveStageState extends State<_LiveStage> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Listening',
+                            'Listeners',
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w500),
                           ),
