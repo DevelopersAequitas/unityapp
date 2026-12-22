@@ -42,6 +42,7 @@ class TimelineCardsConfig {
   final bool inviteJoinedEnabled;
   final bool leadershipOpportunitiesEnabled;
   final bool awardOpportunitiesEnabled;
+  final bool peersTalkEnabled;
 
   const TimelineCardsConfig({
     this.profileCompletionEnabled = true,
@@ -70,6 +71,7 @@ class TimelineCardsConfig {
     this.inviteJoinedEnabled = false,
     this.leadershipOpportunitiesEnabled = false,
     this.awardOpportunitiesEnabled = false,
+    this.peersTalkEnabled = true,
   });
 
   @override
@@ -103,7 +105,8 @@ class TimelineCardsConfig {
           inviteJoinedEnabled == other.inviteJoinedEnabled &&
           leadershipOpportunitiesEnabled ==
               other.leadershipOpportunitiesEnabled &&
-          awardOpportunitiesEnabled == other.awardOpportunitiesEnabled;
+          awardOpportunitiesEnabled == other.awardOpportunitiesEnabled &&
+          peersTalkEnabled == other.peersTalkEnabled;
 
   @override
   int get hashCode => Object.hashAll([
@@ -494,6 +497,10 @@ class TimelineCardsConfig {
       inviteJoinedEnabled: parseBool(inviteJoinedVal, false),
       leadershipOpportunitiesEnabled: parseBool(leadershipOppVal, false),
       awardOpportunitiesEnabled: parseBool(awardOppVal, false),
+      peersTalkEnabled: parseBool(
+        features is Map ? features['peers_talk_enabled'] : null,
+        true,
+      ),
     );
   }
 

@@ -4,6 +4,15 @@ import 'package:unity_app/features/peers_talk/talk_api.dart';
 import 'package:unity_app/features/peers_talk/talk_audio.dart';
 import 'package:unity_app/features/peers_talk/talk_session.dart';
 import 'package:unity_app/features/peers_talk/presentation/live_rooms.dart';
+import 'package:unity_app/features/peers_talk/presentation/widgets/global_room_card.dart';
+import 'package:unity_app/features/peers_talk/data/datasources/raised_hands_data_source.dart';
+import 'package:unity_app/features/peers_talk/data/repositories_impl/raised_hands_repository_impl.dart';
+import 'package:unity_app/features/peers_talk/domain/usecases/decide_raised_hand_use_case.dart';
+import 'package:unity_app/features/peers_talk/domain/usecases/set_raised_hand_use_case.dart';
+import 'package:unity_app/features/peers_talk/domain/usecases/watch_raised_hands_use_case.dart';
+import 'package:unity_app/features/peers_talk/presentation/bloc/raised_hands_bloc.dart';
+import 'package:unity_app/features/peers_talk/presentation/bloc/raised_hands_event.dart';
+import 'package:unity_app/features/peers_talk/presentation/bloc/raised_hands_state.dart';
 import 'package:unity_app/core/services/rtc_ownership.dart';
 
 Json grant() => {
@@ -34,6 +43,7 @@ const room = {
 };
 
 class Api extends TalkApi {
+  Json sessionFields = {};
   Json? invited;
   String industryId = '12345678-1234-1234-1234-123456789abc';
   Json? created;
@@ -121,6 +131,7 @@ class Api extends TalkApi {
       return {
         'status': 'live',
         'listener_count': 1,
+        ...sessionFields,
         if (created?['duration_minutes'] != null)
           'ends_at': DateTime.now()
               .toUtc()
@@ -181,8 +192,43 @@ class Audio extends TalkAudio {
   Future<void> applyGrant(TalkGrant grant, {required bool publish}) async {}
 }
 
+final _raisedHandsBlocs = <RaisedHandsBloc>[];
+
+RaisedHandsBloc testRaisedHandsBloc(TalkSession session) {
+  final repository = RaisedHandsRepositoryImpl(
+    TalkSessionRaisedHandsDataSource(session),
+  );
+  final bloc = RaisedHandsBloc(
+    watchRaisedHands: WatchRaisedHandsUseCase(repository),
+    setRaisedHand: SetRaisedHandUseCase(repository),
+    decideRaisedHand: DecideRaisedHandUseCase(repository),
+  );
+  _raisedHandsBlocs.add(bloc);
+  return bloc;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  tearDown(() async {
+    await Future.wait(_raisedHandsBlocs.map((bloc) => bloc.close()));
+    _raisedHandsBlocs.clear();
+  });
+  test('raised-hands BLoC exposes a typed shared hand snapshot', () async {
+    final api = Api()
+      ..sessionFields = {
+        'raised_hand_user_ids': ['peer2'],
+      };
+    final talk = TalkSession(api, audio: Audio());
+    addTearDown(talk.dispose);
+    final bloc = testRaisedHandsBloc(talk);
+    bloc.add(const RaisedHandsStarted());
+    await talk.enter({...room, 'id': 'industry-room', 'is_global': false});
+    final state = await bloc.stream.firstWhere(
+      (state) => state.snapshot.raisedUserIds.contains('peer2'),
+    );
+    expect(state.snapshot.raisedUserIds, contains('peer2'));
+    expect(state.status, RaisedHandsStatus.success);
+  });
   test(
     'scheduled messages use selected roles and confirmed private IDs',
     () async {
@@ -246,7 +292,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(navigatorKey: key, home: const SizedBox()),
     );
-    openLiveRoom(key.currentState!, talk);
+    openLiveRoom(key.currentState!, talk, testRaisedHandsBloc(talk));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add peers'));
     await tester.pumpAndSettle();
@@ -301,7 +347,7 @@ void main() {
             ),
             child: child!,
           ),
-          home: LiveRooms(talk),
+          home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk)),
         ),
       );
       await tester.pumpAndSettle();
@@ -385,6 +431,7 @@ void main() {
       MaterialApp(
         home: LiveRooms(
           talk,
+          handsBloc: testRaisedHandsBloc(talk),
           connections: (name) async => {
             'another': {'display_name': 'Alex', 'city': 'Wrong city'},
             'peer2': {
@@ -410,13 +457,42 @@ void main() {
     expect(find.textContaining('Example Company'), findsOneWidget);
   });
 
+  testWidgets('Host a room explains the selected access rule', (tester) async {
+    final talk = TalkSession(Api(), audio: Audio());
+    addTearDown(talk.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          connections: (_) async => {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Host a room'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bring Peers together'), findsNothing);
+    expect(find.text('Who can join?'), findsOneWidget);
+    expect(find.textContaining('without an invitation'), findsOneWidget);
+    await tester.tap(find.text('Private'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Only Peers you invite'), findsOneWidget);
+    expect(find.text('Invite Peers'), findsOneWidget);
+    await tester.tap(find.text('Public'));
+    await tester.pumpAndSettle();
+    expect(find.text('Assign speakers & moderators'), findsOneWidget);
+  });
+
   testWidgets('creating an immediate room starts it once and opens the stage', (
     tester,
   ) async {
     final api = Api();
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
-    await tester.pumpWidget(MaterialApp(home: LiveRooms(talk)));
+    await tester.pumpWidget(
+      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Host a room'));
     await tester.pumpAndSettle();
@@ -431,6 +507,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No time limit'), findsOneWidget);
+    expect(find.text('500'), findsNothing);
+    expect(find.text('12'), findsNothing);
     await tester.tap(picker);
     await tester.pumpAndSettle();
     await tester.tap(find.text('1 hour'));
@@ -443,6 +521,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(start);
     await tester.pumpAndSettle();
+    expect(api.created!.containsKey('max_participants'), isFalse);
+    expect(api.created!.containsKey('max_speakers'), isFalse);
     expect(
       api.requests.where((r) => r == 'POST rooms/new-room/start'),
       hasLength(1),
@@ -462,13 +542,82 @@ void main() {
     await talk.leave();
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('listeners see raised hands but cannot decide them', (
+    tester,
+  ) async {
+    final api = Api();
+    final talk = TalkSession(api, audio: Audio());
+    addTearDown(talk.dispose);
+    await talk.enter(room);
+    talk.snapshot['pending_hands'] = [
+      {'id': 'h1', 'user_id': 'peer2'},
+    ];
+    expect(talk.handRaised({'user_id': 'peer2'}), isTrue);
+    await talk.act('hands/h1/approve');
+    await talk.act('hands/h1/decline');
+    expect(api.requests.where((r) => r.contains('/hands/')), isEmpty);
+    await talk.leave();
+  });
+  testWidgets('approval keeps the listener off stage alongside real speakers', (
+    tester,
+  ) async {
+    final talk = TalkSession(Api(), audio: Audio());
+    addTearDown(talk.dispose);
+    await talk.enter({
+      'id': 'new-room',
+      'name': 'Test',
+      'scope': 'public',
+    }, start: true);
+    talk.snapshot['pending_hands'] = [
+      {'id': 'h1', 'user_id': 'peer2'},
+    ];
+    await talk.act('hands/h1/approve');
+    await tester.pump();
+    talk.snapshot['stage'] = [
+      {'user_id': 'peer2', 'role': 'speaker', 'can_publish_audio': true},
+      {'user_id': 'peer3', 'role': 'speaker'},
+    ];
+    expect(talk.stage.single['user_id'], 'peer3');
+    expect(talk.audience.single['role'], 'listener');
+    expect(talk.audience.single['can_publish_audio'], isTrue);
+    expect(talk.handRaised(talk.audience.single), isFalse);
+    await talk.leave();
+  });
+  testWidgets('an observer sees the hand, then a listening peer with audio', (
+    tester,
+  ) async {
+    final api = Api()
+      ..sessionFields = {
+        'raised_hand_user_ids': ['peer2'],
+      };
+    final talk = TalkSession(api, audio: Audio());
+    addTearDown(talk.dispose);
+    await talk.enter({...room, 'id': 'other', 'is_global': false});
+    await tester.pump();
+    expect(talk.handRaised({'user_id': 'peer2'}), isTrue);
+    api.sessionFields = {
+      'raised_hand_user_ids': [],
+      'stage': [
+        {'user_id': 'peer2', 'role': 'speaker', 'can_publish_audio': true},
+      ],
+    };
+    await talk.sync();
+    expect(talk.stage, isEmpty);
+    expect(talk.handRaised(talk.audience.single), isFalse);
+    expect(talk.audience.single['can_publish_audio'], isTrue);
+    await talk.leave();
+  });
   testWidgets('hand decisions hide immediately and roll back on failure', (
     tester,
   ) async {
     final api = Api()..rejectDecision = true;
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
-    await talk.enter(room);
+    await talk.enter({
+      'id': 'new-room',
+      'name': 'Test',
+      'scope': 'public',
+    }, start: true);
     talk.snapshot['pending_hands'] = [
       {'id': 'h1'},
       {'id': 'h2'},
@@ -486,13 +635,41 @@ void main() {
     await tester.pump();
     await talk.leave();
   });
+  testWidgets('Global Room keeps its idle badge on one line', (tester) async {
+    for (final width in [288.0, 328.0, 720.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: width,
+                child: const GlobalRoomCard(
+                  status: 'Not started yet',
+                  live: false,
+                  onTap: null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final badge = tester.widget<Text>(find.text('Not started yet'));
+      expect(badge.maxLines, 1);
+      expect(badge.softWrap, isFalse);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('loads all rooms by default without a live-only filter', (
     tester,
   ) async {
     final api = Api();
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
-    await tester.pumpWidget(MaterialApp(home: LiveRooms(talk)));
+    await tester.pumpWidget(
+      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+    );
     expect(find.byType(CircleAvatar), findsNWidgets(3));
     expect(find.text('Loading rooms…'), findsNothing);
     expect(find.text('Host a room'), findsOneWidget);
@@ -501,6 +678,24 @@ void main() {
     final roomQuery = api.queries[api.requests.lastIndexOf('GET rooms')];
     expect(roomQuery.containsKey('status'), isFalse);
     expect(find.text('All'), findsOneWidget);
+
+    void expectGlobalRoomPinned() {
+      final global = find.byKey(
+        const ValueKey('group-discussion-room-room_global'),
+      );
+      expect(global, findsOneWidget);
+      expect(find.text('Share business ideas with Peers.'), findsOneWidget);
+      expect(
+        tester.getTopLeft(global).dy,
+        lessThan(tester.getTopLeft(find.text('All')).dy),
+      );
+    }
+
+    expectGlobalRoomPinned();
+    expect(
+      tester.getCenter(find.bySemanticsLabel('Search')).dx,
+      lessThan(tester.getCenter(find.byTooltip('Room history')).dx),
+    );
     await tester.tap(find.text('My industry'));
     await tester.pumpAndSettle();
     expect(
@@ -509,11 +704,13 @@ void main() {
       )]['industry_category_id'],
       api.industryId,
     );
+    expectGlobalRoomPinned();
     await tester.tap(find.text('Live now'));
     await tester.pumpAndSettle();
     final live = api.queries[api.requests.lastIndexOf('GET rooms')];
     expect(live['status'], 'live');
     expect(live.containsKey('industry_category_id'), isFalse);
+    expectGlobalRoomPinned();
     await tester.tap(find.text('My rooms'));
     await tester.pumpAndSettle();
     expect(find.text('Room live'), findsOneWidget);
@@ -521,7 +718,7 @@ void main() {
     expect(find.text('Room ended'), findsNothing);
     expect(find.text('Room idle'), findsNothing);
     expect(find.text('Saved room'), findsNothing);
-    expect(find.text('Global Room'), findsNothing);
+    expectGlobalRoomPinned();
   });
 
   testWidgets('numeric industry IDs never reach UUID room filters', (
@@ -530,7 +727,9 @@ void main() {
     final api = Api()..industryId = '3';
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
-    await tester.pumpWidget(MaterialApp(home: LiveRooms(talk)));
+    await tester.pumpWidget(
+      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('My industry'));
     await tester.pumpAndSettle();
@@ -572,7 +771,11 @@ void main() {
       final audio = Audio();
       final talk = TalkSession(api, audio: audio);
       addTearDown(talk.dispose);
-      await tester.pumpWidget(MaterialApp(home: LiveRooms(talk)));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk)),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Global Room'), findsOneWidget);
       await tester.tap(find.text('Global Room'));
@@ -597,7 +800,9 @@ void main() {
     final api = Api();
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
-    await tester.pumpWidget(MaterialApp(home: LiveRooms(talk)));
+    await tester.pumpWidget(
+      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
@@ -618,7 +823,13 @@ void main() {
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: LiveRooms(talk, initialChapterId: 'chapter-7')),
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          initialChapterId: 'chapter-7',
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Chapter rooms'), findsOneWidget);

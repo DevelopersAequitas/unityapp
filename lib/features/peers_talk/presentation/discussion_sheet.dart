@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart'
     show CupertinoDatePicker, CupertinoDatePickerMode;
 import 'package:flutter/material.dart';
+import 'discussion_action_style.dart';
 
 Future<T?> discussionSheet<T>({
   required BuildContext context,
@@ -34,21 +35,18 @@ class DiscussionChoice extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.leading,
+    this.fieldDecoration,
   });
   final String title;
   final String? value;
   final Map<String, String> options;
   final ValueChanged<String> onChanged;
   final Widget? leading;
+  final InputDecoration? fieldDecoration;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: leading,
-    title: Text(title),
-    subtitle: Text(options[value] ?? 'Select'),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: () async {
+  Widget build(BuildContext context) {
+    Future<void> open() async {
       final selected = await discussionSheet<String>(
         context: context,
         builder: (c) => ListView(
@@ -68,8 +66,37 @@ class DiscussionChoice extends StatelessWidget {
         ),
       );
       if (context.mounted && selected != null) onChanged(selected);
-    },
-  );
+    }
+
+    final decoration = fieldDecoration;
+    if (decoration != null) {
+      return Semantics(
+        button: true,
+        child: InkWell(
+          onTap: open,
+          borderRadius: BorderRadius.circular(12),
+          child: InputDecorator(
+            decoration: decoration.copyWith(
+              labelText: title,
+              suffixIcon: const Icon(Icons.expand_more_rounded),
+            ),
+            child: Text(
+              options[value] ?? 'Select',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+        ),
+      );
+    }
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: leading,
+      title: Text(title),
+      subtitle: Text(options[value] ?? 'Select'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: open,
+    );
+  }
 }
 
 Future<DateTime?> discussionSchedule(BuildContext context, DateTime? current) {
@@ -104,6 +131,7 @@ Future<DateTime?> discussionSchedule(BuildContext context, DateTime? current) {
             ),
           ),
           FilledButton(
+            style: discussionActionStyle,
             onPressed: () => Navigator.pop(
               c,
               DateTime(day.year, day.month, day.day, time.hour, time.minute),

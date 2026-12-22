@@ -96,10 +96,10 @@ class _StageState extends State<_Stage> {
         (m.role == _Role.host || !r.moderators.contains(i));
     final action = await menu('${p.$1} · ${p.$2}\n${p.$3}', [
       if (manage) ...[
-        if (r.hands.contains(i)) ...[
+        if (r.hands.contains(i) && m.role == _Role.host) ...[
           'Approve hand',
           'Decline hand',
-        ] else if (!r.stage.contains(i))
+        ] else if (!r.stage.contains(i) && !r.hands.contains(i))
           'Invite to stage',
         if (r.stage.contains(i)) ...['Mute speaker', 'Move to audience'],
         if (m.role == _Role.host && !r.moderators.contains(i)) 'Make moderator',
@@ -115,6 +115,8 @@ class _StageState extends State<_Stage> {
     change(() {
       switch (action) {
         case 'Approve hand':
+          r.hands.remove(i);
+          r.muted.add(i);
         case 'Invite to stage':
           r.stage.add(i);
           r.hands.remove(i);
@@ -314,7 +316,7 @@ class _StageState extends State<_Stage> {
             ),
             Text(
               _people[i].$1,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: FontWeight.w500),
             ),
             Text(
               r.hands.contains(i)
@@ -347,8 +349,9 @@ class _StageState extends State<_Stage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Group Discussion'),
+        appBar: AppCommonBar(
+          title: 'Group Discussion',
+          showBack: true,
           actions: [
             if (joined)
               IconButton(
@@ -371,7 +374,7 @@ class _StageState extends State<_Stage> {
               Text(
                 r.name,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 8),
@@ -401,7 +404,7 @@ class _StageState extends State<_Stage> {
                     child: const Text('Start now'),
                   ),
               ] else ...[
-                if (joined && m.manages)
+                if (joined && m.role == _Role.host)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text('Raised hands · ${r.hands.length}'),
@@ -410,7 +413,7 @@ class _StageState extends State<_Stage> {
                     ),
                     trailing: const Icon(Icons.pan_tool_outlined),
                   ),
-                if (joined && m.manages)
+                if (joined && m.role == _Role.host)
                   for (final id in r.hands)
                     ActionChip(
                       label: Text(_people[id].$1),
@@ -523,12 +526,15 @@ class _StageState extends State<_Stage> {
                     ),
                   const SizedBox(height: 6),
                   FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(46),
-                      backgroundColor: joined
-                          ? Theme.of(context).colorScheme.error
-                          : null,
-                    ),
+                    style: joined
+                        ? FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
+                            foregroundColor: AppColor.white,
+                          )
+                        : discussionActionStyle,
                     onPressed: () {
                       if (joined || r.date != null || r.ended) {
                         exit();

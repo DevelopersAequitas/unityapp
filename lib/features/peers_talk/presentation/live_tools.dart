@@ -44,8 +44,9 @@ class _InvitePeersState extends State<_InvitePeers> {
         final peers = await talk.peerSearch!(query.trim());
         if (mounted && version == revision) setState(() => results = peers);
       } catch (_) {
-        if (mounted && version == revision)
+        if (mounted && version == revision) {
           error = 'Could not load peers. Try searching again.';
+        }
       } finally {
         if (mounted && version == revision) setState(() => searching = false);
       }
@@ -99,12 +100,13 @@ class _InvitePeersState extends State<_InvitePeers> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: talk,
     builder: (context, _) {
-      if (!available)
+      if (!available) {
         return const ListTile(
           title: Text(
             'Only the current host can invite peers to a live private room.',
           ),
         );
+      }
       final excluded = talk.excludedPeers;
       final chosen = selected.keys.toSet().difference(excluded);
       final entries = {
@@ -119,6 +121,7 @@ class _InvitePeersState extends State<_InvitePeers> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
+              style: discussionActionStyle,
               onPressed: chosen.isEmpty || sending ? null : send,
               child: Text(sending ? 'Sending…' : 'Invite (${chosen.length})'),
             ),
@@ -242,19 +245,6 @@ class _InvitePeersState extends State<_InvitePeers> {
         ),
       );
     },
-  );
-}
-
-Widget _industryPicker(
-  Map<String, String> labels,
-  String? selected,
-  ValueChanged<String?> change,
-) {
-  return DiscussionChoice(
-    title: 'Industry',
-    options: {'': 'All industries', ...labels},
-    value: selected ?? '',
-    onChanged: (v) => change(v.isEmpty ? null : v),
   );
 }
 
@@ -428,7 +418,7 @@ class _HistoryState extends State<_History> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('History')),
+    appBar: const AppCommonBar(title: 'History', showBack: true),
     body: SafeArea(
       child: loading
           ? _progress('Loading room history…')
@@ -463,7 +453,7 @@ class _HistoryState extends State<_History> {
                             SizedBox(height: 12),
                             Text(
                               'No conversations yet',
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                              style: TextStyle(fontWeight: FontWeight.w500),
                             ),
                             SizedBox(height: 5),
                             Text(
@@ -533,7 +523,7 @@ class _HistoryState extends State<_History> {
                   record['name'] ??
                   'Group Discussion')
               .toString(),
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: const TextStyle(fontWeight: FontWeight.w500),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -548,7 +538,7 @@ class _HistoryState extends State<_History> {
                     ? 'No other peers joined'
                     : '$count ${count == 1 ? 'peer' : 'peers'} joined',
                 style: const TextStyle(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: Color(0xff263f70),
                 ),
               ),
@@ -560,7 +550,7 @@ class _HistoryState extends State<_History> {
             ? null
             : Text(
                 '${seconds ~/ 60}m ${seconds % 60}s',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w500),
               ),
       ),
     );
@@ -712,7 +702,7 @@ class _RoomChatState extends State<_RoomChat> {
                             : 'Peer')
                         .toString(),
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: Color(0xff20345d),
                     ),
                   ),
@@ -758,7 +748,7 @@ class _RoomChatState extends State<_RoomChat> {
                   MediaQuery.paddingOf(context).vertical <
               160
           ? null
-          : AppBar(title: const Text('Room chat')),
+          : const AppCommonBar(title: 'Room chat', showBack: true),
       body: SafeArea(
         child: !available
             ? const Center(child: Text('Room chat is unavailable.'))

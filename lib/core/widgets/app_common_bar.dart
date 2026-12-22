@@ -22,8 +22,7 @@ class _AppBarIcons {
   static const String qrScanner = 'assets/icons-svg/appbar_qr_scanner.svg';
   static const String search = 'assets/icons-svg/appbar_search.svg';
   static const String chat = 'assets/icons-svg/appbar_chat.svg';
-  static const String notification =
-      'assets/icons-svg/appbar_notification.svg';
+  static const String notification = 'assets/icons-svg/appbar_notification.svg';
 }
 
 /// Brand blue lifted for contrast on the dark app bar background.
@@ -41,6 +40,7 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showLogo;
   final bool showBack;
   final bool showSearch;
+  final bool searchBeforeActions;
   final bool showFilter;
   final bool showQr;
   final bool showChat;
@@ -69,6 +69,7 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
     this.showLogo = false,
     this.showBack = false,
     this.showSearch = false,
+    this.searchBeforeActions = false,
     this.showFilter = false,
     this.showQr = false,
     this.showChat = false,
@@ -258,6 +259,13 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
             ),
+            if (showSearch && searchBeforeActions)
+              _IconBtn(
+                svgAsset: _AppBarIcons.search,
+                semanticLabel: 'Search',
+                color: actionIconColor,
+                onTap: onSearchTap,
+              ),
             // Actions
             ...?actions,
             if (showQr)
@@ -269,7 +277,7 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
                     onQrTap ??
                     () => Navigator.of(context).pushNamed(AppRoutes.qrCode),
               ),
-            if (showSearch)
+            if (showSearch && !searchBeforeActions)
               _IconBtn(
                 svgAsset: _AppBarIcons.search,
                 semanticLabel: 'Search',
