@@ -367,7 +367,9 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
     if (event.isStartedByTime) {
       liveEventNotifier.value = event;
-      unawaited(_playLiveStartedVoiceOnce(event.id));
+      unawaited(
+        _playLiveStartedVoiceOnce(event.id, startedAt: event.startDateTime),
+      );
       return;
     }
     final start = event.startDateTime;
@@ -726,14 +728,42 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     await _clearSystemSticky();
   }
 
+  static const String _voicePlayedKey = 'speed_collab_voice_played_ids';
+
   /// Plays the "Speed networking has started!" voice alert once per live event
-  /// while the app is in the foreground.
-  Future<void> _playLiveStartedVoiceOnce(String eventId) async {
+  /// while the app is in the foreground. "Once" is remembered on the device, so
+  /// opening the app again never repeats it. A live event that started a while
+  /// ago ([startedAt] older than 5 minutes) is not announced when the app opens.
+  Future<void> _playLiveStartedVoiceOnce(
+    String eventId, {
+    DateTime? startedAt,
+  }) async {
     final cleanId = eventId.trim();
     if (cleanId.isEmpty || kIsWeb || !_isAppInForeground) return;
     if (!_playedLiveStartSoundEventIds.add(cleanId)) return;
 
     try {
+      final store = _cacheStore ?? HiveCacheStore();
+      final saved = await store.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _voicePlayedKey,
+      );
+      final played = saved is List
+          ? saved.map((e) => e.toString()).toList()
+          : <String>[];
+      if (played.contains(cleanId)) return;
+      // Remember it first: even a skipped (old) start must not speak later.
+      await store.set(
+        AppCacheBoxes.appCacheBox,
+        _voicePlayedKey,
+        [...played, cleanId].takeLast(20),
+      );
+
+      final isOld =
+          startedAt != null &&
+          DateTime.now().difference(startedAt) > const Duration(minutes: 5);
+      if (isOld) return;
+
       await _liveSoundPlayer.stop();
       await _liveSoundPlayer.play(
         AssetSource('sounds/speed_networking_started.mp3'),
@@ -778,4 +808,9 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       _isObserverRegistered = false;
     }
   }
+}
+
+extension on List<String> {
+  List<String> takeLast(int count) =>
+      length <= count ? this : sublist(length - count);
 }

@@ -10,6 +10,7 @@ import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
@@ -128,6 +129,7 @@ object SpeedCollabStickyHelper {
         }
         editor.apply()
 
+        Log.i("SpeedCollab", "show event=$eventId live=$isLive silent=$shouldSilence appVisible=$isAppVisible")
         var startedForeground = false
         try {
             SpeedCollabLiveForegroundService.start(

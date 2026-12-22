@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 
 /**
  * Backup that does not need the server: at the event start time the phone itself wakes the
@@ -54,9 +55,8 @@ object SpeedCollabStartAlarm {
             .putExtra(EXTRA_END_TIME_MS, endTimeMs)
         val pending = pendingIntent(context, extras, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
 
-        // Exact alarms need a special permission the user may not have given (Android 12+);
-        // without it the alarm is allowed to run a few minutes late, which is still better
-        // than never.
+        // Exact alarms need a special permission the user may not have given (Android 12+).
+        Log.i("SpeedCollab", "start alarm armed event=$eventId at=$startMs")
         val canBeExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
         try {
             if (canBeExact) {
@@ -65,6 +65,22 @@ object SpeedCollabStartAlarm {
             }
         } catch (_: SecurityException) {
             // Permission was taken away a moment ago: use the inexact alarm below.
+        }
+        // No exact-alarm permission. Some Android versions still allow an "alarm clock" alarm
+        // (exact, small alarm icon in the status bar); others refuse it too (this Samsung A528B on
+        // Android 14 does). Last resort: an inexact alarm, which can be a few minutes late.
+        try {
+            val openApp = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val showIntent = PendingIntent.getActivity(
+                context,
+                REQUEST_CODE,
+                openApp ?: Intent(),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(startMs, showIntent), pending)
+            return
+        } catch (_: SecurityException) {
+            // fall through
         }
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, startMs, pending)
     }
@@ -95,6 +111,7 @@ object SpeedCollabStartAlarm {
 class SpeedCollabStartAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val extras = intent?.extras ?: return
+        Log.i("SpeedCollab", "start alarm fired event=${extras.getString(SpeedCollabStartAlarm.EXTRA_EVENT_ID)}")
         SpeedCollabStickyHelper.show(
             context = context.applicationContext,
             eventId = extras.getString(SpeedCollabStartAlarm.EXTRA_EVENT_ID) ?: "",
