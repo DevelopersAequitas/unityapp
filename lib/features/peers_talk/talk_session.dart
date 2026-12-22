@@ -104,7 +104,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
   int _version = 0, chatVersion = 0;
   bool _recovering = false;
   bool get chatAllowed => room?['allow_chat'] == true;
-  bool get handsAllowed => room?['allow_raised_hands'] != false;
+  bool get handsAllowed => !globalRoom && room?['allow_raised_hands'] != false;
   int _micChange = 0;
   bool _publishBlocked = false;
   bool _disposed = false,
@@ -120,14 +120,18 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
       handApproved = false;
   bool? _changingHand;
   bool get changingHand => _changingHand != null;
-  bool get raised => _changingHand ?? _raised;
+  bool get raised => !globalRoom && (_changingHand ?? _raised);
   Set<String> get raisedUserIds => Set.unmodifiable(_raisedIds);
   Set<String> get approvedUserIds => Set.unmodifiable(_approvedListeners);
   final _deciding = <String>{};
   int _handRevision = 0;
-  Iterable<Json> get pendingHands => rows(snapshot['pending_hands'])
-      .where((hand) => hand['status'] == null || hand['status'] == 'pending')
-      .where((hand) => !_deciding.contains(hand['id']?.toString()));
+  Iterable<Json> get pendingHands => globalRoom
+      ? const []
+      : rows(snapshot['pending_hands'])
+            .where(
+              (hand) => hand['status'] == null || hand['status'] == 'pending',
+            )
+            .where((hand) => !_deciding.contains(hand['id']?.toString()));
   String status = '', error = '';
   Json? room;
   Json snapshot = {};
@@ -163,6 +167,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
           ?.toString();
 
   bool handRaised(Json p) {
+    if (globalRoom) return false;
     final id = _owner(p);
     if (id != null && _settledHands.contains(id)) return false;
     if (id != null &&
@@ -176,6 +181,13 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _trackHands(Json data) {
+    if (globalRoom) {
+      _raisedIds.clear();
+      _handOwners.clear();
+      _settledHands.clear();
+      _approvedListeners.clear();
+      return;
+    }
     // Older servers can return an approved listener in the next stage list.
     final previouslyRaised = {
       ..._raisedIds,
@@ -526,10 +538,30 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
     }
     final handOwner =
         _owner(payload) ?? _handOwners[payload['hand_id']?.toString()];
-    if (type == 'hand_raised' && handOwner != null) {
+    final handId = (payload['hand_id'] ?? payload['id'])?.toString();
+    if (!globalRoom && type == 'hand_raised' && handOwner != null) {
       _raisedIds.add(handOwner);
+      if (handId != null &&
+          !rows(
+            snapshot['pending_hands'],
+          ).any((hand) => hand['id']?.toString() == handId)) {
+        _handOwners[handId] = handOwner;
+        snapshot = {
+          ...snapshot,
+          'pending_hands': [
+            ...rows(snapshot['pending_hands']),
+            {
+              ...payload,
+              'id': handId,
+              'hand_id': handId,
+              'user_id': handOwner,
+              'status': 'pending',
+            },
+          ],
+        };
+      }
       emit();
-    } else if (const {
+    } else if (!globalRoom && const {
           'hand_lowered',
           'hand_declined',
           'hand_approved',
@@ -538,10 +570,21 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
         handOwner != null) {
       _raisedIds.remove(handOwner);
       if (type == 'hand_approved') _approvedListeners.add(handOwner);
+      if (handId != null) _handOwners.remove(handId);
+      snapshot = {
+        ...snapshot,
+        'pending_hands': rows(snapshot['pending_hands'])
+            .where(
+              (hand) =>
+                  (hand['id'] ?? hand['hand_id'])?.toString() != handId &&
+                  _owner(hand) != handOwner,
+            )
+            .toList(),
+      };
       emit();
     }
     final myUserId = _owner(snapshot['my_participant'] as Json? ?? {});
-    if (handOwner != null && handOwner == myUserId) {
+    if (!globalRoom && handOwner != null && handOwner == myUserId) {
       if (type == 'hand_approved') {
         _raised = false;
         handApproved = true;
@@ -554,7 +597,8 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
         unawaited(sync());
       }
     }
-    if (type == 'hand_declined' &&
+    if (!globalRoom &&
+        type == 'hand_declined' &&
         (handOwner == null ||
             handOwner == _owner(snapshot['my_participant'] as Json? ?? {}))) {
       _raised = false;
@@ -621,7 +665,8 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
       final wasRaised = raised;
       if (data['can_manage'] is bool) _manager = data['can_manage'] == true;
       final handStatus = data['my_hand_request']?['status']?.toString();
-      if (handRevision == _handRevision &&
+      if (!globalRoom &&
+          handRevision == _handRevision &&
           data.containsKey('my_hand_request')) {
         _raised = handStatus == 'pending';
       }
@@ -632,9 +677,11 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
         if (data[key] is bool) room = {...room!, key: data[key]};
       }
       if (me is Json) {
-        if (handStatus == 'approved' &&
-                snapshot['my_hand_request']?['status'] != 'approved' ||
-            wasRaised && me['can_publish_audio'] == true) {
+        final handWasApproved = !globalRoom &&
+            ((handStatus == 'approved' &&
+                    snapshot['my_hand_request']?['status'] != 'approved') ||
+                (wasRaised && me['can_publish_audio'] == true));
+        if (handWasApproved) {
           handApproved = true;
           _approvedListeners.add(me['user_id'].toString());
           _raised = false;
@@ -697,6 +744,7 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
         ? path.split('/')[1]
         : null;
     final handAction = ownHand || decision != null;
+    if (globalRoom && handAction) return;
     if (ownHand) {
       if (changingHand) return;
       _changingHand = true;

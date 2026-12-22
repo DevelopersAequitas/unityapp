@@ -16,6 +16,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.how_to_vote_rounded,
         accentColor: Color(0xFF2563EB),
+        assetImage: 'assets/icons-svg/leadership_opportunities.svg',
       ),
       HighlightSectionModel(
         id: 'peers_global_awards',
@@ -23,6 +24,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.workspace_premium_rounded,
         accentColor: Color(0xFFD4A017),
+        assetImage: 'assets/icons-svg/peers_global_awards.svg',
       ),
       HighlightSectionModel(
         id: 'peers_store',

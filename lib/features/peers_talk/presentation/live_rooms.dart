@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:share_plus/share_plus.dart';
+import '../../../core/constants/app_environment.dart';
 import '../../../core/theme/app_color.dart';
 import '../../../core/widgets/app_common_bar.dart';
 import 'package:flutter/foundation.dart';
@@ -33,6 +35,20 @@ Widget _progress(String label) => Center(
     child: const _DiscussionLoader(),
   ),
 );
+
+Future<void> _sharePublicRoom(Json room) async {
+  final roomId = Uri.encodeComponent(segment(room['id']));
+  final roomName = room['name']?.toString() ?? 'Group Discussion';
+  final roomLink =
+      '${AppEnvironment.deepLinkBaseUrl}/peers-talk/room/$roomId';
+  await SharePlus.instance.share(
+    ShareParams(
+      subject: roomName,
+      text:
+          'Let’s connect and exchange ideas in "$roomName" on Peers Global.\nJoin the discussion: $roomLink',
+    ),
+  );
+}
 
 class _DiscussionLoader extends StatefulWidget {
   const _DiscussionLoader({this.cards = false});
@@ -535,6 +551,13 @@ class _LiveRoomsState extends State<LiveRooms> {
               ),
             ),
             const SizedBox(height: 12),
+            if (!closed && r['scope']?.toString() == 'public')
+              ListTile(
+                leading: const Icon(Icons.share_outlined),
+                title: const Text('Share room'),
+                subtitle: const Text('Send a link to this discussion.'),
+                onTap: () => Navigator.pop(c, 'share'),
+              ),
             if (closed)
               const Text(
                 'This room is closed. You can find past discussions in Room history.',
@@ -583,7 +606,9 @@ class _LiveRoomsState extends State<LiveRooms> {
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'edit') {
+    if (action == 'share') {
+      await _sharePublicRoom(r);
+    } else if (action == 'edit') {
       final changes = await Navigator.push<Json>(
         context,
         MaterialPageRoute(
@@ -2029,12 +2054,14 @@ class _LiveStageState extends State<_LiveStage> {
       _ => ('Speaker', 0xffd4f9e2, 0xff116139),
     };
     final userId = p['user_id']?.toString();
-    final handRaised = userId == handsSnapshot.ownUserId
-        ? handsSnapshot.isRaised
-        : handsSnapshot.raisedUserIds.contains(userId) ||
-              (t.isHost &&
-                  handsSnapshot.pendingHands.any((h) => h.userId == userId)) ||
-              (t.globalRoom && handsSnapshot.approvedUserIds.contains(userId));
+    final handRaised = !t.globalRoom &&
+        (userId == handsSnapshot.ownUserId
+            ? handsSnapshot.isRaised
+            : handsSnapshot.raisedUserIds.contains(userId) ||
+                  (t.isHost &&
+                      handsSnapshot.pendingHands.any(
+                        (h) => h.userId == userId,
+                      )));
     return SizedBox(
       width: stage ? 94 : 68,
       child: InkWell(
@@ -2164,6 +2191,13 @@ class _LiveStageState extends State<_LiveStage> {
               title: 'Group Discussion',
               showBack: true,
               actions: [
+                if (!t.globalRoom &&
+                    t.room?['scope']?.toString() == 'public')
+                  IconButton(
+                    tooltip: 'Share room',
+                    icon: const Icon(Icons.share_outlined),
+                    onPressed: () => perform(() => _sharePublicRoom(t.room!)),
+                  ),
                 if (t.canInvitePeers)
                   IconButton(
                     tooltip: 'Add peers',
@@ -2262,7 +2296,7 @@ class _LiveStageState extends State<_LiveStage> {
                         ],
                       ),
                     ),
-                    if (t.handApproved && t.canSpeak)
+                    if (!t.globalRoom && t.handApproved && t.canSpeak)
                       Card(
                         color: const Color(0xffe9f7f0),
                         child: ListTile(
@@ -2349,7 +2383,7 @@ class _LiveStageState extends State<_LiveStage> {
                     if (handsState.status == RaisedHandsStatus.error &&
                         handsState.errorMessage != null)
                       Text(handsState.errorMessage!),
-                    if (t.isHost) ...[
+                    if (t.isHost && !t.globalRoom) ...[
                       const SizedBox(height: 10),
                       for (final hand in handsState.snapshot.pendingHands)
                         raisedHandCard(hand, handsState),
