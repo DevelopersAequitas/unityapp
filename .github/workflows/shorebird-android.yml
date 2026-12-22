@@ -17,7 +17,7 @@
 #   ANDROID_KEY_PASSWORD        key password
 # Optional:
 #   PLAY_STORE_CONFIG_JSON      Google Play service account JSON. When set, the
-#                               release AAB is uploaded to the Play production track.
+#                               release AAB is uploaded to the Play internal testing track.
 #
 # Play Store text (edit these files, not this workflow):
 #   play_store/release_name.txt          release name; `{version}` = pubspec version
@@ -189,16 +189,16 @@ jobs:
             fi
           done
 
-      # Goes to the Production track with the release notes in
+      # Goes to the Internal Testing track with the release notes in
       # play_store/whatsnew/whatsnew-<locale> (e.g. whatsnew-en-US).
-      - name: Upload to Google Play (production track)
+      - name: Upload to Google Play (internal testing track)
         if: github.ref_name == 'develop' && env.HAS_PLAY_ACCOUNT == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_CONFIG_JSON }}
           packageName: ${{ env.PACKAGE_NAME }}
           releaseFiles: build/app/outputs/bundle/${{ env.FLAVOR }}Release/*.aab
-          track: production
+          track: internal
           status: completed
           releaseName: ${{ steps.play.outputs.release_name }}
           whatsNewDirectory: ${{ hashFiles('play_store/whatsnew/*') != '' && 'play_store/whatsnew' || '' }}
