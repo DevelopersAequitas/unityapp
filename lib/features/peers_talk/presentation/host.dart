@@ -30,7 +30,10 @@ class _HostState extends State<_Host> {
   Widget build(BuildContext context) {
     final reserved = title.toLowerCase() == 'global room';
     return Scaffold(
-      appBar: const AppCommonBar(title: 'Host a room', showBack: true),
+      appBar: const AppCommonBar(
+        title: 'Create a Group Discussion',
+        showBack: true,
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -43,7 +46,9 @@ class _HostState extends State<_Host> {
               onChanged: (s) => setState(() => title = s.trim()),
               decoration: InputDecoration(
                 labelText: 'Discussion title',
-                errorText: reserved ? 'Reserved for the shared room' : null,
+                errorText: reserved
+                    ? 'Reserved for the shared discussion'
+                    : null,
               ),
             ),
             TextField(
@@ -140,7 +145,7 @@ class _HostState extends State<_Host> {
               onChanged: (v) => setState(() => hands = v),
             ),
             SwitchListTile(
-              title: const Text('Allow room chat'),
+              title: const Text('Enable discussion chat'),
               value: chat,
               onChanged: (v) => setState(() => chat = v),
             ),

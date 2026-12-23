@@ -39,8 +39,7 @@ Widget _progress(String label) => Center(
 Future<void> _sharePublicRoom(Json room) async {
   final roomId = Uri.encodeComponent(segment(room['id']));
   final roomName = room['name']?.toString() ?? 'Group Discussion';
-  final roomLink =
-      '${AppEnvironment.deepLinkBaseUrl}/peers-talk/room/$roomId';
+  final roomLink = '${AppEnvironment.deepLinkBaseUrl}/peers-talk/room/$roomId';
   await SharePlus.instance.share(
     ShareParams(
       subject: roomName,
@@ -133,7 +132,7 @@ class _DiscussionLoaderState extends State<_DiscussionLoader>
       ),
     );
     return Semantics(
-      label: 'Loading rooms',
+      label: 'Loading discussions',
       liveRegion: true,
       child: RepaintBoundary(
         child: AnimatedBuilder(
@@ -225,10 +224,15 @@ String _roomStatusLabel(Object? value) {
     default:
       final status = value?.toString().trim();
       return status == null || status.isEmpty
-          ? 'Room'
+          ? 'Discussion'
           : status.replaceAll('_', ' ');
   }
 }
+
+String _discussionTitle(Json discussion) =>
+    discussion['is_global'] == true || discussion['id'] == 'room_global'
+    ? 'Open Mic'
+    : discussion['name']?.toString() ?? 'Group Discussion';
 
 class LiveRooms extends StatefulWidget {
   const LiveRooms(
@@ -267,33 +271,13 @@ class _LiveRoomsState extends State<LiveRooms> {
               ? (currentUserIndustry?['id']?.toString())
               : widget.ownIndustryId)
           ?.trim();
-  static const extraFilters = ['Upcoming', 'My circles'];
-
   Future<void> selectFilter(String selection) async {
-    if (selection == 'More') {
-      final choice = await discussionSheet<String>(
-        context: context,
-        builder: (c) => ListView(
-          shrinkWrap: true,
-          children: [
-            for (final option in extraFilters)
-              ListTile(
-                title: Text(option),
-                selected: filter == option,
-                onTap: () => Navigator.pop(c, option),
-              ),
-          ],
-        ),
-      );
-      if (!mounted || choice == null) return;
-      selection = choice;
-    }
     if (selection == 'My industry' && (myIndustryId ?? '').isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             hasCurrentUserIndustry
-                ? 'Your profile industry isn’t linked to discussion rooms yet.'
+                ? 'Your profile industry isn’t linked to discussions yet.'
                 : 'Industry details are unavailable. Refresh and try again.',
           ),
         ),
@@ -330,7 +314,7 @@ class _LiveRoomsState extends State<LiveRooms> {
     widget.handsBloc.add(const RaisedHandsStarted());
     pendingRoomId = widget.initialRoomId;
     chapterId = widget.initialChapterId;
-    if (chapterId != null) filter = 'Chapter rooms';
+    if (chapterId != null) filter = 'Chapter discussions';
     loadIndustries();
     load();
   }
@@ -360,10 +344,10 @@ class _LiveRoomsState extends State<LiveRooms> {
                 r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$',
               ).hasMatch(category))) {
         throw const TalkError(
-          'Your profile industry isn’t linked to discussion rooms yet. Check All for available rooms.',
+          'Your profile industry isn’t linked to discussions yet. Check All for available discussions.',
         );
       }
-      final listFuture = filter == 'My rooms'
+      final listFuture = filter == 'My discussions'
           ? api.request('my-rooms')
           : api.rooms(
               industry: category,
@@ -376,10 +360,10 @@ class _LiveRoomsState extends State<LiveRooms> {
                   : null,
               scope: switch (filter) {
                 'My circles' => 'circle',
-                'Chapter rooms' => 'chapter',
+                'Chapter discussions' => 'chapter',
                 _ => null,
               },
-              scopeId: filter == 'Chapter rooms' ? chapterId : null,
+              scopeId: filter == 'Chapter discussions' ? chapterId : null,
             );
       final highlightsFuture = more
           ? Future<Json>.value(<String, dynamic>{})
@@ -418,19 +402,19 @@ class _LiveRoomsState extends State<LiveRooms> {
             : <String, dynamic>{
                 'id': 'room_global',
                 'name': 'Global Room',
-                'topic': 'Open to all Peers',
+                'topic': 'Open for all Peers',
                 'scope': 'public',
                 'status': 'idle',
                 'is_global': true,
               };
       }
       final mine = rows(list['hosted']);
-      if (filter == 'My rooms') {
+      if (filter == 'My discussions') {
         hosted
           ..clear()
           ..addAll(mine.map((r) => r['id'].toString()));
       }
-      final items = filter == 'My rooms'
+      final items = filter == 'My discussions'
           ? mine.where((r) => const ['live', 'scheduled'].contains(r['status']))
           : rows(list['items']);
       final seen = rooms.map((r) => r['id']).toSet();
@@ -440,7 +424,7 @@ class _LiveRoomsState extends State<LiveRooms> {
             !seen.add(r['id'])) {
           continue;
         }
-        if (filter == 'My rooms') {
+        if (filter == 'My discussions') {
           if (!"${r['name']} ${r['topic']}".toLowerCase().contains(
             search.toLowerCase(),
           )) {
@@ -482,13 +466,56 @@ class _LiveRoomsState extends State<LiveRooms> {
     }
   }
 
+  Future<void> joinGlobalRoom(Json summary) => run(() async {
+    final id = segment(summary['id']);
+    if (talk.room != null) {
+      if (segment(talk.room!['id']) == id) {
+        openLiveRoom(Navigator.of(context), talk, widget.handsBloc);
+        return;
+      }
+      throw const TalkError(
+        'Leave your current discussion before joining another.',
+      );
+    }
+
+    if (summary['status'] != 'live') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Open Mic isn’t available to join right now.'),
+        ),
+      );
+      await load();
+      return;
+    }
+    final sessionId = summary['session_id']?.toString().trim();
+    if (sessionId == null || sessionId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Open Mic is reconnecting. Try again soon.'),
+        ),
+      );
+      await load();
+      return;
+    }
+
+    await talk.enter(summary);
+    if (!mounted) {
+      if (talk.room != null) talk.minimize(true);
+      return;
+    }
+    if (talk.room == null) throw TalkError(talk.error);
+    openLiveRoom(Navigator.of(context), talk, widget.handsBloc);
+  });
+
   Future<void> details(Json summary) => run(() async {
     if (talk.room != null) {
       if (talk.room!['id'] == summary['id']) {
         openLiveRoom(Navigator.of(context), talk, widget.handsBloc);
         return;
       }
-      throw const TalkError('Leave your current room before joining another.');
+      throw const TalkError(
+        'Leave your current discussion before joining another.',
+      );
     }
     final r = await api.details(segment(summary['id']));
     if (!mounted) return;
@@ -517,7 +544,7 @@ class _LiveRoomsState extends State<LiveRooms> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    r['name']?.toString() ?? 'Group Discussion',
+                    _discussionTitle(r),
                     style: Theme.of(c).textTheme.headlineSmall?.copyWith(
                       color: const Color(0xff17233f),
                       fontWeight: FontWeight.w500,
@@ -554,27 +581,31 @@ class _LiveRoomsState extends State<LiveRooms> {
             if (!closed && r['scope']?.toString() == 'public')
               ListTile(
                 leading: const Icon(Icons.share_outlined),
-                title: const Text('Share room'),
+                title: const Text('Share discussion'),
                 subtitle: const Text('Send a link to this discussion.'),
                 onTap: () => Navigator.pop(c, 'share'),
               ),
             if (closed)
               const Text(
-                'This room is closed. You can find past discussions in Room history.',
+                'This discussion is closed. You can find past discussions in History.',
               )
             else if (r['status'] == 'live' && _allowed(r, 'join'))
               FilledButton(
                 style: discussionActionStyle,
                 onPressed: () => Navigator.pop(c, 'join'),
-                child: Text(isHost ? 'Return to your room' : 'Join room'),
+                child: Text(
+                  isHost ? 'Return to discussion' : 'Join discussion',
+                ),
               )
             else if (_allowed(r, 'start'))
               FilledButton(
                 style: discussionActionStyle,
                 onPressed: () => Navigator.pop(c, 'start'),
-                child: const Text('Start room'),
+                child: const Text('Start discussion'),
               )
-            else if (r['status'] == 'idle')
+            else if (r['status'] == 'idle' &&
+                r['is_global'] != true &&
+                r['id'] != 'room_global')
               const Text('Waiting for a host to start the conversation.'),
             if (!closed &&
                 (_allowed(r, 'reminder') || r['has_reminder'] == true))
@@ -590,7 +621,7 @@ class _LiveRoomsState extends State<LiveRooms> {
                     _allowed(r, 'update')))
               TextButton(
                 onPressed: () => Navigator.pop(c, 'edit'),
-                child: const Text('Edit room'),
+                child: const Text('Edit discussion'),
               ),
             if (!closed &&
                 (_allowed(r, 'cancel') ||
@@ -599,7 +630,7 @@ class _LiveRoomsState extends State<LiveRooms> {
                         ['idle', 'scheduled'].contains(r['status'])))
               TextButton(
                 onPressed: () => Navigator.pop(c, 'cancel'),
-                child: const Text('Cancel scheduled room'),
+                child: const Text('Cancel scheduled discussion'),
               ),
           ],
         ),
@@ -612,8 +643,7 @@ class _LiveRoomsState extends State<LiveRooms> {
       final changes = await Navigator.push<Json>(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              _CreatePublic(const {}, null, industries, existing: r),
+          builder: (_) => _CreatePublic(const {}, null, industries, existing: r),
         ),
       );
       if (changes == null || !mounted) return;
@@ -621,7 +651,7 @@ class _LiveRoomsState extends State<LiveRooms> {
     } else if (action == 'reminder') {
       await api.setReminder(id, r['has_reminder'] != true);
     } else if (action == 'cancel') {
-      if (await _confirm(context, 'Cancel this room for everyone?')) {
+      if (await _confirm(context, 'Cancel this discussion for everyone?')) {
         await api.post('rooms/$id/cancel');
       }
     } else {
@@ -629,7 +659,7 @@ class _LiveRoomsState extends State<LiveRooms> {
       if (action == 'start' && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Room started. You’re live as the host.'),
+            content: Text('Discussion started. You’re live as the host.'),
           ),
         );
       }
@@ -703,13 +733,17 @@ class _LiveRoomsState extends State<LiveRooms> {
     if (!mounted || draft == null) return;
     final scheduled = draft['starts_at'] != null;
     if (!scheduled && (talk.room != null || talk.joining || talk.closing)) {
-      throw const TalkError('Leave your current room before starting another.');
+      throw const TalkError(
+        'Leave your current discussion before starting another.',
+      );
     }
     final guests = draft.remove('_guests') as List<String>?;
     final confirmedGuests = <String>[];
     final result = await api.post('rooms', draft);
     hosted.add(result['id'].toString());
-    var delivery = scheduled ? 'Room scheduled.' : 'You’re live as the host.';
+    var delivery = scheduled
+        ? 'Discussion scheduled.'
+        : 'You’re live as the host.';
     if (guests != null && guests.isNotEmpty) {
       try {
         final invites = await api.post(
@@ -737,7 +771,8 @@ class _LiveRoomsState extends State<LiveRooms> {
         if (talk.room == null) throw TalkError(talk.error);
         openLiveRoom(Navigator.of(context), talk, widget.handsBloc);
       } catch (e) {
-        delivery = 'Room created. ${_message(e)} Open it from All to retry.';
+        delivery =
+            'Discussion created. ${_message(e)} Open it from All to retry.';
       }
     }
     if (scheduled || talk.room?['id'] == result['id']) {
@@ -760,32 +795,32 @@ class _LiveRoomsState extends State<LiveRooms> {
         ? ('No discussions found', 'Try a different name or clear your search.')
         : switch (filter) {
             'Live now' => (
-              'No rooms are live right now',
+              'No discussions are live right now',
               'Check Upcoming or start a conversation.',
             ),
             'Upcoming' => (
-              'No rooms scheduled yet',
+              'No discussions scheduled yet',
               'Check back later or schedule your own discussion.',
             ),
-            'My rooms' => (
-              'No live or upcoming rooms',
-              'Your completed discussions are in Room history.',
+            'My discussions' => (
+              'No live or upcoming discussions',
+              'Your completed discussions are in History.',
             ),
             'My industry' => (
-              'No rooms in your industry yet',
-              'Start a discussion or explore all rooms.',
+              'No discussions in your industry yet',
+              'Start a discussion or explore all discussions.',
             ),
             'My circles' => (
               'No circle discussions yet',
-              'Explore all rooms while you wait.',
+              'Explore all discussions while you wait.',
             ),
-            'Chapter rooms' => (
+            'Chapter discussions' => (
               'No chapter discussions yet',
-              'Explore all rooms while you wait.',
+              'Explore all discussions while you wait.',
             ),
             _ => (
-              'No other rooms yet',
-              'Tap Host a room to start a discussion.',
+              'No other discussions yet',
+              'Tap Start a discussion to begin.',
             ),
           };
     return Padding(
@@ -804,7 +839,7 @@ class _LiveRoomsState extends State<LiveRooms> {
           if (filter != 'All' && search.isEmpty)
             TextButton(
               onPressed: () => selectFilter('All'),
-              child: const Text('Explore all rooms'),
+              child: const Text('Explore all discussions'),
             ),
         ],
       ),
@@ -825,7 +860,10 @@ class _LiveRoomsState extends State<LiveRooms> {
         key: ValueKey('group-discussion-room-${r['id']}'),
         status: status,
         live: live,
-        onTap: busy ? null : () => details(r),
+        onTap: busy || live ? null : () => details(r),
+        onJoin: busy || !live
+            ? null
+            : () => joinGlobalRoom(r),
       );
     }
     final host = r['host'];
@@ -954,7 +992,7 @@ class _LiveRoomsState extends State<LiveRooms> {
       },
       actions: [
         IconButton(
-          tooltip: 'Room history',
+          tooltip: 'History',
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute(
@@ -988,12 +1026,11 @@ class _LiveRoomsState extends State<LiveRooms> {
                     for (final t in [
                       'All',
                       'Live now',
-                      'My rooms',
+                      'Upcoming',
+                      'My discussions',
                       'My industry',
-                      if (extraFilters.contains(filter) ||
-                          filter == 'Chapter rooms')
+                      if (filter == 'Chapter discussions')
                         filter,
-                      'More',
                     ])
                       DiscussionChoiceChip(
                         label: t,
@@ -1016,7 +1053,7 @@ class _LiveRoomsState extends State<LiveRooms> {
                 if (cursor != null && !loading)
                   TextButton(
                     onPressed: () => load(more: true),
-                    child: const Text('More rooms'),
+                    child: const Text('More discussions'),
                   ),
               ],
             ),
@@ -1035,7 +1072,7 @@ class _LiveRoomsState extends State<LiveRooms> {
           style: discussionActionStyle,
           onPressed: busy ? null : create,
           icon: const Icon(Icons.add),
-          label: const Text('Host a room'),
+          label: const Text('Start a discussion'),
         ),
       ),
     ),
@@ -1066,7 +1103,6 @@ class _CreatePublicState extends State<_CreatePublic> {
   DateTime? date;
   String scope = 'public', query = '';
   final searchController = TextEditingController();
-  String? circle;
   Map<String, Json> matches = {};
   final selected = <String, Json>{};
   final assignments = <String, String>{};
@@ -1139,7 +1175,7 @@ class _CreatePublicState extends State<_CreatePublic> {
         children: [
           ListTile(
             title: Text(
-              'Room duration',
+              'Discussion duration',
               style: Theme.of(c).textTheme.titleLarge,
             ),
           ),
@@ -1273,7 +1309,7 @@ class _CreatePublicState extends State<_CreatePublic> {
             subtitle: Text(
               scope == 'private'
                   ? 'Choose how to invite this Peer.'
-                  : 'Choose their room role.',
+                  : 'Choose their discussion role.',
             ),
           ),
           for (final option in [
@@ -1293,7 +1329,7 @@ class _CreatePublicState extends State<_CreatePublic> {
             (
               'Moderator',
               'Moderator',
-              'Let them help manage the room.',
+              'Let them help manage the discussion.',
               Icons.shield_outlined,
             ),
           ])
@@ -1336,15 +1372,15 @@ class _CreatePublicState extends State<_CreatePublic> {
                                 children: [
                                   Text(
                                     option.$2,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
                                   ),
                                   Text(
                                     option.$3,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
                                   ),
                                 ],
                               ),
@@ -1466,7 +1502,7 @@ class _CreatePublicState extends State<_CreatePublic> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppCommonBar(
-      title: editing ? 'Edit room' : 'Host a Room',
+      title: editing ? 'Edit discussion' : 'Create a Group Discussion',
       showBack: true,
     ),
     body: SafeArea(
@@ -1485,7 +1521,6 @@ class _CreatePublicState extends State<_CreatePublic> {
               children: [
                 for (final option in {
                   'public': 'Public',
-                  if (widget.circles.isNotEmpty) 'circle': 'Circle',
                   if (widget.connections != null) 'private': 'Private',
                 }.entries)
                   DiscussionChoiceChip(
@@ -1508,27 +1543,16 @@ class _CreatePublicState extends State<_CreatePublic> {
                   industry == null
                       ? 'Only Peers you invite can join.'
                       : 'Only invited Peers in the selected industry can join.',
-                'circle' =>
-                  industry == null
-                      ? 'Only members of the Circle you choose can join.'
-                      : 'Only members of this Circle who belong to the selected industry can join.',
                 _ =>
                   industry == null
                       ? 'Any Peer can join without an invitation.'
-                      : 'All Peers can see the room. Only Peers in the selected industry can join.',
+                      : 'All Peers can see the discussion. Only Peers in the selected industry can join.',
               },
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 16),
-            if (scope == 'circle')
-              DiscussionChoice(
-                title: 'Choose your Circle',
-                options: widget.circles,
-                value: circle,
-                onChanged: (v) => setState(() => circle = v),
-              ),
           ],
           if (!editing && widget.connections != null) ...[
             Container(
@@ -1696,7 +1720,7 @@ class _CreatePublicState extends State<_CreatePublic> {
           const Divider(height: 1, color: Color(0xffe7ebf2)),
           const SizedBox(height: 17),
           Text(
-            'Room details',
+            'Discussion details',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w500,
               color: const Color(0xff20345d),
@@ -1759,7 +1783,10 @@ class _CreatePublicState extends State<_CreatePublic> {
                 alignment: Alignment.centerLeft,
                 foregroundColor: Theme.of(context).colorScheme.onSurface,
                 minimumSize: const Size.fromHeight(56),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1778,7 +1805,7 @@ class _CreatePublicState extends State<_CreatePublic> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Room duration',
+                          'Discussion duration',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                         Text(
@@ -1864,7 +1891,6 @@ class _CreatePublicState extends State<_CreatePublic> {
                     (!editing &&
                         scope == 'private' &&
                         (selected.isEmpty || selected.length > 50)) ||
-                    (!editing && scope == 'circle' && circle == null) ||
                     title.toLowerCase() == 'global room'
                 ? null
                 : () {
@@ -1907,7 +1933,6 @@ class _CreatePublicState extends State<_CreatePublic> {
                               .where((k) => assignments[k] == role)
                               .toList(),
                         'scope': scope,
-                        if (scope == 'circle') 'scope_id': circle,
                         if (scope == 'private')
                           '_guests': selected.keys.toList(),
                       },
@@ -1920,8 +1945,8 @@ class _CreatePublicState extends State<_CreatePublic> {
               editing
                   ? 'Save changes'
                   : date != null
-                  ? 'Schedule room'
-                  : 'Create and start room',
+                  ? 'Schedule discussion'
+                  : 'Create and start discussion',
             ),
           ),
         ],
@@ -2005,7 +2030,7 @@ class _RoomCountdownState extends State<_RoomCountdown> {
     ].join(':');
     return Text(
       seconds <= 0
-          ? 'Room closing…'
+          ? 'Discussion ending…'
           : warning
           ? 'Ending soon · $clock left'
           : '$clock left',
@@ -2060,14 +2085,14 @@ class _LiveStageState extends State<_LiveStage> {
           children: [
             ListTile(
               leading: const Icon(Icons.logout_rounded),
-              title: const Text('Leave room'),
+              title: const Text('Leave discussion'),
               onTap: () => Navigator.pop(sheet, 'leave'),
             ),
             ListTile(
               textColor: AppColor.primaryPink,
               iconColor: AppColor.primaryPink,
               leading: const Icon(Icons.call_end_rounded),
-              title: const Text('End room for everyone'),
+              title: const Text('End discussion for everyone'),
               onTap: () => Navigator.pop(sheet, 'end'),
             ),
           ],
@@ -2076,7 +2101,7 @@ class _LiveStageState extends State<_LiveStage> {
       if (!mounted || session != t.session || choice == null) return;
       if (choice == 'end') {
         if (t.isHost &&
-            await _confirm(context, 'End this room for everyone?') &&
+            await _confirm(context, 'End this discussion for everyone?') &&
             mounted &&
             session == t.session &&
             t.isHost) {
@@ -2136,8 +2161,8 @@ class _LiveStageState extends State<_LiveStage> {
                       'grant_moderator': 'Make moderator',
                   'transfer_host': 'Transfer hosting',
                 },
-                'remove': 'Remove from room',
-                'ban': 'Ban from room',
+                'remove': 'Remove from discussion',
+                'ban': 'Ban from discussion',
               },
             }.entries)
               ListTile(
@@ -2192,7 +2217,8 @@ class _LiveStageState extends State<_LiveStage> {
       _ => ('Speaker', 0xffd4f9e2, 0xff116139),
     };
     final userId = p['user_id']?.toString();
-    final handRaised = !t.globalRoom &&
+    final handRaised =
+        !t.globalRoom &&
         (userId == handsSnapshot.ownUserId
             ? handsSnapshot.isRaised
             : handsSnapshot.raisedUserIds.contains(userId) ||
@@ -2315,7 +2341,9 @@ class _LiveStageState extends State<_LiveStage> {
               showBack: true,
             ),
             body: Center(
-              child: Text(t.error.isEmpty ? 'You left the room.' : t.error),
+              child: Text(
+                t.error.isEmpty ? 'You left the discussion.' : t.error,
+              ),
             ),
           );
         }
@@ -2329,10 +2357,9 @@ class _LiveStageState extends State<_LiveStage> {
               title: 'Group Discussion',
               showBack: true,
               actions: [
-                if (!t.globalRoom &&
-                    t.room?['scope']?.toString() == 'public')
+                if (!t.globalRoom && t.room?['scope']?.toString() == 'public')
                   IconButton(
-                    tooltip: 'Share room',
+                    tooltip: 'Share discussion',
                     icon: const Icon(Icons.share_outlined),
                     onPressed: () => perform(() => _sharePublicRoom(t.room!)),
                   ),
@@ -2356,7 +2383,7 @@ class _LiveStageState extends State<_LiveStage> {
                   ),
                 if (t.chatAllowed)
                   IconButton(
-                    tooltip: 'Room chat',
+                    tooltip: 'Discussion chat',
                     icon: const Icon(Icons.chat_bubble_outline),
                     onPressed: () => Navigator.push(
                       context,
@@ -2499,7 +2526,7 @@ class _LiveStageState extends State<_LiveStage> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Listeners',
+                            'Just Listening',
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w500),
                           ),

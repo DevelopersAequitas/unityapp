@@ -103,7 +103,7 @@ class _StageState extends State<_Stage> {
           'Invite to stage',
         if (r.stage.contains(i)) ...['Mute speaker', 'Move to audience'],
         if (m.role == _Role.host && !r.moderators.contains(i)) 'Make moderator',
-        'Remove from room',
+        'Remove from discussion',
       ],
       m.connections.contains(i) ? 'Cancel connection request' : 'Connect',
       'Request meeting',
@@ -132,7 +132,7 @@ class _StageState extends State<_Stage> {
           r.stage.add(i);
           r.moderators.add(i);
           r.hands.remove(i);
-        case 'Remove from room':
+        case 'Remove from discussion':
           r.removed.add(i);
           r.hands.remove(i);
         case 'Connect':
@@ -170,7 +170,7 @@ class _StageState extends State<_Stage> {
               ),
               child: Column(
                 children: [
-                  const Text('Room chat · Preview'),
+                  const Text('Discussion chat · Preview'),
                   Expanded(
                     child: ListView(
                       reverse: true,
@@ -206,13 +206,13 @@ class _StageState extends State<_Stage> {
     ),
   );
   Future<void> options() async {
-    final action = await menu('Room options', [
+    final action = await menu('Discussion options', [
       'Share preview',
-      'Report room',
+      'Report discussion',
       if (joined) ...[
         if (kDebugMode) 'Switch preview role',
         if (kDebugMode && m.manages) 'Simulate hand request',
-        if (m.role == _Role.host) 'End room',
+        if (m.role == _Role.host) 'End discussion',
       ],
     ]);
     if (action == null || !mounted) return;
@@ -232,11 +232,11 @@ class _StageState extends State<_Stage> {
         (i) => i != _me && !r.stage.contains(i) && !r.hands.contains(i),
       );
       if (ids.isEmpty) {
-        _notice(context, 'No eligible listeners in this room.');
+        _notice(context, 'No eligible listeners in this discussion.');
         return;
       }
       change(() => r.hands.add(ids.first));
-    } else if (action == 'End room') {
+    } else if (action == 'End discussion') {
       if (await menu('End this session for everyone?', [
                 'End preview session',
                 'Cancel',
@@ -268,7 +268,7 @@ class _StageState extends State<_Stage> {
         ),
       );
     } else {
-      done('Room report saved in preview activity');
+      done('Discussion report saved in preview activity');
     }
   }
 
@@ -360,7 +360,7 @@ class _StageState extends State<_Stage> {
                 icon: const Icon(Icons.keyboard_arrow_down),
               ),
             IconButton(
-              tooltip: 'Room options',
+              tooltip: 'Discussion options',
               onPressed: options,
               icon: const Icon(Icons.more_vert),
             ),
@@ -442,7 +442,7 @@ class _StageState extends State<_Stage> {
                 ),
                 const Divider(height: 32),
                 Text(
-                  'Listeners · ${audience.length}',
+                  'Just Listening · ${audience.length}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 Wrap(
@@ -485,7 +485,7 @@ class _StageState extends State<_Stage> {
                       children: [
                         if (r.chatAllowed)
                           IconButton.filledTonal(
-                            tooltip: 'Room chat',
+                            tooltip: 'Discussion chat',
                             onPressed: chat,
                             icon: const Icon(Icons.chat_bubble_outline),
                           ),
@@ -546,7 +546,7 @@ class _StageState extends State<_Stage> {
                       joined
                           ? 'Leave preview'
                           : r.date != null || r.ended
-                          ? 'Back to rooms'
+                          ? 'Back to discussions'
                           : r.mine
                           ? 'Start preview'
                           : 'Join as listener',

@@ -103,7 +103,7 @@ class _InvitePeersState extends State<_InvitePeers> {
       if (!available) {
         return const ListTile(
           title: Text(
-            'Only the current host can invite peers to a live private room.',
+            'Only the current host can invite peers to a live private discussion.',
           ),
         );
       }
@@ -421,7 +421,7 @@ class _HistoryState extends State<_History> {
     appBar: const AppCommonBar(title: 'History', showBack: true),
     body: SafeArea(
       child: loading
-          ? _progress('Loading room history…')
+          ? _progress('Loading history…')
           : RefreshIndicator(
               onRefresh: () => load(1),
               child: ListView(
@@ -748,10 +748,10 @@ class _RoomChatState extends State<_RoomChat> {
                   MediaQuery.paddingOf(context).vertical <
               160
           ? null
-          : const AppCommonBar(title: 'Room chat', showBack: true),
+          : const AppCommonBar(title: 'Discussion chat', showBack: true),
       body: SafeArea(
         child: !available
-            ? const Center(child: Text('Room chat is unavailable.'))
+            ? const Center(child: Text('Discussion chat is unavailable.'))
             : Column(
                 children: [
                   Expanded(

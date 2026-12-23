@@ -260,7 +260,8 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   String get base => 'sessions/$session';
-  String get name => room?['name']?.toString() ?? 'Group Discussion';
+  String get name =>
+      globalRoom ? 'Open Mic' : room?['name']?.toString() ?? 'Group Discussion';
   int get count =>
       (snapshot['listener_count'] as int? ?? 0) +
       (snapshot['speaker_count'] as int? ?? 0);
@@ -561,7 +562,8 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
         };
       }
       emit();
-    } else if (!globalRoom && const {
+    } else if (!globalRoom &&
+        const {
           'hand_lowered',
           'hand_declined',
           'hand_approved',
@@ -677,7 +679,8 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
         if (data[key] is bool) room = {...room!, key: data[key]};
       }
       if (me is Json) {
-        final handWasApproved = !globalRoom &&
+        final handWasApproved =
+            !globalRoom &&
             ((handStatus == 'approved' &&
                     snapshot['my_hand_request']?['status'] != 'approved') ||
                 (wasRaised && me['can_publish_audio'] == true));

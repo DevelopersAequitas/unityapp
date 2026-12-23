@@ -43,6 +43,7 @@ const room = {
 };
 
 class Api extends TalkApi {
+  Json globalRoom = room;
   Json sessionFields = {};
   Json? invited;
   String industryId = '12345678-1234-1234-1234-123456789abc';
@@ -68,7 +69,7 @@ class Api extends TalkApi {
     if (rejectDecision && path.startsWith('sessions/sid/hands/')) {
       throw const TalkError('Please retry.');
     }
-    if (path == 'highlights') return {'global_room': room};
+    if (path == 'highlights') return {'global_room': globalRoom};
     if (path == 'history') {
       return {
         'sessions': [
@@ -115,7 +116,7 @@ class Api extends TalkApi {
         'current_user_industry': {'id': industryId},
       };
     }
-    if (path == 'rooms/room_global') return room;
+    if (path == 'rooms/room_global') return globalRoom;
     if (path == 'sessions/sid/join') return grant();
     if (path == 'sessions/sid/token') {
       return {
@@ -366,17 +367,17 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      await check('Host a room');
-      await tester.tap(find.text('Host a room'));
+      await check('Start a discussion');
+      await tester.tap(find.text('Start a discussion'));
       await tester.pumpAndSettle();
       await tester.dragUntilVisible(
-        find.text('Create and start room'),
+        find.text('Create and start discussion'),
         find.byType(ListView).first,
         const Offset(0, -200),
       );
-      await check('Create and start room');
-      await check('Room duration');
-      await tester.tap(find.text('Room duration'));
+      await check('Create and start discussion');
+      await check('Discussion duration');
+      await tester.tap(find.text('Discussion duration'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Custom duration'),
@@ -394,14 +395,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Global Room'));
+      await tester.tap(find.text('Open Mic'));
       await tester.pumpAndSettle();
-      await check('Join room');
-      await tester.tap(find.text('Join room'));
+      await check('Join discussion');
+      await tester.tap(find.text('Join discussion'));
       await tester.pumpAndSettle();
       await check('Raise hand');
       await check('Leave');
-      await tester.tap(find.byTooltip('Room chat'));
+      await tester.tap(find.byTooltip('Discussion chat'));
       await tester.pumpAndSettle();
       await check('Write a message');
       final keyboard = size.height < 400 ? 190.0 : 255.0;
@@ -457,7 +458,9 @@ void main() {
     expect(find.textContaining('Example Company'), findsOneWidget);
   });
 
-  testWidgets('Host a room explains the selected access rule', (tester) async {
+  testWidgets('Group Discussion creation explains the selected access rule', (
+    tester,
+  ) async {
     final talk = TalkSession(Api(), audio: Audio());
     addTearDown(talk.dispose);
     await tester.pumpWidget(
@@ -465,15 +468,19 @@ void main() {
         home: LiveRooms(
           talk,
           handsBloc: testRaisedHandsBloc(talk),
+          circles: () => {'circle-1': 'Founders'},
           connections: (_) async => {},
         ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Host a room'));
+    await tester.tap(find.text('Start a discussion'));
     await tester.pumpAndSettle();
     expect(find.text('Bring Peers together'), findsNothing);
     expect(find.text('Who can join?'), findsOneWidget);
+    expect(find.text('Circle'), findsNothing);
+    expect(find.text('Public'), findsOneWidget);
+    expect(find.text('Private'), findsOneWidget);
     expect(find.textContaining('without an invitation'), findsOneWidget);
     await tester.tap(find.text('Private'));
     await tester.pumpAndSettle();
@@ -494,12 +501,12 @@ void main() {
       MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Host a room'));
+    await tester.tap(find.text('Start a discussion'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Business ideas');
     await tester.pumpAndSettle();
-    final start = find.text('Create and start room');
-    final picker = find.text('Room duration');
+    final start = find.text('Create and start discussion');
+    final picker = find.text('Discussion duration');
     await tester.dragUntilVisible(
       picker,
       find.byType(ListView).first,
@@ -531,10 +538,10 @@ void main() {
     expect(find.byTooltip('Minimize'), findsNothing);
     await tester.tap(find.text('Leave'));
     await tester.pumpAndSettle();
-    expect(find.text('Leave room'), findsOneWidget);
-    await tester.tap(find.text('End room for everyone'));
+    expect(find.text('Leave discussion'), findsOneWidget);
+    await tester.tap(find.text('End discussion for everyone'));
     await tester.pumpAndSettle();
-    expect(find.text('End this room for everyone?'), findsOneWidget);
+    expect(find.text('End this discussion for everyone?'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(api.created?['duration_minutes'], 60);
@@ -652,7 +659,7 @@ void main() {
     await tester.pump();
     await talk.leave();
   });
-  testWidgets('Global Room keeps its idle badge on one line', (tester) async {
+  testWidgets('Open Mic keeps its idle badge on one line', (tester) async {
     for (final width in [288.0, 328.0, 720.0]) {
       await tester.pumpWidget(
         MaterialApp(
@@ -671,11 +678,76 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Open Mic'), findsOneWidget);
+      expect(find.text('Open for all Peers'), findsOneWidget);
+      expect(
+        find.text('Come share what’s happening.'),
+        findsOneWidget,
+      );
       final badge = tester.widget<Text>(find.text('Not started yet'));
       expect(badge.maxLines, 1);
       expect(badge.softWrap, isFalse);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('live Open Mic shows a clear join action without overflow', (
+    tester,
+  ) async {
+    for (final width in [288.0, 328.0, 720.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: width,
+                child: const GlobalRoomCard(
+                  status: 'LIVE',
+                  live: true,
+                  onTap: null,
+                  onJoin: _noop,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Join Open Mic'), findsOneWidget);
+      expect(find.byType(FilledButton), findsOneWidget);
+      final cardTop = tester.getTopLeft(find.byType(GlobalRoomCard)).dy;
+      final button = tester.getRect(find.byType(FilledButton));
+      expect(button.height, greaterThanOrEqualTo(48));
+      expect(button.top - cardTop, greaterThan(50));
+      expect(
+        button.top,
+        greaterThan(
+          tester.getBottomLeft(
+            find.text('Come share what’s happening.'),
+          ).dy,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('idle Open Mic details omit the host-waiting message', (
+    tester,
+  ) async {
+    final api = Api()..globalRoom = {...room, 'status': 'idle'};
+    final talk = TalkSession(api, audio: Audio());
+    addTearDown(talk.dispose);
+    await tester.pumpWidget(
+      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open Mic'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Waiting for a host to start the conversation.'),
+      findsNothing,
+    );
+    expect(find.text('Not started yet'), findsWidgets);
   });
 
   testWidgets('loads all rooms by default without a live-only filter', (
@@ -688,8 +760,8 @@ void main() {
       MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
     );
     expect(find.byType(CircleAvatar), findsNWidgets(3));
-    expect(find.text('Loading rooms…'), findsNothing);
-    expect(find.text('Host a room'), findsOneWidget);
+    expect(find.text('Loading discussions…'), findsNothing);
+    expect(find.text('Start a discussion'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byType(CircleAvatar), findsNothing);
     final roomQuery = api.queries[api.requests.lastIndexOf('GET rooms')];
@@ -728,7 +800,7 @@ void main() {
     expect(live['status'], 'live');
     expect(live.containsKey('industry_category_id'), isFalse);
     expectGlobalRoomPinned();
-    await tester.tap(find.text('My rooms'));
+    await tester.tap(find.text('My discussions'));
     await tester.pumpAndSettle();
     expect(find.text('Room live'), findsOneWidget);
     expect(find.text('Room scheduled'), findsOneWidget);
@@ -794,14 +866,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Global Room'), findsOneWidget);
-      await tester.tap(find.text('Global Room'));
+      await tester.tap(find.text('Join Open Mic'));
       await tester.pumpAndSettle();
-      expect(audio.open, isFalse);
-      await tester.tap(find.text('Join room'));
-      await tester.pumpAndSettle();
+      expect(audio.open, isTrue);
+      expect(find.text('Join discussion'), findsNothing);
+      expect(api.requests, isNot(contains('GET rooms/room_global')));
+      expect(api.requests, contains('POST sessions/sid/join'));
       expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
       expect(find.byKey(const ValueKey('room-title-waveform')), findsOneWidget);
+      expect(find.text('Just Listening'), findsOneWidget);
       expect(audio.open, isTrue);
       expect(audio.prompts, 0);
       await tester.tap(find.text('Raise hand'));
@@ -815,7 +888,7 @@ void main() {
       expect(api.requests, contains('POST sessions/sid/leave'));
     },
   );
-  testWidgets('More keeps Upcoming and My circles only', (tester) async {
+  testWidgets('Upcoming is directly available as a filter', (tester) async {
     final api = Api();
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
@@ -823,17 +896,16 @@ void main() {
       MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('More'));
+    expect(find.text('More'), findsNothing);
+    expect(find.text('Upcoming'), findsOneWidget);
+    await tester.tap(find.text('Upcoming'));
     await tester.pumpAndSettle();
-    expect(find.text('Chapter rooms'), findsNothing);
+    expect(find.text('Chapter discussions'), findsNothing);
     expect(find.text('Recommended'), findsNothing);
     expect(find.text('Upcoming'), findsOneWidget);
-    await tester.tap(find.text('My circles'));
-    await tester.pumpAndSettle();
+    expect(find.text('My circles'), findsNothing);
     final query = api.queries[api.requests.lastIndexOf('GET rooms')];
-    expect(query['scope'], 'circle');
-    expect(query.containsKey('scope_id'), isFalse);
-    expect(query.containsKey('status'), isFalse);
+    expect(query['status'], 'scheduled');
   });
   testWidgets('chapter room discovery applies the selected chapter scope', (
     tester,
@@ -851,7 +923,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Chapter rooms'), findsOneWidget);
+    expect(find.text('Chapter discussions'), findsOneWidget);
     expect(
       api.queries.any(
         (query) =>
@@ -906,3 +978,5 @@ void main() {
     },
   );
 }
+
+void _noop() {}

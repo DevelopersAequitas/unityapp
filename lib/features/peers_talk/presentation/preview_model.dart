@@ -57,9 +57,9 @@ class _Preview extends ChangeNotifier {
   final rooms = _sampleRooms();
   static List<_Room> _sampleRooms() => [
     _Room(
-      'Global Room',
+      'Open Mic',
       'Introduce your business and share one connection you’re looking for.',
-      'Open to all Peers',
+      'Open for all Peers',
       'Networking',
       global: true,
       mods: {2},

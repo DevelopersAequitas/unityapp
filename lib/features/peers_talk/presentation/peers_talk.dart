@@ -289,7 +289,7 @@ class _EntryState extends State<PeersTalkEntry> {
                       ),
                       SizedBox(height: 3),
                       Text(
-                        'Global Room · Open to all Peers',
+                        'Open Mic · Open for all Peers',
                         style: TextStyle(color: Colors.white, fontSize: 13),
                       ),
                     ],
@@ -377,7 +377,11 @@ class _Dock extends StatelessWidget {
               child: Semantics(
                 container: true,
                 excludeSemantics: true,
-                label: live == null ? 'Open $name preview' : 'Open $name',
+                label: live == null
+                    ? (name == 'Open Mic'
+                          ? 'Open Mic preview'
+                          : 'Open $name preview')
+                    : 'Open $name',
                 button: true,
                 onTap: () => restore(context, room),
                 child: InkWell(
@@ -439,7 +443,7 @@ class _Dock extends StatelessWidget {
               icon: const Icon(
                 Icons.close_rounded,
                 color: Colors.white,
-                semanticLabel: 'Leave room',
+                semanticLabel: 'Leave discussion',
               ),
             ),
           ],
@@ -570,7 +574,7 @@ class _HomeState extends State<PeersTalkScreen> {
       model.rooms.insert(1, room);
       search.clear();
       topic = 'All';
-      tab = 'My rooms';
+      tab = 'My discussions';
     });
     model.log('Created ${room.name}');
   }
@@ -608,7 +612,7 @@ class _HomeState extends State<PeersTalkScreen> {
               if (model.active != null && model.active != r) {
                 _notice(
                   context,
-                  'Leave your current preview before opening another room.',
+                  'Leave your current preview before opening another discussion.',
                 );
                 return;
               }
@@ -710,8 +714,7 @@ class _HomeState extends State<PeersTalkScreen> {
       final rooms = model.rooms.skip(1).where((r) {
         final matches = switch (tab) {
           'Upcoming' => r.date != null && !r.ended,
-          'My rooms' => r.mine || r.reminder,
-          'My circles' => r.scope.contains('Circle') && !r.ended,
+          'My discussions' => r.mine || r.reminder,
           _ => r.date == null && !r.ended,
         };
         return matches &&
@@ -763,7 +766,7 @@ class _HomeState extends State<PeersTalkScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: 'Search other rooms',
+                  hintText: 'Search discussions',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -774,8 +777,7 @@ class _HomeState extends State<PeersTalkScreen> {
                   for (final t in [
                     'Live now',
                     'Upcoming',
-                    'My circles',
-                    'My rooms',
+                    'My discussions',
                   ])
                     DiscussionChoiceChip(
                       label: t,
@@ -813,7 +815,7 @@ class _HomeState extends State<PeersTalkScreen> {
               const SizedBox(height: 10),
               if (rooms.isEmpty)
                 const Text(
-                  'No rooms here yet. Try another filter or host a room.',
+                  'No discussions here yet. Try another filter or start a discussion.',
                 ),
               ...rooms.map(card),
             ],
@@ -833,7 +835,7 @@ class _HomeState extends State<PeersTalkScreen> {
                   style: discussionActionStyle,
                   onPressed: create,
                   icon: const Icon(Icons.add),
-                  label: const Text('Host a room'),
+                  label: const Text('Start a discussion'),
                 ),
               ],
             ),

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:unity_app/features/peers_talk/presentation/peers_talk.dart';
 
 void main() {
-  testWidgets('Global Room stays available and supports a listener preview', (
+  testWidgets('Open Mic stays available and supports a listener preview', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -30,14 +30,14 @@ void main() {
 
     await tap('Group Discussion');
     await tap('Upcoming');
-    await tap('Global Room');
+    await tap('Open Mic');
     await tap('Join as listener');
     expect(find.byTooltip('Invite peers'), findsNothing);
     await tap('Raise hand');
     expect(find.text('Hand raised'), findsOneWidget);
     await tap('Lower hand');
     await tap('Leave preview');
-    await tap('Host a room');
+    await tap('Start a discussion');
     expect(find.textContaining('Invite peers'), findsNothing);
     await tap('Private');
     await tester.drag(find.byType(ListView).first, const Offset(0, -240));
@@ -85,13 +85,13 @@ void main() {
     await tester.pumpAndSettle();
     for (final t in [
       'Group Discussion',
-      'Global Room',
+      'Open Mic',
       'Join as listener',
       'Raise hand',
     ]) {
       await tap(find.text(t));
     }
-    await tap(find.byTooltip('Room chat'));
+    await tap(find.byTooltip('Discussion chat'));
     await tester.enterText(find.byType(TextField), 'Hello');
     await tap(find.byIcon(Icons.send));
     key.currentState!.pop();
@@ -103,7 +103,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
     expect(find.byKey(const ValueKey('peers-talk-wave')), findsOneWidget);
-    await tap(find.bySemanticsLabel('Open Global Room preview'));
+    await tap(find.bySemanticsLabel('Open Mic preview'));
     expect(find.text('Lower hand'), findsOneWidget);
     await tap(find.byTooltip('Minimize'));
     await tap(find.byIcon(Icons.chevron_left_rounded));
@@ -118,7 +118,7 @@ void main() {
     expect(find.byKey(const ValueKey('peers-talk-wave')), findsOneWidget);
     final wave = find.byKey(const ValueKey('peers-talk-wave'));
     expect(
-      find.descendant(of: wave, matching: find.text('Global Room')),
+      find.descendant(of: wave, matching: find.text('Open Mic')),
       findsOneWidget,
     );
     expect(find.text('8 listening'), findsOneWidget);
@@ -137,8 +137,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
-    await tap(find.bySemanticsLabel('Open Global Room preview'));
-    await tap(find.byTooltip('Room chat'));
+    await tap(find.bySemanticsLabel('Open Mic preview'));
+    await tap(find.byTooltip('Discussion chat'));
     expect(find.text('Hello'), findsOneWidget);
     key.currentState!.pop();
     await tester.pump();
@@ -167,17 +167,21 @@ void main() {
     }
 
     await tap(find.text('Group Discussion'));
-    for (final label in ['Live now', 'Upcoming', 'My circles', 'My rooms']) {
+    for (final label in [
+      'Live now',
+      'Upcoming',
+      'My discussions',
+    ]) {
       expect(find.text(label).hitTestable(), findsOneWidget);
     }
-    await tap(find.text('Global Room'));
+    await tap(find.text('Open Mic'));
     await tap(find.text('Join as listener'));
-    await tap(find.byTooltip('Room options'));
+    await tap(find.byTooltip('Discussion options'));
     await tap(find.text('Switch preview role'));
     await tap(find.text('host'));
     expect(find.text('Host'), findsOneWidget);
     expect(find.text('Unmute'), findsOneWidget);
-    await tap(find.byTooltip('Room options'));
+    await tap(find.byTooltip('Discussion options'));
     await tap(find.text('Simulate hand request'));
     expect(find.text('Raised hands · 1'), findsOneWidget);
     expect(find.text('On stage · 4'), findsOneWidget);
