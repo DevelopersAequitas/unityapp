@@ -123,6 +123,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   children: [
                     MenuItemTile(
                       icon: Icons.bolt_rounded,
+                      svgAssetName: 'speed_networking_2d',
                       title: 'Speed Networking',
                       iconColor: const Color(0xFF6366F1),
                       onTap: () => Navigator.pushNamed(
@@ -132,6 +133,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     MenuItemTile(
                       icon: Icons.palette_outlined,
+                      svgAssetName: 'welcome_creative_2d',
                       title: 'Welcome Creative',
                       iconColor: AppColor.primaryBlue,
                       onTap: () =>
@@ -139,6 +141,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     MenuItemTile(
                       icon: Icons.campaign_outlined,
+                      svgAssetName: 'circulars_2d',
                       title: 'Circulars & Notices',
                       iconColor: AppColor.primaryBlue,
                       badgeCount: s.unreadCircularsCount,
@@ -146,12 +149,14 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     MenuItemTile(
                       icon: Icons.photo_library_outlined,
+                      svgAssetName: 'gallery_2d',
                       title: 'Event Gallery',
                       iconColor: AppColor.primaryPink,
                       onTap: () => _navigateTo(const EventGalleryScreen()),
                     ),
                     MenuItemTile(
                       icon: Icons.school_outlined,
+                      svgAssetName: 'become_mentor_2d',
                       title: 'Tutorials & Guides',
                       iconColor: AppColor.primaryPink,
                       onTap: () => _navigateTo(const TutorialsScreen()),
@@ -164,6 +169,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   children: [
                     MenuItemTile(
                       icon: Icons.calendar_today_outlined,
+                      svgAssetName: 'p2p_meeting_2d',
                       title: 'Schedule Meeting',
                       iconColor: AppColor.primaryBlue,
                       badgeCount: s.meetingRequestsCount,
@@ -176,6 +182,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     MenuItemTile(
                       icon: Icons.contact_page_outlined,
+                      svgAssetName: 'peers_qr_2d',
                       title: 'Scan Card',
                       subtitle: 'Share your card, save others',
                       iconColor: AppColor.primaryPink,
@@ -184,18 +191,21 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     MenuItemTile(
                       icon: Icons.analytics_outlined,
+                      svgAssetName: 'activity_summary_2d',
                       title: 'Activity Summary',
                       iconColor: AppColor.primaryPink,
                       onTap: () => _navigateTo(const ActivitySummaryScreen()),
                     ),
                     MenuItemTile(
                       icon: Icons.receipt_outlined,
+                      svgAssetName: 'invoices_2d',
                       title: 'Invoices & Receipts',
                       iconColor: AppColor.primaryBlue,
                       onTap: () => _navigateTo(const InvoiceListScreen()),
                     ),
                     MenuItemTile(
                       icon: Icons.storefront_outlined,
+                      svgAssetName: 'brand_partner_2d',
                       title: 'Brand Partner',
                       iconColor: AppColor.primaryPink,
                       onTap: () => Navigator.pushNamed(
@@ -205,12 +215,14 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     MenuItemTile(
                       icon: Icons.person_off_outlined,
+                      svgAssetName: 'blocked_users_2d',
                       title: 'Blocked Users',
                       iconColor: AppColor.lightTextSecondary,
                       onTap: () => _navigateTo(const BlockedUsersScreen()),
                     ),
                     MenuItemTile(
                       icon: Icons.unpublished_outlined,
+                      svgAssetName: 'deactivated_posts_2d',
                       title: 'Deactivated Posts',
                       iconColor: AppColor.error,
                       onTap: () => Navigator.pushNamed(
@@ -226,24 +238,28 @@ class _MenuScreenState extends State<MenuScreen> {
                   children: [
                     MenuItemTile(
                       icon: Icons.share_outlined,
+                      svgAssetName: 'share_app_2d',
                       title: 'Share App',
                       iconColor: AppColor.primaryBlue,
                       onTap: _shareApp,
                     ),
                     MenuItemTile(
                       icon: Icons.settings_outlined,
+                      svgAssetName: 'settings_2d',
                       title: 'Settings',
                       iconColor: AppColor.lightTextSecondary,
                       onTap: () => _navigateTo(const SettingsScreen()),
                     ),
                     MenuItemTile(
                       icon: Icons.rate_review_outlined,
+                      svgAssetName: 'submit_feedback_2d',
                       title: 'Submit Feedback',
                       iconColor: AppColor.primaryPink,
                       onTap: () => _navigateTo(const FeedbackScreen()),
                     ),
                     MenuItemTile(
                       icon: Icons.help_outline_rounded,
+                      svgAssetName: 'help_support_2d',
                       title: 'Help & Support',
                       iconColor: AppColor.primaryBlue,
                       onTap: () => _navigateTo(const SubmitTicketScreen()),

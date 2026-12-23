@@ -6,6 +6,7 @@ class CoinTransactionEntity extends Equatable {
   final String description;
   final int amount;
   final String type;
+  final String activityType;
   final String date;
 
   const CoinTransactionEntity({
@@ -14,11 +15,12 @@ class CoinTransactionEntity extends Equatable {
     this.description = '',
     this.amount = 0,
     this.type = 'earned',
+    this.activityType = '',
     this.date = '',
   });
 
   @override
-  List<Object?> get props => [id, title, description, amount, type, date];
+  List<Object?> get props => [id, title, description, amount, type, activityType, date];
 }
 
 class BadgeMilestoneEntity extends Equatable {

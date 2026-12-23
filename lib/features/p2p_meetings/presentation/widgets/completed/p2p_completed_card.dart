@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:unity_app/core/widgets/activity_type_icon.dart';
+import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
@@ -117,6 +118,8 @@ class P2pCompletedCard extends StatelessWidget {
             // ── Row 1: Timestamp + Completed badge ──
             Row(
               children: [
+                const ActivityTypeIcon('p2p_meeting'),
+                const SizedBox(width: 6),
                 if (dateStr.isNotEmpty)
                   Expanded(
                     child: Text(
@@ -131,7 +134,10 @@ class P2pCompletedCard extends StatelessWidget {
                 else
                   const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF059669).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
@@ -308,7 +314,9 @@ class P2pCompletedCard extends StatelessWidget {
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w400,
-                          color: AppColor.lightTextPrimary.withValues(alpha: 0.88),
+                          color: AppColor.lightTextPrimary.withValues(
+                            alpha: 0.88,
+                          ),
                           height: 1.4,
                         ),
                         maxLines: 3,
@@ -318,7 +326,8 @@ class P2pCompletedCard extends StatelessWidget {
                   if (hasMedia && remarks.isNotEmpty) const SizedBox(width: 10),
                   if (hasMedia)
                     GestureDetector(
-                      onTap: () => _openImagePreview(context, meeting.mediaUrls.first),
+                      onTap: () =>
+                          _openImagePreview(context, meeting.mediaUrls.first),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(9),
                         child: Container(
@@ -326,7 +335,10 @@ class P2pCompletedCard extends StatelessWidget {
                           height: 58,
                           decoration: BoxDecoration(
                             color: AppColor.lightBackground,
-                            border: Border.all(color: AppColor.lightBorder, width: 0.8),
+                            border: Border.all(
+                              color: AppColor.lightBorder,
+                              width: 0.8,
+                            ),
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: Stack(
@@ -335,20 +347,24 @@ class P2pCompletedCard extends StatelessWidget {
                               Image.network(
                                 meeting.mediaUrls.first,
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => const Center(
-                                  child: Icon(
-                                    Icons.broken_image_outlined,
-                                    size: 20,
-                                    color: AppColor.lightTextTertiary,
-                                  ),
-                                ),
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Center(
+                                      child: Icon(
+                                        Icons.broken_image_outlined,
+                                        size: 20,
+                                        color: AppColor.lightTextTertiary,
+                                      ),
+                                    ),
                               ),
                               if (meeting.mediaUrls.length > 1)
                                 Positioned(
                                   bottom: 3,
                                   right: 3,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 1,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: Colors.black54,
                                       borderRadius: BorderRadius.circular(4),
@@ -383,11 +399,7 @@ class _MetaPill extends StatelessWidget {
   final String label;
   final int maxLines;
 
-  const _MetaPill({
-    required this.icon,
-    required this.label,
-    this.maxLines = 1,
-  });
+  const _MetaPill({required this.icon, required this.label, this.maxLines = 1});
 
   @override
   Widget build(BuildContext context) {

@@ -6,6 +6,7 @@ class CoinTransactionModel {
   final String description;
   final int amount;
   final String type;
+  final String activityType;
   final String date;
 
   const CoinTransactionModel({
@@ -14,6 +15,7 @@ class CoinTransactionModel {
     this.description = '',
     this.amount = 0,
     this.type = 'earned',
+    this.activityType = '',
     this.date = '',
   });
 
@@ -28,6 +30,7 @@ class CoinTransactionModel {
     return CoinTransactionModel(
       id: json['id']?.toString() ?? '',
       title: tTitle,
+      activityType: json['activity_type']?.toString() ?? '',
       description: json['description']?.toString() ?? json['activity_type']?.toString() ?? '',
       amount: delta.abs(),
       type: tType,
@@ -42,6 +45,7 @@ class CoinTransactionModel {
       description: description,
       amount: amount,
       type: type,
+      activityType: activityType,
       date: date,
     );
   }

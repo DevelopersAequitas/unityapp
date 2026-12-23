@@ -5,6 +5,7 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/responsive_container.dart';
+import '../../../../core/widgets/feature_svg_icon.dart';
 import '../../data/datasources/leaderboard_local_datasource.dart';
 import '../../data/datasources/leaderboard_remote_datasource.dart';
 import '../../data/models/coin_guidelines_model.dart';
@@ -27,7 +28,9 @@ class _CoinGuidelinesScreenState extends State<CoinGuidelinesScreen> {
   @override
   void initState() {
     super.initState();
-    _localDataSource = LeaderboardLocalDataSourceImpl(cacheStore: HiveCacheStore());
+    _localDataSource = LeaderboardLocalDataSourceImpl(
+      cacheStore: HiveCacheStore(),
+    );
     _remoteDataSource = LeaderboardRemoteDataSourceImpl(dioClient: DioClient());
     _loadGuidelines();
   }
@@ -70,17 +73,20 @@ class _CoinGuidelinesScreenState extends State<CoinGuidelinesScreen> {
     }
   }
 
-  IconData _getActivityIcon(String activity) {
+  String? _getActivityAsset(String activity) {
     final lower = activity.toLowerCase();
-    if (lower.contains('testimonial')) return Icons.rate_review_outlined;
-    if (lower.contains('signup') || lower.contains('sign up')) return Icons.person_add_alt_1_outlined;
-    if (lower.contains('referral')) return Icons.group_add_outlined;
-    if (lower.contains('requirement')) return Icons.assignment_outlined;
-    if (lower.contains('deal') || lower.contains('business')) return Icons.handshake_outlined;
-    if (lower.contains('p2p') || lower.contains('meeting')) return Icons.video_call_outlined;
-    if (lower.contains('recommend')) return Icons.thumb_up_alt_outlined;
-    if (lower.contains('help')) return Icons.volunteer_activism_outlined;
-    return Icons.star_outline_rounded;
+    if (lower.contains('testimonial')) return 'testimonial_2d';
+    if (lower.contains('signup') || lower.contains('sign up'))
+      return 'register_visitor_2d';
+    if (lower.contains('referral')) return 'referral_2d';
+    if (lower.contains('requirement')) return 'get_help_2d';
+    if (lower.contains('deal') || lower.contains('business'))
+      return 'business_deal_2d';
+    if (lower.contains('p2p') || lower.contains('meeting'))
+      return 'p2p_meeting_2d';
+    if (lower.contains('recommend')) return 'recommend_peer_2d';
+    if (lower.contains('help')) return 'get_help_2d';
+    return null;
   }
 
   String _formatCoins(int number) {
@@ -164,10 +170,7 @@ class _CoinGuidelinesScreenState extends State<CoinGuidelinesScreen> {
           decoration: BoxDecoration(
             color: const Color(0xFFF8FAFC),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: const Color(0xFFE2E8F0),
-              width: 1.0,
-            ),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.0),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,20 +242,15 @@ class _CoinGuidelinesScreenState extends State<CoinGuidelinesScreen> {
 
         // ── Guidelines List ──
         ...guidelines.map((item) {
+          final activityAsset = _getActivityAsset(item.activity);
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFFE2E8F0),
-                  width: 1.0,
-                ),
+                border: Border.all(color: const Color(0xFFE2E8F0), width: 1.0),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.02),
@@ -270,11 +268,13 @@ class _CoinGuidelinesScreenState extends State<CoinGuidelinesScreen> {
                       color: AppColor.badgeBlueBg,
                       borderRadius: BorderRadius.circular(9),
                     ),
-                    child: Icon(
-                      _getActivityIcon(item.activity),
-                      size: 18,
-                      color: AppColor.primaryBlue,
-                    ),
+                    child: activityAsset != null
+                        ? FeatureSvgIcon(assetName: activityAsset, size: 24)
+                        : const Icon(
+                            Icons.star_outline_rounded,
+                            size: 18,
+                            color: AppColor.primaryBlue,
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

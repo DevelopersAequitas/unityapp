@@ -5,6 +5,7 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/responsive_container.dart';
+import '../../../../core/widgets/feature_svg_icon.dart';
 import '../../data/datasources/leaderboard_local_datasource.dart';
 import '../../data/datasources/leaderboard_remote_datasource.dart';
 import '../../data/models/impact_guidelines_model.dart';
@@ -71,30 +72,30 @@ class _ImpactGuidelinesScreenState extends State<ImpactGuidelinesScreen> {
     }
   }
 
-  IconData _getActionIcon(String action, String category) {
+  String? _getActionAsset(String action, String category) {
     final lower = '${action.toLowerCase()} ${category.toLowerCase()}';
     if (lower.contains('deal') || lower.contains('business')) {
-      return Icons.handshake_outlined;
+      return 'business_deal_2d';
     }
     if (lower.contains('testimonial') || lower.contains('review')) {
-      return Icons.rate_review_outlined;
+      return 'testimonial_2d';
     }
     if (lower.contains('referral')) {
-      return Icons.group_add_outlined;
+      return 'referral_2d';
     }
     if (lower.contains('connect') || lower.contains('collaboration')) {
-      return Icons.hub_outlined;
+      return 'collaboration_2d';
     }
     if (lower.contains('meeting') || lower.contains('p2p')) {
-      return Icons.video_call_outlined;
+      return 'p2p_meeting_2d';
     }
     if (lower.contains('signup') || lower.contains('sign up')) {
-      return Icons.person_add_alt_1_outlined;
+      return 'register_visitor_2d';
     }
     if (lower.contains('visibility') || lower.contains('trust')) {
-      return Icons.verified_user_outlined;
+      return 'badges_2d';
     }
-    return Icons.auto_awesome_rounded;
+    return null;
   }
 
   @override
@@ -235,6 +236,7 @@ class _ImpactGuidelinesScreenState extends State<ImpactGuidelinesScreen> {
         // ── Guidelines List ──
         ...guidelines.map((item) {
           final isMulti = item.impactValue > 1;
+          final actionAsset = _getActionAsset(item.action, item.category);
           final unitText = item.impactUnit.isNotEmpty
               ? item.impactUnit
               : (isMulti ? 'Lives' : 'Life');
@@ -264,11 +266,13 @@ class _ImpactGuidelinesScreenState extends State<ImpactGuidelinesScreen> {
                       color: const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(9),
                     ),
-                    child: Icon(
-                      _getActionIcon(item.action, item.category),
-                      size: 18,
-                      color: AppColor.primaryBlue,
-                    ),
+                    child: actionAsset != null
+                        ? FeatureSvgIcon(assetName: actionAsset, size: 24)
+                        : const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 18,
+                            color: AppColor.primaryBlue,
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

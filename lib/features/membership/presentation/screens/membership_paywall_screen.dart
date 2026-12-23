@@ -349,16 +349,20 @@ class _PaywallViewState extends State<_PaywallView>
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(
-          'Peers Pro',
-          style: AppTypography.titleSmall.copyWith(
-            color: isDark
-                ? AppColor.darkTextPrimary
-                : AppColor.lightTextPrimary,
-            fontWeight: FontWeight.w700,
+        title: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Peers Pro',
+            textAlign: TextAlign.left,
+            style: AppTypography.titleSmall.copyWith(
+              color: isDark
+                  ? AppColor.darkTextPrimary
+                  : AppColor.lightTextPrimary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
-        centerTitle: true,
+        centerTitle: false,
         actions: [
           TextButton.icon(
             onPressed: () => Navigator.of(context).push(
@@ -561,11 +565,9 @@ class _PaywallViewState extends State<_PaywallView>
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              const Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  PaywallBrandHeader(),
-                                                ],
+                                              const SizedBox(
+                                                width: double.infinity,
+                                                child: PaywallBrandHeader(),
                                               ),
                                               Padding(
                                                 padding:
@@ -591,9 +593,9 @@ class _PaywallViewState extends State<_PaywallView>
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            const Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [PaywallBrandHeader()],
+                                            const SizedBox(
+                                              width: double.infinity,
+                                              child: PaywallBrandHeader(),
                                             ),
                                             Column(
                                               crossAxisAlignment:

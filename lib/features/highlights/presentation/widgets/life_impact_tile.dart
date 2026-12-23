@@ -1,9 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:unity_app/core/widgets/activity_type_icon.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/life_impact_entity.dart';
 import 'life_impact_detail_sheet.dart';
+import 'activity_display_text.dart';
 
 class LifeImpactTile extends StatelessWidget {
   final LifeImpactEntity item;
@@ -18,13 +20,6 @@ class LifeImpactTile extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => LifeImpactDetailSheet(item: item),
-    );
-  }
-
-  static String _sanitize(String text) {
-    return text.replaceAll(
-      RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Networking',
     );
   }
 
@@ -47,27 +42,7 @@ class LifeImpactTile extends StatelessWidget {
         final raw = item.actionLabel.isNotEmpty
             ? item.actionLabel
             : item.activityType;
-        return _sanitize(raw);
-    }
-  }
-
-  IconData _getActivityIcon() {
-    switch (item.activityType) {
-      case 'p2p_meeting':
-        return Icons.people_outline_rounded;
-      case 'speed_networking':
-      case 'speed_collaboration':
-        return Icons.bolt_rounded;
-      case 'business_deal':
-        return Icons.trending_up_rounded;
-      case 'referral':
-        return Icons.person_add_outlined;
-      case 'testimonial':
-        return Icons.format_quote_rounded;
-      case 'admin_adjustment':
-        return Icons.tune_rounded;
-      default:
-        return Icons.bolt_rounded;
+        return activityDisplayText(raw);
     }
   }
 
@@ -118,11 +93,7 @@ class LifeImpactTile extends StatelessWidget {
                   width: 0.5,
                 ),
               ),
-              child: Icon(
-                _getActivityIcon(),
-                size: 18,
-                color: AppColor.primaryBlue,
-              ),
+              child: ActivityTypeIcon(item.activityType),
             ),
             const SizedBox(width: 10),
             // Content
@@ -170,7 +141,7 @@ class LifeImpactTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   // Sub-description from server
                   Text(
-                    _sanitize(item.title),
+                    activityDisplayText(item.title),
                     style: AppTypography.bodySmall.copyWith(
                       color: secondaryColor,
                       fontSize: 11,
