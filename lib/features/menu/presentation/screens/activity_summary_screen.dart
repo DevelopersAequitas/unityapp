@@ -70,7 +70,8 @@ class _ActivitySummaryScreenState extends State<ActivitySummaryScreen> {
         final sDate = period['start_date']?.toString();
         final eDate = period['end_date']?.toString();
         final totalDays = period['total_days'] ?? 30;
-        final pText = (sDate != null &&
+        final pText =
+            (sDate != null &&
                 eDate != null &&
                 sDate.isNotEmpty &&
                 eDate.isNotEmpty)
@@ -229,6 +230,7 @@ class _ActivitySummaryScreenState extends State<ActivitySummaryScreen> {
                 label: 'P2P Meetings',
                 value: '$_p2p',
                 icon: Icons.people_outline_rounded,
+                svgAssetName: 'p2p_meeting_2d',
                 color: const Color(0xFF3B82F6),
               ),
             ),
@@ -238,6 +240,7 @@ class _ActivitySummaryScreenState extends State<ActivitySummaryScreen> {
                 label: 'Referrals Given',
                 value: '$_referralsGiven',
                 icon: Icons.card_giftcard_rounded,
+                svgAssetName: 'referral_2d',
                 color: const Color(0xFFF59E0B),
               ),
             ),
@@ -251,6 +254,7 @@ class _ActivitySummaryScreenState extends State<ActivitySummaryScreen> {
                 label: 'Deals Given',
                 value: '$_dealsGiven',
                 icon: Icons.handshake_outlined,
+                svgAssetName: 'business_deal_2d',
                 color: const Color(0xFF8B5CF6),
               ),
             ),
@@ -260,6 +264,7 @@ class _ActivitySummaryScreenState extends State<ActivitySummaryScreen> {
                 label: 'Deals Received',
                 value: '$_dealsReceived',
                 icon: Icons.payments_outlined,
+                svgAssetName: 'business_deal_2d',
                 color: const Color(0xFF10B981),
               ),
             ),
@@ -273,6 +278,7 @@ class _ActivitySummaryScreenState extends State<ActivitySummaryScreen> {
                 label: 'Testimonials Given',
                 value: '$_testimonialsGiven',
                 icon: Icons.star_outline_rounded,
+                svgAssetName: 'testimonial_2d',
                 color: const Color(0xFFEC4899),
               ),
             ),
@@ -295,6 +301,7 @@ class _ActivitySummaryScreenState extends State<ActivitySummaryScreen> {
                 label: 'Visitors Registered',
                 value: '$_registeredVisitors',
                 icon: Icons.person_add_alt_1_outlined,
+                svgAssetName: 'register_visitor_2d',
                 color: const Color(0xFF6366F1),
               ),
             ),
@@ -304,6 +311,7 @@ class _ActivitySummaryScreenState extends State<ActivitySummaryScreen> {
                 label: 'Peers Recommended',
                 value: '$_recommendedPeers',
                 icon: Icons.thumb_up_alt_outlined,
+                svgAssetName: 'recommend_peer_2d',
                 color: const Color(0xFF14B8A6),
               ),
             ),

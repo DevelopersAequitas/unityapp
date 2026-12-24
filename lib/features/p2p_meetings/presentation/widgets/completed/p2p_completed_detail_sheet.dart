@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:unity_app/core/widgets/activity_type_icon.dart';
+import 'package:flutter/material.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
 import 'package:unity_app/core/widgets/app_avatar.dart';
@@ -8,10 +9,7 @@ import 'package:unity_app/features/p2p_meetings/domain/entities/p2p_meeting_enti
 class P2pCompletedDetailSheet extends StatelessWidget {
   final P2pMeetingEntity meeting;
 
-  const P2pCompletedDetailSheet({
-    super.key,
-    required this.meeting,
-  });
+  const P2pCompletedDetailSheet({super.key, required this.meeting});
 
   void _openImagePreview(BuildContext context, String imageUrl) {
     showDialog(
@@ -86,6 +84,8 @@ class P2pCompletedDetailSheet extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
+                  const ActivityTypeIcon('p2p_meeting'),
+                  const SizedBox(width: 6),
                   AppAvatar(
                     imageUrl: meeting.peerPhotoUrl,
                     name: meeting.peerName,
@@ -133,7 +133,8 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                             ],
                           ],
                         ),
-                        if (meeting.peerCompany != null && meeting.peerCompany!.isNotEmpty) ...[
+                        if (meeting.peerCompany != null &&
+                            meeting.peerCompany!.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
                             meeting.peerCompany!,
@@ -145,7 +146,8 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
-                        if (meeting.peerCategory != null && meeting.peerCategory!.isNotEmpty) ...[
+                        if (meeting.peerCategory != null &&
+                            meeting.peerCategory!.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           AppGradientText(
                             meeting.peerCategory!,
@@ -171,7 +173,8 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
               ],
-              if (meeting.meetingPlace != null && meeting.meetingPlace!.isNotEmpty) ...[
+              if (meeting.meetingPlace != null &&
+                  meeting.meetingPlace!.isNotEmpty) ...[
                 _DetailRow(
                   icon: Icons.location_on_outlined,
                   label: 'Location / Venue',
@@ -208,7 +211,8 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: meeting.mediaUrls.length,
-                    separatorBuilder: (context, index) => const SizedBox(width: 10),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(width: 10),
                     itemBuilder: (ctx, idx) {
                       final url = meeting.mediaUrls[idx];
                       return GestureDetector(
@@ -229,12 +233,13 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                                 Image.network(
                                   url,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => const Center(
-                                    child: Icon(
-                                      Icons.broken_image_outlined,
-                                      color: AppColor.lightTextTertiary,
-                                    ),
-                                  ),
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          color: AppColor.lightTextTertiary,
+                                        ),
+                                      ),
                                 ),
 
                                 Positioned(

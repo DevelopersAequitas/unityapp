@@ -1,3 +1,5 @@
+import '../../../circles/presentation/widgets/circle_icon_helper.dart';
+import '../../../circles/presentation/bloc/circles_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/services/push_notification_service.dart';
@@ -89,29 +91,47 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
       builder: (context, state) {
         final circleTitle = state.circleName ?? 'Circle Chat';
 
+        final circle = context
+            .watch<CirclesBloc?>()
+            ?.state
+            .myCircles
+            .where((entry) => entry.id == widget.circleId)
+            .firstOrNull;
+        final category = CircleIconHelper.getCategoryConfig(
+          circle?.category ?? circleTitle,
+          circle?.circleKey ?? circle?.slug,
+        );
         return Scaffold(
           appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            title: Row(
               children: [
-                Text(
-                  circleTitle,
-                  style: AppTypography.titleMedium.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: isDark
-                        ? AppColor.darkTextPrimary
-                        : AppColor.lightTextPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  'Circle Group Discussion',
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 11,
-                    color: isDark
-                        ? AppColor.darkTextSecondary
-                        : AppColor.lightTextSecondary,
+                category.buildIcon(size: 28, color: category.tintColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        circleTitle,
+                        style: AppTypography.titleMedium.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: isDark
+                              ? AppColor.darkTextPrimary
+                              : AppColor.lightTextPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Circle Group Discussion',
+                        style: AppTypography.bodySmall.copyWith(
+                          fontSize: 11,
+                          color: isDark
+                              ? AppColor.darkTextSecondary
+                              : AppColor.lightTextSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

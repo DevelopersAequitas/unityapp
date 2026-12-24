@@ -1,3 +1,4 @@
+import 'package:unity_app/core/widgets/activity_type_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/highlights/domain/utils/gratitude_script_filter_helper.dart';
@@ -61,7 +62,7 @@ class ActivityBreakdownCard extends StatelessWidget {
           'pluralUnit': 'P2P',
           'count': activity.p2pMeetings,
           'rawText': activity.p2pDisplayText,
-          'icon': Icons.people_outline_rounded,
+          'icon': 'p2p_meeting',
           'color': AppColor.primaryBlue,
           'amountBadge': null,
         },
@@ -74,7 +75,7 @@ class ActivityBreakdownCard extends StatelessWidget {
           'pluralUnit': 'Deals',
           'count': activity.dealsReceived,
           'rawText': activity.dealsReceivedDisplayText,
-          'icon': Icons.arrow_downward_rounded,
+          'icon': 'business_deal',
           'color': AppColor.success,
           'amountBadge': dealsRecAmt,
         },
@@ -86,7 +87,7 @@ class ActivityBreakdownCard extends StatelessWidget {
           'pluralUnit': 'Deals',
           'count': activity.dealsGiven,
           'rawText': activity.dealsGivenDisplayText,
-          'icon': Icons.arrow_upward_rounded,
+          'icon': 'business_deal',
           'color': const Color(0xFFF59E0B),
           'amountBadge': dealsGivAmt,
         },
@@ -99,7 +100,7 @@ class ActivityBreakdownCard extends StatelessWidget {
           'pluralUnit': 'Referrals',
           'count': activity.referralsGiven,
           'rawText': activity.referralsGivenDisplayText,
-          'icon': Icons.share_outlined,
+          'icon': 'referral',
           'color': const Color(0xFF8B5CF6),
           'amountBadge': null,
         },
@@ -112,7 +113,7 @@ class ActivityBreakdownCard extends StatelessWidget {
           'pluralUnit': 'Testimonials',
           'count': activity.testimonials,
           'rawText': activity.testimonialsDisplayText,
-          'icon': Icons.verified_outlined,
+          'icon': 'testimonial',
           'color': const Color(0xFFEC4899),
           'amountBadge': null,
         },
@@ -271,7 +272,7 @@ class ActivityBreakdownCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(sec['icon'] as IconData, size: 14, color: color),
+                        ActivityTypeIcon(sec['icon'] as String),
                         const SizedBox(width: 6),
                         Text(
                           title,

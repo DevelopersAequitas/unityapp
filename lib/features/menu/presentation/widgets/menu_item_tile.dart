@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/feature_svg_icon.dart';
 
 class MenuItemTile extends StatelessWidget {
   final IconData icon;
@@ -10,6 +11,7 @@ class MenuItemTile extends StatelessWidget {
   final int? badgeCount;
   final Color? iconColor;
   final Color? textColor;
+  final String? svgAssetName;
 
   const MenuItemTile({
     super.key,
@@ -20,6 +22,7 @@ class MenuItemTile extends StatelessWidget {
     this.badgeCount,
     this.iconColor,
     this.textColor,
+    this.svgAssetName,
   });
 
   @override
@@ -43,7 +46,9 @@ class MenuItemTile extends StatelessWidget {
                   color: effectiveIconColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: effectiveIconColor, size: 20),
+                child: svgAssetName == null
+                    ? Icon(icon, color: effectiveIconColor, size: 20)
+                    : FeatureSvgIcon(assetName: svgAssetName!),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -73,7 +78,10 @@ class MenuItemTile extends StatelessWidget {
               ),
               if (badgeCount != null && badgeCount! > 0) ...[
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     gradient: AppColor.brandGradient,
                     borderRadius: BorderRadius.circular(12),

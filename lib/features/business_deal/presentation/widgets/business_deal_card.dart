@@ -1,3 +1,4 @@
+import 'package:unity_app/core/widgets/activity_type_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
@@ -42,11 +43,7 @@ class BusinessDealCard extends StatelessWidget {
     }
 
     if (peerId != null && peerId.isNotEmpty && peerId != currentUserId) {
-      Navigator.pushNamed(
-        context,
-        AppRoutes.peerProfile,
-        arguments: peerId,
-      );
+      Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peerId);
     }
   }
 
@@ -127,7 +124,9 @@ class BusinessDealCard extends StatelessWidget {
     } else if (amount >= 100000) {
       return '₹${(amount / 100000).toStringAsFixed(2)} L';
     }
-    final formatted = amount.toStringAsFixed(0).replaceAllMapped(
+    final formatted = amount
+        .toStringAsFixed(0)
+        .replaceAllMapped(
           RegExp(r'(\d+?)(?=(\d\d)+(\d)(?!\d))'),
           (m) => '${m[1]},',
         );
@@ -172,6 +171,8 @@ class BusinessDealCard extends StatelessWidget {
           // ── Row 1: Timestamp + Three Dots Menu ──
           Row(
             children: [
+              const ActivityTypeIcon('business_deal'),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   dateStr,
@@ -411,8 +412,9 @@ class BusinessDealCard extends StatelessWidget {
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
-                              color: AppColor.lightTextPrimary
-                                  .withValues(alpha: 0.88),
+                              color: AppColor.lightTextPrimary.withValues(
+                                alpha: 0.88,
+                              ),
                               height: 1.4,
                             ),
                             maxLines: 2,
@@ -446,7 +448,9 @@ class BusinessDealCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: AppColor.lightBackground,
                           border: Border.all(
-                              color: AppColor.lightBorder, width: 0.8),
+                            color: AppColor.lightBorder,
+                            width: 0.8,
+                          ),
                           borderRadius: BorderRadius.circular(9),
                         ),
                         child: Stack(
@@ -457,12 +461,12 @@ class BusinessDealCard extends StatelessWidget {
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>
                                   const Center(
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 20,
-                                  color: AppColor.lightTextTertiary,
-                                ),
-                              ),
+                                    child: Icon(
+                                      Icons.broken_image_outlined,
+                                      size: 20,
+                                      color: AppColor.lightTextTertiary,
+                                    ),
+                                  ),
                             ),
                             if (deal.mediaUrls.length > 1)
                               Positioned(
@@ -470,7 +474,9 @@ class BusinessDealCard extends StatelessWidget {
                                 right: 3,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 4, vertical: 1),
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.black54,
                                     borderRadius: BorderRadius.circular(4),

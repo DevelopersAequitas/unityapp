@@ -1,3 +1,4 @@
+import 'package:unity_app/core/widgets/activity_type_icon.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -14,11 +15,13 @@ class ActivityMetricGrid extends StatelessWidget {
 
     final dealsRecAmt = (activity.dealsReceivedAmount ?? 0.0) > 0
         ? LastMonthActivityEntity.formatCurrency(
-            activity.dealsReceivedAmount ?? 0.0)
+            activity.dealsReceivedAmount ?? 0.0,
+          )
         : '';
     final dealsGivAmt = (activity.dealsGivenAmount ?? 0.0) > 0
         ? LastMonthActivityEntity.formatCurrency(
-            activity.dealsGivenAmount ?? 0.0)
+            activity.dealsGivenAmount ?? 0.0,
+          )
         : '';
 
     final metrics = [
@@ -26,42 +29,42 @@ class ActivityMetricGrid extends StatelessWidget {
         'title': 'P2P Meetings',
         'val': '${activity.p2pMeetings}',
         'amount': '',
-        'icon': Icons.people_outline_rounded,
+        'icon': 'p2p_meeting',
         'color': AppColor.primaryBlue,
       },
       {
         'title': 'Deals Received',
         'val': '${activity.dealsReceived}',
         'amount': dealsRecAmt,
-        'icon': Icons.arrow_downward_rounded,
+        'icon': 'business_deal',
         'color': AppColor.success,
       },
       {
         'title': 'Deals Given',
         'val': '${activity.dealsGiven}',
         'amount': dealsGivAmt,
-        'icon': Icons.arrow_upward_rounded,
+        'icon': 'business_deal',
         'color': const Color(0xFFF59E0B),
       },
       {
         'title': 'Referrals Given',
         'val': '${activity.referralsGiven}',
         'amount': '',
-        'icon': Icons.share_outlined,
+        'icon': 'referral',
         'color': const Color(0xFF8B5CF6),
       },
       {
         'title': 'Testimonials',
         'val': '${activity.testimonials}',
         'amount': '',
-        'icon': Icons.verified_outlined,
+        'icon': 'testimonial',
         'color': const Color(0xFFEC4899),
       },
       {
         'title': 'Visitors',
         'val': '${activity.visitors}',
         'amount': '',
-        'icon': Icons.how_to_reg_outlined,
+        'icon': 'register_visitor',
         'color': const Color(0xFF06B6D4),
       },
     ];
@@ -79,12 +82,12 @@ class ActivityMetricGrid extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(3.5),
+                padding: const EdgeInsets.all(1.5),
                 decoration: BoxDecoration(
                   color: iconColor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(m['icon'] as IconData, size: 12, color: iconColor),
+                child: ActivityTypeIcon(m['icon'] as String),
               ),
               const SizedBox(width: 4),
               Text(
@@ -142,8 +145,9 @@ class ActivityMetricGrid extends StatelessWidget {
       return Container(
         height: 24,
         width: 0.7,
-        color: (isDark ? AppColor.darkBorder : AppColor.lightBorder)
-            .withValues(alpha: 0.6),
+        color: (isDark ? AppColor.darkBorder : AppColor.lightBorder).withValues(
+          alpha: 0.6,
+        ),
       );
     }
 

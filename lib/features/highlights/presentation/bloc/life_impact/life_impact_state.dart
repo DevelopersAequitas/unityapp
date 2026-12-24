@@ -4,6 +4,11 @@ import '../../../domain/entities/life_impact_entity.dart';
 enum LifeImpactStatus { initial, loading, success, failure }
 
 class LifeImpactState extends Equatable {
+  static final _speedActivity = RegExp(
+    r'speed[_\s-]*(?:collaboration|networking)',
+    caseSensitive: false,
+  );
+
   final LifeImpactStatus status;
   final LifeImpactStatus actionsStatus;
   final int totalScore;
@@ -33,12 +38,10 @@ class LifeImpactState extends Equatable {
         return item.activityType == 'p2p_meeting' || item.actionKey == 'p2p_meeting';
       }
       if (selectedFilter == 'speed_collaboration' || selectedFilter == 'speed_networking') {
-        return item.activityType == 'speed_networking' ||
-            item.activityType == 'speed_collaboration' ||
-            item.actionKey == 'speed_networking' ||
-            item.actionKey == 'speed_collaboration' ||
-            item.title.toLowerCase().contains('speed networking') ||
-            item.title.toLowerCase().contains('speed networking');
+        return _speedActivity.hasMatch(item.activityType) ||
+            _speedActivity.hasMatch(item.actionKey) ||
+            _speedActivity.hasMatch(item.actionLabel) ||
+            _speedActivity.hasMatch(item.title);
       }
       if (selectedFilter == 'business_deal') {
         return item.activityType == 'business_deal' || item.actionKey == 'business_deal';

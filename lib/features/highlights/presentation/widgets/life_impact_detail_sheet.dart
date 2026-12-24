@@ -1,21 +1,16 @@
-﻿import 'dart:math' as math;
+import 'package:unity_app/core/widgets/activity_type_icon.dart';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/life_impact_entity.dart';
+import 'activity_display_text.dart';
 
 class LifeImpactDetailSheet extends StatelessWidget {
   final LifeImpactEntity item;
 
   const LifeImpactDetailSheet({super.key, required this.item});
-
-  static String _sanitize(String text) {
-    return text.replaceAll(
-      RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Networking',
-    );
-  }
 
   String _formatDate(String raw) => AppDateFormatter.formatDateTime(raw);
 
@@ -52,7 +47,7 @@ class LifeImpactDetailSheet extends StatelessWidget {
       );
     }
     if (item.activityDetails['meeting_place'] != null) {
-      final place = _sanitize(item.activityDetails['meeting_place'].toString());
+      final place = activityDisplayText(item.activityDetails['meeting_place'].toString());
       details.add(
         _DetailRow(
           label: 'Meeting Place',
@@ -115,32 +110,35 @@ class LifeImpactDetailSheet extends StatelessWidget {
             // Header row: activity type chip + score badge
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColor.primaryBlue.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: AppColor.primaryBlue.withValues(alpha: 0.2),
-                      width: 0.5,
+                ActivityTypeIcon(item.activityType),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
                     ),
-                  ),
-                  child: Text(
-                    _sanitize(
-                      item.actionLabel.isNotEmpty
-                          ? item.actionLabel
-                          : 'Life Impact',
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryBlue.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.2),
+                        width: 0.5,
+                      ),
                     ),
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColor.primaryBlue,
-                      fontSize: 11,
+                    child: Text(
+                      activityDisplayText(
+                        item.actionLabel.isNotEmpty
+                            ? item.actionLabel
+                            : 'Life Impact',
+                      ),
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColor.primaryBlue,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ),
-                const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -175,7 +173,7 @@ class LifeImpactDetailSheet extends StatelessWidget {
             const SizedBox(height: 12),
             // Title
             Text(
-              _sanitize(item.title),
+              activityDisplayText(item.title),
               style: AppTypography.titleLarge.copyWith(
                 color: primaryColor,
                 fontWeight: FontWeight.w600,
@@ -281,7 +279,7 @@ class LifeImpactDetailSheet extends StatelessWidget {
                   border: Border.all(color: borderColor, width: 0.5),
                 ),
                 child: Text(
-                  _sanitize(item.description),
+                  activityDisplayText(item.description),
                   style: AppTypography.bodyMedium.copyWith(
                     color: primaryColor,
                     fontSize: 13,

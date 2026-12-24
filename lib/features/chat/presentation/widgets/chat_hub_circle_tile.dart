@@ -1,3 +1,4 @@
+import '../../../circles/presentation/widgets/circle_icon_helper.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -19,6 +20,11 @@ class ChatHubCircleTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final category = CircleIconHelper.getCategoryConfig(
+      circle.category ?? circle.name,
+      circle.circleKey ?? circle.slug,
+    );
+    final icon = category.buildIcon(size: 28, color: category.tintColor);
     return InkWell(
       onTap: onOpenChat,
       child: Padding(
@@ -35,29 +41,20 @@ class ChatHubCircleTile extends StatelessWidget {
                   color: AppColor.primaryBlue.withValues(alpha: 0.25),
                 ),
               ),
-              child: circle.logoUrl != null && circle.logoUrl!.trim().isNotEmpty
+              child: category.assetPath != null
+                  ? Center(child: icon)
+                  : circle.logoUrl != null && circle.logoUrl!.trim().isNotEmpty
                   ? ClipOval(
                       child: Image.network(
                         circle.logoUrl!,
                         width: 48,
                         height: 48,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => const Center(
-                          child: Icon(
-                            Icons.groups_rounded,
-                            color: AppColor.primaryBlue,
-                            size: 24,
-                          ),
-                        ),
+                        errorBuilder: (context, error, stackTrace) =>
+                            Center(child: icon),
                       ),
                     )
-                  : const Center(
-                      child: Icon(
-                        Icons.groups_rounded,
-                        color: AppColor.primaryBlue,
-                        size: 24,
-                      ),
-                    ),
+                  : Center(child: icon),
             ),
             const SizedBox(width: 12),
             Expanded(

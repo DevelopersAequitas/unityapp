@@ -18,20 +18,31 @@ class PaywallBrandHeader extends StatelessWidget {
         : AppColor.lightTextSecondary;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 60,
             height: 60,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(3),
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               gradient: AppColor.brandGradient,
             ),
-            child: const CustomPaint(painter: _PaywallCrown()),
+            child: ClipOval(
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.all(6),
+                child: Image.asset(
+                  'assets/logo/peers_global_logo.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 8),
           Text(
             'Peers Global Pro',
             textAlign: TextAlign.center,
@@ -368,35 +379,6 @@ class _Pill extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PaywallCrown extends CustomPainter {
-  const _PaywallCrown();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 40, size.height / 40);
-    final paint = Paint()..color = Colors.white;
-    canvas.drawPath(
-      Path()
-        ..moveTo(3, 14)
-        ..cubicTo(12, 23, 14, 21, 20, 5)
-        ..cubicTo(26, 21, 28, 23, 37, 14)
-        ..lineTo(32, 31)
-        ..quadraticBezierTo(20, 27, 8, 31)
-        ..close(),
-      paint,
-    );
-    for (final point in const [Offset(3, 14), Offset(20, 5), Offset(37, 14)]) {
-      canvas.drawCircle(point, 2.5, paint);
-    }
-    canvas.drawOval(const Rect.fromLTWH(8, 32, 24, 4), paint);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_PaywallCrown oldDelegate) => false;
 }
 
 /// Sticky bottom bar: shows the amount payable for the selected plan and

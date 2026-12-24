@@ -1,12 +1,31 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/activity_type_icon.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/coin_wallet_entity.dart';
+import 'activity_display_text.dart';
 
 class CoinTransactionTile extends StatelessWidget {
   final CoinTransactionEntity transaction;
 
   const CoinTransactionTile({super.key, required this.transaction});
+
+  String get _iconType {
+    for (final value in [transaction.activityType, transaction.title]) {
+      final key = value.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');
+      if (key.startsWith('p2p')) return 'p2p_meeting';
+      if (key.contains('business_deal')) return 'business_deal';
+      if (key.contains('speed_networking') ||
+          key.contains('speed_collaboration')) {
+        return 'speed_networking';
+      }
+      if (key.contains('testimonial')) return 'testimonial';
+      if (key.contains('referral')) return 'referral';
+      if (key.contains('visitor')) return 'register_visitor';
+      if (key.contains('life_impact')) return 'life_impact';
+    }
+    return 'coins_stack';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,13 +54,7 @@ class CoinTransactionTile extends StatelessWidget {
                   : AppColor.error.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(7),
             ),
-            child: Center(
-              child: Icon(
-                isEarned ? Icons.add_circle_outline_rounded : Icons.remove_circle_outline_rounded,
-                size: 16,
-                color: isEarned ? AppColor.success : AppColor.error,
-              ),
-            ),
+            child: ActivityTypeIcon(_iconType, size: 28),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -50,7 +63,7 @@ class CoinTransactionTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  transaction.title,
+                  activityDisplayText(transaction.title),
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -62,7 +75,7 @@ class CoinTransactionTile extends StatelessWidget {
                 if (transaction.description.isNotEmpty) ...[
                   const SizedBox(height: 1.5),
                   Text(
-                    transaction.description,
+                    activityDisplayText(transaction.description),
                     style: TextStyle(
                       fontSize: 10.5,
                       color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,

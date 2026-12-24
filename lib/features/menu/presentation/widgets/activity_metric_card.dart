@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/feature_svg_icon.dart';
 
 class ActivityMetricCard extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
   final Color color;
+  final String? svgAssetName;
 
   const ActivityMetricCard({
     super.key,
@@ -14,6 +16,7 @@ class ActivityMetricCard extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.color,
+    this.svgAssetName,
   });
 
   @override
@@ -35,7 +38,9 @@ class ActivityMetricCard extends StatelessWidget {
               color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: svgAssetName == null
+                ? Icon(icon, color: color, size: 20)
+                : FeatureSvgIcon(assetName: svgAssetName!),
           ),
           const SizedBox(height: 12),
           Text(

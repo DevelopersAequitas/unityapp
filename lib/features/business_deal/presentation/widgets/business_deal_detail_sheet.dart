@@ -1,3 +1,4 @@
+import 'package:unity_app/core/widgets/activity_type_icon.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -187,12 +188,16 @@ class BusinessDealDetailSheet extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  dateStr,
-                  style: const TextStyle(
-                    color: AppColor.lightTextTertiary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
+                const ActivityTypeIcon('business_deal'),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    dateStr,
+                    style: const TextStyle(
+                      color: AppColor.lightTextTertiary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ),
                 IconButton(
