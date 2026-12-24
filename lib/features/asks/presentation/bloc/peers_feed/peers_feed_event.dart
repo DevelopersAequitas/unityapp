@@ -9,15 +9,17 @@ abstract class PeersFeedEvent extends Equatable {
 
 class PeersFeedFetchRequested extends PeersFeedEvent {
   final String? scope;
+  final String? selectedFilter;
   final bool isRefresh;
 
   const PeersFeedFetchRequested({
     this.scope,
+    this.selectedFilter,
     this.isRefresh = false,
   });
 
   @override
-  List<Object?> get props => [scope, isRefresh];
+  List<Object?> get props => [scope, selectedFilter, isRefresh];
 }
 
 class PeersFeedCongratulateRequested extends PeersFeedEvent {

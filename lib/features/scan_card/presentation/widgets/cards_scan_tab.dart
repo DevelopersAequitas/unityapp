@@ -16,7 +16,10 @@ class CardsScanTab extends StatelessWidget {
     return ListenableBuilder(
       listenable: tabs,
       builder: (context, _) => tabs.index == 0
-          ? SmartConnectBody(initial: mode, onSaved: onSaved)
+          ? SafeArea(
+              top: false,
+              child: SmartConnectBody(initial: mode, onSaved: onSaved),
+            )
           : const SizedBox.shrink(),
     );
   }

@@ -7,6 +7,7 @@ class PeersFeedState extends Equatable {
   final PeersFeedStatus status;
   final List<AskItemEntity> items;
   final String selectedScope; // 'for_you', 'circle', 'city', 'all'
+  final String selectedFilter; // Visible filter pill, independent of API scope.
   final Set<String> congratulatedIds;
   final Set<String> savedIds;
   final String? errorMessage;
@@ -15,6 +16,7 @@ class PeersFeedState extends Equatable {
     this.status = PeersFeedStatus.initial,
     this.items = const [],
     this.selectedScope = 'for_you',
+    this.selectedFilter = 'all',
     this.congratulatedIds = const {},
     this.savedIds = const {},
     this.errorMessage,
@@ -24,6 +26,7 @@ class PeersFeedState extends Equatable {
     PeersFeedStatus? status,
     List<AskItemEntity>? items,
     String? selectedScope,
+    String? selectedFilter,
     Set<String>? congratulatedIds,
     Set<String>? savedIds,
     String? errorMessage,
@@ -32,6 +35,7 @@ class PeersFeedState extends Equatable {
       status: status ?? this.status,
       items: items ?? this.items,
       selectedScope: selectedScope ?? this.selectedScope,
+      selectedFilter: selectedFilter ?? this.selectedFilter,
       congratulatedIds: congratulatedIds ?? this.congratulatedIds,
       savedIds: savedIds ?? this.savedIds,
       errorMessage: errorMessage ?? this.errorMessage,
@@ -43,6 +47,7 @@ class PeersFeedState extends Equatable {
         status,
         items,
         selectedScope,
+        selectedFilter,
         congratulatedIds,
         savedIds,
         errorMessage,

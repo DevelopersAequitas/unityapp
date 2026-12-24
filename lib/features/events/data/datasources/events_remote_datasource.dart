@@ -702,13 +702,76 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
       } else if (data is List) {
         items = data;
       }
-      return items
-          .whereType<Map<String, dynamic>>()
-          .map((e) => EventRegistrationModel.fromJson(e))
-          .toList();
+      final rows = items.whereType<Map<String, dynamic>>().toList();
+      final unresolvedIds = <String>{};
+      for (final row in rows) {
+        final event = row['event'];
+        final eventMap = event is Map<String, dynamic> ? event : null;
+        final typeProvided = [row, eventMap].whereType<Map<String, dynamic>>().any(
+          (source) => source.containsKey('event_type') ||
+              source.containsKey('event_category') ||
+              source.containsKey('is_speed_networking'),
+        );
+        final eventId = (row['event_id'] ?? eventMap?['id'])?.toString();
+        if (!typeProvided && eventId != null && eventId.isNotEmpty) {
+          unresolvedIds.add(eventId);
+        }
+      }
+      final speedIds = unresolvedIds.isEmpty
+          ? <String>{}
+          : await _findSpeedNetworkingEventIds(unresolvedIds);
+      return rows.map((row) {
+        final nestedEvent = row['event'];
+        final eventId = (row['event_id'] ??
+                (nestedEvent is Map ? nestedEvent['id'] : null))
+            ?.toString();
+        if (speedIds.contains(eventId)) {
+          return EventRegistrationModel.fromJson({
+            ...row,
+            'is_speed_networking': true,
+          });
+        }
+        return EventRegistrationModel.fromJson(row);
+      }).toList();
     } catch (_) {
       return [];
     }
+  }
+
+  Future<Set<String>> _findSpeedNetworkingEventIds(Set<String> ids) async {
+    final matches = <String>{};
+    try {
+      final response = await dioClient.dio
+          .get(ApiEndpoints.eventsAll)
+          .timeout(const Duration(seconds: 4));
+      final payload = response.data;
+      final data = payload is Map ? payload['data'] : payload;
+      final groups = <List<dynamic>>[];
+      if (data is Map) {
+        for (final value in data.values) {
+          if (value is List) groups.add(value);
+        }
+      } else if (data is List) {
+        groups.add(data);
+      }
+      for (final group in groups) {
+        for (final rawEvent in group) {
+          if (rawEvent is! Map) continue;
+          final event = Map<String, dynamic>.from(rawEvent);
+          final nested = event['event'];
+          final id = (event['event_id'] ?? event['id'] ??
+                  (nested is Map ? nested['id'] : null))
+              ?.toString();
+          if (id != null && ids.contains(id) && EventModel.fromJson(event).isSpeedNetworking) {
+            matches.add(id);
+          }
+        }
+      }
+    } catch (error) {
+      // Keep existing registration and pass behavior if the optional lookup fails.
+      debugPrint('[My Events] Could not resolve event type: ${error.runtimeType}');
+    }
+    return matches;
   }
 
   @override

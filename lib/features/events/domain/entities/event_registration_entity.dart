@@ -5,6 +5,8 @@ class EventRegistrationEntity extends Equatable {
   final String? eventId;
   final String? occurrenceId;
   final String? eventTitle;
+  final bool isSpeedNetworking;
+  final String? eventStatus;
   final DateTime? startAt;
   final DateTime? endAt;
   final String? location;
@@ -38,6 +40,8 @@ class EventRegistrationEntity extends Equatable {
     this.eventId,
     this.occurrenceId,
     this.eventTitle,
+    this.isSpeedNetworking = false,
+    this.eventStatus,
     this.startAt,
     this.endAt,
     this.location,
@@ -72,6 +76,8 @@ class EventRegistrationEntity extends Equatable {
     String? eventId,
     String? occurrenceId,
     String? eventTitle,
+    bool? isSpeedNetworking,
+    String? eventStatus,
     DateTime? startAt,
     DateTime? endAt,
     String? location,
@@ -105,6 +111,8 @@ class EventRegistrationEntity extends Equatable {
       eventId: eventId ?? this.eventId,
       occurrenceId: occurrenceId ?? this.occurrenceId,
       eventTitle: eventTitle ?? this.eventTitle,
+      isSpeedNetworking: isSpeedNetworking ?? this.isSpeedNetworking,
+      eventStatus: eventStatus ?? this.eventStatus,
       startAt: startAt ?? this.startAt,
       endAt: endAt ?? this.endAt,
       location: location ?? this.location,
@@ -186,6 +194,8 @@ class EventRegistrationEntity extends Equatable {
         eventId,
         occurrenceId,
         eventTitle,
+        isSpeedNetworking,
+        eventStatus,
         startAt,
         status,
         paymentRequired,

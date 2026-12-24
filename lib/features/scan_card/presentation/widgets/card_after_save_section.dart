@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../activity_planner/presentation/utils/planner_palette.dart';
 import '../../../activity_planner/presentation/widgets/editor/planner_section_card.dart';
@@ -44,10 +45,16 @@ class CardAfterSaveSection extends StatelessWidget {
                     label: Text(
                       option.label,
                       style: AppTypography.bodyLarge.copyWith(
-                        color: option == selected ? p.accent : p.textPrimary,
+                        color: option == selected ? AppColor.white : p.textPrimary,
                       ),
                     ),
                     selected: option == selected,
+                    selectedColor: p.accent,
+                    checkmarkColor: AppColor.white,
+                    backgroundColor: p.surface,
+                    side: BorderSide(
+                      color: option == selected ? p.accent : p.border,
+                    ),
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     onSelected: (_) => followUp.value = option,
                   ),

@@ -10,10 +10,6 @@ import '../screens/card_editor_screen.dart';
 class CardFlow {
   const CardFlow._();
 
-  /// Connect with People is the first tab of the Cards screen.
-  static void scan(BuildContext context) =>
-      DefaultTabController.of(context).animateTo(0);
-
   /// A card typed in by hand, from someone the member met.
   static Future<void> addContact(BuildContext context) async {
     final saved = context.read<SavedCardsCubit>();

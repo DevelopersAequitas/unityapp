@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
@@ -68,7 +69,11 @@ class CardPhotoCropper {
     required Size preview,
   }) async {
     try {
-      return await compute(_cropFile, _Job(path, frame, pane, preview));
+      final job = _Job(path, frame, pane, preview);
+      // Flutter's native decoder applies EXIF orientation during decoding.
+      // Keep the original decoder as a fallback for unsupported images.
+      final pixels = await _decodePhoto(path);
+      return await compute(_cropFile, (job, pixels));
     } catch (_) {
       return path;
     }
@@ -84,12 +89,42 @@ class _Job {
   const _Job(this.path, this.frame, this.pane, this.preview);
 }
 
-/// Runs off the main thread: decoding a photo is slow.
-Future<String> _cropFile(_Job job) async {
-  final decoded = img.decodeImage(await File(job.path).readAsBytes());
-  if (decoded == null) return job.path;
-  // Apply the camera's rotation first, so the photo is upright.
-  final photo = img.bakeOrientation(decoded);
+typedef _Pixels = ({int width, int height, ByteData data});
+
+Future<_Pixels?> _decodePhoto(String path) async {
+  Codec? codec;
+  Image? image;
+  try {
+    codec = await instantiateImageCodec(await File(path).readAsBytes());
+    image = (await codec.getNextFrame()).image;
+    final data = await image.toByteData(format: ImageByteFormat.rawRgba);
+    if (data == null) return null;
+    return (width: image.width, height: image.height, data: data);
+  } catch (_) {
+    return null;
+  } finally {
+    image?.dispose();
+    codec?.dispose();
+  }
+}
+
+/// Keep cropping and JPEG encoding off the UI thread.
+Future<String> _cropFile((_Job, _Pixels?) input) async {
+  final (job, pixels) = input;
+  final img.Image photo;
+  if (pixels == null) {
+    final decoded = img.decodeImage(await File(job.path).readAsBytes());
+    if (decoded == null) return job.path;
+    photo = img.bakeOrientation(decoded);
+  } else {
+    photo = img.Image.fromBytes(
+      width: pixels.width,
+      height: pixels.height,
+      bytes: pixels.data.buffer,
+      bytesOffset: pixels.data.offsetInBytes,
+      numChannels: 4,
+    );
+  }
   final f = CardPhotoCropper.fractions(
     frame: job.frame,
     pane: job.pane,

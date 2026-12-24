@@ -910,6 +910,10 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
+    final displayValue = value == null || !items.contains(value)
+        ? null
+        : value[0].toUpperCase() + value.substring(1);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -921,32 +925,95 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: AppColor.white,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            border: Border.all(color: AppColor.borderSubtle),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              isExpanded: true,
-              value: items.contains(value) ? value : null,
-              hint: Text(
-                'Select',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColor.textTertiary,
+        InkWell(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          onTap: () async {
+            final selected = await showModalBottomSheet<String>(
+              context: context,
+              useSafeArea: true,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              builder: (sheetContext) => SafeArea(
+                top: false,
+                minimum: EdgeInsets.only(
+                  bottom: MediaQuery.viewPaddingOf(sheetContext).bottom,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColor.borderSubtle,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Select $label',
+                        style: AppTypography.titleSmall.copyWith(
+                          color: AppColor.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final item in items)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            item[0].toUpperCase() + item.substring(1),
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColor.textPrimary,
+                            ),
+                          ),
+                          trailing: item == value
+                              ? const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: AppColor.primaryBlue,
+                                )
+                              : null,
+                          onTap: () => Navigator.of(sheetContext).pop(item),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              items: items
-                  .map(
-                    (e) => DropdownMenuItem(
-                      value: e,
-                      child: Text(e[0].toUpperCase() + e.substring(1), style: AppTypography.bodySmall),
+            );
+            if (!mounted || selected == null) return;
+            onChanged(selected);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: AppColor.white,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              border: Border.all(color: AppColor.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    displayValue ?? 'Select',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: displayValue == null
+                          ? AppColor.textTertiary
+                          : AppColor.textPrimary,
                     ),
-                  )
-                  .toList(),
-              onChanged: onChanged,
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_drop_down_rounded,
+                  size: 22,
+                  color: AppColor.textTertiary,
+                ),
+              ],
             ),
           ),
         ),

@@ -24,12 +24,13 @@ class CardScanFlow {
     BuildContext context,
     String? path,
     ScannedCard scanned,
-  ) {
-    return Navigator.pushNamed<CardReviewResult>(
+  ) async {
+    final result = await Navigator.pushNamed<Object?>(
       context,
       AppRoutes.scanCardReview,
       arguments: CardReviewArgs(imagePath: path, scanned: scanned),
     );
+    return result as CardReviewResult?;
   }
 
   /// Another scan or a retake stays here. With [onSaved], the scanner is in a

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -21,6 +23,32 @@ class MyEventsScreen extends StatefulWidget {
 }
 
 class _MyEventsScreenState extends State<MyEventsScreen> with WidgetsBindingObserver {
+  Timer? _actionTimer;
+
+  void _scheduleActionUpdate(MyEventsState state) {
+    _actionTimer?.cancel();
+    final now = DateTime.now();
+    DateTime? nextChange;
+    for (final item in state.allItems) {
+      if (!item.isSpeedNetworking || !item.isConfirmed) continue;
+      for (final time in [item.startAt, item.endAt]) {
+        if (time != null && time.isAfter(now) &&
+            (nextChange == null || time.isBefore(nextChange))) {
+          nextChange = time;
+        }
+      }
+    }
+    if (nextChange == null) return;
+    _actionTimer = Timer(
+      nextChange.difference(now) + const Duration(milliseconds: 50),
+      () {
+        if (!mounted) return;
+        setState(() {});
+        _scheduleActionUpdate(context.read<MyEventsBloc>().state);
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +58,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> with WidgetsBindingObse
 
   @override
   void dispose() {
+    _actionTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -90,7 +119,8 @@ class _MyEventsScreenState extends State<MyEventsScreen> with WidgetsBindingObse
           showNotifications: false,
           showProfile: false,
         ),
-        body: BlocBuilder<MyEventsBloc, MyEventsState>(
+        body: BlocConsumer<MyEventsBloc, MyEventsState>(
+          listener: (_, state) => _scheduleActionUpdate(state),
           builder: (context, state) {
             final items = state.filteredItems;
 
@@ -174,14 +204,25 @@ class _MyEventsScreenState extends State<MyEventsScreen> with WidgetsBindingObse
                       (item) => MyEventCardItem(
                         item: item,
                         onTap: () {},
-                        onViewQr: () {
+                        onAction: (action) {
                           if (item.isPendingPayment) {
                             _handlePayment(item.checkoutUrl ?? item.paymentUrl);
-                          } else {
+                          } else if (action == MyEventAction.history) {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.speedNetworkingHistory,
+                            );
+                          } else if (action == MyEventAction.pass) {
                             Navigator.pushNamed(
                               context,
                               AppRoutes.eventQrTicket,
                               arguments: item,
+                            );
+                          } else {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.speedNetworkingEventDetails,
+                              arguments: item.eventId,
                             );
                           }
                         },

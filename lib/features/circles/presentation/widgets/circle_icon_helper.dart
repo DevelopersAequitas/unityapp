@@ -98,7 +98,9 @@ class CircleIconHelper {
     if (lower.contains('health') ||
         lower.contains('wellness') ||
         lower.contains('life sci') ||
-        lower.contains('med')) {
+        lower.contains('medical') ||
+        lower.contains('medicine') ||
+        lower.contains('med-tech')) {
       return const CircleIconConfig(
         icon: Icons.spa_outlined,
         assetPath:
