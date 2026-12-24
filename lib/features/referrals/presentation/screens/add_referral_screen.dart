@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/paywall_gate_helper.dart';
@@ -86,6 +87,9 @@ class _AddReferralViewState extends State<_AddReferralView> {
       context,
       title: 'Select Peer for Referral',
       actionName: 'give a referral to',
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'referral',
+      ),
     );
     if (selected != null && context.mounted) {
       context.read<AddReferralBloc>().add(AddReferralPeerSelected(selected));

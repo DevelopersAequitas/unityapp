@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -106,6 +107,9 @@ class _AddBusinessDealViewState extends State<_AddBusinessDealView> {
       context,
       title: 'Select Peer for Deal',
       actionName: 'record a business deal with',
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'business_deal',
+      ),
     );
     if (selected != null && context.mounted) {
       context.read<AddBusinessDealBloc>().add(

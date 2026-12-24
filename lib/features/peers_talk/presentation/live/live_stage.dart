@@ -11,6 +11,9 @@ class _LiveStage extends StatefulWidget {
 class _LiveStageState extends State<_LiveStage> {
   TalkSession get t => widget.talk;
   late final String session;
+
+  /// The discussion of the stage opened last.
+  static String? openSession;
   bool busy = false;
   @override
   void initState() {

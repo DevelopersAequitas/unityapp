@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/widgets/app_common_bar.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -70,6 +71,9 @@ class _ChatHubScreenState extends State<ChatHubScreen>
     final peer = await CommonPeerSelectorSheet.show(
       context,
       title: 'Start Direct Chat',
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'chat',
+      ),
     );
     if (!mounted || peer == null) return;
     await Navigator.pushNamed(

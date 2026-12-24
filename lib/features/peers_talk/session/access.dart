@@ -1,5 +1,9 @@
 part of '../talk_session.dart';
 
+/// The message of [TalkApi] when the phone is offline.
+const _connectionError = 'Your connection dropped. Try again.';
+const _refreshError = 'We couldn’t refresh this GD. Trying again…';
+
 extension TalkAccess on TalkSession {
   Future<void> _recover() async {
     if (_recovering || _grant == null) return;
@@ -36,9 +40,7 @@ extension TalkAccess on TalkSession {
       stop(e.message);
       return;
     }
-    error = e is TalkError
-        ? e.message
-        : 'We couldn’t refresh this GD. Trying again…';
+    error = e is TalkError ? e.message : _refreshError;
     emit();
   }
 

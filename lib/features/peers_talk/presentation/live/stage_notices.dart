@@ -24,6 +24,7 @@ extension _StageNotices on _LiveStageState {
         ],
       ),
     ),
+    if (t.status != 'Connected') connectionNotice(context),
     if (!t.globalRoom && t.handApproved && t.canSpeak)
       Card(
         color: AppColor.success.withValues(alpha: .12),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -92,7 +93,12 @@ class _AddTestimonialViewState extends State<_AddTestimonialView> {
   }
 
   Future<void> _openPeerSelector(BuildContext context) async {
-    final selected = await PeerSelectorSheet.show(context);
+    final selected = await PeerSelectorSheet.show(
+      context,
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'testimonial',
+      ),
+    );
     if (selected != null && context.mounted) {
       context.read<AddTestimonialBloc>().add(
             AddTestimonialPeerSelected(selected),

@@ -5,17 +5,11 @@ class _Avatar extends StatelessWidget {
   final double radius;
   final Json user;
   @override
-  Widget build(BuildContext context) {
-    final url = Uri.tryParse(user['profile_photo_url']?.toString() ?? '');
-    final name = user['display_name']?.toString().trim() ?? '';
-    return CircleAvatar(
-      radius: radius,
-      foregroundImage: url?.scheme == 'https'
-          ? NetworkImage(url.toString())
-          : null,
-      child: Text(name.isEmpty ? '?' : name.characters.first),
-    );
-  }
+  Widget build(BuildContext context) => PeerAvatar(
+    name: user['display_name']?.toString() ?? '',
+    photoUrl: user['profile_photo_url']?.toString(),
+    radius: radius,
+  );
 }
 
 class _RoomCountdown extends StatefulWidget {

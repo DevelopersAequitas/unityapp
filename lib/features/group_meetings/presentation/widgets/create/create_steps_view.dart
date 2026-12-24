@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/widgets/activity_limit_note.dart';
 import '../../../../../core/widgets/offline_prompt_dialog.dart';
 import '../../../../../core/widgets/responsive_container.dart';
 import '../../../domain/entities/group_meeting_config.dart';
@@ -65,6 +66,11 @@ class CreateStepsView extends StatelessWidget {
     return Column(
       children: [
         CreateProgressHeader(step: state.step),
+        if (state.step.isFirst)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: ActivityLimitNote('group_meeting.create'),
+          ),
         Expanded(
           child: AbsorbPointer(
             absorbing: state.isSending,

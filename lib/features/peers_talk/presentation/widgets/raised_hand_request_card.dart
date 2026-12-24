@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../domain/entities/raised_hand_entity.dart';
+import 'peer_avatar.dart';
 
 class RaisedHandRequestCard extends StatelessWidget {
   const RaisedHandRequestCard({
@@ -24,15 +25,7 @@ class RaisedHandRequestCard extends StatelessWidget {
       color: scheme.surfaceContainerHighest,
       child: ListTile(
         dense: true,
-        leading: CircleAvatar(
-          radius: 24,
-          backgroundImage: hand.photoUrl == null
-              ? null
-              : NetworkImage(hand.photoUrl!),
-          child: hand.photoUrl == null
-              ? Text(hand.displayName.characters.first.toUpperCase())
-              : null,
-        ),
+        leading: PeerAvatar(name: hand.displayName, photoUrl: hand.photoUrl),
         contentPadding: const EdgeInsets.only(left: 12, right: 4),
         title: Text('${hand.displayName} wants to speak'),
         trailing: Row(

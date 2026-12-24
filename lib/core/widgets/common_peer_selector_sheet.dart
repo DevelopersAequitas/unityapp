@@ -89,6 +89,7 @@ class CommonPeerSelectorSheet extends StatefulWidget {
     String title = 'Select Peers',
     bool requirePro = true,
     String? actionName,
+    String? customRestrictionMessage,
   }) {
     return showModalBottomSheet<List<PeerEntity>>(
       context: context,
@@ -100,6 +101,7 @@ class CommonPeerSelectorSheet extends StatefulWidget {
         title: title,
         requirePro: requirePro,
         actionName: actionName,
+        customRestrictionMessage: customRestrictionMessage,
         onSelect: (_) {},
         maxSelection: maxSelection,
         selectedPeers: selectedPeers,

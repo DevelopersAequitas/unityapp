@@ -2,6 +2,7 @@ import '../../features/peers_talk/data/datasources/discussion_chat_data_source.d
 import '../../features/peers_talk/data/datasources/discussion_rooms_data_source.dart';
 import '../../features/peers_talk/data/datasources/live_invites_data_source.dart';
 import '../../features/peers_talk/data/repositories_impl/discussion_chat_repository_impl.dart';
+import '../../features/peers_talk/data/repositories_impl/discussion_highlights_repository_impl.dart';
 import '../../features/peers_talk/data/repositories_impl/discussion_peers_repository_impl.dart';
 import '../../features/peers_talk/data/repositories_impl/discussion_rooms_repository_impl.dart';
 import '../../features/peers_talk/data/repositories_impl/discussion_session_repository_impl.dart';
@@ -11,6 +12,7 @@ import '../../features/peers_talk/domain/usecases/create_discussion_use_case.dar
 import '../../features/peers_talk/domain/usecases/enter_discussion_use_case.dart';
 import '../../features/peers_talk/domain/usecases/get_active_discussion_use_case.dart';
 import '../../features/peers_talk/domain/usecases/get_chat_messages_use_case.dart';
+import '../../features/peers_talk/domain/usecases/get_discussion_highlights_use_case.dart';
 import '../../features/peers_talk/domain/usecases/get_discussion_industries_use_case.dart';
 import '../../features/peers_talk/domain/usecases/get_discussion_room_use_case.dart';
 import '../../features/peers_talk/domain/usecases/get_discussion_rooms_use_case.dart';
@@ -31,6 +33,7 @@ import '../../features/peers_talk/presentation/bloc/discussion_action_bloc.dart'
 import '../../features/peers_talk/presentation/bloc/discussion_chat_bloc.dart';
 import '../../features/peers_talk/presentation/bloc/discussion_creation_bloc.dart';
 import '../../features/peers_talk/presentation/bloc/discussion_form_bloc.dart';
+import '../../features/peers_talk/presentation/bloc/discussion_highlight_cubit.dart';
 import '../../features/peers_talk/presentation/bloc/discussion_rooms_bloc.dart';
 import '../../features/peers_talk/presentation/bloc/discussion_rooms_blocs.dart';
 import '../../features/peers_talk/presentation/bloc/invite_peers_bloc.dart';
@@ -84,9 +87,30 @@ DiscussionRoomsBlocs createDiscussionRoomsBlocs(
   );
 }
 
+/// For the card on Home.
+DiscussionHighlightCubit createDiscussionHighlightCubit(TalkSession session) {
+  final dataSource = DiscussionRoomsDataSource(session);
+  final rooms = DiscussionRoomsRepositoryImpl(dataSource);
+  final live = DiscussionSessionRepositoryImpl(session, dataSource);
+  return DiscussionHighlightCubit(
+    getHighlights: GetDiscussionHighlightsUseCase(
+      DiscussionHighlightsRepositoryImpl(session, dataSource),
+    ),
+    getActive: GetActiveDiscussionUseCase(live),
+    getRoom: GetDiscussionRoomUseCase(rooms),
+    enter: EnterDiscussionUseCase(live),
+    minimize: MinimizeDiscussionUseCase(live),
+    setReminder: SetDiscussionReminderUseCase(rooms),
+  );
+}
+
 SearchDiscussionPeersUseCase _searchPeers(TalkSession session) =>
     SearchDiscussionPeersUseCase(
-      DiscussionPeersRepositoryImpl(session.peerSearch),
+      DiscussionPeersRepositoryImpl(
+        session.peerSearch,
+        canInvite: () => session.canInvite,
+        canInviteFreePeers: () => session.canInviteFreePeers,
+      ),
     );
 
 /// For the Add Peers sheet in a live discussion.

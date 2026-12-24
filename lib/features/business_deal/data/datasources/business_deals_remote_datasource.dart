@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../domain/entities/create_business_deal_params.dart';
 import '../models/business_deal_leaderboard_model.dart';
 import '../models/business_deal_model.dart';
@@ -194,9 +195,9 @@ class BusinessDealsRemoteDataSourceImpl
     } on DioException catch (e) {
       final resData = e.response?.data;
       if (resData is Map<String, dynamic>) {
+        ActivityLimitException.throwIfLimited(resData);
         if (resData['requires_pro'] == true ||
-            resData['error_code'] == 'PRO_MEMBERSHIP_REQUIRED' ||
-            e.response?.statusCode == 403) {
+            resData['error_code'] == 'PRO_MEMBERSHIP_REQUIRED') {
           throw ProMembershipRequiredException(
             resData['message']?.toString() ??
                 'Pro membership required to record business deals.',

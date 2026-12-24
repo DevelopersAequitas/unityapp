@@ -18,8 +18,11 @@ class DiscussionRoomEntity extends Equatable {
     this.hasReminder = false,
     this.allowedActions = const {},
     this.host,
+    this.peopleCount = 0,
   });
 
+  /// How many are in the live discussion.
+  final int peopleCount;
   final String id, name, topic, scope, status, sessionId;
   final bool isGlobal, hasEndTime, allowChat, allowRaisedHands, hasReminder;
   final DateTime? startsAt;
@@ -30,6 +33,12 @@ class DiscussionRoomEntity extends Equatable {
 
   String get title => isGlobal ? 'Open Mic' : name;
   bool get isLive => status == 'live';
+
+  /// Open Mic can also be opened by joining it.
+  bool get isOpen => isLive || isGlobal && can('start');
+
+  /// Joining has to start it first.
+  bool get needsStart => isGlobal && (!isLive || sessionId.isEmpty);
   bool get isClosed =>
       const {'ended', 'cancelled', 'canceled'}.contains(status.toLowerCase());
   bool can(String action) => allowedActions.contains(action);
@@ -52,6 +61,7 @@ class DiscussionRoomEntity extends Equatable {
     hasReminder,
     allowedActions,
     host,
+    peopleCount,
   ];
 }
 

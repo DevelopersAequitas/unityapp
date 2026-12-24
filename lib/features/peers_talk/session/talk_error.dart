@@ -45,7 +45,8 @@ String _failureMessage(int status, String code, String backendMessage) =>
     switch (status) {
       401 => 'Your login expired. Please sign in again.',
       403 =>
-        code == 'ROOM_FORBIDDEN' && backendMessage.isNotEmpty
+        (code == 'ROOM_FORBIDDEN' || code.startsWith('ACTIVITY_')) &&
+                backendMessage.isNotEmpty
             ? backendMessage
             : 'You no longer have permission for this action.',
       404 => 'This GD isn’t available.',

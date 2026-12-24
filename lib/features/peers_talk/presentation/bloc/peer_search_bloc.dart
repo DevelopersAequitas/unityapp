@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/discussion_failure.dart';
 import '../../../peers/domain/entities/peer_entity.dart';
 import '../../domain/usecases/search_discussion_peers_use_case.dart';
 import 'peer_search_event.dart';
@@ -52,6 +53,15 @@ class PeerSearchBloc extends Bloc<PeerSearchEvent, PeerSearchState> {
       final results = await _searchPeers(query);
       if (generation != _generation) return;
       emit(next(PeerSearchStatus.success, results));
+    } on DiscussionFailure catch (failure) {
+      if (generation != _generation) return;
+      emit(
+        PeerSearchState(
+          status: PeerSearchStatus.success,
+          query: query,
+          notice: failure.message,
+        ),
+      );
     } catch (_) {
       if (generation != _generation) return;
       emit(next(PeerSearchStatus.error, state.results));

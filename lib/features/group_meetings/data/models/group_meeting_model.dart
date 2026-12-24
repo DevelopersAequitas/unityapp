@@ -15,6 +15,8 @@ class GroupMeetingModel {
     return GroupMeetingConfig(
       canCreate: data['can_create'] != false,
       createMessage: _text(data['create_message']),
+      upgradeRequired: data['upgrade_required'] == true,
+      canInviteFreePeers: data['can_invite_free_peers'] != false,
       minGuests: _int(data['min_guests'], defaults.minGuests),
       maxGuests: _int(data['max_guests'], defaults.maxGuests),
       maxTimes: _int(data['max_times'], defaults.maxTimes),

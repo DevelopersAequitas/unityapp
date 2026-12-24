@@ -25,7 +25,8 @@ extension TalkSync on TalkSession {
       final me = data['my_participant'];
       final version = data['snapshot_version'];
       if (version is int) {
-        if (version < _version) return;
+        // The first list of Peers always counts, or the room would never load.
+        if (version < _version && peopleLoaded) return;
         _version = version;
       }
       final wasRaised = raised;
@@ -84,10 +85,8 @@ extension TalkSync on TalkSession {
       if (!valid(epoch)) return;
       listeners = rows(people['listeners']);
       lastPage = people['pagination']?['last_page'] as int? ?? 1;
-      if (error.startsWith('Unable to refresh') ||
-          error.startsWith('Connection interrupted')) {
-        error = '';
-      }
+      peopleLoaded = true;
+      if (error == _refreshError || error == _connectionError) error = '';
     } catch (e) {
       if (valid(epoch)) _failure(e);
     } finally {

@@ -22,6 +22,8 @@ import '../../../events/domain/entities/event_entity.dart';
 import '../../../events/presentation/bloc/events_bloc.dart';
 import '../../../events/presentation/bloc/events_state.dart';
 import '../../../events/presentation/widgets/speed_networking_banner_card.dart';
+import '../widgets/connect/home_connect.dart';
+import '../widgets/connect/home_connect_section.dart';
 import '../widgets/home_add_widget_card.dart';
 import '../widgets/home_tools_section.dart';
 import '../../../highlights/presentation/bloc/highlights_bloc.dart';
@@ -104,6 +106,9 @@ class _HomeScreenState extends State<HomeScreen>
       GlobalKey<ShortsScreenState>();
   final GlobalKey<SpeedNetworkingBannerCardState> _speedNetworkingKey =
       GlobalKey<SpeedNetworkingBannerCardState>();
+
+  /// Made when Home is first shown to a signed-in member.
+  HomeConnect? _connect;
   final Map<String, GlobalKey> _postKeys = {};
   Timer? _debounceTimer;
   Timer? _floatingBadgeTimer;
@@ -569,6 +574,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    _connect?.dispose();
     _barsHide.dispose();
     DeepLinkService.instance.deepLinkActiveNotifier.removeListener(
       _onDeepLinkActivated,
@@ -994,6 +1000,7 @@ class _HomeScreenState extends State<HomeScreen>
                 _speedNetworkingKey.currentState?.checkActiveEvent(
                   refreshEvents: true,
                 );
+                _connect?.load();
                 context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
                 context.read<ProfileBloc>().add(
                   const ProfileRefreshRequested(),
@@ -1035,16 +1042,15 @@ class _HomeScreenState extends State<HomeScreen>
                       child: HomeMetricCards(),
                     ),
                   ),
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(14, 0, 14, 12),
-                      child: HomeToolsSection(),
+                  SliverToBoxAdapter(
+                    child: HomeConnectSection(
+                      connect: _connect ??= HomeConnect.create(context),
                     ),
                   ),
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(14, 0, 14, 12),
-                      child: HomeAddWidgetCard(),
+                      child: HomeToolsSection(),
                     ),
                   ),
                   const SliverToBoxAdapter(child: AiChatbotHomeBanner()),
@@ -1052,6 +1058,12 @@ class _HomeScreenState extends State<HomeScreen>
                     child: Padding(
                       padding: EdgeInsets.only(bottom: 16),
                       child: HomeDirectoryCardsSection(),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(14, 0, 14, 16),
+                      child: HomeAddWidgetCard(),
                     ),
                   ),
                   const SliverToBoxAdapter(

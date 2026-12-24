@@ -22,9 +22,12 @@ class MeetingGuestsSection extends StatelessWidget {
 
   Future<void> _invite(BuildContext context) async {
     final cubit = context.read<GroupMeetingCubit>();
+    final config = await cubit.config();
+    if (!context.mounted) return;
     final peers = await GroupMeetingActions.pickPeers(
       context,
       limit: meeting.openSeats,
+      canInviteFreePeers: config.canInviteFreePeers,
       excludedIds: {
         for (final guest in meeting.guests)
           if (guest.status.holdsSeat) guest.peer.id,

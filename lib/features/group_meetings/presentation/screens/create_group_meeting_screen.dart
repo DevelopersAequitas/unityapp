@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../activity_planner/presentation/utils/planner_palette.dart';
@@ -65,35 +66,48 @@ class _CreateView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocConsumer<CreateGroupMeetingCubit, CreateGroupMeetingState>(
-        listener: _onChange,
-        builder: (context, state) {
-          final config = state.config;
-          final canLeave =
-              state.step.isFirst && !state.draft.isStarted && !state.isSending;
-          return PopScope(
-            canPop: canLeave,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) _onBack(context, state);
-            },
-            child: Scaffold(
-              backgroundColor: PlannerPalette.of(context).background,
-              appBar: AppCommonBar(
-                title: 'Create Group Meeting',
-                showBack: true,
-                onBackTap: () => Navigator.maybePop(context),
-              ),
-              body: config != null && config.canCreate
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<CreateGroupMeetingCubit, CreateGroupMeetingState>(
+    listener: _onChange,
+    builder: (context, state) {
+      final config = state.config;
+      final canLeave =
+          state.step.isFirst && !state.draft.isStarted && !state.isSending;
+      return PopScope(
+        canPop: canLeave,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _onBack(context, state);
+        },
+        child: Scaffold(
+          backgroundColor: PlannerPalette.of(context).background,
+          appBar: AppCommonBar(
+            title: 'Create Group Meeting',
+            showBack: true,
+            onBackTap: () => Navigator.maybePop(context),
+          ),
+          body: ValueListenableBuilder(
+            valueListenable: ActivityLimitsService.instance.limits,
+            builder: (context, limits, _) {
+              final limit = limits['group_meeting.create'];
+              // Never takes away a form that is being sent or was just sent.
+              final isUsedUp =
+                  limit?.allowed == false &&
+                  !state.isSending &&
+                  state.created == null;
+              return config != null && config.canCreate && !isUsedUp
                   ? CreateStepsView(state: state, config: config)
                   : CreateUnavailableView(
                       state: state,
+                      limit: isUsedUp ? limit : null,
                       onRetry: context
                           .read<CreateGroupMeetingCubit>()
                           .loadConfig,
-                    ),
-            ),
-          );
-        },
+                    );
+            },
+          ),
+        ),
       );
+    },
+  );
 }

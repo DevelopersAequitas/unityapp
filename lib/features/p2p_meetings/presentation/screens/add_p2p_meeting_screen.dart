@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:unity_app/core/services/activity_limits_service.dart';
 import 'package:unity_app/core/constants/app_colors.dart';
 import 'package:unity_app/core/utils/paywall_gate_helper.dart';
 import 'package:unity_app/core/widgets/app_common_bar.dart';
@@ -140,6 +141,9 @@ class _AddP2pMeetingViewState extends State<_AddP2pMeetingView> {
       context,
       title: 'Select Peer for 1-to-1 Meeting',
       actionName: 'schedule a 1-to-1 meeting with',
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'p2p_meeting',
+      ),
     );
     if (selected != null && context.mounted) {
       context.read<AddP2pMeetingBloc>().add(

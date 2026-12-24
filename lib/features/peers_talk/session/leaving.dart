@@ -72,6 +72,7 @@ extension TalkLeaving on TalkSession {
     _approvedListeners.clear();
     endsAt = null;
     listeners = [];
+    peopleLoaded = false;
     page = 1;
     lastPage = 1;
     status = '';

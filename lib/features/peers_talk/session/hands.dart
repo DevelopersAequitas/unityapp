@@ -95,6 +95,8 @@ extension TalkHands on TalkSession {
   int get audienceCount {
     final total = snapshot['listener_count'];
     if (total is! int) return audience.length;
+    // Everyone can speak in Open Mic, so the server counts them as speakers.
+    if (globalRoom) return count;
     final ids = listeners.map(_owner).toSet();
     final moved = rows(
       snapshot['stage'],

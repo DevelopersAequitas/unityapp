@@ -113,18 +113,19 @@ class _SessionState extends State<PeersTalkSession> {
   void _openPeersTalkLink({String? roomId, String? chapterId}) {
     final session = live;
     if (session == null || !mounted) return;
-    widget.navigator.currentState?.push(
-      MaterialPageRoute<void>(
-        builder: (_) => LiveRooms(
-          session,
-          createRoomsBlocs: widget.createRoomsBlocs!,
-          createHistoryBloc: widget.createHistoryBloc,
-          ownIndustryId: widget.ownIndustryId,
-          ownIndustryName: widget.ownIndustryName,
-          handsBloc: raisedHands!,
-          initialRoomId: roomId,
-          initialChapterId: chapterId,
-        ),
+    final nav = widget.navigator.currentState;
+    if (nav == null) return;
+    openLiveRooms(
+      nav,
+      LiveRooms(
+        session,
+        createRoomsBlocs: widget.createRoomsBlocs!,
+        createHistoryBloc: widget.createHistoryBloc,
+        ownIndustryId: widget.ownIndustryId,
+        ownIndustryName: widget.ownIndustryName,
+        handsBloc: raisedHands!,
+        initialRoomId: roomId,
+        initialChapterId: chapterId,
       ),
     );
   }

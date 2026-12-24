@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_common_bar.dart';
@@ -161,6 +162,9 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
       context,
       title: 'Select Peer to Introduce',
       actionName: 'introduce',
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'introduction',
+      ),
     );
     if (selected != null) {
       setState(() {

@@ -115,7 +115,7 @@ class DiscussionRoomsBloc
         cursor: state.cursor,
         industryId: _industryId,
         chapterId: _chapterId,
-      );
+      ).timeout(const Duration(seconds: 25));
       if (generation != _generation) return;
       emit(state.withPage(page));
     } catch (error) {

@@ -11,8 +11,11 @@ class TalkAudio {
   RtcEngine? _engine;
   RtcEngineEventHandler? _handler;
   Future<void> _tail = Future.value();
+  static const _limit = Duration(seconds: 20);
   Future<void> _queue(Future<void> Function() action) {
-    final task = _tail.then((_) => action());
+    // The phone's audio sometimes never answers. Without a limit, that would
+    // hold up leaving, and every join after it.
+    final task = _tail.then((_) => action().timeout(_limit));
     _tail = task.catchError((Object _) {});
     return task;
   }
@@ -138,14 +141,17 @@ class TalkAudio {
         await engine.release();
       }
     } finally {
-      if (Platform.isAndroid && RtcOwnership.owns(this)) {
-        _background.setMethodCallHandler(null);
-        try {
-          await _background.invokeMethod<void>('stop');
-        } catch (_) {}
+      // A close that finishes late must not touch the call that came after it.
+      if (_engine == null) {
+        if (Platform.isAndroid && RtcOwnership.owns(this)) {
+          _background.setMethodCallHandler(null);
+          try {
+            await _background.invokeMethod<void>('stop');
+          } catch (_) {}
+        }
+        _handler = null;
+        RtcOwnership.release(this);
       }
-      _handler = null;
-      RtcOwnership.release(this);
     }
   });
 }

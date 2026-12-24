@@ -23,7 +23,7 @@ class InviteHeader extends StatelessWidget {
         ? 'We couldn’t load Peers. Search again.'
         : state.status == InvitePeersStatus.error
         ? state.message
-        : '';
+        : search.notice ?? '';
     return Column(
       children: [
         Text('Add Peers', style: Theme.of(context).textTheme.titleLarge),

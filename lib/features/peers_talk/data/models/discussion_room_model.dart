@@ -42,6 +42,9 @@ class DiscussionRoomModel {
           ? actions.whereType<String>().toSet()
           : const {},
       host: host is Json ? _host(host) : null,
+      peopleCount:
+          (int.tryParse(_text('speaker_count') ?? '') ?? 0) +
+          (int.tryParse(_text('listener_count') ?? '') ?? 0),
     );
   }
 

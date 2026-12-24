@@ -43,6 +43,7 @@ class DiscussionRoomsDataSource {
             ),
       if (cursor == null) _highlights() else Future<Json?>.value(),
     ]);
+    _session.applyInviteRules(highlights?['invite_rules']);
     final global = highlights?['global_room'] ?? list!['global_room'];
     [
       ...rows(list!['hosted']),

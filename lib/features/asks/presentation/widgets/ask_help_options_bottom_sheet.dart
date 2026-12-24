@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -147,6 +148,9 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
       context,
       title: 'Select Peer to Introduce',
       actionName: 'introduce',
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'introduction',
+      ),
     );
 
     if (selectedPeer != null && context.mounted) {

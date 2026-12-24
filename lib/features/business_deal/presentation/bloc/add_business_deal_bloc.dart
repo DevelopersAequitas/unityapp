@@ -153,18 +153,10 @@ class AddBusinessDealBloc
         errorMessage: e.message,
       ));
     } catch (e) {
-      final msg = e.toString().toLowerCase();
-      if (msg.contains('pro') || msg.contains('membership')) {
-        emit(state.copyWith(
-          status: AddBusinessDealStatus.requiresPro,
-          errorMessage: 'Upgrade to Pro to record business deals with peers.',
-        ));
-      } else {
-        emit(state.copyWith(
-          status: AddBusinessDealStatus.failure,
-          errorMessage: e.toString().replaceFirst('Exception: ', ''),
-        ));
-      }
+      emit(state.copyWith(
+        status: AddBusinessDealStatus.failure,
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      ));
     }
   }
 

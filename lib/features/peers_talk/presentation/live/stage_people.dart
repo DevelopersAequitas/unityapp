@@ -43,7 +43,7 @@ extension _StagePeople on _LiveStageState {
           children: [
             Expanded(
               child: Text(
-                'Listening',
+                t.globalRoom ? 'In Open Mic' : 'Listening',
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500),
@@ -53,13 +53,16 @@ extension _StagePeople on _LiveStageState {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          alignment: WrapAlignment.spaceEvenly,
-          runSpacing: 12,
-          children: t.audience
-              .map((participant) => peer(participant, handsState.snapshot))
-              .toList(),
-        ),
+        if (!t.peopleLoaded)
+          peoplePlaceholder(context)
+        else
+          Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            runSpacing: 12,
+            children: t.audience
+                .map((participant) => peer(participant, handsState.snapshot))
+                .toList(),
+          ),
         if (t.lastPage > 1) stagePager(),
       ];
 

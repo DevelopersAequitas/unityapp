@@ -16,6 +16,8 @@ import 'widgets/room_title_waveform.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'discussion_sheet.dart';
 import 'widgets/invite/invite_peers_sheet.dart';
+import 'widgets/discussion_loader.dart';
+import 'widgets/peer_avatar.dart';
 import 'widgets/raised_hand_request_card.dart';
 import 'bloc/discussion_history_bloc.dart';
 import 'bloc/discussion_rooms_blocs.dart';
@@ -37,6 +39,7 @@ part 'live/live_stage.dart';
 part 'live/stage_leaving.dart';
 part 'live/stage_participant.dart';
 part 'live/stage_actions.dart';
+part 'live/stage_connection.dart';
 part 'live/stage_notices.dart';
 part 'live/stage_people.dart';
 part 'live/stage_pager.dart';
@@ -75,21 +78,47 @@ class _LiveRoomsState extends State<LiveRooms> {
   TalkSession get talk => widget.talk;
   late final blocs = widget.createRoomsBlocs(talk);
 
+  /// The list on screen, or under the discussion opened from it.
+  static _LiveRoomsState? current;
+  (String?, String?)? _shown;
+  DateTime? _shownAt;
+
   @override
   void initState() {
     super.initState();
+    current = this;
     widget.handsBloc.add(const RaisedHandsStarted());
+    _start(widget);
+  }
+
+  void _start(LiveRooms screen) {
+    _shown = (screen.initialRoomId, screen.initialChapterId);
+    _shownAt = DateTime.now();
     blocs.rooms.add(
       DiscussionRoomsStarted(
-        linkedRoomId: widget.initialRoomId,
-        chapterId: widget.initialChapterId,
-        profileIndustryId: widget.ownIndustryId,
+        linkedRoomId: screen.initialRoomId,
+        chapterId: screen.initialChapterId,
+        profileIndustryId: screen.ownIndustryId,
       ),
     );
   }
 
+  /// Follows a link while the list is already open. The same link arriving twice
+  /// in a row, as notifications sometimes do, is followed once.
+  void show(LiveRooms screen) {
+    final link = (screen.initialRoomId, screen.initialChapterId);
+    if (link == (null, null)) return;
+    final shownAt = _shownAt;
+    final isRepeat =
+        link == _shown &&
+        shownAt != null &&
+        DateTime.now().difference(shownAt) < const Duration(seconds: 3);
+    if (!isRepeat) _start(screen);
+  }
+
   @override
   void dispose() {
+    if (current == this) current = null;
     blocs.close();
     super.dispose();
   }

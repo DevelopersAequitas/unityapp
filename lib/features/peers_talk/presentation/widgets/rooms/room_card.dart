@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
 import '../../../domain/entities/discussion_room_entity.dart';
 import '../../discussion_status_label.dart';
+import '../peer_avatar.dart';
 import '../room_status_badge.dart';
-import 'room_host.dart';
 
 /// The date for a scheduled room, otherwise its status.
 String roomTimeLabel(BuildContext context, DiscussionRoomEntity room) {
@@ -15,14 +16,20 @@ String roomTimeLabel(BuildContext context, DiscussionRoomEntity room) {
 }
 
 class RoomCard extends StatelessWidget {
-  const RoomCard(this.room, {super.key, required this.onTap});
+  const RoomCard(this.room, {super.key, required this.onTap, this.onJoin});
   final DiscussionRoomEntity room;
   final VoidCallback? onTap;
+
+  /// Goes straight in. Only shown for a live discussion this Peer may join.
+  final VoidCallback? onJoin;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final style = AppTypography.bodyLarge.copyWith(color: colors.onSurface);
+    final muted = AppTypography.bodySmall.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final host = room.host;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       elevation: 0,
@@ -30,41 +37,93 @@ class RoomCard extends StatelessWidget {
       color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.outlineVariant),
+        side: BorderSide(
+          color: room.isLive ? AppColor.primaryBlue : colors.outlineVariant,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              LayoutBuilder(
-                builder: (context, bounds) => _header(bounds.maxWidth, colors),
+              PeerAvatar(
+                name: host?.name ?? room.name,
+                photoUrl: host?.photoUrl,
               ),
-              if (room.startsAt != null && room.status == 'scheduled') ...[
-                const SizedBox(height: 4),
-                Text(
-                  roomTimeLabel(context, room),
-                  style: style.copyWith(color: colors.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, bounds) =>
+                          _header(bounds.maxWidth, colors),
+                    ),
+                    if (host != null) Text(host.name, style: muted),
+                    if (room.topic.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        room.topic,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: colors.onSurface,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    _footer(context, muted),
+                  ],
                 ),
-              ],
-              if (room.topic.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  room.topic,
-                  style: style,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-              if (room.host case final host?) ...[
-                const SizedBox(height: 8),
-                RoomHost(host, style: style),
-              ],
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _footer(BuildContext context, TextStyle style) {
+    if (room.isLive) {
+      final count = room.peopleCount;
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            Icon(Icons.headphones_outlined, size: 20, color: style.color),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                count == 1 ? '1 Peer inside' : '$count Peers inside',
+                style: style,
+              ),
+            ),
+            if (room.can('join'))
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColor.primaryBlue,
+                  foregroundColor: AppColor.white,
+                  minimumSize: const Size(72, 40),
+                ),
+                onPressed: onJoin,
+                child: const Text('Join'),
+              ),
+          ],
+        ),
+      );
+    }
+    if (room.startsAt == null || room.status != 'scheduled') {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Icon(Icons.calendar_today_outlined, size: 20, color: style.color),
+          const SizedBox(width: 4),
+          Expanded(child: Text(roomTimeLabel(context, room), style: style)),
+        ],
       ),
     );
   }

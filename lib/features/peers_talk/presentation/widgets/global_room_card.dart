@@ -11,10 +11,16 @@ class GlobalRoomCard extends StatelessWidget {
     required this.live,
     required this.onTap,
     this.onJoin,
-  });
+    bool? joinable,
+    this.peopleCount = 0,
+  }) : joinable = joinable ?? live;
 
   final String status;
   final bool live;
+
+  /// Open Mic can be joined before anyone is in it.
+  final bool joinable;
+  final int peopleCount;
   final VoidCallback? onTap;
   final VoidCallback? onJoin;
 
@@ -29,9 +35,15 @@ class GlobalRoomCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             image: const DecorationImage(
-              image: AssetImage('assets/images/open_mic_banner_background.png'),
+              // The original is far wider than any phone, which made it slow
+              // to appear.
+              image: ResizeImage(
+                AssetImage('assets/images/open_mic_banner_background.png'),
+                width: 1440,
+              ),
               fit: BoxFit.cover,
             ),
+            color: AppColor.primaryBlue,
           ),
           child: InkWell(
             onTap: onTap,
@@ -40,8 +52,8 @@ class GlobalRoomCard extends StatelessWidget {
                 final width = bounds.maxWidth;
                 final textScale =
                     MediaQuery.textScalerOf(context).scale(12) / 12;
-                final height = (width * (live ? .42 : .36) * textScale)
-                    .clamp(live ? 156.0 : 124.0, 220.0)
+                final height = (width * (joinable ? .42 : .36) * textScale)
+                    .clamp(joinable ? 156.0 : 124.0, 220.0)
                     .toDouble();
                 final badge = RoomStatusBadge(
                   status,
@@ -60,10 +72,11 @@ class GlobalRoomCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'Open to all Peers',
-                      style: text.titleSmall?.copyWith(color: AppColor.white),
-                    ),
+                    Text(switch (peopleCount) {
+                      0 => 'Open to all Peers',
+                      1 => '1 Peer here now',
+                      _ => '$peopleCount Peers here now',
+                    }, style: text.titleSmall?.copyWith(color: AppColor.white)),
                     const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -78,7 +91,7 @@ class GlobalRoomCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (live) ...[
+                    if (joinable) ...[
                       const SizedBox(height: 8),
                       JoinOpenMicButton(onJoin),
                     ],

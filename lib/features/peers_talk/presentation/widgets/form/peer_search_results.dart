@@ -33,7 +33,7 @@ class PeerSearchResults extends StatelessWidget {
                   ),
                 ),
               if (state.status == PeerSearchStatus.success && peers.isEmpty)
-                const _NoPeers(),
+                _NoPeers(state.notice ?? 'No matching Peers found.'),
               if (peers.isNotEmpty) ...[
                 const Padding(
                   padding: EdgeInsets.only(top: 12, bottom: 4),
@@ -62,7 +62,8 @@ class PeerSearchResults extends StatelessWidget {
 }
 
 class _NoPeers extends StatelessWidget {
-  const _NoPeers();
+  const _NoPeers(this.message);
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -74,10 +75,7 @@ class _NoPeers extends StatelessWidget {
           Icon(Icons.person_search_outlined, color: muted),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              'No matching Peers found.',
-              style: TextStyle(color: muted),
-            ),
+            child: Text(message, style: TextStyle(color: muted)),
           ),
         ],
       ),

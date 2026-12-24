@@ -136,18 +136,10 @@ class AddTestimonialBloc extends Bloc<AddTestimonialEvent, AddTestimonialState> 
         errorMessage: e.message,
       ));
     } catch (e) {
-      final msg = e.toString().toLowerCase();
-      if (msg.contains('pro') || msg.contains('membership')) {
-        emit(state.copyWith(
-          status: AddTestimonialStatus.requiresPro,
-          errorMessage: 'Upgrade to Pro to give testimonials to your peers.',
-        ));
-      } else {
-        emit(state.copyWith(
-          status: AddTestimonialStatus.failure,
-          errorMessage: e.toString().replaceFirst('Exception: ', ''),
-        ));
-      }
+      emit(state.copyWith(
+        status: AddTestimonialStatus.failure,
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      ));
     }
   }
 

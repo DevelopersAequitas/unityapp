@@ -28,6 +28,16 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
   final TalkApi api;
   final Future<List<PeerEntity>> Function(String)? peerSearch;
   final invitedPeers = <String>{};
+
+  /// What admins allow this Peer to do with invitations.
+  bool canInvite = true, canInviteFreePeers = true;
+
+  void applyInviteRules(dynamic rules) {
+    if (rules is! Json) return;
+    canInvite = rules['can_invite'] != false;
+    canInviteFreePeers = rules['can_invite_free_peers'] != false;
+  }
+
   final Future<void> Function(String, String)? sendInviteMessage;
 
   static Set<String> confirmedInvites(Json response, List<String> requested) {
@@ -74,6 +84,9 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
   Json snapshot = {};
   DateTime? endsAt;
   List<Json> listeners = [];
+
+  /// False until the first list of Peers has arrived.
+  bool peopleLoaded = false;
   int page = 1, lastPage = 1;
   int? speaking;
   String? invitation;

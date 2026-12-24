@@ -925,7 +925,7 @@ void main() {
       expect(api.requests, contains('POST sessions/sid/join'));
       expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
       expect(find.byKey(const ValueKey('room-title-waveform')), findsOneWidget);
-      expect(find.text('Listening'), findsOneWidget);
+      expect(find.text('In Open Mic'), findsOneWidget);
       expect(audio.open, isTrue);
       expect(audio.prompts, 0);
       await tester.tap(find.text('Raise hand'));

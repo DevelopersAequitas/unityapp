@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
@@ -42,6 +43,9 @@ class _AddImpactTabState extends State<AddImpactTab> {
       title: 'Select Peer for Life Impact',
       selectedPeerId: _selectedPeer?.id,
       actionName: 'record life impact with',
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'life_impact',
+      ),
     );
     if (peer != null && mounted) {
       setState(() => _selectedPeer = peer);

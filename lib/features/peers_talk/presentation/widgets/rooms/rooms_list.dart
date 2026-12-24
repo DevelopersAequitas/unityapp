@@ -46,6 +46,11 @@ class RoomsList extends StatelessWidget {
               room,
               key: _key(room),
               onTap: isBusy ? null : () => _open(context, room),
+              onJoin: isBusy
+                  ? null
+                  : () => context.read<DiscussionActionBloc>().add(
+                      DiscussionEnterRequested(room.id, start: false),
+                    ),
             ),
           if (state.isLoading) const DiscussionLoader(cards: true),
           if (error != null) ...[
@@ -79,10 +84,14 @@ class RoomsList extends StatelessWidget {
   Widget _globalCard(BuildContext context, DiscussionRoomEntity room) =>
       GlobalRoomCard(
         key: _key(room),
-        status: roomTimeLabel(context, room),
+        status: room.isOpen && !room.isLive
+            ? 'Open'
+            : roomTimeLabel(context, room),
         live: room.isLive,
-        onTap: isBusy || room.isLive ? null : () => _open(context, room),
-        onJoin: isBusy || !room.isLive
+        joinable: room.isOpen,
+        peopleCount: room.isLive ? room.peopleCount : 0,
+        onTap: isBusy || room.isOpen ? null : () => _open(context, room),
+        onJoin: isBusy || !room.isOpen
             ? null
             : () => context.read<DiscussionActionBloc>().add(
                 GlobalDiscussionJoinRequested(room),

@@ -138,7 +138,7 @@ class _PhonePeStyleMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 135,
+      constraints: const BoxConstraints(minHeight: 72),
       decoration: BoxDecoration(
         gradient: bgGradient,
         borderRadius: BorderRadius.circular(16),
@@ -158,92 +158,59 @@ class _PhonePeStyleMetricCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           splashColor: arrowColor.withValues(alpha: 0.08),
           highlightColor: arrowColor.withValues(alpha: 0.04),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // Top-left text content
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Count Number
-                    Text(
-                      count,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.5,
-                        height: 1.1,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Count Number
+                      Text(
+                        count,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                          height: 1.1,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 3),
+                      const SizedBox(height: 3),
 
-                    // Subtitle (Lives Impacted / Coins Balance)
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                        height: 1.2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Bottom-left Circular Arrow Button
-              Positioned(
-                left: 14,
-                bottom: 12,
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.15),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
+                      // Subtitle (Lives Impacted / Coins Balance)
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.1,
+                          height: 1.2,
+                        ),
                       ),
                     ],
                   ),
-                  child: Center(
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 14,
-                      color: arrowColor,
-                    ),
-                  ),
                 ),
-              ),
-
-              // Bottom-right 3D Illustration
-              Positioned(
-                right: 4,
-                bottom: 4,
-                child: Image.asset(
+                const SizedBox(width: 4),
+                Image.asset(
                   assetImage,
-                  width: 80,
-                  height: 80,
+                  width: 56,
+                  height: 56,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
                     return Image.memory(
                       memoryBytes,
-                      width: 80,
-                      height: 80,
+                      width: 56,
+                      height: 56,
                       fit: BoxFit.contain,
                     );
                   },
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

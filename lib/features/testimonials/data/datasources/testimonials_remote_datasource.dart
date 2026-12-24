@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../domain/entities/create_testimonial_params.dart';
 import '../models/paginated_testimonials_model.dart';
 import '../models/testimonial_leaderboard_model.dart';
@@ -151,9 +152,9 @@ class TestimonialsRemoteDataSourceImpl implements TestimonialsRemoteDataSource {
     } on DioException catch (e) {
       final resData = e.response?.data;
       if (resData is Map<String, dynamic>) {
+        ActivityLimitException.throwIfLimited(resData);
         if (resData['requires_pro'] == true ||
-            resData['error_code'] == 'PRO_MEMBERSHIP_REQUIRED' ||
-            e.response?.statusCode == 403) {
+            resData['error_code'] == 'PRO_MEMBERSHIP_REQUIRED') {
           throw ProMembershipRequiredException(
             resData['message']?.toString() ?? 'Pro membership required to give testimonials.',
           );

@@ -1,4 +1,5 @@
 import 'package:device_calendar_plus/device_calendar_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,7 +10,7 @@ import '../../../peers/domain/entities/peer_entity.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/group_meeting_entity.dart';
 
-/// The Peer list, Google Maps, the place picker and the phone calendar.
+/// The Peer list, directions, the place picker and the phone calendar.
 class GroupMeetingActions {
   GroupMeetingActions._();
 
@@ -20,12 +21,15 @@ class GroupMeetingActions {
     List<GroupMeetingPeerEntity> selected = const [],
     Set<String> excludedIds = const {},
     required int limit,
+    required bool canInviteFreePeers,
   }) async {
     final myId = context.read<ProfileBloc>().state.profile?.id.toString();
     final peers = await CommonPeerSelectorSheet.showMultiple(
       context,
       maxSelection: limit,
-      requirePro: false,
+      requirePro: !canInviteFreePeers,
+      customRestrictionMessage:
+          'Free Peers cannot be invited to this group meeting. Choose a Pro Peer.',
       excludedIds: {...excludedIds, ?myId},
       selectedPeers: [
         for (final peer in selected)
@@ -53,27 +57,32 @@ class GroupMeetingActions {
         .toList();
   }
 
-  static Uri mapUri(GroupMeetingPlaceEntity place) => _mapsUri('search', {
-    'query': '${place.latitude},${place.longitude}',
-    'query_place_id': ?place.placeId,
-  });
+  /// Directions to the exact point, in the maps app of the phone: Apple Maps on
+  /// an iPhone, Google Maps on Android. Both start from where the phone is, so
+  /// no location permission is needed.
+  static Uri directionsUri(GroupMeetingPlaceEntity place) {
+    final point = '${place.latitude},${place.longitude}';
+    return defaultTargetPlatform == TargetPlatform.iOS
+        ? Uri.https('maps.apple.com', '/', {'daddr': point})
+        : Uri.https('www.google.com', '/maps/dir/', {
+            'api': '1',
+            'destination': point,
+          });
+  }
 
-  /// Starts from where the phone is, so no location permission is needed.
-  static Uri directionsUri(GroupMeetingPlaceEntity place) => _mapsUri('dir', {
-    'destination': '${place.latitude},${place.longitude}',
-    'destination_place_id': ?place.placeId,
-  });
-
-  static Uri _mapsUri(String path, Map<String, String> parameters) =>
-      Uri.https('www.google.com', '/maps/$path/', {'api': '1', ...parameters});
-
-  static Future<void> openMaps(BuildContext context, Uri uri) async {
+  static Future<void> openDirections(
+    BuildContext context,
+    GroupMeetingPlaceEntity place,
+  ) async {
     var opened = false;
     try {
-      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      opened = await launchUrl(
+        directionsUri(place),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {}
     if (!opened && context.mounted) {
-      AppSnackBar.showError(context, 'Could not open Google Maps.');
+      AppSnackBar.showError(context, 'Could not open maps.');
     }
   }
 

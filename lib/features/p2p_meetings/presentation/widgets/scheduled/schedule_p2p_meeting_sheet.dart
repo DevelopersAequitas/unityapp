@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity_app/core/services/activity_limits_service.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
 import 'package:unity_app/core/widgets/common_peer_selector_sheet.dart';
@@ -73,6 +74,9 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
       context,
       title: 'Select Peer to Schedule',
       actionName: 'schedule a 1-to-1 meeting with',
+      requirePro: !ActivityLimitsService.instance.canChooseFreePeers(
+        'p2p_meeting',
+      ),
     );
     if (peer != null && mounted) {
       context.read<ScheduleP2pMeetingBloc>().add(

@@ -22,7 +22,7 @@ extension TalkInvites on TalkSession {
     if (send == null || (!live && start == null)) return ids.length;
     final when = live
         ? 'It’s live now.'
-        : 'Scheduled for ${start!.toIso8601String().substring(0, 16).replaceFirst("T", " ")} UTC.';
+        : 'Scheduled for ${_localTime(start!)}.';
     final duration = target['duration_minutes'];
     final epoch = _epoch;
     var failed = 0;
@@ -48,6 +48,19 @@ extension TalkInvites on TalkSession {
       await Future.wait(recipients.skip(i).take(4).map(deliver));
     }
     return failed;
+  }
+
+  /// "8 Jan, 1:00 PM IST", in the time zone of this phone.
+  static String _localTime(DateTime utc) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final time = utc.toLocal();
+    final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '${time.day} ${months[time.month - 1]}, $hour:$minute '
+        '${time.hour < 12 ? 'AM' : 'PM'} ${time.timeZoneName}';
   }
 
   bool get canInvitePeers =>

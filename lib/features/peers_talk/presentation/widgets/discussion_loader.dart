@@ -1,7 +1,52 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/theme/app_typography.dart';
 import 'discussion_skeleton_cards.dart';
+
+/// Covers the screen while something is on its way, and says what.
+class DiscussionBusyOverlay extends StatelessWidget {
+  const DiscussionBusyOverlay(this.label, {super.key});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AbsorbPointer(
+      child: ColoredBox(
+        color: AppColor.black.withValues(alpha: .4),
+        child: Center(
+          child: Semantics(
+            label: label,
+            liveRegion: true,
+            excludeSemantics: true,
+            child: Material(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const DiscussionLoader(),
+                    const SizedBox(height: 16),
+                    Text(
+                      label,
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class DiscussionProgress extends StatelessWidget {
   const DiscussionProgress(this.label, {super.key});

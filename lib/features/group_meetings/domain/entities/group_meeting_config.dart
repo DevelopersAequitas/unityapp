@@ -8,6 +8,10 @@ class GroupMeetingConfig extends Equatable {
 
   /// Why this member cannot create a meeting.
   final String? createMessage;
+
+  /// A membership would let this member create.
+  final bool upgradeRequired;
+  final bool canInviteFreePeers;
   final int minGuests;
   final int maxGuests;
   final int maxTimes;
@@ -20,6 +24,8 @@ class GroupMeetingConfig extends Equatable {
   const GroupMeetingConfig({
     this.canCreate = true,
     this.createMessage,
+    this.upgradeRequired = false,
+    this.canInviteFreePeers = true,
     this.minGuests = 2,
     this.maxGuests = 11,
     this.maxTimes = 3,
@@ -36,6 +42,8 @@ class GroupMeetingConfig extends Equatable {
   List<Object?> get props => [
     canCreate,
     createMessage,
+    upgradeRequired,
+    canInviteFreePeers,
     minGuests,
     maxGuests,
     maxTimes,

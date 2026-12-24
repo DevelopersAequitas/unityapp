@@ -31,6 +31,7 @@ class CreateGuestsStep extends StatelessWidget {
       context,
       selected: draft.guests,
       limit: draft.guestSeats,
+      canInviteFreePeers: config.canInviteFreePeers,
     );
     if (guests != null) cubit.guestsChanged(guests);
   }

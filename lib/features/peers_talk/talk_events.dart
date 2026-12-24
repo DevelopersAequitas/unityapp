@@ -25,6 +25,9 @@ class TalkEvents {
   WebSocket? _socket;
   Timer? _retry;
   bool closed = false;
+
+  /// True while the server pushes changes to this phone.
+  bool connected = false;
   Future<void> connect() async {
     if (host.isEmpty || key.isEmpty || !auth.startsWith('/') || closed) return;
     final channel = 'private-peers-talk.sessions.$session';
@@ -87,12 +90,14 @@ class TalkEvents {
             '_sequence': data['sequence'],
           });
         } else if (name == 'pusher_internal:subscription_succeeded') {
+          connected = true;
           receive('sync', {});
         }
       }
     } catch (_) {
       /* Polling covers missing or interrupted subscriptions. */
     } finally {
+      connected = false;
       unawaited(_socket?.close().then<void>((_) {}));
       if (!closed) _retry = Timer(const Duration(seconds: 15), connect);
     }

@@ -40,6 +40,24 @@ class ActivityUpgradeInfo {
       };
 }
 
+/// The free plan does not allow the action any more. [ActivityLimitsService] has
+/// already opened the Membership screen, so screens only show [message].
+class ActivityLimitException implements Exception {
+  final String message;
+
+  const ActivityLimitException(this.message);
+
+  /// Throws when [body] is a limit error from the server.
+  static void throwIfLimited(dynamic body) {
+    if (body is! Map) return;
+    if (body['error_code']?.toString().startsWith('ACTIVITY_') != true) return;
+    throw ActivityLimitException(body['message']?.toString() ?? '');
+  }
+
+  @override
+  String toString() => message;
+}
+
 /// Server state for one `activity_key` (`GET /me/activity-limits`).
 class ActivityLimit {
   final String key;
@@ -140,6 +158,12 @@ class ActivityLimitsService with WidgetsBindingObserver {
   final ValueNotifier<Map<String, ActivityLimit>> limits =
       ValueNotifier<Map<String, ActivityLimit>>(const {});
 
+  Set<String> _freePeerTargets = const {};
+
+  /// Whether admins let members choose free Peers in the list for [target],
+  /// such as `referral`. Off until the server says otherwise.
+  bool canChooseFreePeers(String target) => _freePeerTargets.contains(target);
+
   ActivityLimit? limitFor(String activityKey) => limits.value[activityKey];
 
   /// Call once at startup with the app's Dio instance.
@@ -160,6 +184,7 @@ class ActivityLimitsService with WidgetsBindingObserver {
   /// Forget everything (logout).
   void clear() {
     _configVersion = 0;
+    _freePeerTargets = const {};
     limits.value = const {};
   }
 
@@ -176,6 +201,13 @@ class ActivityLimitsService with WidgetsBindingObserver {
       _configVersion =
           int.tryParse(data['config_version']?.toString() ?? '') ??
               _configVersion;
+      final targets = data['free_peer_targets'];
+      if (targets is Map) {
+        _freePeerTargets = {
+          for (final entry in targets.entries)
+            if (entry.value == true) entry.key.toString(),
+        };
+      }
       final raw = data['activities'];
       if (raw is Map) {
         final parsed = <String, ActivityLimit>{};
@@ -240,7 +272,11 @@ class ActivityLimitsService with WidgetsBindingObserver {
   /// Membership screen; 429 (rate limit) and everything else are ignored here.
   void handleError(DioException error) {
     if (error.response?.statusCode != 403) return;
-    final body = error.response?.data;
+    handleBlockedBody(error.response?.data);
+  }
+
+  /// The same for clients that do not use Dio errors, such as Group Discussion.
+  void handleBlockedBody(dynamic body) {
     if (body is! Map) return;
 
     final code = body['error_code']?.toString();
@@ -261,6 +297,18 @@ class ActivityLimitsService with WidgetsBindingObserver {
     }
 
     _openMembership(upgrade);
+  }
+
+  /// True when the server still allows [activityKey]. Otherwise opens the
+  /// Membership screen, so nobody fills in a form that cannot be sent.
+  Future<bool> allowOrUpgrade(String activityKey) async {
+    if (limitFor(activityKey)?.allowed != false) return true;
+    // The limit may have reset, or the Peer may have upgraded, since then.
+    await refresh();
+    final limit = limitFor(activityKey);
+    if (limit?.allowed != false) return true;
+    await _openMembership(limit?.upgrade);
+    return false;
   }
 
   Future<void> _openMembership(ActivityUpgradeInfo? upgrade) async {

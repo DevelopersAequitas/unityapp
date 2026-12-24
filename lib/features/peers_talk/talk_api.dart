@@ -4,6 +4,7 @@ import '../../core/cache/app_cache_keys.dart';
 import '../../core/cache/hive_cache_store.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_environment.dart';
+import '../../core/services/activity_limits_service.dart';
 
 part 'session/talk_error.dart';
 part 'session/talk_grant.dart';
@@ -120,9 +121,18 @@ class TalkApi {
           result['success'] == false ||
           result['status'] == false) {
         final err = result is Json ? result['error'] : null;
-        final code = err is Json ? err['code']?.toString() ?? '' : '';
+        // Free plan limits answer with a top-level error_code.
+        final limitCode = result is Json && status == 403
+            ? result['error_code']?.toString() ?? ''
+            : '';
+        if (limitCode.isNotEmpty) {
+          ActivityLimitsService.instance.handleBlockedBody(result);
+        }
+        final code = err is Json ? err['code']?.toString() ?? '' : limitCode;
         final backendMessage = err is Json
             ? err['message']?.toString().trim() ?? ''
+            : limitCode.isNotEmpty
+            ? result['message']?.toString().trim() ?? ''
             : '';
         if (kDebugMode) {
           final traceMessage = backendMessage.isNotEmpty
@@ -144,6 +154,8 @@ class TalkApi {
           code: code,
         );
       }
+      // Only reads the usage counters, never the credentials.
+      ActivityLimitsService.instance.handleResponseBody(result);
       final data = result['data'];
       if (data is Json) return data;
       if (data is List) {

@@ -32,7 +32,11 @@ class DiscussionActionBloc
       (event, emit) => _run(emit, () => _details(event.roomId)),
     );
     on<GlobalDiscussionJoinRequested>(
-      (event, emit) => _run(emit, () => _joinGlobal(event, emit)),
+      (event, emit) => _run(
+        emit,
+        () => _joinGlobal(event, emit),
+        label: 'Joining Open Mic…',
+      ),
     );
     on<DiscussionEnterRequested>(
       (event, emit) => _run(emit, () async {
@@ -43,7 +47,7 @@ class DiscussionActionBloc
               : null,
           reload: true,
         );
-      }),
+      }, label: event.start ? 'Starting your GD…' : 'Joining…'),
     );
     on<DiscussionReminderToggled>(
       (event, emit) => _change(
@@ -66,10 +70,11 @@ class DiscussionActionBloc
 
   Future<void> _run(
     _Emit emit,
-    Future<DiscussionEffect> Function() action,
-  ) async {
+    Future<DiscussionEffect> Function() action, {
+    String label = DiscussionActionState.waiting,
+  }) async {
     if (state.isBusy) return;
-    emit(const DiscussionActionState.busy());
+    emit(DiscussionActionState.busy(null, label));
     try {
       emit(DiscussionActionState.done(await action()));
     } catch (error) {
@@ -107,19 +112,19 @@ class DiscussionActionBloc
   ) async {
     final room = event.room;
     if (_isInside(room.id)) return const DiscussionEnteredEffect();
-    if (!room.isLive) {
+    if (!room.isOpen) {
       return const DiscussionMessageEffect(
         'Open Mic isn’t live right now.',
         reload: true,
       );
     }
-    if (room.sessionId.isEmpty) {
+    if (room.isLive && room.sessionId.isEmpty && !room.can('start')) {
       return const DiscussionMessageEffect(
         'Open Mic is reconnecting. Try again soon.',
         reload: true,
       );
     }
-    await _enterRoom(room.id, emit, start: false);
+    await _enterRoom(room.id, emit, start: room.needsStart);
     return const DiscussionEnteredEffect();
   }
 

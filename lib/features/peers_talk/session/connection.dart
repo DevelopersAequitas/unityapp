@@ -84,7 +84,11 @@ extension TalkConnection on TalkSession {
           if (valid(epoch)) _failure(e);
         }
       });
-      _poll = Timer.periodic(const Duration(seconds: 10), (_) => sync());
+      // Without the live socket, polling is how Peers appear and disappear.
+      _poll = Timer.periodic(const Duration(seconds: 5), (timer) {
+        if (_events?.connected == true && timer.tick.isOdd) return;
+        sync();
+      });
       await sync();
     } catch (e) {
       if (valid(epoch)) {

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../activity_planner/presentation/utils/planner_palette.dart';
 import '../../domain/entities/group_meeting_entity.dart';
 import '../utils/group_meeting_actions.dart';
 
-/// The venue with its two Google Maps buttons.
+/// The venue, and directions to it.
 class GroupMeetingPlaceView extends StatelessWidget {
   final GroupMeetingPlaceEntity place;
 
@@ -14,11 +15,6 @@ class GroupMeetingPlaceView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = PlannerPalette.of(context);
     final address = place.address;
-    final style = OutlinedButton.styleFrom(
-      foregroundColor: p.textPrimary,
-      side: BorderSide(color: p.border),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -34,36 +30,16 @@ class GroupMeetingPlaceView extends StatelessWidget {
             address,
             style: AppTypography.bodySmall.copyWith(color: p.textSecondary),
           ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                style: style,
-                onPressed: () => GroupMeetingActions.openMaps(
-                  context,
-                  GroupMeetingActions.mapUri(place),
-                ),
-                icon: const Icon(Icons.map_outlined, size: 18),
-                label: const Text(
-                  'Open in Google Maps',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                style: style,
-                onPressed: () => GroupMeetingActions.openMaps(
-                  context,
-                  GroupMeetingActions.directionsUri(place),
-                ),
-                icon: const Icon(Icons.directions_outlined, size: 18),
-                label: const Text('Get directions'),
-              ),
-            ),
-          ],
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColor.primaryBlue,
+            side: const BorderSide(color: AppColor.primaryBlue),
+            minimumSize: const Size.fromHeight(48),
+          ),
+          onPressed: () => GroupMeetingActions.openDirections(context, place),
+          icon: const Icon(Icons.directions_outlined, size: 20),
+          label: const Text('Get directions'),
         ),
       ],
     );

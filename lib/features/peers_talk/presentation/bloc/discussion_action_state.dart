@@ -3,13 +3,22 @@ import '../../domain/entities/discussion_room_entity.dart';
 
 /// Shared by the blocs that open, change and create discussions.
 class DiscussionActionState extends Equatable {
-  const DiscussionActionState({this.isBusy = false, this.effect});
-  const DiscussionActionState.busy([this.effect]) : isBusy = true;
-  const DiscussionActionState.done([this.effect]) : isBusy = false;
+  const DiscussionActionState({this.isBusy = false, this.effect})
+    : label = waiting;
+  const DiscussionActionState.busy([this.effect, this.label = waiting])
+    : isBusy = true;
+  const DiscussionActionState.done([this.effect])
+    : isBusy = false,
+      label = waiting;
+
+  static const String waiting = 'Please wait…';
+
+  /// What the user is waiting for.
+  final String label;
   final bool isBusy;
   final DiscussionEffect? effect;
   @override
-  List<Object?> get props => [isBusy, effect];
+  List<Object?> get props => [isBusy, effect, label];
 }
 
 /// Something the screen should do once.

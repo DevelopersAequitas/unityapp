@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_avatar.dart';
 
+/// The app's usual avatar: a cached photo, or initials while it loads and when
+/// there is none.
 class PeerAvatar extends StatelessWidget {
   const PeerAvatar({
     super.key,
@@ -12,15 +15,6 @@ class PeerAvatar extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) {
-    final url = Uri.tryParse(photoUrl ?? '');
-    final label = name.trim();
-    return CircleAvatar(
-      radius: radius,
-      foregroundImage: url?.scheme == 'https'
-          ? NetworkImage(url.toString())
-          : null,
-      child: Text(label.isEmpty ? '?' : label.characters.first),
-    );
-  }
+  Widget build(BuildContext context) =>
+      AppAvatar(imageUrl: photoUrl, name: name, size: radius * 2);
 }

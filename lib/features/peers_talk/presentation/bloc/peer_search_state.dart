@@ -8,14 +8,18 @@ class PeerSearchState extends Equatable {
     this.status = PeerSearchStatus.initial,
     this.query = '',
     this.results = const [],
+    this.notice,
   });
   final PeerSearchStatus status;
   final String query;
   final List<PeerEntity> results;
 
+  /// Why nobody can be shown, when it is not a failed search.
+  final String? notice;
+
   bool get isSearching => status == PeerSearchStatus.loading;
   bool get hasFailed => status == PeerSearchStatus.error;
 
   @override
-  List<Object?> get props => [status, query, results];
+  List<Object?> get props => [status, query, results, notice];
 }
