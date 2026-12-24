@@ -103,18 +103,18 @@ class GroupMeetingActions {
 
   static Future<void> addToCalendar(
     BuildContext context,
-    GroupMeetingEntity table,
+    GroupMeetingEntity meeting,
   ) async {
-    final start = table.confirmedStartsAt;
+    final start = meeting.confirmedStartsAt;
     if (start == null) return;
     try {
       await DeviceCalendar.instance.showCreateEventModal(
-        title: table.title,
+        title: meeting.title,
         startDate: start,
-        endDate: start.add(Duration(minutes: table.durationMinutes)),
+        endDate: start.add(Duration(minutes: meeting.durationMinutes)),
         location: [
-          table.place?.name,
-          table.place?.address,
+          meeting.place?.name,
+          meeting.place?.address,
         ].nonNulls.toSet().join(', '),
         description: 'Group Meeting on Peers Unity',
       );

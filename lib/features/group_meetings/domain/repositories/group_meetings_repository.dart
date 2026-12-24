@@ -8,7 +8,7 @@ abstract class GroupMeetingsRepository {
 
   Future<GroupMeetingEntity> get(String id);
 
-  /// The same [requestKey] never creates a second table.
+  /// The same [requestKey] never creates a second meeting.
   Future<GroupMeetingEntity> create(
     GroupMeetingDraft draft, {
     required String requestKey,

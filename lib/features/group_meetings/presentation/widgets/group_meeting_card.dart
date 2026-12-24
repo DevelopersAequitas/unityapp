@@ -5,21 +5,25 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../activity_planner/presentation/utils/planner_palette.dart';
 import '../../domain/entities/group_meeting_entity.dart';
 import '../utils/group_meeting_format.dart';
-import 'table_surfaces.dart';
+import 'group_meeting_surfaces.dart';
 
-/// A table in the lists.
-class TableCard extends StatelessWidget {
-  final GroupMeetingEntity table;
+/// A meeting in the lists.
+class GroupMeetingCard extends StatelessWidget {
+  final GroupMeetingEntity meeting;
   final VoidCallback onTap;
 
-  const TableCard({super.key, required this.table, required this.onTap});
+  const GroupMeetingCard({
+    super.key,
+    required this.meeting,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = PlannerPalette.of(context);
-    final (status, color) = GroupMeetingFormat.status(table.status);
-    final going = table.accepted.length + 1;
-    final waiting = table.withStatus(GroupMeetingGuestStatus.pending).length;
+    final (status, color) = GroupMeetingFormat.status(meeting.status);
+    final going = meeting.accepted.length + 1;
+    final waiting = meeting.withStatus(GroupMeetingGuestStatus.pending).length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -32,7 +36,7 @@ class TableCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -40,7 +44,7 @@ class TableCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        table.title,
+                        meeting.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.titleSmall.copyWith(
@@ -49,37 +53,40 @@ class TableCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    TablePill(label: status, color: color),
+                    GroupMeetingPill(label: status, color: color),
                   ],
                 ),
                 Text(
-                  table.isHost
-                      ? 'Hosted by you'
-                      : 'Hosted by ${table.host.name}',
+                  [
+                    ?meeting.type?.label,
+                    meeting.isHost
+                        ? 'Hosted by you'
+                        : 'Hosted by ${meeting.host.name}',
+                  ].join(' · '),
                   style: AppTypography.bodySmall.copyWith(
                     color: p.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 _line(
                   p,
                   Icons.schedule_rounded,
-                  GroupMeetingFormat.when(table),
+                  GroupMeetingFormat.when(meeting),
                 ),
                 _line(
                   p,
                   Icons.location_on_outlined,
-                  table.place?.name ?? 'Place not chosen yet',
+                  meeting.place?.name ?? 'Place not chosen yet',
                 ),
                 _line(
                   p,
                   Icons.receipt_long_outlined,
-                  GroupMeetingFormat.whoPays(table),
+                  GroupMeetingFormat.whoPays(meeting),
                 ),
                 _line(
                   p,
                   Icons.people_outline_rounded,
-                  table.status.isActive && waiting > 0
+                  meeting.status.isActive && waiting > 0
                       ? '$going going, $waiting waiting'
                       : '$going going',
                 ),
@@ -95,7 +102,7 @@ class TableCard extends StatelessWidget {
     padding: const EdgeInsets.only(top: 4),
     child: Row(
       children: [
-        Icon(icon, size: 16, color: AppColor.primaryPink),
+        Icon(icon, size: 16, color: AppColor.primaryBlue),
         const SizedBox(width: 8),
         Expanded(
           child: Text(

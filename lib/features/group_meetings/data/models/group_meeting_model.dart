@@ -24,6 +24,7 @@ class GroupMeetingModel {
           : GroupMeetingBilling.values
                 .where((b) => modes.contains(b.apiValue))
                 .toList(),
+      types: _maps(data['meeting_types']).map(_type).nonNulls.toList(),
     );
   }
 
@@ -40,6 +41,8 @@ class GroupMeetingModel {
       _meeting(_map(_map(body)['data']));
 
   static Json draftBody(GroupMeetingDraft draft) => {
+    'meeting_type': ?draft.type?.key,
+    'host_preference': ?draft.hostChoice,
     'title': draft.title.trim(),
     if (draft.note.trim().isNotEmpty) 'note': draft.note.trim(),
     'guest_seats': draft.guestSeats,
@@ -51,6 +54,7 @@ class GroupMeetingModel {
 
   static Json changesBody(GroupMeetingChanges changes, int version) => {
     'version': version,
+    'meeting_type': ?changes.typeKey,
     if (changes.place != null) 'place': _placeBody(changes.place!),
     if (changes.times != null) 'time_options': _timesBody(changes.times!),
     if (changes.billing != null)
@@ -61,6 +65,7 @@ class GroupMeetingModel {
     'reply': reply.accept ? 'accept' : 'decline',
     if (reply.accept && reply.timeIds.isNotEmpty) 'time_ids': reply.timeIds,
     if (reply.accept && reply.sponsor != null) 'sponsor': reply.sponsor,
+    if (reply.accept) 'preference': ?reply.choice,
     if (reply.note.trim().isNotEmpty) 'note': reply.note.trim(),
   };
 
@@ -86,6 +91,15 @@ class GroupMeetingModel {
     final place = json['place'];
     return GroupMeetingEntity(
       id: json['id'].toString(),
+      type: _type(_map(json['meeting_type'])),
+      myChoice: _choice(_map(viewer['preference'])),
+      choiceCounts: [
+        for (final count in _maps(json['preference_counts']))
+          GroupMeetingChoiceCount(
+            label: _text(count['label']) ?? '',
+            count: _int(count['count']),
+          ),
+      ],
       title: _text(json['title']) ?? 'Group Meeting',
       note: _text(json['note']),
       status:
@@ -138,9 +152,28 @@ class GroupMeetingModel {
         GroupMeetingGuestStatus.values.asNameMap()[json['status']] ??
         GroupMeetingGuestStatus.closed,
     sponsorStatus: _sponsorStatus(json['sponsor_status']),
+    choice: _choice(_map(json['preference'])),
     replyNote: _text(json['reply_note']),
     attended: json['attended'] as bool?,
   );
+
+  static GroupMeetingType? _type(Json json) {
+    final key = _text(json['key']);
+    if (key == null) return null;
+    return GroupMeetingType(
+      key: key,
+      label: _text(json['label']) ?? key,
+      question: _text(json['question']) ?? '',
+      options: _maps(json['options']).map(_choice).nonNulls.toList(),
+    );
+  }
+
+  static GroupMeetingChoice? _choice(Json json) {
+    final key = _text(json['key']);
+    return key == null
+        ? null
+        : GroupMeetingChoice(key: key, label: _text(json['label']) ?? key);
+  }
 
   static GroupMeetingPeerEntity _peer(Json json) => GroupMeetingPeerEntity(
     id: json['id'].toString(),

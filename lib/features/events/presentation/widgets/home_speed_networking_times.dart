@@ -1,45 +1,49 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 
-/// Time left and start time of the Home card, one under the other.
+/// The countdown over the start time or, when live, over the time left.
 class HomeSpeedNetworkingTimes extends StatelessWidget {
   const HomeSpeedNetworkingTimes({
     super.key,
     required this.statusText,
-    required this.scheduleText,
-    required this.statusColor,
-    required this.scheduleColor,
+    required this.detailText,
+    required this.isLive,
   });
 
   final String statusText;
-  final String scheduleText;
-  final Color statusColor;
-  final Color scheduleColor;
+  final String detailText;
+  final bool isLive;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _line(
-        Icons.hourglass_empty_rounded,
-        statusText,
-        AppTypography.labelMedium.copyWith(color: statusColor),
-      ),
-      const SizedBox(height: 4),
-      _line(
-        Icons.calendar_today_outlined,
-        scheduleText,
-        AppTypography.bodySmall.copyWith(color: scheduleColor),
-      ),
-    ],
-  );
-
-  Widget _line(IconData icon, String text, TextStyle style) => Row(
-    children: [
-      Icon(icon, size: 20, color: style.color),
-      const SizedBox(width: 8),
-      Expanded(child: Text(text, style: style)),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final (statusColor, detailColor) = isLive
+        ? (AppColor.white, AppColor.white)
+        : isDark
+        ? (AppColor.darkTextPrimary, AppColor.darkTextSecondary)
+        : (AppColor.primaryBlue, AppColor.lightTextSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          statusText,
+          style: AppTypography.bodyMedium.copyWith(
+            color: statusColor,
+            fontWeight: FontWeight.w500,
+            // Digits keep one width, so the ticking countdown does not shake.
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(
+          detailText,
+          style: AppTypography.bodySmall.copyWith(
+            color: detailColor,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
 }

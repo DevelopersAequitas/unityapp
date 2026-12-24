@@ -25,7 +25,7 @@ class NotificationTypeHelper {
     if (t.startsWith('group_meeting')) {
       return const NotificationBadgeConfig(
         icon: Icons.table_restaurant_rounded,
-        backgroundColor: AppColor.primaryPink,
+        backgroundColor: AppColor.primaryBlue,
         fallbackIcon: Icons.table_restaurant_outlined,
       );
     }

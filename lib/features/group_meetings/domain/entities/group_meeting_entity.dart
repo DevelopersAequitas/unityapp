@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'group_meeting_type_entity.dart';
 
 enum GroupMeetingStatus {
   open,
@@ -32,7 +33,7 @@ enum GroupMeetingGuestStatus {
 
 enum GroupMeetingSponsorStatus { none, asked, agreed, refused }
 
-/// What still stops the host from confirming the table.
+/// What still stops the host from confirming the meeting.
 enum GroupMeetingBlocker { notEnoughGuests, placeMissing, sponsorNotAgreed }
 
 class GroupMeetingPeerEntity extends Equatable {
@@ -110,6 +111,9 @@ class GroupMeetingGuestEntity extends Equatable {
   final GroupMeetingPeerEntity peer;
   final GroupMeetingGuestStatus status;
   final GroupMeetingSponsorStatus sponsorStatus;
+
+  /// Food or drink. Only the host and the guest themself see it.
+  final GroupMeetingChoice? choice;
   final String? replyNote;
   final bool? attended;
 
@@ -117,6 +121,7 @@ class GroupMeetingGuestEntity extends Equatable {
     required this.peer,
     required this.status,
     this.sponsorStatus = GroupMeetingSponsorStatus.none,
+    this.choice,
     this.replyNote,
     this.attended,
   });
@@ -124,11 +129,23 @@ class GroupMeetingGuestEntity extends Equatable {
   bool get isSponsor => sponsorStatus != GroupMeetingSponsorStatus.none;
 
   @override
-  List<Object?> get props => [peer, status, sponsorStatus, replyNote, attended];
+  List<Object?> get props => [
+    peer,
+    status,
+    sponsorStatus,
+    choice,
+    replyNote,
+    attended,
+  ];
 }
 
 class GroupMeetingEntity extends Equatable {
   final String id;
+  final GroupMeetingType? type;
+  final GroupMeetingChoice? myChoice;
+
+  /// Only for the host.
+  final List<GroupMeetingChoiceCount> choiceCounts;
   final String title;
   final String? note;
   final GroupMeetingStatus status;
@@ -153,6 +170,9 @@ class GroupMeetingEntity extends Equatable {
 
   const GroupMeetingEntity({
     required this.id,
+    this.type,
+    this.myChoice,
+    this.choiceCounts = const [],
     required this.title,
     this.note,
     required this.status,
@@ -188,7 +208,7 @@ class GroupMeetingEntity extends Equatable {
   bool get hasStarted =>
       confirmedStartsAt != null && !confirmedStartsAt!.isAfter(DateTime.now());
 
-  /// The table can still be changed, replied to or left.
+  /// The meeting can still be changed, replied to or left.
   bool get isChangeable => status.isActive && !hasStarted;
 
   bool get canReply =>
@@ -209,6 +229,9 @@ class GroupMeetingEntity extends Equatable {
   @override
   List<Object?> get props => [
     id,
+    type,
+    myChoice,
+    choiceCounts,
     title,
     note,
     status,

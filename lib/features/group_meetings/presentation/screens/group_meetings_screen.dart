@@ -11,9 +11,9 @@ import '../../../activity_planner/presentation/utils/planner_palette.dart';
 import '../../domain/entities/group_meeting_entity.dart';
 import '../../domain/entities/group_meeting_params.dart';
 import '../bloc/group_meetings_cubit.dart';
-import '../widgets/table_card.dart';
+import '../widgets/group_meeting_card.dart';
 
-/// The member's tables: invitations, upcoming and past.
+/// The member's meetings: invitations, upcoming and past.
 class GroupMeetingsScreen extends StatefulWidget {
   final GroupMeetingTab initialTab;
 
@@ -43,7 +43,7 @@ class _GroupMeetingsScreenState extends State<GroupMeetingsScreen> {
     super.dispose();
   }
 
-  /// A reply or a change moves a table between tabs, so all of them reload.
+  /// A reply or a change moves a meeting between tabs, so all of them reload.
   Future<void> _open(String route, [Object? arguments]) async {
     await Navigator.pushNamed(context, route, arguments: arguments);
     if (!mounted) return;
@@ -65,9 +65,9 @@ class _GroupMeetingsScreenState extends State<GroupMeetingsScreen> {
           showBack: Navigator.canPop(context),
           onBackTap: () => Navigator.maybePop(context),
           bottom: TabBar(
-            labelColor: AppColor.primaryPink,
+            labelColor: AppColor.primaryBlue,
             unselectedLabelColor: p.textSecondary,
-            indicatorColor: AppColor.primaryPink,
+            indicatorColor: AppColor.primaryBlue,
             tabs: const [
               Tab(text: 'Invitations'),
               Tab(text: 'Upcoming'),
@@ -77,10 +77,10 @@ class _GroupMeetingsScreenState extends State<GroupMeetingsScreen> {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _open(AppRoutes.createGroupMeeting),
-          backgroundColor: AppColor.primaryPink,
+          backgroundColor: AppColor.primaryBlue,
           foregroundColor: AppColor.white,
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Create a Table'),
+          label: const Text('Create Group Meeting'),
         ),
         body: SafeArea(
           top: false,
@@ -90,9 +90,9 @@ class _GroupMeetingsScreenState extends State<GroupMeetingsScreen> {
                 for (final tab in GroupMeetingTab.values)
                   BlocProvider.value(
                     value: _cubits[tab]!,
-                    child: _TableList(
-                      onOpen: (table) =>
-                          _open(AppRoutes.groupMeetingTable, table.id),
+                    child: _GroupMeetingList(
+                      onOpen: (meeting) =>
+                          _open(AppRoutes.groupMeeting, meeting.id),
                     ),
                   ),
               ],
@@ -104,17 +104,17 @@ class _GroupMeetingsScreenState extends State<GroupMeetingsScreen> {
   }
 }
 
-class _TableList extends StatelessWidget {
+class _GroupMeetingList extends StatelessWidget {
   final ValueChanged<GroupMeetingEntity> onOpen;
 
-  const _TableList({required this.onOpen});
+  const _GroupMeetingList({required this.onOpen});
 
   static String _emptyText(GroupMeetingTab tab) => switch (tab) {
     GroupMeetingTab.invitations =>
-      'When a Peer saves you a seat, the invitation shows here.',
+      'When a Peer invites you to a group meeting, it shows here.',
     GroupMeetingTab.upcoming =>
-      'Good business starts around a table. Create one and invite your Peers.',
-    GroupMeetingTab.past => 'Tables you have been to will show here.',
+      'Good business starts with a good conversation. Create a group meeting and invite your Peers.',
+    GroupMeetingTab.past => 'Group meetings you have been to will show here.',
   };
 
   @override
@@ -168,8 +168,11 @@ class _TableList extends StatelessWidget {
                       ],
                     ),
                   ),
-                for (final table in state.items)
-                  TableCard(table: table, onTap: () => onOpen(table)),
+                for (final meeting in state.items)
+                  GroupMeetingCard(
+                    meeting: meeting,
+                    onTap: () => onOpen(meeting),
+                  ),
                 if (state.isLoadingMore)
                   const Padding(
                     padding: EdgeInsets.all(16),

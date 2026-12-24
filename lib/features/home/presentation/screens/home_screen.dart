@@ -7,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import '../../../../core/services/living_app_config_service.dart';
 import '../../../../core/utils/first_registration_paywall_manager.dart';
-import '../../../../core/widgets/living_rotating_banner.dart';
 import '../../../peers/presentation/bloc/peers_bloc.dart';
 import '../../../peers/presentation/bloc/peers_event.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -1020,39 +1019,6 @@ class _HomeScreenState extends State<HomeScreen>
                 slivers: [
                   if (state.searchQuery.trim().isEmpty) ...[
                   const SliverToBoxAdapter(child: ScheduledMaintenanceBanner()),
-                  SliverToBoxAdapter(
-                    child: Builder(
-                      builder: (context) {
-                        final authUser = context.read<AuthBloc>().state.user;
-                        final profile = context.read<ProfileBloc>().state.profile;
-                        final name =
-                            (authUser?.firstName?.trim().isNotEmpty ?? false)
-                            ? authUser!.firstName!.trim()
-                            : (authUser?.displayName?.trim().isNotEmpty ??
-                                  false)
-                            ? authUser!.displayName!.trim().split(' ').first
-                            : 'Peer';
-                        final city = (profile?.city?.name.trim().isNotEmpty ?? false)
-                            ? profile!.city!.name.trim()
-                            : 'your area';
-                        final hour = DateTime.now().hour;
-                        final greeting = hour < 12
-                            ? 'Good morning'
-                            : hour < 17
-                            ? 'Good afternoon'
-                            : 'Good evening';
-                        return LivingRotatingBanner(
-                          placementKey: LivingPlacementKey.homeDailyBrief,
-                          tokens: {
-                            'name': name,
-                            'greeting': greeting,
-                            'city': city,
-                          },
-                          margin: const EdgeInsets.fromLTRB(14, 8, 14, 2),
-                        );
-                      },
-                    ),
-                  ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),

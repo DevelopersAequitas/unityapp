@@ -14,6 +14,7 @@ import '../bloc/events_bloc.dart';
 import '../bloc/events_event.dart';
 import '../bloc/events_state.dart';
 import 'home_speed_networking_card.dart';
+import 'speed_networking_hourglass.dart';
 
 class SpeedNetworkingBannerCard extends StatefulWidget {
   final String sectionTitle;
@@ -62,6 +63,9 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
   SpeedNetworkingEventEntity? _fetchedEvent;
   List<SpeedNetworkingEventEntity> _blocUpcomingEvents = const [];
   SpeedNetworkingEventEntity? _serviceLiveEvent;
+
+  /// The newest title of each event, whichever source brought it.
+  final Map<String, String> _latestTitles = {};
   bool _hasChecked = false;
   bool _isChecking = false;
   bool _lastIsLive = false;
@@ -85,7 +89,23 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
       ..._blocUpcomingEvents,
     ];
     final sorted = _mergeAndSortEvents(candidates);
-    return sorted.isNotEmpty ? sorted.first : null;
+    if (sorted.isEmpty) return null;
+    final event = sorted.first;
+    return event.copyWith(title: _latestTitles[event.id]);
+  }
+
+  /// Remembers a title when a source brings a new or changed one. A source that
+  /// repeats its old copy never replaces a newer title from another source.
+  void _rememberTitles(
+    Iterable<SpeedNetworkingEventEntity?> before,
+    Iterable<SpeedNetworkingEventEntity?> now,
+  ) {
+    final known = {for (final e in before.nonNulls) e.id: e.title};
+    for (final event in now.nonNulls) {
+      if (event.title.trim().isNotEmpty && known[event.id] != event.title) {
+        _latestTitles[event.id] = event.title;
+      }
+    }
   }
 
   List<SpeedNetworkingEventEntity> _mergeAndSortEvents(
@@ -206,10 +226,13 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
   void _initUpcomingSources() {
     final liveService = SpeedCollaborationLiveNotificationService.instance;
     _serviceLiveEvent = liveService.currentLiveEvent;
+    _rememberTitles(const [], [_serviceLiveEvent]);
     _liveServiceListener = () {
       if (!mounted) return;
       setState(() {
-        _serviceLiveEvent = liveService.currentLiveEvent;
+        final live = liveService.currentLiveEvent;
+        _rememberTitles([_serviceLiveEvent], [live]);
+        _serviceLiveEvent = live;
       });
     };
     liveService.liveEventNotifier.addListener(_liveServiceListener!);
@@ -240,6 +263,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
         .where((e) => e.isSpeedNetworking && !e.isEnded)
         .map(speedNetworkingEventFromEventEntity)
         .toList();
+    _rememberTitles(_blocUpcomingEvents, mapped);
     if (!triggerSetState) {
       _blocUpcomingEvents = mapped;
       return;
@@ -276,6 +300,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                 .timeout(const Duration(seconds: 4));
       if (!mounted) return;
       setState(() {
+        _rememberTitles([_fetchedEvent], [event]);
         _fetchedEvent = event;
         _hasChecked = true;
         _lastIsLive = _isLive;
@@ -328,7 +353,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     return SizedBox(
       width: width,
       height: height,
-      child: const _AnimatedSpeedNetworkingHourglass(),
+      child: const SpeedNetworkingHourglass(),
     );
   }
 
@@ -484,21 +509,18 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     final isEventRegistered = event.isPaidEvent
         ? (event.isRegistered && event.userHasPaid)
         : event.isRegistered;
-    final title = _displayTitle(event);
-
-    final countdown = _formatUpcomingCountdown(event);
-    final schedule = _formatSchedule(event);
+    final endTime = event.endDateTime;
     return HomeSpeedNetworkingCard(
-      title: title,
+      title: _displayTitle(event),
       isLive: isLive,
+      isRegistered: isEventRegistered,
       statusText: isLive
-          ? 'LIVE NOW · ${_formatLiveRemaining(event.endDateTime)}'
-          : (countdown ?? 'Upcoming'),
-      scheduleText: isEventRegistered ? '$schedule · Registered' : schedule,
-      actionLabel: isLive
-          ? (isEventRegistered ? 'Join Now' : 'Join')
-          : (isEventRegistered ? 'View' : 'Register'),
-      leading: _buildBannerImage(width: 44, height: 44),
+          ? 'Live now'
+          : (_formatUpcomingCountdown(event) ?? 'Upcoming'),
+      detailText: isLive && endTime != null
+          ? _formatLiveRemaining(endTime)
+          : _formatSchedule(event),
+      waitingAnimation: _buildBannerImage(width: 32, height: 32),
       onTap: () => _openEventDetails(context, event),
     );
   }
@@ -728,254 +750,4 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
       ),
     );
   }
-}
-
-class _AnimatedSpeedNetworkingHourglass extends StatefulWidget {
-  const _AnimatedSpeedNetworkingHourglass();
-
-  @override
-  State<_AnimatedSpeedNetworkingHourglass> createState() =>
-      _AnimatedSpeedNetworkingHourglassState();
-}
-
-class _AnimatedSpeedNetworkingHourglassState
-    extends State<_AnimatedSpeedNetworkingHourglass>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 6),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) => CustomPaint(
-          painter: _SpeedNetworkingHourglassPainter(_controller.value),
-        ),
-      ),
-    );
-  }
-}
-
-class _SpeedNetworkingHourglassPainter extends CustomPainter {
-  const _SpeedNetworkingHourglassPainter(this.progress);
-
-  final double progress;
-
-  static const Color _frameColor = Color(0xFF1D4ED8);
-  static const Color _glassColor = Color(0xFFEFF6FF);
-  static const Color _sandColor = Color(0xFFE11D48);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final phase = _phaseAt(progress);
-    final scaleX = size.width / 100;
-    final scaleY = size.height / 100;
-
-    canvas.save();
-    canvas.scale(scaleX, scaleY);
-    canvas.translate(50, 50);
-    canvas.rotate(phase.rotation);
-    canvas.translate(-50, -50);
-
-    final capPaint = Paint()
-      ..color = _frameColor
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(22, 10, 56, 9),
-        const Radius.circular(3),
-      ),
-      capPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(22, 81, 56, 9),
-        const Radius.circular(3),
-      ),
-      capPaint,
-    );
-
-    final body = _bodyPath();
-    canvas.drawPath(
-      body,
-      Paint()
-        ..color = _glassColor
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true,
-    );
-
-    canvas.save();
-    canvas.clipPath(body);
-    _drawUpperSand(canvas, phase.upperSand);
-    _drawLowerSand(canvas, phase.lowerSand);
-    canvas.restore();
-
-    canvas.drawPath(
-      body,
-      Paint()
-        ..color = _frameColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round
-        ..isAntiAlias = true,
-    );
-    canvas.restore();
-
-    if (phase.isPouring) {
-      final streamPaint = Paint()
-        ..color = _sandColor
-        ..strokeWidth = 2.5
-        ..strokeCap = StrokeCap.round
-        ..isAntiAlias = true;
-      canvas.drawLine(
-        Offset(size.width * 0.5, size.height * 0.46),
-        Offset(size.width * 0.5, size.height * 0.56),
-        streamPaint,
-      );
-
-      for (var index = 0; index < 3; index++) {
-        final fall = (phase.pourProgress * 2 + index * 0.34) % 1;
-        final y = size.height * (0.46 + fall * 0.10);
-        canvas.drawCircle(
-          Offset(size.width * 0.5, y),
-          size.shortestSide * (index == 1 ? 0.035 : 0.045),
-          Paint()
-            ..color = _sandColor
-            ..isAntiAlias = true,
-        );
-      }
-    }
-  }
-
-  static Path _bodyPath() {
-    return Path()
-      ..moveTo(30, 19)
-      ..lineTo(30, 28)
-      ..quadraticBezierTo(30, 42, 50, 50)
-      ..quadraticBezierTo(30, 58, 30, 72)
-      ..lineTo(30, 81)
-      ..lineTo(70, 81)
-      ..lineTo(70, 72)
-      ..quadraticBezierTo(70, 58, 50, 50)
-      ..quadraticBezierTo(70, 42, 70, 28)
-      ..lineTo(70, 19)
-      ..close();
-  }
-
-  void _drawUpperSand(Canvas canvas, double amount) {
-    if (amount <= 0) return;
-    final level = 47 - 28 * amount;
-    final side = 20 * (level - 19) / 31;
-    final left = 50 - side;
-    final right = 50 + side;
-    final sand = Path()
-      ..moveTo(left, level)
-      ..lineTo(right, level)
-      ..lineTo(50, 50)
-      ..close();
-    canvas.drawPath(
-      sand,
-      Paint()
-        ..color = _sandColor
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true,
-    );
-  }
-
-  void _drawLowerSand(Canvas canvas, double amount) {
-    if (amount <= 0) return;
-    final level = 81 - 31 * amount;
-    final side = 20 * (level - 50) / 31;
-    final sand = Path()
-      ..moveTo(50 - side, level)
-      ..lineTo(50 + side, level)
-      ..lineTo(70, 81)
-      ..lineTo(30, 81)
-      ..close();
-    canvas.drawPath(
-      sand,
-      Paint()
-        ..color = _sandColor
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true,
-    );
-  }
-
-  _HourglassPhase _phaseAt(double value) {
-    if (value < 0.42) {
-      final pour = value / 0.42;
-      return _HourglassPhase(
-        upperSand: 1 - pour,
-        lowerSand: pour,
-        rotation: 0,
-        isPouring: true,
-        pourProgress: pour,
-      );
-    }
-    if (value < 0.50) {
-      final flip = Curves.easeInOut.transform((value - 0.42) / 0.08);
-      return _HourglassPhase(
-        upperSand: 0,
-        lowerSand: 1,
-        rotation: flip * 3.141592653589793,
-        isPouring: false,
-        pourProgress: 0,
-      );
-    }
-    if (value < 0.92) {
-      final pour = (value - 0.50) / 0.42;
-      return _HourglassPhase(
-        upperSand: pour,
-        lowerSand: 1 - pour,
-        rotation: 3.141592653589793,
-        isPouring: true,
-        pourProgress: pour,
-      );
-    }
-    final flip = Curves.easeInOut.transform((value - 0.92) / 0.08);
-    return _HourglassPhase(
-      upperSand: 1,
-      lowerSand: 0,
-      rotation: 3.141592653589793 + flip * 3.141592653589793,
-      isPouring: false,
-      pourProgress: 0,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _SpeedNetworkingHourglassPainter oldDelegate) =>
-      oldDelegate.progress != progress;
-}
-
-class _HourglassPhase {
-  const _HourglassPhase({
-    required this.upperSand,
-    required this.lowerSand,
-    required this.rotation,
-    required this.isPouring,
-    required this.pourProgress,
-  });
-
-  final double upperSand;
-  final double lowerSand;
-  final double rotation;
-  final bool isPouring;
-  final double pourProgress;
 }

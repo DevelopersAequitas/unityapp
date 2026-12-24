@@ -7,19 +7,19 @@ import '../../../../core/utils/app_error_handler.dart';
 import '../../domain/entities/group_meeting_entity.dart';
 import '../../domain/entities/group_meeting_params.dart';
 
-class TableState extends Equatable {
-  final GroupMeetingEntity? table;
+class GroupMeetingState extends Equatable {
+  final GroupMeetingEntity? meeting;
   final bool isBusy;
 
-  /// Why the table could not be opened.
+  /// Why the meeting could not be opened.
   final String? loadError;
 
   /// The result of the last action, shown once.
   final String? notice;
   final bool noticeIsError;
 
-  const TableState({
-    this.table,
+  const GroupMeetingState({
+    this.meeting,
     this.isBusy = false,
     this.loadError,
     this.notice,
@@ -27,34 +27,44 @@ class TableState extends Equatable {
   });
 
   @override
-  List<Object?> get props => [table, isBusy, loadError, notice, noticeIsError];
+  List<Object?> get props => [
+    meeting,
+    isBusy,
+    loadError,
+    notice,
+    noticeIsError,
+  ];
 }
 
-/// One table page: everything the host and the guests can do there.
-class TableCubit extends Cubit<TableState> {
+/// One meeting page: everything the host and the guests can do there.
+class GroupMeetingCubit extends Cubit<GroupMeetingState> {
   final GroupMeetingDependencies _meetings;
-  final String tableId;
+  final String meetingId;
 
-  TableCubit({
+  GroupMeetingCubit({
     required GroupMeetingDependencies meetings,
-    required this.tableId,
+    required this.meetingId,
   }) : _meetings = meetings,
-       super(const TableState());
+       super(const GroupMeetingState());
 
   Future<void> load() async {
     if (state.isBusy) return;
-    final current = state.table;
-    emit(TableState(table: current, isBusy: true));
+    final current = state.meeting;
+    emit(GroupMeetingState(meeting: current, isBusy: true));
     try {
-      final table = await _meetings.get(tableId);
-      if (!isClosed) emit(TableState(table: table));
+      final meeting = await _meetings.get(meetingId);
+      if (!isClosed) emit(GroupMeetingState(meeting: meeting));
     } catch (e, st) {
       if (isClosed) return;
       final message = _message(e, st);
       emit(
         current == null
-            ? TableState(loadError: message)
-            : TableState(table: current, notice: message, noticeIsError: true),
+            ? GroupMeetingState(loadError: message)
+            : GroupMeetingState(
+                meeting: current,
+                notice: message,
+                noticeIsError: true,
+              ),
       );
     }
   }
@@ -70,56 +80,62 @@ class TableCubit extends Cubit<TableState> {
   }
 
   Future<void> reply(GroupMeetingReply reply) => _run(
-    (table) => _meetings.respond(table.id, reply),
+    (meeting) => _meetings.respond(meeting.id, reply),
     reply.accept
         ? "You're in. We'll let you know when the host confirms."
         : 'Thanks for letting the host know.',
   );
 
-  Future<void> leave() =>
-      _run((table) => _meetings.leave(table.id), 'You left the table.');
-
-  Future<void> confirm(String timeId) => _run(
-    (table) => _meetings.confirm(table, timeId),
-    "It's confirmed. See you at the table.",
+  Future<void> leave() => _run(
+    (meeting) => _meetings.leave(meeting.id),
+    'You left the group meeting.',
   );
 
-  Future<void> invite(List<String> peerIds) =>
-      _run((table) => _meetings.invite(table, peerIds), 'Invitations sent.');
+  Future<void> confirm(String timeId) => _run(
+    (meeting) => _meetings.confirm(meeting, timeId),
+    "It's confirmed. See you at the group meeting.",
+  );
 
-  Future<void> removeGuest(String peerId) =>
-      _run((table) => _meetings.removeGuest(table, peerId), 'Guest removed.');
+  Future<void> invite(List<String> peerIds) => _run(
+    (meeting) => _meetings.invite(meeting, peerIds),
+    'Invitations sent.',
+  );
+
+  Future<void> removeGuest(String peerId) => _run(
+    (meeting) => _meetings.removeGuest(meeting, peerId),
+    'Guest removed.',
+  );
 
   Future<void> change(GroupMeetingChanges changes) => _run(
-    (table) => _meetings.update(table, changes),
-    'Table updated. Your guests will be told.',
+    (meeting) => _meetings.update(meeting, changes),
+    'Group meeting updated. Your guests will be told.',
   );
 
   Future<void> cancel() =>
-      _run((table) => _meetings.cancel(table), 'Table cancelled.');
+      _run((meeting) => _meetings.cancel(meeting), 'Group meeting cancelled.');
 
   Future<void> complete(GroupMeetingOutcome outcome) => _run(
-    (table) => _meetings.complete(table, outcome),
-    'Glad you met. Your table is saved.',
+    (meeting) => _meetings.complete(meeting, outcome),
+    'Glad you met. Your group meeting is saved.',
   );
 
   Future<void> _run(
-    Future<GroupMeetingEntity> Function(GroupMeetingEntity table) action,
+    Future<GroupMeetingEntity> Function(GroupMeetingEntity meeting) action,
     String done,
   ) async {
-    final table = state.table;
-    if (table == null || state.isBusy) return;
-    emit(TableState(table: table, isBusy: true));
+    final meeting = state.meeting;
+    if (meeting == null || state.isBusy) return;
+    emit(GroupMeetingState(meeting: meeting, isBusy: true));
     try {
-      final updated = await action(table);
-      if (!isClosed) emit(TableState(table: updated, notice: done));
+      final updated = await action(meeting);
+      if (!isClosed) emit(GroupMeetingState(meeting: updated, notice: done));
     } catch (e, st) {
-      // Someone else changed the table first: show how it looks now.
+      // Someone else changed the meeting first: show how it looks now.
       final latest = _isConflict(e) ? await _latest() : null;
       if (isClosed) return;
       emit(
-        TableState(
-          table: latest ?? table,
+        GroupMeetingState(
+          meeting: latest ?? meeting,
           notice: _message(e, st),
           noticeIsError: true,
         ),
@@ -129,7 +145,7 @@ class TableCubit extends Cubit<TableState> {
 
   Future<GroupMeetingEntity?> _latest() async {
     try {
-      return await _meetings.get(tableId);
+      return await _meetings.get(meetingId);
     } catch (_) {
       return null;
     }

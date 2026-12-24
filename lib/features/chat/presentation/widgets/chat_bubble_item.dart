@@ -7,7 +7,7 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/chat_message_entity.dart';
-import '../../../group_meetings/presentation/widgets/table_invite_card.dart';
+import '../../../group_meetings/presentation/widgets/group_meeting_invite_card.dart';
 import 'chat_attachment_viewer.dart';
 import 'chat_audio_player.dart';
 import 'quoted_message_bubble.dart';
@@ -37,7 +37,9 @@ class ChatBubbleItem extends StatelessWidget {
         ? RegExp(r'\npeersunity://peers-talk/room/([a-zA-Z0-9_-]+)$')
             .firstMatch(message.content)
         : null;
-    final tableInvite = isDirect ? TableInvite.tryParse(message.content) : null;
+    final groupMeetingInvite = isDirect
+        ? GroupMeetingInvite.tryParse(message.content)
+        : null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasReactions = message.reactions.isNotEmpty;
 
@@ -242,8 +244,11 @@ class ChatBubbleItem extends StatelessWidget {
                     // Show text content only when it's a real caption — not the
                     // auto-generated placeholder ("Photo", "Video", "Voice note", etc.)
                     // that is set when sending media with no caption.
-                    if (tableInvite != null)
-                      TableInviteCard(invite: tableInvite, textColor: textColor)
+                    if (groupMeetingInvite != null)
+                      GroupMeetingInviteCard(
+                        invite: groupMeetingInvite,
+                        textColor: textColor,
+                      )
                     else if (message.content.isNotEmpty &&
                         _shouldShowCaption(message))
                       Padding(

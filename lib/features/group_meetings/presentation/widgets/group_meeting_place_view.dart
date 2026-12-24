@@ -5,10 +5,10 @@ import '../../domain/entities/group_meeting_entity.dart';
 import '../utils/group_meeting_actions.dart';
 
 /// The venue with its two Google Maps buttons.
-class TablePlaceView extends StatelessWidget {
+class GroupMeetingPlaceView extends StatelessWidget {
   final GroupMeetingPlaceEntity place;
 
-  const TablePlaceView({super.key, required this.place});
+  const GroupMeetingPlaceView({super.key, required this.place});
 
   @override
   Widget build(BuildContext context) {
