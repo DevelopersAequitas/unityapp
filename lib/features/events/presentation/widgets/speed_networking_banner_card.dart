@@ -13,6 +13,7 @@ import '../../../speed_networking/services/speed_collaboration_live_notification
 import '../bloc/events_bloc.dart';
 import '../bloc/events_event.dart';
 import '../bloc/events_state.dart';
+import 'home_speed_networking_card.dart';
 
 class SpeedNetworkingBannerCard extends StatefulWidget {
   final String sectionTitle;
@@ -412,7 +413,11 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
   String _displayTitle(SpeedNetworkingEventEntity? event) {
     final raw = event?.title.trim() ?? '';
     if (raw.isEmpty) return 'Speed Networking';
-    return raw.replaceAll(
+    final oneLine = raw
+        .replaceAll(RegExp(r'\\n|\s+'), ' ')
+        .replaceAll(RegExp(r' {2,}'), ' ')
+        .trim();
+    return oneLine.replaceAll(
       RegExp(r'speed[_\s-]*networking', caseSensitive: false),
       'Speed Networking',
     );
@@ -469,11 +474,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')} left';
   }
 
-  Widget _buildHomeScheduleOrLiveCard(
-    BuildContext context,
-    bool isDark,
-    Color textPrimary,
-  ) {
+  Widget _buildHomeScheduleOrLiveCard(BuildContext context) {
     final event = _homeDisplayEvent;
     if (event == null || event.isEndedByTimeOrStatus) {
       return const SizedBox.shrink();
@@ -485,277 +486,20 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
         : event.isRegistered;
     final title = _displayTitle(event);
 
-    if (isLive) {
-      final remainingText = _formatLiveRemaining(event.endDateTime);
-      return Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 4),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: AppColor.brandGradient,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppColor.primaryBlue.withValues(alpha: 0.24),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _openEventDetails(context, event),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 11,
-                ),
-                child: Row(
-                  children: [
-                    FadeTransition(
-                      opacity: Tween<double>(
-                        begin: 0.35,
-                        end: 1.0,
-                      ).animate(_pulseController),
-                      child: Container(
-                        width: 9,
-                        height: 9,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF34D399),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              const Text(
-                                'LIVE NOW',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                  letterSpacing: 0.6,
-                                  color: Color(0xFFA7F3D0),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  '· $remainingText',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.white70,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            title,
-
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.white,
-                              letterSpacing: -0.1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            isEventRegistered ? 'Join Now' : 'Join',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: AppColor.primaryBlue,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 13,
-                            color: AppColor.primaryBlue,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Scheduled / Upcoming Speed Networking card shown persistently at top of Home
-    final scheduleText = _formatSchedule(event);
     final countdown = _formatUpcomingCountdown(event);
-    final textSecondary = isDark
-        ? AppColor.darkTextSecondary
-        : AppColor.lightTextSecondary;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => _openEventDetails(context, event),
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isDark
-                    ? AppColor.primaryBlue.withValues(alpha: 0.38)
-                    : AppColor.primaryBlue.withValues(alpha: 0.22),
-                width: 1.1,
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? const [Color(0xFF161B29), Color(0xFF1F1B2E)]
-                    : const [Color(0xFFFFFFFF), Color(0xFFF3F6FF)],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.primaryBlue.withValues(
-                    alpha: isDark ? 0.14 : 0.08,
-                  ),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                _buildBannerImage(width: 44, height: 44),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (countdown != null)
-                        Text(
-                          countdown,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            color: AppColor.primaryPink,
-                          ),
-                        ),
-                      const SizedBox(height: 4),
-                      Text(
-                        title,
-
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w500,
-                          color: textPrimary,
-                          letterSpacing: -0.15,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 11.5,
-                            color: textSecondary,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              isEventRegistered
-                                  ? '$scheduleText · Registered'
-                                  : scheduleText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w400,
-                                color: textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: AppColor.brandGradient,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColor.primaryBlue.withValues(alpha: 0.24),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        isEventRegistered ? 'View' : 'Register',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
-                          letterSpacing: 0.15,
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 13,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final schedule = _formatSchedule(event);
+    return HomeSpeedNetworkingCard(
+      title: title,
+      isLive: isLive,
+      statusText: isLive
+          ? 'LIVE NOW · ${_formatLiveRemaining(event.endDateTime)}'
+          : (countdown ?? 'Upcoming'),
+      scheduleText: isEventRegistered ? '$schedule · Registered' : schedule,
+      actionLabel: isLive
+          ? (isEventRegistered ? 'Join Now' : 'Join')
+          : (isEventRegistered ? 'View' : 'Register'),
+      leading: _buildBannerImage(width: 44, height: 44),
+      onTap: () => _openEventDetails(context, event),
     );
   }
 
@@ -767,7 +511,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
         : AppColor.lightTextPrimary;
 
     if (widget.showUpcoming) {
-      return _buildHomeScheduleOrLiveCard(context, isDark, textPrimary);
+      return _buildHomeScheduleOrLiveCard(context);
     }
 
     if (!_hasChecked || !_isLive) {

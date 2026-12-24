@@ -8,6 +8,7 @@ import '../models/p2p_meeting_model.dart';
 import '../models/p2p_meeting_request_model.dart';
 import '../models/p2p_meeting_user_summary_model.dart';
 import '../models/p2p_reschedule_request_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 abstract class P2pMeetingsRemoteDataSource {
   Future<List<P2pMeetingLeaderboardModel>> getP2pMeetingsLeaderboard();
@@ -130,7 +131,7 @@ class P2pMeetingsRemoteDataSourceImpl implements P2pMeetingsRemoteDataSource {
         item,
         fallbackRank: entry.key + 1,
       );
-    }).toList();
+    }).where((e) => hasRealPeerName(e.displayName)).toList();
   }
 
   @override

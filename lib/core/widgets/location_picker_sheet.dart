@@ -16,11 +16,21 @@ class LocationPickerResult {
   final double longitude;
   final String? pincode;
 
+  /// Short name of the place, without the address when it is known.
+  final String? name;
+  final String? fullAddress;
+
+  /// Google's ID, only for a place chosen from the search results.
+  final String? placeId;
+
   const LocationPickerResult({
     required this.address,
     required this.latitude,
     required this.longitude,
     this.pincode,
+    this.name,
+    this.fullAddress,
+    this.placeId,
   });
 }
 
@@ -81,6 +91,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet>
   bool _isLoadingAddress = false;
   bool _isLocatingUser = false;
   bool _isUserSelectedPlace = false;
+  String? _searchedName;
+  String? _searchedPlaceId;
 
   List<Map<String, dynamic>> _searchResults = [];
   Timer? _debounceTimer;
@@ -504,6 +516,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet>
     setState(() {
       _searchResults = [];
       _isUserSelectedPlace = true;
+      _searchedName = place['main_text']?.toString();
+      _searchedPlaceId = place['place_id']?.toString();
     });
 
     if (place['type'] == 'nominatim') {
@@ -601,6 +615,11 @@ class _LocationPickerSheetState extends State<LocationPickerSheet>
         latitude: lat,
         longitude: lng,
         pincode: _currentPincode,
+        name: _isUserSelectedPlace ? _searchedName : null,
+        fullAddress: _formattedAddress.startsWith('Fetching')
+            ? null
+            : _formattedAddress,
+        placeId: _isUserSelectedPlace ? _searchedPlaceId : null,
       ),
     );
   }

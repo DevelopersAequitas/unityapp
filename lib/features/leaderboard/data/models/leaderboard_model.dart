@@ -1,5 +1,6 @@
 import '../../domain/entities/leaderboard_entity.dart';
 import 'leaderboard_entry_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 class LeaderboardModel extends LeaderboardEntity {
   const LeaderboardModel({
@@ -93,7 +94,11 @@ class LeaderboardModel extends LeaderboardEntity {
       for (int i = 0; i < rawList.length; i++) {
         final item = rawList[i];
         if (item is Map<String, dynamic>) {
-          entries.add(LeaderboardEntryModel.fromJson(item, fallbackRank: i + 1));
+          final entry = LeaderboardEntryModel.fromJson(
+            item,
+            fallbackRank: i + 1,
+          );
+          if (hasRealPeerName(entry.name)) entries.add(entry);
         }
       }
 
@@ -165,7 +170,11 @@ class LeaderboardModel extends LeaderboardEntity {
       for (int i = 0; i < data.length; i++) {
         final item = data[i];
         if (item is Map<String, dynamic>) {
-          entries.add(LeaderboardEntryModel.fromJson(item, fallbackRank: i + 1));
+          final entry = LeaderboardEntryModel.fromJson(
+            item,
+            fallbackRank: i + 1,
+          );
+          if (hasRealPeerName(entry.name)) entries.add(entry);
         }
       }
       totalPeers = entries.length;

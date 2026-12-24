@@ -93,7 +93,7 @@ void main() {
     }
     await tap(find.byTooltip('Discussion chat'));
     await tester.enterText(find.byType(TextField), 'Hello');
-    await tap(find.byIcon(Icons.send));
+    await tap(find.byIcon(Icons.send_outlined));
     key.currentState!.pop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));

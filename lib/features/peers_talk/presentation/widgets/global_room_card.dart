@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'join_open_mic_button.dart';
 import 'room_status_badge.dart';
 
 import '../../../../core/theme/app_color.dart';
@@ -58,17 +59,17 @@ class GlobalRoomCard extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
-                      'Open for all Peers',
+                      'Open to all Peers',
                       style: text.titleSmall?.copyWith(color: AppColor.white),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Come share what’s happening.',
+                        'Drop in, say hi and meet a new Peer.',
                         maxLines: 1,
                         softWrap: false,
                         style: text.bodySmall?.copyWith(
@@ -78,33 +79,8 @@ class GlobalRoomCard extends StatelessWidget {
                       ),
                     ),
                     if (live) ...[
-                      const SizedBox(height: 9),
-                      FilledButton(
-                        onPressed: onJoin,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColor.white,
-                          foregroundColor: AppColor.primaryBlue,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          minimumSize: const Size(136, 48),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          textStyle: text.titleSmall?.copyWith(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        child: const Text(
-                          'Join Open Mic',
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                      const SizedBox(height: 8),
+                      JoinOpenMicButton(onJoin),
                     ],
                   ],
                 );
@@ -112,7 +88,7 @@ class GlobalRoomCard extends StatelessWidget {
                   height: height,
                   child: Stack(
                     children: [
-                      Positioned(top: 10, right: 10, child: badge),
+                      Positioned(top: 12, right: 12, child: badge),
                       Align(
                         alignment: Alignment.topLeft,
                         child: Padding(

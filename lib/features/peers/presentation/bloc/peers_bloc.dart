@@ -11,6 +11,7 @@ import '../../domain/usecases/toggle_peer_bookmark_usecase.dart';
 import '../../domain/usecases/unfollow_user_usecase.dart';
 import 'peers_event.dart';
 import 'peers_state.dart';
+import '../../../../core/utils/peer_name.dart';
 
 class PeersBloc extends Bloc<PeersEvent, PeersState> {
   final GetAllPeersUseCase getAllPeersUseCase;
@@ -176,26 +177,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
   }
 
   /// Excludes broken/anonymous records while retaining any peer with meaningful profile data.
-  bool _isRealPeer(PeerEntity p) {
-    if (p.id.trim().isEmpty) return false;
-    final hasCompany =
-        p.companyName != null && p.companyName!.trim().isNotEmpty;
-    final hasDesignation =
-        p.designation != null && p.designation!.trim().isNotEmpty;
-    final hasCategory = p.category != null && p.category!.trim().isNotEmpty;
-    final hasCity = p.city != null && p.city!.trim().isNotEmpty;
-    final hasPhoto =
-        p.profilePhotoUrl != null && p.profilePhotoUrl!.trim().isNotEmpty;
-    final cleanName = p.displayName.trim();
-    final hasRealName =
-        cleanName.isNotEmpty && cleanName.toLowerCase() != 'peer';
-    return hasCompany ||
-        hasDesignation ||
-        hasCategory ||
-        hasCity ||
-        hasPhoto ||
-        hasRealName;
-  }
+  bool _isRealPeer(PeerEntity p) =>
+      p.id.trim().isNotEmpty && hasRealPeerName(p.displayName);
 
   void _onStatusUpdated(PeerStatusUpdated event, Emitter<PeersState> emit) {
     final updated = state.allPeers.map((p) {
@@ -692,7 +675,9 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final result = await getBookmarkedPeersUseCase!(page: 1, limit: 15);
       final hasMore = result.currentPage < result.lastPage || result.peers.length >= 15;
       emit(state.copyWith(
-        bookmarkedPeersList: result.peers,
+        bookmarkedPeersList: result.peers
+            .where((p) => hasRealPeerName(p.displayName))
+            .toList(),
         totalBookmarks: result.total,
         isLoadingBookmarks: false,
         bookmarksPage: 1,
@@ -723,7 +708,9 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final result = await getBookmarkedPeersUseCase!(page: 1, limit: 15);
       final hasMore = result.currentPage < result.lastPage || result.peers.length >= 15;
       emit(state.copyWith(
-        bookmarkedPeersList: result.peers,
+        bookmarkedPeersList: result.peers
+            .where((p) => hasRealPeerName(p.displayName))
+            .toList(),
         totalBookmarks: result.total,
         isLoadingBookmarks: false,
         bookmarksPage: 1,

@@ -11,6 +11,7 @@ import '../models/ask_item_model.dart';
 import '../models/ask_leaderboard_item_model.dart';
 import '../models/ask_response_item_model.dart';
 import '../models/ask_type_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 abstract class AsksRemoteDataSource {
   Future<List<AskFlowModel>> getAskFlows();
@@ -878,6 +879,7 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
                 flowCode: code,
               ),
             )
+            .where((e) => hasRealPeerName(e.displayName))
             .toList();
       }
       return [];

@@ -7,6 +7,7 @@ import '../../../../core/utils/invite_share_helper.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../group_meetings/presentation/screens/group_meetings_screen.dart';
 import '../../../p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
@@ -173,6 +174,13 @@ class _MenuScreenState extends State<MenuScreen> {
                           autoOpenScheduleSheet: true,
                         ),
                       ),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.table_restaurant_outlined,
+                      title: 'Group Meeting',
+                      subtitle: 'Create a table and invite Peers',
+                      iconColor: AppColor.primaryPink,
+                      onTap: () => _navigateTo(const GroupMeetingsScreen()),
                     ),
                     MenuItemTile(
                       icon: Icons.contact_page_outlined,

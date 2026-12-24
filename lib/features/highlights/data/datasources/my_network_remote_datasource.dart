@@ -3,6 +3,7 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/network_member_model.dart';
 import '../models/network_stats_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 abstract class MyNetworkRemoteDataSource {
   Future<NetworkStatsModel> getNetworkStats();
@@ -98,7 +99,8 @@ class MyNetworkRemoteDataSourceImpl implements MyNetworkRemoteDataSource {
             if (isVisitor) {
               map['referral_type'] = 'event_visitor';
             }
-            allMembers.add(NetworkMemberModel.fromJson(map));
+            final member = NetworkMemberModel.fromJson(map);
+            if (hasRealPeerName(member.name)) allMembers.add(member);
           }
         }
       }

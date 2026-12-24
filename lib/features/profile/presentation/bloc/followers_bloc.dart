@@ -8,6 +8,7 @@ import '../../../peers/domain/usecases/unfollow_user_usecase.dart';
 import '../../domain/usecases/get_followers_usecase.dart';
 import 'followers_event.dart';
 import 'followers_state.dart';
+import '../../../../core/utils/peer_name.dart';
 
 class FollowersBloc extends Bloc<FollowersEvent, FollowersState> {
   final GetFollowersUseCase getFollowersUseCase;
@@ -93,7 +94,7 @@ class FollowersBloc extends Bloc<FollowersEvent, FollowersState> {
 
       emit(state.copyWith(
         status: FollowersStatus.success,
-        followers: items,
+        followers: items.where((f) => hasRealPeerName(f.name)).toList(),
         currentPage: 1,
         hasMore: items.length >= 30,
         errorMessage: null,
@@ -128,7 +129,10 @@ class FollowersBloc extends Bloc<FollowersEvent, FollowersState> {
       final newUnique = moreItems.where((f) => !existingIds.contains(f.id)).toList();
 
       emit(state.copyWith(
-        followers: [...state.followers, ...newUnique],
+        followers: [
+          ...state.followers,
+          ...newUnique.where((f) => hasRealPeerName(f.name)),
+        ],
         currentPage: nextPage,
         hasMore: moreItems.length >= 30,
         isLoadingMore: false,

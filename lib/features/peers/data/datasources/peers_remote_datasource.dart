@@ -14,6 +14,7 @@ import '../models/geo_peer_model.dart';
 import '../models/match_peer_model.dart';
 import '../models/peer_model.dart';
 import '../models/peer_request_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 abstract class PeersRemoteDataSource {
   Future<List<PeerModel>> getAllPeers({
@@ -563,6 +564,7 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
       return rawList
           .whereType<Map<String, dynamic>>()
           .map((e) => PeerRequestModel.fromJson(e, isSent: isSent))
+          .where((r) => hasRealPeerName(r.peer.displayName))
           .toList();
     }
     return [];
@@ -590,6 +592,7 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
       return rawList
           .whereType<Map<String, dynamic>>()
           .map((e) => GeoPeerModel.fromJson(e))
+          .where((g) => hasRealPeerName(g.peer.displayName))
           .toList();
     }
     return [];
@@ -649,7 +652,7 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
             }
             return IntroducedPeerModel.fromJson(map);
           })
-          .where((p) => p.id.isNotEmpty || p.name.isNotEmpty)
+          .where((p) => hasRealPeerName(p.name))
           .toList();
 
       if (kDebugMode) {

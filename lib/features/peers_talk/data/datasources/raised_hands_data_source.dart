@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../talk_session.dart';
 import '../models/raised_hand_model.dart';
 
@@ -41,9 +42,12 @@ class TalkSessionRaisedHandsDataSource implements RaisedHandsDataSource {
   }
 
   @override
-  Future<void> setRaised(bool raised) => _session.act('hands', delete: !raised);
+  Future<void> setRaised(bool raised) =>
+      _session.act(ApiEndpoints.peersTalkHands, delete: !raised);
 
   @override
   Future<void> decide({required String requestId, required bool approve}) =>
-      _session.act('hands/$requestId/${approve ? 'approve' : 'decline'}');
+      _session.act(
+        ApiEndpoints.peersTalkHandDecision(requestId, approve: approve),
+      );
 }

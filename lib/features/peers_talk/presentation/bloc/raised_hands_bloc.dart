@@ -88,7 +88,12 @@ class RaisedHandsBloc extends Bloc<RaisedHandsEvent, RaisedHandsState> {
         approve: event.approve,
       );
     } catch (error) {
-      emit(state.copyWith(errorMessage: error.toString()));
+      emit(
+        state.copyWith(
+          status: RaisedHandsStatus.error,
+          errorMessage: error.toString(),
+        ),
+      );
     } finally {
       emit(
         state.copyWith(

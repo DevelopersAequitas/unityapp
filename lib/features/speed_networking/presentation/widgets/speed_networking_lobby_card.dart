@@ -106,24 +106,13 @@ class SpeedNetworkingLobbyCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  event.title.isNotEmpty ? event.title : 'Speed Networking',
-                  style: AppTypography.titleMedium.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: textPrimary,
-                    height: 1.25,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              statusPill,
-            ],
+          // Full width and no line limit, so the name is never cut. A title typed
+          // with a literal "\n" reads as one line of text.
+          Text(
+            event.title.trim().isNotEmpty
+                ? event.title.replaceAll(RegExp(r'\\n|\s+'), ' ').trim()
+                : 'Speed Networking',
+            style: AppTypography.titleMedium.copyWith(color: textPrimary),
           ),
           if (event.circleRestricted) ...[
             const SizedBox(height: 6),
@@ -162,8 +151,6 @@ class SpeedNetworkingLobbyCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: textPrimary,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -172,7 +159,9 @@ class SpeedNetworkingLobbyCard extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              statusPill,
               _buildMetaPill(
                 Icons.timer_outlined,
                 '${roundMinutes}m per round',

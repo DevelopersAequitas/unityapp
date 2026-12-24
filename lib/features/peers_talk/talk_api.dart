@@ -2,34 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import '../../core/cache/app_cache_keys.dart';
 import '../../core/cache/hive_cache_store.dart';
+import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_environment.dart';
 
-typedef Json = Map<String, dynamic>;
-List<Json> rows(dynamic value) =>
-    value is List ? value.whereType<Json>().toList() : [];
-String segment(dynamic id) {
-  if (id is! String || !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id)) {
-    throw const TalkError('Invalid room or participant identifier.');
-  }
-  return id;
-}
-
-class TalkError implements Exception {
-  const TalkError(this.message, {this.code = '', this.status});
-  final String message, code;
-  final int? status;
-  bool get terminal =>
-      status == 401 ||
-      status == 404 ||
-      [
-        'PARTICIPANT_REMOVED',
-        'ROOM_FORBIDDEN',
-        'SESSION_ENDED',
-        'SESSION_NOT_FOUND',
-      ].contains(code);
-  @override
-  String toString() => message;
-}
+part 'session/talk_error.dart';
+part 'session/talk_grant.dart';
 
 // Isolated transport: credential responses must never enter Unity's HTTP logs or cache.
 class TalkApi {
@@ -84,10 +61,9 @@ class TalkApi {
     final traceDiscovery =
         kDebugMode &&
         {
-          'rooms',
-          'highlights',
-          'my-rooms',
-          'recommended',
+          ApiEndpoints.peersTalkRooms,
+          ApiEndpoints.peersTalkHighlights,
+          ApiEndpoints.peersTalkMyRooms,
         }.contains(path.split('/').first);
     final base = AppEnvironment.baseUrl;
     if (Uri.parse(base).scheme != 'https') {
@@ -99,7 +75,7 @@ class TalkApi {
     }
     try {
       Future<Response<dynamic>> send() => _client.request<dynamic>(
-        '$base/peers-talk/$path',
+        '$base${ApiEndpoints.peersTalk}/$path',
         queryParameters: query,
         data: body ?? (method == 'POST' ? <String, dynamic>{} : null),
         options: Options(
@@ -134,7 +110,7 @@ class TalkApi {
       if (traceDiscovery) {
         debugPrint(
           '[Group Discussion timing] ${method.toUpperCase()} '
-          '/peers-talk/${path.split('?').first} -> $status '
+          '${ApiEndpoints.peersTalk}/${path.split('?').first} -> $status '
           'in ${requestTimer.elapsedMilliseconds}ms',
         );
       }
@@ -156,32 +132,14 @@ class TalkApi {
               : result?.toString();
           debugPrint(
             '[Group Discussion API] ${method.toUpperCase()} '
-            '/peers-talk/${path.split('?').first} -> $status'
+            '${ApiEndpoints.peersTalk}/${path.split('?').first} -> $status'
             ' in ${requestTimer.elapsedMilliseconds}ms'
             '${code.isEmpty ? '' : ' code=$code'}'
             '${traceMessage == null || traceMessage.isEmpty ? '' : ' backend="$traceMessage"'}',
           );
         }
         throw TalkError(
-          switch (status) {
-            401 => 'Your login expired. Please sign in again.',
-            403 =>
-              code == 'ROOM_FORBIDDEN' && backendMessage.isNotEmpty
-                  ? backendMessage
-                  : 'You no longer have permission for this action.',
-            404 => 'This room or session is unavailable.',
-            409 =>
-              code == 'SESSION_ENDED'
-                  ? 'This conversation has ended.'
-                  : 'The room changed or is full. Refresh and try again.',
-            422 =>
-              backendMessage.isNotEmpty
-                  ? backendMessage
-                  : 'Check the room details and try again.',
-            429 => 'Please wait before trying again.',
-            503 => 'Audio is unavailable. Try again later.',
-            _ => 'Could not load Group Discussion. Please retry.',
-          },
+          _failureMessage(status, code, backendMessage),
           status: status,
           code: code,
         );
@@ -195,17 +153,17 @@ class TalkApi {
         };
       }
       if (status == 204) return {};
-      throw const TalkError('Unexpected Group Discussion response.');
+      throw const TalkError('Something went wrong. Try again.');
     } on DioException catch (error) {
       if (kDebugMode) {
         debugPrint(
           '[Group Discussion API] ${method.toUpperCase()} '
-          '/peers-talk/${path.split('?').first} connection failure '
+          '${ApiEndpoints.peersTalk}/${path.split('?').first} connection failure '
           'in ${requestTimer.elapsedMilliseconds}ms '
           'type=${error.type.name} message=${error.message ?? 'none'}',
         );
       }
-      throw const TalkError('Connection interrupted. Please retry.');
+      throw const TalkError('Your connection dropped. Try again.');
     }
   }
 
@@ -219,7 +177,7 @@ class TalkApi {
     String? scope,
     String? scopeId,
   }) => request(
-    'rooms',
+    ApiEndpoints.peersTalkRooms,
     query: {
       if (search.isNotEmpty) 'q': search,
       'cursor': ?cursor,
@@ -230,77 +188,17 @@ class TalkApi {
       'limit': 30,
     },
   );
-  Future<Json> details(String id) => request('rooms/${segment(id)}');
+  Future<Json> details(String id) =>
+      request(ApiEndpoints.peersTalkRoom(segment(id)));
   Future<Json> setReminder(String id, bool enabled) => request(
-    'rooms/${segment(id)}/reminder',
+    ApiEndpoints.peersTalkRoomReminder(segment(id)),
     method: enabled ? 'PUT' : 'DELETE',
   );
   Future<Json> participants(String session, int page) => request(
-    'sessions/${segment(session)}/participants',
+    ApiEndpoints.peersTalkSessionAction(
+      segment(session),
+      ApiEndpoints.peersTalkParticipants,
+    ),
     query: {'page': page, 'per_page': 30},
   );
-}
-
-class TalkGrant {
-  TalkGrant._(
-    this.session,
-    this.app,
-    this.channel,
-    this.uid,
-    this.token,
-    this.expires,
-    this.renew,
-    this.role,
-    this.publish,
-  );
-  final String session, app, channel, token, role;
-  final int uid;
-  final DateTime expires, renew;
-  final bool publish;
-  factory TalkGrant.parse(Json data, {String? expected, DateTime? now}) {
-    const invalid = TalkError('Invalid or expired audio access. Please retry.');
-    String field(String name) {
-      final v = data[name];
-      if (v is! String || v.trim().isEmpty) throw invalid;
-      return v.trim();
-    }
-
-    final session = segment(field('session_id')), role = field('role');
-    final uid = data['rtc_uid'], allowed = data['can_publish_audio'];
-    final expires = DateTime.tryParse(field('expires_at')),
-        renew = DateTime.tryParse(field('renew_after'));
-    if ((expected != null && session != expected) ||
-        uid is! int ||
-        uid <= 0 ||
-        uid > 0xffffffff ||
-        allowed is! bool ||
-        !['host', 'speaker', 'moderator', 'listener'].contains(role) ||
-        expires == null ||
-        renew == null ||
-        !expires.isUtc ||
-        !renew.isUtc ||
-        !expires.isAfter(now ?? DateTime.now()) ||
-        !renew.isBefore(expires)) {
-      throw invalid;
-    }
-    return TalkGrant._(
-      session,
-      field('app_id'),
-      field('channel_name'),
-      uid,
-      field('token'),
-      expires,
-      renew,
-      role,
-      allowed,
-    );
-  }
-  void verifyRenewal(TalkGrant next) {
-    if (next.app != app ||
-        next.session != session ||
-        next.uid != uid ||
-        next.channel != channel) {
-      throw const TalkError('The audio session changed. Rejoin the room.');
-    }
-  }
 }

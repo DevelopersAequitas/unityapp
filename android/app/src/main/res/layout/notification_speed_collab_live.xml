@@ -4,8 +4,8 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="2dp"
-    android:paddingBottom="2dp">
+    android:paddingTop="0dp"
+    android:paddingBottom="0dp">
 
     <!-- Left column: LIVE NOW · Ends in countdown + Event Title -->
     <LinearLayout
@@ -64,12 +64,12 @@
             style="@style/TextAppearance.Compat.Notification.Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
+            android:includeFontPadding="false"
+            android:maxLines="2"
             android:text="Speed Networking"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <!-- Right side: Join Live gradient pill CTA -->

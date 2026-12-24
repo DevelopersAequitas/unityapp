@@ -386,6 +386,16 @@ class ApiEndpoints {
       '/p2p-meeting-reschedule-requests/$id/approve';
   static String rejectRescheduleRequest(String id) =>
       '/p2p-meeting-reschedule-requests/$id/reject';
+
+  // Group Meetings
+  static const String groupMeetings = '/group-meetings';
+  static const String groupMeetingConfig = '/group-meetings/config';
+  static String groupMeeting(String id) => '/group-meetings/$id';
+  static String groupMeetingGuest(String id, String peerId) =>
+      '/group-meetings/$id/guests/$peerId';
+  static String groupMeetingAction(String id, String action) =>
+      '/group-meetings/$id/$action';
+
   static const String activityCreatives = '/activity-creatives';
   static const String myActivityCreatives = '/my/activity-creatives';
 
@@ -938,6 +948,45 @@ class ApiEndpoints {
   static String speedNetworkingCompleteP2p(String eventId) =>
       '/speed-networking/events/$eventId/complete-p2p';
   static const String speedNetworkingHistory = '/speed-networking/history';
+
+  // Peers Talk (Group Discussion)
+  // Paths are relative to [peersTalk]; TalkApi adds the base URL and prefix.
+  static const String peersTalk = '/peers-talk';
+  static const String peersTalkSocketAuth = '/api/broadcasting/auth';
+  static const String peersTalkRooms = 'rooms';
+  static const String peersTalkMyRooms = 'my-rooms';
+  static const String peersTalkHighlights = 'highlights';
+  static const String peersTalkHistory = 'history';
+  static String peersTalkRoom(String id) => 'rooms/$id';
+  static String peersTalkRoomStart(String id) => 'rooms/$id/start';
+  static String peersTalkRoomCancel(String id) => 'rooms/$id/cancel';
+  static String peersTalkRoomReminder(String id) => 'rooms/$id/reminder';
+  static String peersTalkRoomInvitations(String id) => 'rooms/$id/invitations';
+  static String peersTalkSession(String id) => 'sessions/$id';
+  static String peersTalkSessionAction(String id, String action) =>
+      'sessions/$id/$action';
+  static String peersTalkMessageReact(String sessionId, String messageId) =>
+      'sessions/$sessionId/messages/$messageId/react';
+
+  // Actions under a Peers Talk session, used with [peersTalkSessionAction].
+  static const String peersTalkJoin = 'join';
+  static const String peersTalkLeave = 'leave';
+  static const String peersTalkEnd = 'end';
+  static const String peersTalkHeartbeat = 'heartbeat';
+  static const String peersTalkToken = 'token';
+  static const String peersTalkMute = 'mute';
+  static const String peersTalkMessages = 'messages';
+  static const String peersTalkParticipants = 'participants';
+  static const String peersTalkHands = 'hands';
+  static const String peersTalkSpeakerInvites = 'speaker-invites';
+  static String peersTalkHandDecision(String id, {required bool approve}) =>
+      'hands/$id/${approve ? 'approve' : 'decline'}';
+  static String peersTalkSpeakerInviteAccept(String id) =>
+      'speaker-invites/$id/accept';
+  static String peersTalkSpeakerInviteDecline(String id) =>
+      'speaker-invites/$id/decline';
+  static String peersTalkParticipantAction(String id, String action) =>
+      'participants/$id/$action';
 
   // User Activity & Audit Logs
   static const String userActivityLogs = '/user-activity-logs';

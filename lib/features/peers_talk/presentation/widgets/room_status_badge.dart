@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_color.dart';
+import 'status_dot.dart';
 
 class RoomStatusBadge extends StatelessWidget {
   const RoomStatusBadge(
@@ -39,11 +40,9 @@ class RoomStatusBadge extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (!onGradient || live) ...[
-                Icon(
-                  live ? Icons.circle : Icons.schedule_outlined,
-                  size: live ? 8 : 16,
-                  color: ink,
-                ),
+                live
+                    ? StatusDot(ink)
+                    : Icon(Icons.schedule_outlined, size: 20, color: ink),
                 const SizedBox(width: 4),
               ],
               Text(

@@ -2,6 +2,7 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/introduced_peer_model.dart';
 import '../models/top_builder_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 abstract class TopBuildersRemoteDataSource {
   Future<List<TopBuilderModel>> getTopBuilders();
@@ -41,6 +42,7 @@ class TopBuildersRemoteDataSourceImpl implements TopBuildersRemoteDataSource {
     return items
         .whereType<Map<String, dynamic>>()
         .map((e) => IntroducedPeerModel.fromJson(e))
+        .where((p) => hasRealPeerName(p.name))
         .toList();
   }
 }

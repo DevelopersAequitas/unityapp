@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../core/constants/api_endpoints.dart';
 import 'talk_api.dart';
 
 /// Reverb uses the Pusher wire protocol. Only public connection settings
@@ -19,7 +20,7 @@ class TalkEvents {
   );
   static const auth = String.fromEnvironment(
     'PEERS_TALK_WS_AUTH_PATH',
-    defaultValue: '/api/broadcasting/auth',
+    defaultValue: ApiEndpoints.peersTalkSocketAuth,
   );
   WebSocket? _socket;
   Timer? _retry;

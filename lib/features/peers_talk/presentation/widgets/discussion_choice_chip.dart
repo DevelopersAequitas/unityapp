@@ -30,8 +30,7 @@ class DiscussionChoiceChip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Ink(
               decoration: BoxDecoration(
-                gradient: selected ? AppColor.brandGradient : null,
-                color: selected ? null : colors.surface,
+                color: selected ? AppColor.primaryBlue : colors.surface,
                 borderRadius: radius,
                 border: Border.all(
                   color: selected

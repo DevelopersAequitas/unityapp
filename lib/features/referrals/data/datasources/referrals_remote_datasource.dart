@@ -9,6 +9,7 @@ import '../models/referral_leaderboard_model.dart';
 import '../models/referral_model.dart';
 import '../models/referral_stats_model.dart';
 import '../models/referral_status_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 abstract class ReferralsRemoteDataSource {
   Future<ReferralStatsModel> getReferralsStats({int perPage = 15});
@@ -259,7 +260,7 @@ class ReferralsRemoteDataSourceImpl implements ReferralsRemoteDataSource {
       final index = entry.key;
       final item = entry.value as Map<String, dynamic>;
       return ReferralLeaderboardModel.fromJson(item, fallbackRank: index + 1);
-    }).toList();
+    }).where((e) => hasRealPeerName(e.displayName)).toList();
   }
 
   @override

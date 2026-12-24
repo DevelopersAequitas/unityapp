@@ -5,6 +5,12 @@ import 'package:unity_app/features/peers_talk/talk_audio.dart';
 import 'package:unity_app/features/peers_talk/talk_session.dart';
 import 'package:unity_app/features/peers_talk/presentation/live_rooms.dart';
 import 'package:unity_app/features/peers_talk/presentation/widgets/global_room_card.dart';
+import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
+import 'package:unity_app/features/peers_talk/data/datasources/discussion_history_data_source.dart';
+import 'package:unity_app/features/peers_talk/data/repositories_impl/discussion_history_repository_impl.dart';
+import 'package:unity_app/features/peers_talk/domain/usecases/get_discussion_history_use_case.dart';
+import 'package:unity_app/features/peers_talk/domain/usecases/get_history_attendee_use_case.dart';
+import 'package:unity_app/features/peers_talk/presentation/bloc/discussion_history_bloc.dart';
 import 'package:unity_app/features/peers_talk/data/datasources/raised_hands_data_source.dart';
 import 'package:unity_app/features/peers_talk/data/repositories_impl/raised_hands_repository_impl.dart';
 import 'package:unity_app/features/peers_talk/domain/usecases/decide_raised_hand_use_case.dart';
@@ -13,6 +19,7 @@ import 'package:unity_app/features/peers_talk/domain/usecases/watch_raised_hands
 import 'package:unity_app/features/peers_talk/presentation/bloc/raised_hands_bloc.dart';
 import 'package:unity_app/features/peers_talk/presentation/bloc/raised_hands_event.dart';
 import 'package:unity_app/features/peers_talk/presentation/bloc/raised_hands_state.dart';
+import 'package:unity_app/core/di/peers_talk_dependencies.dart';
 import 'package:unity_app/core/services/rtc_ownership.dart';
 
 Json grant() => {
@@ -277,10 +284,10 @@ void main() {
         sent[id] = text;
       },
       audio: audio,
-      peerSearch: (_) async => {
+      peerSearch: (_) async => [
         for (final id in ['peer1', 'old', 'new1', 'new2'])
-          id: {'display_name': id},
-      },
+          PeerEntity(id: id, displayName: id),
+      ],
     );
     addTearDown(talk.dispose);
     await talk.enter({
@@ -295,7 +302,7 @@ void main() {
     );
     openLiveRoom(key.currentState!, talk, testRaisedHandsBloc(talk));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add peers'));
+    await tester.tap(find.byTooltip('Add Peers'));
     await tester.pumpAndSettle();
     expect(find.byType(Checkbox), findsNWidgets(2));
     await tester.tap(find.byType(Checkbox).first);
@@ -348,7 +355,11 @@ void main() {
             ),
             child: child!,
           ),
-          home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk)),
+          home: LiveRooms(
+            talk,
+            handsBloc: testRaisedHandsBloc(talk),
+            createRoomsBlocs: createDiscussionRoomsBlocs,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -367,17 +378,17 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      await check('Start a discussion');
-      await tester.tap(find.text('Start a discussion'));
+      await check('Start a GD');
+      await tester.tap(find.text('Start a GD'));
       await tester.pumpAndSettle();
       await tester.dragUntilVisible(
-        find.text('Create and start discussion'),
+        find.text('Go live'),
         find.byType(ListView).first,
         const Offset(0, -200),
       );
-      await check('Create and start discussion');
-      await check('Discussion duration');
-      await tester.tap(find.text('Discussion duration'));
+      await check('Go live');
+      await check('How long?');
+      await tester.tap(find.text('How long?'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Custom duration'),
@@ -397,12 +408,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open Mic'));
       await tester.pumpAndSettle();
-      await check('Join discussion');
-      await tester.tap(find.text('Join discussion'));
+      await check('Join GD');
+      await tester.tap(find.text('Join GD'));
       await tester.pumpAndSettle();
       await check('Raise hand');
       await check('Leave');
-      await tester.tap(find.byTooltip('Discussion chat'));
+      await tester.tap(find.byTooltip('GD chat'));
       await tester.pumpAndSettle();
       await check('Write a message');
       final keyboard = size.height < 400 ? 190.0 : 255.0;
@@ -433,25 +444,40 @@ void main() {
         home: LiveRooms(
           talk,
           handsBloc: testRaisedHandsBloc(talk),
-          connections: (name) async => {
-            'another': {'display_name': 'Alex', 'city': 'Wrong city'},
-            'peer2': {
-              'display_name': 'Alex',
-              'city': 'Mumbai',
-              'company_name': 'Example Company',
-            },
+          createRoomsBlocs: createDiscussionRoomsBlocs,
+          createHistoryBloc: (session) {
+            final repository = DiscussionHistoryRepositoryImpl(
+              RemoteDiscussionHistoryDataSource(session.api),
+              searchPeers: (name) async => const [
+                PeerEntity(
+                  id: 'another',
+                  displayName: 'Alex',
+                  city: 'Wrong city',
+                ),
+                PeerEntity(
+                  id: 'peer2',
+                  displayName: 'Alex',
+                  city: 'Mumbai',
+                  companyName: 'Example Company',
+                ),
+              ],
+            );
+            return DiscussionHistoryBloc(
+              getHistory: GetDiscussionHistoryUseCase(repository),
+              getAttendee: GetHistoryAttendeeUseCase(repository),
+            );
           },
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.refresh), findsNothing);
-    await tester.tap(find.byTooltip('Room history'));
+    await tester.tap(find.byTooltip('History'));
     await tester.pumpAndSettle();
-    expect(find.text('1 peer joined'), findsOneWidget);
-    expect(find.text('No other peers joined'), findsOneWidget);
+    expect(find.text('1 Peer joined'), findsOneWidget);
+    expect(find.text('No other Peers joined'), findsOneWidget);
     expect(find.text('Visited discussion'), findsOneWidget);
-    await tester.tap(find.text('1 peer joined'));
+    await tester.tap(find.text('1 Peer joined'));
     await tester.pumpAndSettle();
     expect(find.text('ALEX'), findsOneWidget);
     expect(find.text('Mumbai'), findsOneWidget);
@@ -461,34 +487,37 @@ void main() {
   testWidgets('Group Discussion creation explains the selected access rule', (
     tester,
   ) async {
-    final talk = TalkSession(Api(), audio: Audio());
+    final talk = TalkSession(
+      Api(),
+      audio: Audio(),
+      peerSearch: (_) async => const [],
+    );
     addTearDown(talk.dispose);
     await tester.pumpWidget(
       MaterialApp(
         home: LiveRooms(
           talk,
           handsBloc: testRaisedHandsBloc(talk),
-          circles: () => {'circle-1': 'Founders'},
-          connections: (_) async => {},
+          createRoomsBlocs: createDiscussionRoomsBlocs,
         ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start a discussion'));
+    await tester.tap(find.text('Start a GD'));
     await tester.pumpAndSettle();
     expect(find.text('Bring Peers together'), findsNothing);
     expect(find.text('Who can join?'), findsOneWidget);
     expect(find.text('Circle'), findsNothing);
-    expect(find.text('Public'), findsOneWidget);
-    expect(find.text('Private'), findsOneWidget);
+    expect(find.text('All Peers'), findsOneWidget);
+    expect(find.text('Invite only'), findsOneWidget);
     expect(find.textContaining('without an invitation'), findsOneWidget);
-    await tester.tap(find.text('Private'));
+    await tester.tap(find.text('Invite only'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Only Peers you invite'), findsOneWidget);
     expect(find.text('Invite Peers'), findsOneWidget);
-    await tester.tap(find.text('Public'));
+    await tester.tap(find.text('All Peers'));
     await tester.pumpAndSettle();
-    expect(find.text('Assign speakers & moderators'), findsOneWidget);
+    expect(find.text('Choose speakers and moderators'), findsOneWidget);
   });
 
   testWidgets('creating an immediate room starts it once and opens the stage', (
@@ -498,15 +527,21 @@ void main() {
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          createRoomsBlocs: createDiscussionRoomsBlocs,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start a discussion'));
+    await tester.tap(find.text('Start a GD'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Business ideas');
     await tester.pumpAndSettle();
-    final start = find.text('Create and start discussion');
-    final picker = find.text('Discussion duration');
+    final start = find.text('Go live');
+    final picker = find.text('How long?');
     await tester.dragUntilVisible(
       picker,
       find.byType(ListView).first,
@@ -538,10 +573,10 @@ void main() {
     expect(find.byTooltip('Minimize'), findsNothing);
     await tester.tap(find.text('Leave'));
     await tester.pumpAndSettle();
-    expect(find.text('Leave discussion'), findsOneWidget);
-    await tester.tap(find.text('End discussion for everyone'));
+    expect(find.text('Leave GD'), findsOneWidget);
+    await tester.tap(find.text('End GD for everyone'));
     await tester.pumpAndSettle();
-    expect(find.text('End this discussion for everyone?'), findsOneWidget);
+    expect(find.text('End this GD for everyone?'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(api.created?['duration_minutes'], 60);
@@ -679,11 +714,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Open Mic'), findsOneWidget);
-      expect(find.text('Open for all Peers'), findsOneWidget);
-      expect(
-        find.text('Come share what’s happening.'),
-        findsOneWidget,
-      );
+      expect(find.text('Open to all Peers'), findsOneWidget);
+      expect(find.text('Drop in, say hi and meet a new Peer.'), findsOneWidget);
       final badge = tester.widget<Text>(find.text('Not started yet'));
       expect(badge.maxLines, 1);
       expect(badge.softWrap, isFalse);
@@ -722,9 +754,9 @@ void main() {
       expect(
         button.top,
         greaterThan(
-          tester.getBottomLeft(
-            find.text('Come share what’s happening.'),
-          ).dy,
+          tester
+              .getBottomLeft(find.text('Drop in, say hi and meet a new Peer.'))
+              .dy,
         ),
       );
       expect(tester.takeException(), isNull);
@@ -738,15 +770,18 @@ void main() {
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          createRoomsBlocs: createDiscussionRoomsBlocs,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open Mic'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Waiting for a host to start the conversation.'),
-      findsNothing,
-    );
+    expect(find.text('Waiting for the host to start.'), findsNothing);
     expect(find.text('Not started yet'), findsWidgets);
   });
 
@@ -757,11 +792,17 @@ void main() {
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          createRoomsBlocs: createDiscussionRoomsBlocs,
+        ),
+      ),
     );
     expect(find.byType(CircleAvatar), findsNWidgets(3));
     expect(find.text('Loading discussions…'), findsNothing);
-    expect(find.text('Start a discussion'), findsOneWidget);
+    expect(find.text('Start a GD'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byType(CircleAvatar), findsNothing);
     final roomQuery = api.queries[api.requests.lastIndexOf('GET rooms')];
@@ -783,7 +824,7 @@ void main() {
     expectGlobalRoomPinned();
     expect(
       tester.getCenter(find.bySemanticsLabel('Search')).dx,
-      lessThan(tester.getCenter(find.byTooltip('Room history')).dx),
+      lessThan(tester.getCenter(find.byTooltip('History')).dx),
     );
     await tester.tap(find.text('My industry'));
     await tester.pumpAndSettle();
@@ -800,7 +841,7 @@ void main() {
     expect(live['status'], 'live');
     expect(live.containsKey('industry_category_id'), isFalse);
     expectGlobalRoomPinned();
-    await tester.tap(find.text('My discussions'));
+    await tester.tap(find.text('My GDs'));
     await tester.pumpAndSettle();
     expect(find.text('Room live'), findsOneWidget);
     expect(find.text('Room scheduled'), findsOneWidget);
@@ -817,7 +858,13 @@ void main() {
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          createRoomsBlocs: createDiscussionRoomsBlocs,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('My industry'));
@@ -862,19 +909,23 @@ void main() {
       addTearDown(talk.dispose);
       await tester.pumpWidget(
         MaterialApp(
-          home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk)),
+          home: LiveRooms(
+            talk,
+            handsBloc: testRaisedHandsBloc(talk),
+            createRoomsBlocs: createDiscussionRoomsBlocs,
+          ),
         ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Join Open Mic'));
       await tester.pumpAndSettle();
       expect(audio.open, isTrue);
-      expect(find.text('Join discussion'), findsNothing);
+      expect(find.text('Join GD'), findsNothing);
       expect(api.requests, isNot(contains('GET rooms/room_global')));
       expect(api.requests, contains('POST sessions/sid/join'));
       expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
       expect(find.byKey(const ValueKey('room-title-waveform')), findsOneWidget);
-      expect(find.text('Just Listening'), findsOneWidget);
+      expect(find.text('Listening'), findsOneWidget);
       expect(audio.open, isTrue);
       expect(audio.prompts, 0);
       await tester.tap(find.text('Raise hand'));
@@ -893,16 +944,22 @@ void main() {
     final talk = TalkSession(api, audio: Audio());
     addTearDown(talk.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: LiveRooms(talk, handsBloc: testRaisedHandsBloc(talk))),
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          createRoomsBlocs: createDiscussionRoomsBlocs,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('More'), findsNothing);
-    expect(find.text('Upcoming'), findsOneWidget);
-    await tester.tap(find.text('Upcoming'));
+    expect(find.text('Coming up'), findsOneWidget);
+    await tester.tap(find.text('Coming up'));
     await tester.pumpAndSettle();
-    expect(find.text('Chapter discussions'), findsNothing);
+    expect(find.text('Chapter GDs'), findsNothing);
     expect(find.text('Recommended'), findsNothing);
-    expect(find.text('Upcoming'), findsOneWidget);
+    expect(find.text('Coming up'), findsOneWidget);
     expect(find.text('My circles'), findsNothing);
     final query = api.queries[api.requests.lastIndexOf('GET rooms')];
     expect(query['status'], 'scheduled');
@@ -918,12 +975,13 @@ void main() {
         home: LiveRooms(
           talk,
           handsBloc: testRaisedHandsBloc(talk),
+          createRoomsBlocs: createDiscussionRoomsBlocs,
           initialChapterId: 'chapter-7',
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Chapter discussions'), findsOneWidget);
+    expect(find.text('Chapter GDs'), findsOneWidget);
     expect(
       api.queries.any(
         (query) =>

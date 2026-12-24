@@ -10,6 +10,7 @@ import '../models/circle_model.dart';
 import '../models/circle_open_category_model.dart';
 import '../models/circle_package_model.dart';
 import '../models/circle_payment_order_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 abstract class CirclesRemoteDataSource {
   Future<List<CircleModel>> getMyCircles();
@@ -197,6 +198,7 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
     return list
         .whereType<Map<String, dynamic>>()
         .map((json) => CircleMemberModel.fromJson(json))
+        .where((m) => hasRealPeerName(m.name))
         .toList();
   }
 

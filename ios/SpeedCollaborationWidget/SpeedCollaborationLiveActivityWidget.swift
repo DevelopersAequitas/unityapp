@@ -99,7 +99,7 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
 
           Text(context.attributes.eventTitle)
             .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
+            .lineLimit(2)
             .foregroundColor(.primary)
         }
 
@@ -167,7 +167,7 @@ struct SpeedCollaborationLiveActivityWidget: Widget {
               Text(context.attributes.eventTitle)
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(.white)
-                .lineLimit(1)
+                .lineLimit(2)
               Text(isOver ? "Speed Collaboration session ended" : "Tap to join 1-on-1 Speed Collaboration")
                 .font(.caption2)
                 .foregroundColor(.white.opacity(0.75))

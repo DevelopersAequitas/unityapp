@@ -51,6 +51,14 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         assetImage: 'assets/icons-svg/events_2d.svg',
       ),
       HighlightSectionModel(
+        id: 'group_meeting',
+        title: 'Group Meeting',
+        category: 'Highlights',
+        icon: Icons.table_restaurant_rounded,
+        accentColor: Color(0xFFE11D48),
+        assetImage: 'assets/icons-svg/group_meeting_2d.svg',
+      ),
+      HighlightSectionModel(
         id: 'invite_friends',
         title: 'Invite Friends',
         category: 'Highlights',

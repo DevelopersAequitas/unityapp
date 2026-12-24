@@ -93,6 +93,7 @@ import '../../features/milestones/domain/usecases/get_latest_milestone_usecase.d
 import '../../features/milestones/domain/usecases/get_milestone_history_usecase.dart';
 import 'planner_dependencies.dart';
 import 'scan_card_dependencies.dart';
+import 'group_meeting_dependencies.dart';
 import '../../features/highlights/data/datasources/leadership_certification_remote_datasource.dart';
 import '../../features/highlights/data/repositories_impl/leadership_certification_repository_impl.dart';
 import '../../features/highlights/domain/repositories/leadership_certification_repository.dart';
@@ -633,6 +634,7 @@ class AppDependencies {
   final GetMilestoneHistoryUseCase getMilestoneHistoryUseCase;
   final PlannerDependencies planner;
   final ScanCardDependencies scanCard;
+  final GroupMeetingDependencies groupMeeting;
   final LeadershipCertificationRepository leadershipCertificationRepository;
   final GetLeadershipCertificationQuestionsUseCase
   getLeadershipCertificationQuestionsUseCase;
@@ -1113,6 +1115,7 @@ class AppDependencies {
     required this.getMilestoneHistoryUseCase,
     required this.planner,
     required this.scanCard,
+    required this.groupMeeting,
     required this.leadershipCertificationRepository,
     required this.getLeadershipCertificationQuestionsUseCase,
     required this.getLeadershipCertificationSubmissionsUseCase,
@@ -2540,6 +2543,10 @@ class AppDependencies {
       getMilestoneHistoryUseCase: getMilestoneHistoryUseCase,
       planner: planner,
       scanCard: scanCard,
+      groupMeeting: GroupMeetingDependencies.create(
+        dioClient,
+        uploadProfileMediaUseCase,
+      ),
       leadershipCertificationRepository: leadershipCertificationRepository,
       getLeadershipCertificationQuestionsUseCase:
           getLeadershipCertificationQuestionsUseCase,

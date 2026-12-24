@@ -489,6 +489,14 @@ class DeepLinkService with WidgetsBindingObserver {
 
     final segments = normalizeDeepLinkSegments(uri);
 
+    // Group Meeting table: peersunity://group-meeting/table/{id}
+    if (uri.host.toLowerCase() == 'group-meeting' &&
+        segments.length > 1 &&
+        segments.first.toLowerCase() == 'table') {
+      type = 'group_meeting';
+      id = segments[1];
+    }
+
     // Handle path-based links
     if (type == null || type.isEmpty) {
       if (uri.scheme != 'http' &&
@@ -712,6 +720,16 @@ class DeepLinkService with WidgetsBindingObserver {
     }
 
     switch (cleanType) {
+      case 'group_meeting':
+        if (!isAuthenticated) {
+          routeToRegister(referralCode: ref);
+        } else if (cleanId != null && cleanId.isNotEmpty) {
+          safePush(AppRoutes.groupMeetingTable, arguments: cleanId);
+        } else {
+          safePush(AppRoutes.groupMeetings);
+        }
+        break;
+
       case 'peers_talk':
       case 'peers_talk_room':
       case 'peers_talk_invitation':

@@ -117,6 +117,10 @@ import '../../features/leaderboard/presentation/screens/coin_guidelines_screen.d
 import '../../features/leaderboard/presentation/screens/impact_guidelines_screen.dart';
 import '../../features/leaderboard/presentation/screens/leaderboard_screen.dart';
 
+import '../../features/group_meetings/domain/entities/group_meeting_params.dart';
+import '../../features/group_meetings/presentation/screens/create_table_screen.dart';
+import '../../features/group_meetings/presentation/screens/group_meetings_screen.dart';
+import '../../features/group_meetings/presentation/screens/table_screen.dart';
 import '../../features/p2p_meetings/presentation/screens/add_p2p_meeting_screen.dart';
 import '../../features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import '../../features/highlights/presentation/screens/vyapaar_jagat_story_screen.dart';
@@ -287,6 +291,9 @@ class AppRoutes {
       '/contact-invitations-history';
   static const String p2pMeetings = '/p2p-meetings';
   static const String addP2pMeeting = '/add-p2p-meeting';
+  static const String groupMeetings = '/group-meetings';
+  static const String createGroupMeeting = '/group-meetings/create';
+  static const String groupMeetingTable = '/group-meetings/table';
   static const String leaderboard = '/leaderboard';
   static const String impactLeaderboard = '/impact-leaderboard';
   static const String coinGuidelines = '/coin-guidelines';
@@ -1464,6 +1471,25 @@ class AppRouter {
             initialSubTabIndex: initialSubTab,
             autoOpenScheduleSheet: autoOpen,
           ),
+          settings: settings,
+        );
+      case AppRoutes.groupMeetings:
+        return MaterialPageRoute(
+          builder: (_) => GroupMeetingsScreen(
+            initialTab: settings.arguments is GroupMeetingTab
+                ? settings.arguments as GroupMeetingTab
+                : GroupMeetingTab.upcoming,
+          ),
+          settings: settings,
+        );
+      case AppRoutes.createGroupMeeting:
+        return MaterialPageRoute(
+          builder: (_) => const CreateTableScreen(),
+          settings: settings,
+        );
+      case AppRoutes.groupMeetingTable:
+        return MaterialPageRoute(
+          builder: (_) => TableScreen(tableId: settings.arguments.toString()),
           settings: settings,
         );
       case AppRoutes.addP2pMeeting:

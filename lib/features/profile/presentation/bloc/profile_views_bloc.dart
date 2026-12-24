@@ -8,6 +8,7 @@ import '../../../peers/domain/usecases/unfollow_user_usecase.dart';
 import '../../domain/usecases/get_profile_views_usecase.dart';
 import 'profile_views_event.dart';
 import 'profile_views_state.dart';
+import '../../../../core/utils/peer_name.dart';
 
 class ProfileViewsBloc extends Bloc<ProfileViewsEvent, ProfileViewsState> {
   final GetProfileViewsUseCase getProfileViewsUseCase;
@@ -90,7 +91,9 @@ class ProfileViewsBloc extends Bloc<ProfileViewsEvent, ProfileViewsState> {
 
       emit(state.copyWith(
         status: ProfileViewsStatus.success,
-        views: result.views,
+        views: result.views
+            .where((v) => hasRealPeerName(v.viewer.displayName))
+            .toList(),
         totalViews: result.totalViews,
         isLocked: result.isLocked,
         currentPage: result.currentPage,
@@ -127,7 +130,10 @@ class ProfileViewsBloc extends Bloc<ProfileViewsEvent, ProfileViewsState> {
 
       emit(state.copyWith(
         isLoadingMore: false,
-        views: [...state.views, ...newItems],
+        views: [
+          ...state.views,
+          ...newItems.where((v) => hasRealPeerName(v.viewer.displayName)),
+        ],
         totalViews: result.totalViews > 0 ? result.totalViews : state.totalViews,
         currentPage: nextPage,
         hasMore: result.hasMore && newItems.isNotEmpty,

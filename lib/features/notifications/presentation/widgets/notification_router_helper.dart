@@ -114,6 +114,25 @@ class NotificationRouterHelper {
             .trim();
     final talkUri = Uri.tryParse(deepLink);
     final talkPath = talkUri?.path.toLowerCase() ?? '';
+    // Matched by type before anything else: the rules below also read the
+    // title, and a table can be called anything ("Circle lunch").
+    if (rawType.startsWith('group_meeting')) {
+      final tableId =
+          (notification.referenceId ?? meta['reference_id'])
+              ?.toString()
+              .trim() ??
+          '';
+      final nav =
+          DeepLinkService.instance.navigatorKey.currentState ??
+          Navigator.of(context);
+      if (tableId.isEmpty) {
+        nav.pushNamed(AppRoutes.groupMeetings);
+      } else {
+        nav.pushNamed(AppRoutes.groupMeetingTable, arguments: tableId);
+      }
+      return;
+    }
+
     final isPeersTalkNotification =
         rawType.startsWith('peers_talk') ||
         rawType.startsWith('peers-talk') ||

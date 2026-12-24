@@ -92,7 +92,7 @@ object SpeedCollabStickyHelper {
             return
         }
 
-        val cleanTitle = title.trim().ifEmpty { "Speed Networking" }
+        val cleanTitle = oneLineTitle(title)
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val wasActive = prefs.getBoolean(KEY_ACTIVE, false)
         val prevEventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
@@ -177,7 +177,7 @@ object SpeedCollabStickyHelper {
         isRegistered: Boolean = false
     ): Notification {
         val now = System.currentTimeMillis()
-        val cleanTitle = title.trim().ifEmpty { "Speed Networking" }
+        val cleanTitle = oneLineTitle(title)
         ensureChannel(context)
 
         val deepLinkUri = if (eventId.isNotBlank()) {
@@ -223,7 +223,7 @@ object SpeedCollabStickyHelper {
             else -> "Register"
         }
 
-        val customView = RemoteViews(context.packageName, R.layout.notification_speed_collab_live).apply {
+        fun buildView(layoutId: Int) = RemoteViews(context.packageName, layoutId).apply {
             setTextViewText(R.id.tv_status_label, statusLabel)
             setTextColor(
                 R.id.tv_status_label,
@@ -280,8 +280,8 @@ object SpeedCollabStickyHelper {
             .setContentIntent(tapPendingIntent)
             .setDeleteIntent(deletePendingIntent)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomContentView(customView)
-            .setCustomBigContentView(customView)
+            .setCustomContentView(buildView(R.layout.notification_speed_collab_live))
+            .setCustomBigContentView(buildView(R.layout.notification_speed_collab_live_big))
 
         if (useTimeoutAfter && isLive && hasValidEnd) {
             builder.setTimeoutAfter(remainingMs)
@@ -293,6 +293,10 @@ object SpeedCollabStickyHelper {
             Notification.FLAG_NO_CLEAR
         return notification
     }
+
+    /** Titles typed with a literal "\n" or real line breaks read as one line of text. */
+    private fun oneLineTitle(raw: String): String =
+        raw.replace("\\n", " ").replace(Regex("\\s+"), " ").trim().ifEmpty { "Speed Networking" }
 
     fun parseEndTimeMs(raw: String?): Long {
         val trimmed = raw?.trim() ?: return 0L

@@ -5,6 +5,7 @@ import '../../domain/entities/create_testimonial_params.dart';
 import '../models/paginated_testimonials_model.dart';
 import '../models/testimonial_leaderboard_model.dart';
 import '../models/testimonial_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 class ProMembershipRequiredException implements Exception {
   final String message;
@@ -203,7 +204,7 @@ class TestimonialsRemoteDataSourceImpl implements TestimonialsRemoteDataSource {
       final index = entry.key;
       final item = entry.value as Map<String, dynamic>;
       return TestimonialLeaderboardModel.fromJson(item, fallbackRank: index + 1);
-    }).toList();
+    }).where((e) => hasRealPeerName(e.displayName)).toList();
   }
 }
 

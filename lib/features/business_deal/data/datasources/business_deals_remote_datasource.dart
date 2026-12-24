@@ -7,6 +7,7 @@ import '../../domain/entities/create_business_deal_params.dart';
 import '../models/business_deal_leaderboard_model.dart';
 import '../models/business_deal_model.dart';
 import '../models/paginated_business_deals_model.dart';
+import '../../../../core/utils/peer_name.dart';
 
 class ProMembershipRequiredException implements Exception {
   final String message;
@@ -91,7 +92,7 @@ class BusinessDealsRemoteDataSourceImpl
         item,
         fallbackRank: entry.key + 1,
       );
-    }).toList();
+    }).where((e) => hasRealPeerName(e.displayName)).toList();
   }
 
   @override

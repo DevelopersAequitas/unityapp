@@ -22,6 +22,13 @@ class NotificationTypeHelper {
     final t = type.toLowerCase().trim();
     final c = category.toLowerCase().trim();
 
+    if (t.startsWith('group_meeting')) {
+      return const NotificationBadgeConfig(
+        icon: Icons.table_restaurant_rounded,
+        backgroundColor: AppColor.primaryPink,
+        fallbackIcon: Icons.table_restaurant_outlined,
+      );
+    }
     if (t.contains('deactivat') || c.contains('deactivat')) {
       return const NotificationBadgeConfig(
         icon: Icons.block_rounded,

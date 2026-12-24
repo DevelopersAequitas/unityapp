@@ -8,6 +8,9 @@ import '../../features/peers/domain/usecases/get_my_connections_usecase.dart';
 import '../theme/app_color.dart';
 import '../theme/app_typography.dart';
 import 'app_avatar.dart';
+import 'app_snack_bar.dart';
+import 'primary_pill_button.dart';
+import '../../core/utils/peer_name.dart';
 
 class CommonPeerSelectorSheet extends StatefulWidget {
   final GetAllPeersUseCase getAllPeersUseCase;
@@ -19,6 +22,12 @@ class CommonPeerSelectorSheet extends StatefulWidget {
   final String? customRestrictionMessage;
   final ValueChanged<PeerEntity> onSelect;
 
+  /// Multi-select: how many Peers can be ticked. Null picks one Peer on tap.
+  final int? maxSelection;
+  final List<PeerEntity> selectedPeers;
+  final Set<String> excludedIds;
+  final ValueChanged<List<PeerEntity>>? onDone;
+
   const CommonPeerSelectorSheet({
     super.key,
     required this.getAllPeersUseCase,
@@ -29,6 +38,10 @@ class CommonPeerSelectorSheet extends StatefulWidget {
     this.actionName,
     this.customRestrictionMessage,
     required this.onSelect,
+    this.maxSelection,
+    this.selectedPeers = const [],
+    this.excludedIds = const {},
+    this.onDone,
   });
 
   static Future<PeerEntity?> show(
@@ -67,6 +80,35 @@ class CommonPeerSelectorSheet extends StatefulWidget {
     );
   }
 
+  /// The same list with several Peers to tick. Null when closed without Done.
+  static Future<List<PeerEntity>?> showMultiple(
+    BuildContext context, {
+    required int maxSelection,
+    List<PeerEntity> selectedPeers = const [],
+    Set<String> excludedIds = const {},
+    String title = 'Select Peers',
+    bool requirePro = true,
+    String? actionName,
+  }) {
+    return showModalBottomSheet<List<PeerEntity>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => CommonPeerSelectorSheet(
+        getAllPeersUseCase: context.read<GetAllPeersUseCase>(),
+        getMyConnectionsUseCase: context.read<GetMyConnectionsUseCase>(),
+        title: title,
+        requirePro: requirePro,
+        actionName: actionName,
+        onSelect: (_) {},
+        maxSelection: maxSelection,
+        selectedPeers: selectedPeers,
+        excludedIds: excludedIds,
+        onDone: (peers) => Navigator.of(ctx).pop(peers),
+      ),
+    );
+  }
+
   @override
   State<CommonPeerSelectorSheet> createState() =>
       _CommonPeerSelectorSheetState();
@@ -81,6 +123,7 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
   List<PeerEntity> _displayedPeers = [];
   int _currentPage = 1;
   static const int _limit = 20;
+  late final List<PeerEntity> _picked = [...widget.selectedPeers];
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = true;
@@ -110,6 +153,21 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
         _hasMore) {
       _loadMorePeers();
     }
+  }
+
+  bool get _isMultiSelect => widget.maxSelection != null;
+
+  void _togglePicked(PeerEntity peer) {
+    final index = _picked.indexWhere((p) => p.id == peer.id);
+    final max = widget.maxSelection!;
+    if (index < 0 && _picked.length >= max) {
+      AppSnackBar.showInfo(
+        context,
+        max == 1 ? 'You can select 1 peer' : 'You can select up to $max peers',
+      );
+      return;
+    }
+    setState(() => index < 0 ? _picked.add(peer) : _picked.removeAt(index));
   }
 
   bool _isGenie(PeerEntity peer) {
@@ -147,7 +205,10 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
     final seen = <String>{};
     final cleaned = <PeerEntity>[];
     for (final p in list) {
-      if (!_isGenie(p) && seen.add(p.id)) {
+      if (!_isGenie(p) &&
+          !widget.excludedIds.contains(p.id) &&
+          hasRealPeerName(p.displayName) &&
+          seen.add(p.id)) {
         cleaned.add(p);
       }
     }
@@ -332,7 +393,9 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  widget.title,
+                  _isMultiSelect
+                      ? '${widget.title} (${_picked.length} of ${widget.maxSelection})'
+                      : widget.title,
                   style: AppTypography.titleMedium.copyWith(
                     fontWeight: FontWeight.w500,
                     fontSize: 16,
@@ -406,6 +469,14 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
 
             // Body List
             Expanded(child: _buildContent()),
+            if (_isMultiSelect) ...[
+              const SizedBox(height: 8),
+              PrimaryPillButton(
+                label: 'Done',
+                showArrow: false,
+                onPressed: () => widget.onDone?.call(_picked),
+              ),
+            ],
           ],
         ),
       ),
@@ -493,8 +564,9 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
         }
 
         final peer = _displayedPeers[index];
-        final isSelected =
-            widget.selectedPeerId != null && widget.selectedPeerId == peer.id;
+        final isSelected = _isMultiSelect
+            ? _picked.any((p) => p.id == peer.id)
+            : widget.selectedPeerId != null && widget.selectedPeerId == peer.id;
 
         return _buildPeerCardItem(peer, isSelected);
       },
@@ -538,7 +610,7 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
               _showNonProRestrictionDialog(context, peer);
               return;
             }
-            widget.onSelect(peer);
+            _isMultiSelect ? _togglePicked(peer) : widget.onSelect(peer);
           },
           borderRadius: BorderRadius.circular(12),
           child: Padding(
@@ -546,6 +618,19 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_isMultiSelect)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 8),
+                    child: Icon(
+                      isSelected
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 22,
+                      color: isSelected
+                          ? AppColor.primaryBlue
+                          : AppColor.lightTextTertiary,
+                    ),
+                  ),
                 // Avatar with online & pro badges
                 AppAvatar(
                   imageUrl: peer.profilePhotoUrl,

@@ -168,6 +168,9 @@ class HighlightsNavigationHandler {
       case 'p2p':
         Navigator.pushNamed(context, AppRoutes.p2pMeetings);
         break;
+      case 'group_meeting':
+        Navigator.pushNamed(context, AppRoutes.groupMeetings);
+        break;
       case 'meeting_schedule':
       case 'schedule_meeting':
         Navigator.push(

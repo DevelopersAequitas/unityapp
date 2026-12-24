@@ -3,17 +3,23 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/peers_talk/presentation/peers_talk.dart';
+import 'features/peers_talk/data/datasources/discussion_history_data_source.dart';
 import 'features/peers_talk/data/datasources/raised_hands_data_source.dart';
+import 'features/peers_talk/data/repositories_impl/discussion_history_repository_impl.dart';
 import 'features/peers_talk/data/repositories_impl/raised_hands_repository_impl.dart';
 import 'features/peers_talk/domain/usecases/decide_raised_hand_use_case.dart';
+import 'features/peers_talk/domain/usecases/get_discussion_history_use_case.dart';
+import 'features/peers_talk/domain/usecases/get_history_attendee_use_case.dart';
 import 'features/peers_talk/domain/usecases/set_raised_hand_use_case.dart';
 import 'features/peers_talk/domain/usecases/watch_raised_hands_use_case.dart';
+import 'features/peers_talk/presentation/bloc/discussion_history_bloc.dart';
 import 'features/peers_talk/presentation/bloc/raised_hands_bloc.dart';
 import 'features/profile/presentation/bloc/profile_bloc.dart';
 import 'features/profile/presentation/bloc/profile_state.dart';
 import 'app/app_config.dart';
 import 'core/di/app_dependencies.dart';
 import 'core/di/app_providers.dart';
+import 'core/di/peers_talk_dependencies.dart';
 import 'core/router/app_router.dart';
 import 'core/services/deep_link_service.dart';
 import 'core/theme/app_theme.dart';
@@ -126,24 +132,30 @@ class MyApp extends StatelessWidget {
                         },
                         ownIndustryId: ownIndustryId,
                         ownIndustryName: ownIndustryName,
-                        industries: () async => {
-                          for (final category
-                              in await dependencies.circlesRepository
-                                  .getCircleCategories())
-                            if (category.isActive) category.id: category.name,
+                        createRoomsBlocs: (session) =>
+                            createDiscussionRoomsBlocs(
+                              session,
+                              loadIndustries: () async => {
+                                for (final category
+                                    in await dependencies.circlesRepository
+                                        .getCircleCategories())
+                                  if (category.isActive)
+                                    category.id: category.name,
+                              },
+                            ),
+                        createHistoryBloc: (session) {
+                          final repository = DiscussionHistoryRepositoryImpl(
+                            RemoteDiscussionHistoryDataSource(session.api),
+                            searchPeers: (name) => dependencies.peersRepository
+                                .getAllPeers(search: name),
+                            getProfile:
+                                dependencies.peersRepository.getMemberProfile,
+                          );
+                          return DiscussionHistoryBloc(
+                            getHistory: GetDiscussionHistoryUseCase(repository),
+                            getAttendee: GetHistoryAttendeeUseCase(repository),
+                          );
                         },
-                        circles: () => {
-                          for (final circle
-                              in context
-                                      .read<ProfileBloc>()
-                                      .state
-                                      .profile
-                                      ?.circleMemberships ??
-                                  const [])
-                            circle.circleId: circle.circleName,
-                        },
-                        attendeeProfile:
-                            dependencies.peersRepository.getMemberProfile,
                         sendInviteMessage: (peerId, content) async {
                           final chats = dependencies.chatRepository;
                           final chat = await chats.getOrCreateDirectChat(
@@ -154,23 +166,8 @@ class MyApp extends StatelessWidget {
                             content: content,
                           );
                         },
-                        connections: (search) async => {
-                          for (final peer
-                              in await dependencies.peersRepository.getAllPeers(
-                                search: search,
-                              ))
-                            peer.id: {
-                              'display_name': peer.displayName,
-                              'profile_photo_url': peer.profilePhotoUrl,
-                              'designation': peer.designation,
-                              'company_name': peer.companyName,
-                              'city': peer.city,
-                              'category': peer.category,
-                              'is_online': peer.isOnline,
-                              'is_verified': peer.isVerified,
-                              'is_pro': peer.isPro,
-                            },
-                        },
+                        searchPeers: (name) => dependencies.peersRepository
+                            .getAllPeers(search: name),
                         navigator: DeepLinkService.instance.navigatorKey,
                         signOut: context
                             .read<AuthBloc>()
