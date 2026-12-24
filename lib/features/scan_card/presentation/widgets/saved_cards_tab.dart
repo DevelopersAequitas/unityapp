@@ -12,7 +12,9 @@ import 'card_list_tile.dart';
 /// Cards collected from other people: search, the list, and a way to add one
 /// by hand.
 class SavedCardsTab extends StatelessWidget {
-  const SavedCardsTab({super.key});
+  final VoidCallback onScanCard;
+
+  const SavedCardsTab({super.key, required this.onScanCard});
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +56,7 @@ class SavedCardsTab extends StatelessWidget {
                       ? 'No cards yet. Scan a card to keep it here.'
                       : 'No cards match your search.',
                   actionLabel: 'Scan a card',
-                  onAction: () => CardFlow.scan(context),
+                  onAction: onScanCard,
                 );
               }
               return RefreshIndicator(

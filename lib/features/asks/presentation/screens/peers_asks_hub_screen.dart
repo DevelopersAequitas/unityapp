@@ -52,10 +52,10 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
   bool _hasScrolledToHighlight = false;
 
   static const _feedFilters = [
+    {'label': 'Global / All', 'value': 'all'},
     {'label': 'For You', 'value': 'for_you'},
     {'label': 'My Circle', 'value': 'circle'},
     {'label': 'My City', 'value': 'city'},
-    {'label': 'Global / All', 'value': 'all'},
   ];
 
   static const _myAsksFilters = [
@@ -364,13 +364,16 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
             const SizedBox(height: 4),
             FeedFilterPills(
               filters: _feedFilters,
-              selectedValue: state.selectedScope,
+              selectedValue: state.selectedFilter,
               onSelected: (val) {
                 final targetScope = (val == 'all' || val == 'for_you')
                     ? (widget.flowCode ?? val)
                     : val;
                 context.read<PeersFeedBloc>().add(
-                  PeersFeedFetchRequested(scope: targetScope),
+                  PeersFeedFetchRequested(
+                    scope: targetScope,
+                    selectedFilter: val,
+                  ),
                 );
               },
             ),

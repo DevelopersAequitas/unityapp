@@ -7,6 +7,8 @@ class EventRegistrationModel extends EventRegistrationEntity {
     super.eventId,
     super.occurrenceId,
     super.eventTitle,
+    super.isSpeedNetworking,
+    super.eventStatus,
     super.startAt,
     super.endAt,
     super.location,
@@ -71,6 +73,23 @@ class EventRegistrationModel extends EventRegistrationEntity {
         eventMap?['title']?.toString() ??
         eventMap?['name']?.toString() ??
         occurrenceMap?['title']?.toString();
+    final typeSources = [json, eventMap, occurrenceMap]
+        .whereType<Map<String, dynamic>>();
+    final speedPattern = RegExp(
+      r'\bspeed[ _-]+(networking|collaboration)\b',
+      caseSensitive: false,
+    );
+    final isSpeedNetworking = typeSources.any((source) {
+      final flag = source['is_speed_networking'];
+      return flag == true || flag == 1 || flag == '1' || flag == 'true' ||
+          ['event_type', 'event_category', 'mode', 'type']
+              .any((key) => speedPattern.hasMatch(source[key]?.toString() ?? ''));
+    }) || speedPattern.hasMatch(eventTitle ?? '');
+    final eventStatus = (json['event_status'] ?? occurrenceMap?['status'] ??
+            eventMap?['status'])
+        ?.toString()
+        .trim()
+        .toLowerCase();
 
     final startAt = AppDateFormatter.parseEventDateTime(
         json['scheduled_start_time'] ??
@@ -209,6 +228,8 @@ class EventRegistrationModel extends EventRegistrationEntity {
       eventId: eventId,
       occurrenceId: occurrenceId,
       eventTitle: eventTitle,
+      isSpeedNetworking: isSpeedNetworking,
+      eventStatus: eventStatus,
       startAt: startAt,
       endAt: endAt,
       location: location,

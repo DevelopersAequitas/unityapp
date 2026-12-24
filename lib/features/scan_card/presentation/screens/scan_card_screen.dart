@@ -44,6 +44,13 @@ class ScanCardScreen extends StatefulWidget {
 class _ScanCardScreenState extends State<ScanCardScreen> {
   final ValueNotifier<bool> _searching = ValueNotifier(false);
   final TextEditingController _query = TextEditingController();
+  late SmartConnectMode _scanMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _scanMode = widget.args.mode;
+  }
 
   @override
   void dispose() {
@@ -124,13 +131,19 @@ class _ScanCardScreenState extends State<ScanCardScreen> {
                       child: TabBarView(
                         children: [
                           CardsScanTab(
-                            mode: widget.args.mode,
+                            key: ValueKey(_scanMode),
+                            mode: _scanMode,
                             onSaved: () {
                               saved.load(query: '');
                               tabs.animateTo(ScanCardArgs.saved);
                             },
                           ),
-                          const SavedCardsTab(),
+                          SavedCardsTab(
+                            onScanCard: () {
+                              setState(() => _scanMode = SmartConnectMode.card);
+                              tabs.animateTo(ScanCardArgs.scan);
+                            },
+                          ),
                           const MyCardsTab(),
                         ],
                       ),

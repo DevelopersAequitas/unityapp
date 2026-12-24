@@ -2,12 +2,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../activity_planner/presentation/utils/planner_palette.dart';
 import '../../domain/entities/scanned_card.dart';
 import '../bloc/card_camera_cubit.dart';
 import '../bloc/card_read_cubit.dart';
 import '../utils/card_camera.dart';
 import '../utils/card_photo_cropper.dart';
+import '../utils/card_review_flow.dart';
 import 'card_camera_layer.dart';
 import 'card_scan_controls.dart';
 import 'card_scan_flow.dart';
@@ -76,28 +78,39 @@ class _CardScanPaneState extends State<CardScanPane>
 
   /// Takes the photo and keeps only what was inside the frame.
   Future<void> _capture() async {
+    final timer = Stopwatch()..start();
     final raw = await _camera.capture();
-    if (raw == null) return;
-    final cropped = await CardPhotoCropper.crop(
-      raw,
-      frame: _frame,
-      pane: _pane,
-      preview: _camera.camera.previewSize,
-    );
-    if (cropped != raw) File(raw).delete().ignore();
-    await _process(cropped);
+    if (raw == null || !mounted) return;
+    final captureMs = timer.elapsedMilliseconds;
+    try {
+      final cropped = await CardPhotoCropper.crop(
+        raw,
+        frame: _frame,
+        pane: _pane,
+        preview: _camera.camera.previewSize,
+      );
+      if (cropped != raw) File(raw).delete().ignore();
+      if (!mounted) return;
+      debugPrint('[CardScan] Capture ${captureMs}ms, '
+          'prepare ${timer.elapsedMilliseconds - captureMs}ms');
+      await _process(cropped);
+    } finally {
+      if (mounted && _camera.state.isBusy) _camera.release();
+    }
   }
 
   Future<void> _gallery() async {
     final path = await CardScanFlow.pickFromGallery();
-    if (path != null) await _process(path);
+    if (mounted && path != null) await _process(path);
   }
 
   /// Reads a photo, then opens the review. A problem stays on this screen with
   /// ways to recover.
   Future<void> _process(String path) async {
     _pendingPath = path;
+    final timer = Stopwatch()..start();
     final scanned = await _read.read(path);
+    debugPrint('[CardScan] Read ${timer.elapsedMilliseconds}ms');
     if (!mounted) return;
     if (scanned == null) {
       _camera.release();
@@ -113,7 +126,17 @@ class _CardScanPaneState extends State<CardScanPane>
   }
 
   Future<void> _openReview(String? path, ScannedCard scanned) async {
-    final result = await CardScanFlow.review(context, path, scanned);
+    final CardReviewResult? result;
+    try {
+      result = await CardScanFlow.review(context, path, scanned);
+    } catch (error, stack) {
+      debugPrint('[CardScan] Could not open review: $error\n$stack');
+      if (mounted) {
+        _retake();
+        AppSnackBar.showError(context, 'Could not open card review. Try again.');
+      }
+      return;
+    }
     if (!mounted) return;
     // Back to a clean camera, in the same mode, for the next card.
     _retake();

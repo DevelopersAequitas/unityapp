@@ -26,7 +26,13 @@ class PeersFeedBloc extends Bloc<PeersFeedEvent, PeersFeedState> {
   ) async {
     final scope = event.scope ?? state.selectedScope;
     if (!event.isRefresh) {
-      emit(state.copyWith(status: PeersFeedStatus.loading, selectedScope: scope));
+      emit(
+        state.copyWith(
+          status: PeersFeedStatus.loading,
+          selectedScope: scope,
+          selectedFilter: event.selectedFilter,
+        ),
+      );
     }
 
     try {
@@ -35,6 +41,7 @@ class PeersFeedBloc extends Bloc<PeersFeedEvent, PeersFeedState> {
         status: PeersFeedStatus.success,
         items: items,
         selectedScope: scope,
+        selectedFilter: event.selectedFilter,
       ));
     } catch (e) {
       emit(state.copyWith(

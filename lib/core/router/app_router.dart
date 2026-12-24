@@ -2240,7 +2240,7 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.scanCardReview:
-        return MaterialPageRoute(
+        return MaterialPageRoute<CardReviewResult>(
           builder: (_) => CardReviewScreen(
             args: settings.arguments is CardReviewArgs
                 ? settings.arguments as CardReviewArgs
@@ -2258,7 +2258,7 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.scanCardEditor:
-        return MaterialPageRoute(
+        return MaterialPageRoute<bool?>(
           builder: (_) => CardEditorScreen(
             args: settings.arguments is CardEditorArgs
                 ? settings.arguments as CardEditorArgs
@@ -2270,12 +2270,12 @@ class AppRouter {
       case AppRoutes.scanCardDetail:
         final card = settings.arguments;
         if (card is! BusinessCardEntity) {
-          return MaterialPageRoute(
+          return MaterialPageRoute<bool?>(
             builder: (_) => const ScanCardScreen(),
             settings: settings,
           );
         }
-        return MaterialPageRoute(
+        return MaterialPageRoute<bool?>(
           builder: (_) => settings.name == AppRoutes.scanCardMine
               ? MyCardScreen(card: card)
               : CardDetailScreen(card: card),

@@ -4,16 +4,43 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/event_registration_entity.dart';
 
+enum MyEventAction {
+  pass('View Pass & QR', Icons.qr_code_rounded),
+  upcoming('View Speed Networking', Icons.groups_rounded),
+  live('Join Now', Icons.videocam_rounded),
+  history('View Networking History', Icons.history_rounded);
+
+  const MyEventAction(this.label, this.icon);
+  final String label;
+  final IconData icon;
+
+  static MyEventAction forRegistration(EventRegistrationEntity item) {
+    if (!item.isSpeedNetworking) return pass;
+    final now = DateTime.now();
+    final status = item.eventStatus?.toLowerCase();
+    if (const {'past', 'completed', 'ended', 'finished'}.contains(status) ||
+        (item.endAt != null && !now.isBefore(item.endAt!))) {
+      return history;
+    }
+    if (const {'live', 'ongoing', 'in_progress'}.contains(status) ||
+        (item.startAt != null && !now.isBefore(item.startAt!) &&
+            (item.endAt == null || now.isBefore(item.endAt!)))) {
+      return live;
+    }
+    return upcoming;
+  }
+}
+
 class MyEventCardItem extends StatelessWidget {
   final EventRegistrationEntity item;
   final VoidCallback onTap;
-  final VoidCallback onViewQr;
+  final ValueChanged<MyEventAction> onAction;
 
   const MyEventCardItem({
     super.key,
     required this.item,
     required this.onTap,
-    required this.onViewQr,
+    required this.onAction,
   });
 
   static const _months = [
@@ -26,6 +53,7 @@ class MyEventCardItem extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = isDark ? AppColor.primaryBlue : AppColor.primaryBlue;
     final dt = item.startAt;
+    final action = MyEventAction.forRegistration(item);
 
     final dayStr = dt != null ? dt.day.toString().padLeft(2, '0') : '—';
     final monthStr = dt != null ? _months[dt.month - 1] : 'EVENT';
@@ -134,11 +162,11 @@ class MyEventCardItem extends StatelessWidget {
                 height: 34,
                 child: isConfirmed
                     ? OutlinedButton.icon(
-                        onPressed: onViewQr,
-                        icon: const Icon(Icons.qr_code_rounded, size: 15),
-                        label: const Text(
-                          'View Pass & QR',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        onPressed: () => onAction(action),
+                        icon: Icon(action.icon, size: 15),
+                        label: Text(
+                          action.label,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: primary,
