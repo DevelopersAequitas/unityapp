@@ -858,6 +858,20 @@ class ProfileModel extends ProfileEntity {
       'active_circle_id': activeCircleId,
       'circle_joined_at': circleJoinedAt,
       'circle_expires_at': circleExpiresAt,
+      'circle_memberships': [
+        for (final m in circleMemberships)
+          {
+            'circle_member_id': m.circleMemberId,
+            'circle_id': m.circleId,
+            'circle_name': m.circleName,
+            'circle_slug': m.circleSlug,
+            'member_status': m.memberStatus,
+            'member_role': m.memberRole,
+            'joined_at': m.joinedAt,
+            'expires_at': m.expiresAt,
+            'payment_status': m.paymentStatus,
+          },
+      ],
       'connection_count': connectionCount,
       'followers_count': followersCount,
       'following_count': followingCount,

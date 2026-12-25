@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity_app/features/profile/domain/entities/contact_visibility.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/widgets/app_snack_bar.dart';
@@ -10,6 +11,12 @@ class PeerProfileBusinessCard extends StatelessWidget {
   const PeerProfileBusinessCard({super.key, required this.profile});
 
   String? _getFormattedAddress() {
+    if (!profile.connectedToViewer) {
+      final region = [profile.businessState ?? profile.state,
+        profile.businessCountry ?? profile.country]
+          .whereType<String>().where((part) => part.trim().isNotEmpty).join(', ');
+      return region.isEmpty ? null : region;
+    }
     final street = (profile.businessAddress != null &&
             profile.businessAddress!.trim().isNotEmpty)
         ? profile.businessAddress!.trim()

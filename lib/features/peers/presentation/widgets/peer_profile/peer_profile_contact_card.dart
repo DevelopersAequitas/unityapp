@@ -1,175 +1,102 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:unity_app/core/theme/app_color.dart';
+import 'package:unity_app/core/theme/app_typography.dart';
 import 'package:unity_app/core/utils/paywall_gate_helper.dart';
 import 'package:unity_app/core/widgets/app_snack_bar.dart';
+import 'package:unity_app/features/profile/domain/entities/contact_visibility.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:unity_app/features/profile/presentation/bloc/profile_bloc.dart';
 
 class PeerProfileContactCard extends StatelessWidget {
   final ProfileEntity profile;
 
   const PeerProfileContactCard({super.key, required this.profile});
 
-  bool _isFullyVisible(BuildContext context) {
-    final vis = (profile.contactVisibility ?? 'connected_only').toLowerCase();
-    if (vis == 'anyone' || vis == 'public' || vis == 'everyone') return true;
-    final conn = profile.connectionStatus.toLowerCase();
-    return (vis == 'connected_only' || vis == 'connections_only' || vis == 'connections') &&
-        (conn == 'connected' || conn == 'approved');
-  }
-
-  String _maskEmail(String email, bool isVisible) {
-    if (isVisible) return email;
-    final parts = email.split('@');
-    if (parts.length != 2) return '••••••••@gmail.com';
-    final user = parts[0];
-    final visiblePrefix = user.length > 2 ? user.substring(0, 2) : (user.isNotEmpty ? user[0] : '');
-    return '$visiblePrefix••••••••@${parts[1]}';
-  }
-
-  String _maskPhone(String phone, bool isVisible) {
-    if (isVisible) return phone;
-    if (phone.length < 6) return '••••••••';
-    final prefix = phone.length > 5 ? phone.substring(0, phone.length - 6) : '';
-    final suffix = phone.substring(phone.length - 2);
-    return '$prefix••••••$suffix';
-  }
-
-  Future<void> _handleAction(BuildContext context, String urlString, String actionName, bool isVisible) async {
-    if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to view contact details and $actionName.')) {
+  Future<void> _open(BuildContext context, String scheme, String value) async {
+    if (!profile.allowsContact(context.read<ProfileBloc>().state.profile) ||
+        !PaywallGateHelper.checkPro(context))
       return;
+    final uri = Uri(scheme: scheme, path: value);
+    try {
+      if (await launchUrl(uri)) return;
+    } catch (_) {
+      // The device may have no application for this contact method.
     }
-    if (!isVisible) {
-      AppSnackBar.showInfo(context, 'Connect with ${profile.displayName} to $actionName');
-      return;
-    }
-    final uri = Uri.tryParse(urlString);
-    if (uri != null && await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    } else {
-      if (context.mounted) AppSnackBar.showInfo(context, 'Could not open $actionName');
-    }
+    if (context.mounted)
+      AppSnackBar.showInfo(context, 'Unable to open this contact method.');
   }
 
   @override
   Widget build(BuildContext context) {
-    final email = profile.email;
-    final phone = profile.phone;
-    final isVisible = _isFullyVisible(context);
-
-    return Container(
+    final viewer = context.select((ProfileBloc bloc) => bloc.state.profile);
+    final allowed = profile.allowsContact(viewer);
+    final email = profile.email?.trim() ?? '';
+    final phone = profile.phone?.trim() ?? '';
+    if (allowed && email.isEmpty && phone.isEmpty)
+      return const SizedBox.shrink();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      elevation: 0,
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColor.lightSurface,
+      color: dark ? AppColor.darkSurface : AppColor.lightSurface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColor.lightBorder),
+        side: BorderSide(
+          color: dark ? AppColor.darkBorder : AppColor.lightBorder,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.phone_outlined, size: 16, color: AppColor.primaryBlue),
-              const SizedBox(width: 6),
-              const Expanded(
-                child: Text(
-                  'Contact Information',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColor.lightTextPrimary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Contact Information', style: AppTypography.titleSmall),
+            if (email.isNotEmpty) _row(context, allowed, email, true),
+            if (phone.isNotEmpty) _row(context, allowed, phone, false),
+            if (!allowed && email.isEmpty && phone.isEmpty)
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.lock_outline),
+                title: Text('Contact details are private.'),
               ),
-              if (!isVisible) ...[
-                GestureDetector(
-                  onTap: () => PaywallGateHelper.checkPro(
-                    context,
-                    message: 'Upgrade to Pro to view contact information.',
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColor.primaryBlue.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.lock_outline_rounded, size: 11, color: AppColor.primaryBlue),
-                        SizedBox(width: 3),
-                        Text(
-                          'PRO',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.primaryBlue,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (email != null && email.isNotEmpty) ...[
-            Row(
-              children: [
-                const Icon(Icons.mail_outline_rounded, size: 15, color: AppColor.lightTextSecondary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _maskEmail(email, isVisible),
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: AppColor.lightTextPrimary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () => _handleAction(context, 'mailto:$email', 'send email', isVisible),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Image.asset('assets/images/gmail.png', width: 20, height: 20, errorBuilder: (_, _, _) => const Icon(Icons.mail, size: 18, color: AppColor.primaryBlue)),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
           ],
-          if (phone != null && phone.isNotEmpty) ...[
-            Row(
-              children: [
-                const Icon(Icons.phone_in_talk_outlined, size: 15, color: AppColor.lightTextSecondary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _maskPhone(phone, isVisible),
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: AppColor.lightTextPrimary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () => _handleAction(context, 'tel:$phone', 'make a call', isVisible),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.phone_rounded, size: 14, color: Color(0xFF10B981)),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _row(BuildContext context, bool allowed, String value, bool email) {
+    final masked = value.contains('•') || value.contains('*');
+    final visible = allowed && !masked;
+    final display = allowed
+        ? value
+        : (email ? maskContactEmail(value) : maskContactPhone(value));
+    return Row(
+      children: [
+        Icon(email ? Icons.mail_outline : Icons.phone_outlined, size: 20),
+        const SizedBox(width: 8),
+        Expanded(child: Text(display, style: AppTypography.bodySmall)),
+        IconButton(
+          tooltip: visible
+              ? (email ? 'Send email' : 'Call')
+              : 'Private contact details',
+          onPressed: visible
+              ? () => _open(context, email ? 'mailto' : 'tel', value)
+              : null,
+          icon: !visible
+              ? const Icon(Icons.lock_outline)
+              : email
+              ? Image.asset(
+                  'assets/images/gmail.png',
+                  width: 20,
+                  height: 20,
+                  errorBuilder: (_, _, _) => const Icon(Icons.mail_outline),
+                )
+              : const Icon(Icons.phone_outlined, color: AppColor.success),
+        ),
+      ],
     );
   }
 }

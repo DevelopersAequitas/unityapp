@@ -133,14 +133,10 @@ class ProfileCompletenessCalculator {
     ];
     final mediaPercent = _calcPercent(mediaFields);
 
-    // Overall completion percentage is the balanced average across all 6 sections
-    final overall = ((personalPercent +
-                businessPercent +
-                professionalPercent +
-                interestsPercent +
-                socialPercent +
-                mediaPercent) /
-            6)
+    // Journey and media keep their own progress indicators in Edit Profile.
+    final privacyPercent = _hasValue(profile.contactVisibility) ? 100 : 0;
+    final overall = ((personalPercent + businessPercent + interestsPercent +
+                socialPercent + privacyPercent) / 5)
         .round()
         .clamp(0, 100);
 

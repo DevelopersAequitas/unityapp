@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity_app/features/profile/domain/entities/contact_visibility.dart';
 import '../../../../../core/widgets/default_cover.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/constants/app_environment.dart';
@@ -441,6 +442,7 @@ class PeerProfileHeader extends StatelessWidget {
               ],
             ),
           ],
+          if (profile.peerLocation.isNotEmpty) ...[
           const SizedBox(height: 6),
           Row(
             children: [
@@ -452,7 +454,7 @@ class PeerProfileHeader extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  profile.formattedLocation,
+                  profile.peerLocation,
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w400,
@@ -462,6 +464,7 @@ class PeerProfileHeader extends StatelessWidget {
               ),
             ],
           ),
+          ],
         ],
       ),
     );

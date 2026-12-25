@@ -8,8 +8,9 @@ class ProfileSectionTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final int completionPercentage;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Color accentColor;
+  final Widget? trailing;
 
   const ProfileSectionTile({
     super.key,
@@ -19,6 +20,7 @@ class ProfileSectionTile extends StatelessWidget {
     required this.completionPercentage,
     required this.onTap,
     this.accentColor = AppColor.primaryBlue,
+    this.trailing,
   });
 
   @override
@@ -84,36 +86,40 @@ class ProfileSectionTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: isDone
-                        ? const Color(0xFF10B981).withValues(alpha: 0.1)
-                        : AppColor.lightSurfaceSubtle,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
+                if (trailing != null)
+                  trailing!
+                else ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
                       color: isDone
-                          ? const Color(0xFF10B981).withValues(alpha: 0.25)
-                          : AppColor.lightBorder,
+                          ? const Color(0xFF10B981).withValues(alpha: 0.1)
+                          : AppColor.lightSurfaceSubtle,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDone
+                            ? const Color(0xFF10B981).withValues(alpha: 0.25)
+                            : AppColor.lightBorder,
+                      ),
+                    ),
+                    child: Text(
+                      '$completionPercentage%',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: isDone
+                            ? const Color(0xFF10B981)
+                            : (completionPercentage > 0 ? AppColor.primaryBlue : AppColor.lightTextTertiary),
+                      ),
                     ),
                   ),
-                  child: Text(
-                    '$completionPercentage%',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      color: isDone
-                          ? const Color(0xFF10B981)
-                          : (completionPercentage > 0 ? AppColor.primaryBlue : AppColor.lightTextTertiary),
-                    ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 12,
+                    color: AppColor.lightTextTertiary,
                   ),
-                ),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 12,
-                  color: AppColor.lightTextTertiary,
-                ),
+                ],
               ],
             ),
           ),

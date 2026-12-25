@@ -26,7 +26,6 @@ class _EditAdditionalInfoScreenState extends State<EditAdditionalInfoScreen> {
   late TextEditingController _superpowerController;
 
   String? _preferredMeetingFormat;
-  String? _contactVisibility;
   String? _directoryListing;
 
   bool _willingToMentor = false;
@@ -34,7 +33,6 @@ class _EditAdditionalInfoScreenState extends State<EditAdditionalInfoScreen> {
   bool _openToSpeakingAtEvents = false;
 
   final List<String> _meetingFormats = ['Video Call', 'In Person', 'Phone Call', 'Hybrid'];
-  final List<String> _contactVisibilities = ['public', 'connected_only', 'private'];
   final List<String> _directoryOptions = ['Yes', 'No', 'Members Only'];
 
   @override
@@ -45,7 +43,6 @@ class _EditAdditionalInfoScreenState extends State<EditAdditionalInfoScreen> {
     _superpowerController = TextEditingController(text: p.superpower ?? '');
 
     _preferredMeetingFormat = p.preferredMeetingFormat ?? 'Video Call';
-    _contactVisibility = p.contactVisibility ?? 'connected_only';
     _directoryListing = p.communityDirectoryListing ?? 'Yes';
 
     _willingToMentor = p.willingToMentor;
@@ -65,7 +62,6 @@ class _EditAdditionalInfoScreenState extends State<EditAdditionalInfoScreen> {
       'bio': _bioController.text.trim(),
       'superpower': _superpowerController.text.trim(),
       'preferred_meeting_format': _preferredMeetingFormat,
-      'contact_visibility': _contactVisibility,
       'community_directory_listing': _directoryListing,
       'willing_to_mentor': _willingToMentor,
       'open_to_cross_city_collaboration': _openToCrossCityCollaboration,
@@ -149,13 +145,6 @@ class _EditAdditionalInfoScreenState extends State<EditAdditionalInfoScreen> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
 
-                _buildDropdown(
-                  label: 'Contact Visibility',
-                  value: _contactVisibility,
-                  items: _contactVisibilities,
-                  onChanged: (v) => setState(() => _contactVisibility = v),
-                ),
-                const SizedBox(height: AppSpacing.sm),
 
                 _buildDropdown(
                   label: 'Directory Listing',

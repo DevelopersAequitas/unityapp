@@ -9,6 +9,7 @@ import '../bloc/profile_bloc.dart';
 import '../bloc/profile_state.dart';
 import '../widgets/profile_completion_card.dart';
 import '../widgets/profile_section_tile.dart';
+import '../widgets/contact_visibility_tile.dart';
 import 'edit_personal_info_screen.dart';
 import 'edit_business_info_screen.dart';
 import 'edit_professional_journey_screen.dart';
@@ -198,6 +199,7 @@ class EditProfileOverviewScreen extends StatelessWidget {
                       );
                     },
                   ),
+                  const ContactVisibilityTile(),
                 ],
               ),
             );

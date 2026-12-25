@@ -10,6 +10,7 @@ import '../widgets/settings_categories_card.dart';
 import '../widgets/settings_channels_card.dart';
 import '../widgets/settings_quiet_hours_card.dart';
 import '../../../profile/presentation/widgets/profile_app_version_tile.dart';
+import '../../../profile/presentation/widgets/contact_visibility_tile.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -47,6 +48,10 @@ class SettingsScreen extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
+                const Text('Account Settings', style: AppTypography.titleSmall),
+                const SizedBox(height: 8),
+                const ContactVisibilityTile(),
+                const SizedBox(height: 16),
                 SettingsChannelsCard(
                   pushEnabled: prefs.pushEnabled,
                   emailEnabled: prefs.emailEnabled,
