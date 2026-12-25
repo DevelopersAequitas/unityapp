@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
@@ -2081,6 +2082,10 @@ class _CallbackRequestSheetState extends State<_CallbackRequestSheet> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (!await ActivityLimitsService.instance.allowOrUpgrade('brand_partner.callback') ||
+        !mounted) {
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _isSubmitting = true;

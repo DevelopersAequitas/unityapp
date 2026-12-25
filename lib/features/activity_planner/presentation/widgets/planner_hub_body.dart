@@ -7,6 +7,7 @@ import '../../../planner_calendar/presentation/widgets/planner_calendar_view.dar
 import '../../../planner_goals/presentation/widgets/planner_goals_tab.dart';
 import '../../../planner_milestones/presentation/widgets/planner_milestones_view.dart';
 import '../../../planner_notes/presentation/widgets/planner_notes_view.dart';
+import '../utils/planner_hub_tab.dart';
 import 'planner_hub_actions.dart';
 import 'planner_tasks_view.dart';
 import 'planner_today_view.dart';
@@ -17,9 +18,14 @@ class PlannerHubBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PlannerCalendarOpenListener(
-      tabIndex: 2,
+      tabIndex: PlannerHubTab.calendar.index,
       child: TabBarView(
+        // In the order of PlannerHubTab.
         children: [
+          PlannerGoalsTab(
+            onCreate: () => PlannerHubActions.openGoalChooser(context),
+            onChanged: () => PlannerHubActions.refreshAll(context),
+          ),
           PlannerTodayView(
             onEdit: (t) => PlannerHubActions.openTask(context, t),
             onCreate: () => PlannerHubActions.openTask(context),
@@ -42,10 +48,6 @@ class PlannerHubBody extends StatelessWidget {
           PlannerMilestonesView(
             onOpen: (m) => PlannerHubActions.openMilestone(context, m),
             onCreate: () => PlannerHubActions.editMilestone(context),
-          ),
-          PlannerGoalsTab(
-            onCreate: () => PlannerHubActions.openGoalChooser(context),
-            onChanged: () => PlannerHubActions.refreshAll(context),
           ),
         ],
       ),

@@ -1,6 +1,11 @@
+import '../entities/roadmap_entities.dart';
 import '../entities/vision_entities.dart';
 
 abstract class PlannerVisionRepository {
+  Future<RoadmapEntity> getRoadmap();
+
+  Future<RoadmapEntity> updateRoadmap(RoadmapChange change);
+
   Future<VisionOverviewEntity> getOverview();
 
   Future<List<VisionEntryEntity>> getEntries(VisionEntryKind kind);

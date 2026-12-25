@@ -118,7 +118,6 @@ class DiscussionChatBloc
     try {
       await action();
       if (emit.isDone) return;
-      await _load(1, emit);
       emit(state.copyWith(isSending: false, outcome: const ChatListUpdated()));
     } catch (error) {
       emit(

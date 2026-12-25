@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -22,6 +23,7 @@ import '../../../peers/domain/usecases/get_all_peers_usecase.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_posts_bloc.dart';
 import '../../../profile/presentation/bloc/profile_posts_event.dart';
+import '../../../share_target/domain/entities/shared_item_entity.dart';
 import '../../domain/entities/timeline_item_entity.dart';
 import '../../domain/usecases/create_post_usecase.dart';
 import '../bloc/home_bloc.dart';
@@ -35,7 +37,10 @@ class CreatePostScreen extends StatefulWidget {
   /// When non-null, the screen opens in edit mode.
   final TimelineItemEntity? editPost;
 
-  const CreatePostScreen({super.key, this.editPost});
+  /// Shared from another app, to start the post with.
+  final SharedItemEntity? shared;
+
+  const CreatePostScreen({super.key, this.editPost, this.shared});
 
   static int _tempFileSequence = 0;
 
@@ -236,8 +241,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     // Pre-fill text when in edit mode
     if (widget.editPost != null) {
       _contentController.text = widget.editPost!.contentText;
+    } else {
+      ActivityLimitsService.instance.guardForm(this, 'post.create');
     }
     _contentController.addListener(_handleTextChanged);
+    _useShared();
+  }
+
+  void _useShared() {
+    final shared = widget.shared;
+    if (shared == null) return;
+    _contentController.text = shared.text;
+    final path = shared.path;
+    if (path == null) return;
+    if (shared.kind == SharedItemKind.video) {
+      _processSelectedVideo(
+        File(path),
+        maxAllowedSeconds: 120,
+        isRecorded: false,
+      );
+    } else if (shared.kind == SharedItemKind.image) {
+      _selectedMediaFile = File(path);
+    }
   }
 
   @override

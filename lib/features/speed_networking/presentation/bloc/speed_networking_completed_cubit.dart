@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../../features/peers/domain/usecases/follow_user_usecase.dart';
 import '../../../../features/peers/domain/usecases/get_member_profile_usecase.dart';
@@ -257,6 +258,12 @@ class SpeedNetworkingCompletedCubit extends Cubit<SpeedNetworkingCompletedState>
 
   Future<void> requestConnection(String peerId) async {
     if (peerId.isEmpty) return;
+    if (!await ActivityLimitsService.instance.allowOrUpgrade(
+      'connection_request.send',
+    )) {
+      return;
+    }
+    if (isClosed) return;
     _locallyMutatedConnectIds.add(peerId);
     final updatedPeers = state.peers
         .map((p) => p.id == peerId ? p.copyWith(connectionStatus: 'pending') : p)
@@ -269,13 +276,33 @@ class SpeedNetworkingCompletedCubit extends Cubit<SpeedNetworkingCompletedState>
     PeersEventBus.instance.emit(PeerConnectionRequestedEvent(peerId: peerId));
     try {
       await sendConnectionRequestUseCase?.call(peerId);
-    } catch (_) {}
+    } catch (_) {
+      _locallyMutatedConnectIds.remove(peerId);
+      if (!isClosed) {
+        emit(state.copyWith(
+          peers: state.peers
+              .map((p) => p.id == peerId ? p.copyWith(connectionStatus: 'none') : p)
+              .toList(),
+          requestedPeerIds: {...state.requestedPeerIds}..remove(peerId),
+        ));
+      }
+      // Every screen that shows this Peer puts the button back.
+      PeersEventBus.instance.emit(
+        PeerConnectionCancelledEvent(peerId: peerId),
+      );
+    }
   }
 
   void markConnectionRequested(String peerId) =>
       emit(state.copyWith(requestedPeerIds: {...state.requestedPeerIds, peerId}));
 
   Future<bool> toggleFollow(String peerId) async {
+    final isFollowing = state.followingPeerIds.contains(peerId);
+    if (!isFollowing &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.follow')) {
+      return false;
+    }
+    if (isClosed) return isFollowing;
     final updated = Set<String>.from(state.followingPeerIds);
     final added = !updated.remove(peerId);
     if (added) updated.add(peerId);

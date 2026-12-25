@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/entities/intro_video_entity.dart';
 import '../../domain/repositories/shorts_repository.dart';
@@ -229,6 +230,10 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
 
     final current = state.videos[index];
     final newStatus = !current.isBookmarked;
+    if (newStatus &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.bookmark')) {
+      return;
+    }
 
     final updated = List.of(state.videos);
     updated[index] = current.copyWith(isBookmarked: newStatus);
@@ -262,6 +267,10 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
 
     final current = state.videos[index];
     final newStatus = !current.isFollowing;
+    if (newStatus &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.follow')) {
+      return;
+    }
 
     final updated = List.of(state.videos);
     updated[index] = current.copyWith(isFollowing: newStatus);

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../highlights/data/models/introduced_peer_model.dart';
 import '../../../home/data/models/timeline_item_model.dart';
@@ -365,7 +366,8 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
   Future<void> followUser(String userId) async {
     try {
       await _dio.post(ApiEndpoints.followUser(userId));
-    } catch (_) {
+    } catch (error) {
+      if (ActivityLimitsService.isLimitError(error)) rethrow;
       try {
         await _dio.post(ApiEndpoints.memberFollow(userId));
       } catch (e) {

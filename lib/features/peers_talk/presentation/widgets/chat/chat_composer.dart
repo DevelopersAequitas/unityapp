@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/theme/app_color.dart';
 import '../../bloc/discussion_chat_bloc.dart';
 import '../../bloc/discussion_chat_event.dart';
 import '../../bloc/discussion_chat_state.dart';
@@ -14,6 +15,7 @@ class ChatComposer extends StatefulWidget {
 
 class _ChatComposerState extends State<ChatComposer> {
   final _input = TextEditingController();
+  String? _problem;
 
   @override
   void dispose() {
@@ -37,50 +39,80 @@ class _ChatComposerState extends State<ChatComposer> {
     );
   }
 
+  void _send() {
+    if (widget.state.isSending || _input.text.trim().isEmpty) return;
+    setState(() => _problem = null);
+    context.read<DiscussionChatBloc>().add(ChatMessageSubmitted(_input.text));
+  }
+
+  void _onOutcome(BuildContext context, DiscussionChatState state) {
+    switch (state.outcome) {
+      case ChatMessageAccepted():
+        _input.clear();
+      case ChatProblem(:final message):
+        setState(() => _problem = message);
+      case ChatListUpdated() || null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final DiscussionChatState(:access, :isSending, :isPinning) = widget.state;
-    final bloc = context.read<DiscussionChatBloc>();
+    final scheme = Theme.of(context).colorScheme;
     final space =
         MediaQuery.sizeOf(context).height -
         MediaQuery.viewInsetsOf(context).bottom;
     return BlocListener<DiscussionChatBloc, DiscussionChatState>(
-      listener: (_, state) {
-        if (state.outcome is ChatMessageAccepted) _input.clear();
-      },
+      listenWhen: (before, now) => before.outcome != now.outcome,
+      listener: _onOutcome,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (access.canPin)
-              IconButton(
-                tooltip: 'Pin message',
-                isSelected: isPinning,
-                onPressed: isSending
-                    ? null
-                    : () => bloc.add(const ChatPinToggled()),
-                icon: Icon(
-                  Icons.push_pin_outlined,
-                  color: isPinning
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
+            if (_problem case final problem?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(problem, style: TextStyle(color: scheme.error)),
+              ),
+            Row(
+              children: [
+                if (access.canPin)
+                  IconButton(
+                    tooltip: 'Pin message',
+                    isSelected: isPinning,
+                    onPressed: () => context.read<DiscussionChatBloc>().add(
+                      const ChatPinToggled(),
+                    ),
+                    icon: Icon(
+                      Icons.push_pin_outlined,
+                      color: isPinning ? scheme.primary : null,
+                    ),
+                  ),
+                // Stays open while sending, so the keyboard does not jump.
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    minLines: 1,
+                    maxLines: space < 260 ? 1 : 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: _decoration(context),
+                  ),
                 ),
-              ),
-            Expanded(
-              child: TextField(
-                controller: _input,
-                enabled: !isSending,
-                minLines: 1,
-                maxLines: space < 260 ? 1 : 3,
-                decoration: _decoration(context),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Send',
-              onPressed: isSending
-                  ? null
-                  : () => bloc.add(ChatMessageSubmitted(_input.text)),
-              icon: const Icon(Icons.send_outlined),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  tooltip: 'Send',
+                  onPressed: isSending ? null : _send,
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size.square(48),
+                    backgroundColor: AppColor.primaryBlue,
+                    foregroundColor: AppColor.white,
+                  ),
+                  icon: const Icon(Icons.arrow_upward_rounded),
+                ),
+              ],
             ),
           ],
         ),

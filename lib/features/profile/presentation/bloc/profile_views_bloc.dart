@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../peers/domain/usecases/follow_user_usecase.dart';
 import '../../../peers/domain/usecases/send_connection_request_usecase.dart';
@@ -155,6 +156,10 @@ class ProfileViewsBloc extends Bloc<ProfileViewsEvent, ProfileViewsState> {
     Emitter<ProfileViewsState> emit,
   ) async {
     final nextFollowing = !event.isCurrentlyFollowing;
+    if (nextFollowing &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.follow')) {
+      return;
+    }
 
     // Optimistic local update
     final updated = state.views.map((item) {
@@ -199,6 +204,10 @@ class ProfileViewsBloc extends Bloc<ProfileViewsEvent, ProfileViewsState> {
     Emitter<ProfileViewsState> emit,
   ) async {
     final nextBookmarked = !event.isCurrentlyBookmarked;
+    if (nextBookmarked &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.bookmark')) {
+      return;
+    }
 
     // Optimistic local update
     final updated = state.views.map((item) {
@@ -241,6 +250,12 @@ class ProfileViewsBloc extends Bloc<ProfileViewsEvent, ProfileViewsState> {
     ProfileViewsSendConnectionRequested event,
     Emitter<ProfileViewsState> emit,
   ) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade(
+      'connection_request.send',
+    )) {
+      return;
+    }
+
     // Optimistic local update
     final updated = state.views.map((item) {
       if (item.viewer.id == event.peerId) {

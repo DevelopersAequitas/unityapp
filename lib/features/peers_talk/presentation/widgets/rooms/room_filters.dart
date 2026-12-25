@@ -20,25 +20,28 @@ class RoomFilters extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final filter in [
-        DiscussionRoomFilter.all,
-        DiscussionRoomFilter.live,
-        DiscussionRoomFilter.upcoming,
-        DiscussionRoomFilter.mine,
-        DiscussionRoomFilter.industry,
-        if (selected == DiscussionRoomFilter.chapter) selected,
-      ])
-        DiscussionChoiceChip(
-          label: _label(filter),
-          selected: selected == filter,
-          onTap: () => context.read<DiscussionRoomsBloc>().add(
-            DiscussionRoomsFilterSelected(filter),
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: Row(
+      spacing: 8,
+      children: [
+        for (final filter in [
+          DiscussionRoomFilter.all,
+          DiscussionRoomFilter.live,
+          DiscussionRoomFilter.upcoming,
+          DiscussionRoomFilter.mine,
+          DiscussionRoomFilter.industry,
+          if (selected == DiscussionRoomFilter.chapter) selected,
+        ])
+          DiscussionChoiceChip(
+            label: _label(filter),
+            selected: selected == filter,
+            onTap: () => context.read<DiscussionRoomsBloc>().add(
+              DiscussionRoomsFilterSelected(filter),
+            ),
           ),
-        ),
-    ],
+      ],
+    ),
   );
 }

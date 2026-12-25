@@ -14,6 +14,8 @@ class DiscussionChatDataSource {
       _session.session == _sessionId && _session.chatAllowed;
   bool get canPin => _session.manages;
   int get revision => _session.chatVersion;
+  Iterable<ChatMessageModel> get latest =>
+      _session.chatMessages.map(ChatMessageModel.new);
   String get _path => ApiEndpoints.peersTalkSessionAction(
     _sessionId,
     ApiEndpoints.peersTalkMessages,
@@ -40,15 +42,24 @@ class DiscussionChatDataSource {
     await _session.api.request(_path, query: {'per_page': 30, 'page': page}),
   );
 
-  Future<void> send(String text, {required bool pinned}) => _session.api.post(
-    _path,
-    {'content': text, 'is_pinned': canPin && pinned},
+  /// The answer is the message itself, so it shows without another request.
+  Future<void> send(String text, {required bool pinned}) async => _show(
+    await _session.api.post(_path, {
+      'content': text,
+      'is_pinned': canPin && pinned,
+    }),
   );
 
+  void _show(Json message) {
+    if (isAvailable) _session.receiveMessages([message]);
+  }
+
   Future<void> react(String messageId, String emoji) async {
-    await _session.api.post(
-      ApiEndpoints.peersTalkMessageReact(_sessionId, segment(messageId)),
-      {'emoji': emoji},
+    _show(
+      await _session.api.post(
+        ApiEndpoints.peersTalkMessageReact(_sessionId, segment(messageId)),
+        {'emoji': emoji},
+      ),
     );
   }
 }

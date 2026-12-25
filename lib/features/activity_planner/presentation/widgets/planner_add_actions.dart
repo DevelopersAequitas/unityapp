@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../bloc/planner_templates_cubit.dart';
 import '../templates/planner_template.dart';
+import '../utils/planner_hub_tab.dart';
 import 'planner_add_choices.dart';
 import 'planner_add_sheet.dart';
 import 'planner_capture_actions.dart';
@@ -17,12 +18,13 @@ class PlannerAddActions {
   const PlannerAddActions._();
 
   static Future<void> start(BuildContext context) {
-    return switch (DefaultTabController.of(context).index) {
-      1 => PlannerHubActions.openTask(context),
-      3 => PlannerHubActions.openNote(context),
-      4 => PlannerHubActions.editMilestone(context),
-      5 => PlannerHubActions.openGoalChooser(context),
-      _ => _chooseAndAdd(context),
+    final index = DefaultTabController.of(context).index;
+    return switch (PlannerHubTab.values[index]) {
+      PlannerHubTab.tasks => PlannerHubActions.openTask(context),
+      PlannerHubTab.notes => PlannerHubActions.openNote(context),
+      PlannerHubTab.milestones => PlannerHubActions.editMilestone(context),
+      PlannerHubTab.goals => PlannerHubActions.openGoalChooser(context),
+      PlannerHubTab.today || PlannerHubTab.calendar => _chooseAndAdd(context),
     };
   }
 

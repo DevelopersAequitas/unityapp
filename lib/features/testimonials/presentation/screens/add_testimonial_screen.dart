@@ -49,6 +49,10 @@ class _AddTestimonialViewState extends State<_AddTestimonialView> {
   @override
   void initState() {
     super.initState();
+    final isBlocked = ActivityLimitsService.instance.guardForm(
+      this,
+      'testimonial.give',
+    );
     // Auto-open peer selector sheet upon navigating to this screen if no peer passed
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -85,7 +89,7 @@ class _AddTestimonialViewState extends State<_AddTestimonialView> {
           }
         }
         final currentPeer = context.read<AddTestimonialBloc>().state.selectedPeer;
-        if (currentPeer == null) {
+        if (currentPeer == null && !isBlocked) {
           _openPeerSelector(context);
         }
       }

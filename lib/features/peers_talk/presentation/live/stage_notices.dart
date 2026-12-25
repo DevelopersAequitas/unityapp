@@ -1,30 +1,12 @@
 part of '../live_rooms.dart';
 
 extension _StageNotices on _LiveStageState {
-  List<Widget> stageNotices(String? invite) => [
-    if (t.endsAt case final end?) ...[
-      Center(child: _RoomCountdown(end)),
-      const SizedBox(height: 8),
-    ],
-    Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: AppColor.primaryBlue,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              t.name,
-              style: AppTypography.titleLarge.copyWith(color: AppColor.white),
-            ),
-          ),
-          const RoomTitleWaveform(),
-        ],
-      ),
-    ),
-    if (t.status != 'Connected') connectionNotice(context),
+  List<Widget> stageNotices(BuildContext context, String? invite) => [
+    stageHeader(context),
+    if (t.waiting)
+      waitingNotice(context)
+    else if (t.status != 'Connected')
+      connectionNotice(context),
     if (!t.globalRoom && t.handApproved && t.canSpeak)
       Card(
         color: AppColor.success.withValues(alpha: .12),

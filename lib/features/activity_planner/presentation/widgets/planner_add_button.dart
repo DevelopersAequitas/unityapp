@@ -9,14 +9,14 @@ import 'planner_add_actions.dart';
 class PlannerAddButton extends StatelessWidget {
   const PlannerAddButton({super.key});
 
-  // Today, Tasks, Calendar, Notes, Milestones, Goals.
+  // In the order of PlannerHubTab.
   static const _labels = [
+    'New goal',
     'Add',
     'New task',
     'Add',
     'New note',
     'New milestone',
-    'New goal',
   ];
 
   @override

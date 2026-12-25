@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../../../home/domain/usecases/toggle_post_like_usecase.dart';
@@ -622,6 +623,10 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
 
     final currentlyFollowing = profile.isFollowing;
     final nextFollowing = !currentlyFollowing;
+    if (nextFollowing &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.follow')) {
+      return;
+    }
     final nextCount = nextFollowing
         ? profile.followersCount + 1
         : (profile.followersCount > 0 ? profile.followersCount - 1 : 0);
@@ -642,8 +647,9 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
       } else {
         await followUserUseCase(targetId);
       }
-    } catch (_) {
-      if (profile.userId != null &&
+    } catch (error) {
+      if (!ActivityLimitsService.isLimitError(error) &&
+          profile.userId != null &&
           profile.userId!.isNotEmpty &&
           profile.userId != targetId) {
         try {
@@ -669,6 +675,11 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     final profile = state.profile;
     if (profile == null) return;
 
+    if (!await ActivityLimitsService.instance.allowOrUpgrade(
+      'connection_request.send',
+    )) {
+      return;
+    }
     final updated = profile.copyWith(
       isConnected: false,
       isRequested: true,
@@ -683,6 +694,10 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
       await sendConnectionRequestUseCase(profile.id);
     } catch (_) {
       emit(state.copyWith(profile: profile));
+      // Every screen that shows this Peer puts the button back.
+      PeersEventBus.instance.emit(
+        PeerConnectionCancelledEvent(peerId: profile.id),
+      );
     }
   }
 
@@ -743,6 +758,10 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     if (profile == null) return;
 
     final currentlyBookmarked = profile.isBookmark;
+    if (!currentlyBookmarked &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.bookmark')) {
+      return;
+    }
     final updated = profile.copyWith(isBookmark: !currentlyBookmarked);
     emit(state.copyWith(profile: updated));
     PeersEventBus.instance.emit(

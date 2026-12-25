@@ -12,29 +12,30 @@ class PlannerTabBar extends StatelessWidget {
   /// The height the app bar sets aside for the tabs.
   static const double height = 56;
 
+  // In the order of PlannerHubTab.
   static const _outline = [
+    Icons.track_changes_outlined,
     Icons.today_outlined,
     Icons.check_circle_outline,
     Icons.calendar_month_outlined,
     Icons.sticky_note_2_outlined,
     Icons.flag_outlined,
-    Icons.track_changes_outlined,
   ];
   static const _filled = [
+    Icons.track_changes,
     Icons.today,
     Icons.check_circle,
     Icons.calendar_month,
     Icons.sticky_note_2,
     Icons.flag,
-    Icons.track_changes,
   ];
   static const _names = [
+    'Goals',
     'Today',
     'Tasks',
     'Calendar',
     'Notes',
     'Milestones',
-    'Goals',
   ];
 
   @override

@@ -35,13 +35,11 @@ class GlobalRoomCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             image: const DecorationImage(
-              // The original is far wider than any phone, which made it slow
-              // to appear.
-              image: ResizeImage(
-                AssetImage('assets/images/open_mic_banner_background.png'),
-                width: 1440,
-              ),
-              fit: BoxFit.cover,
+              // Colours only, so it can stretch to any shape. The Peers are a
+              // picture of their own, which is never cut.
+              image: AssetImage('assets/images/open_mic_background.webp'),
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.medium,
             ),
             color: AppColor.primaryBlue,
           ),
@@ -50,11 +48,7 @@ class GlobalRoomCard extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, bounds) {
                 final width = bounds.maxWidth;
-                final textScale =
-                    MediaQuery.textScalerOf(context).scale(12) / 12;
-                final height = (width * (joinable ? .42 : .36) * textScale)
-                    .clamp(joinable ? 156.0 : 124.0, 220.0)
-                    .toDouble();
+                final peopleWidth = (width * .5).clamp(0.0, 360.0);
                 final badge = RoomStatusBadge(
                   status,
                   live: live,
@@ -66,7 +60,7 @@ class GlobalRoomCard extends StatelessWidget {
                   children: [
                     Text(
                       'Open Mic',
-                      style: text.headlineSmall?.copyWith(
+                      style: text.titleLarge?.copyWith(
                         color: AppColor.white,
                         fontWeight: FontWeight.w500,
                       ),
@@ -77,41 +71,38 @@ class GlobalRoomCard extends StatelessWidget {
                       1 => '1 Peer here now',
                       _ => '$peopleCount Peers here now',
                     }, style: text.titleSmall?.copyWith(color: AppColor.white)),
-                    const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Drop in, say hi and meet a new Peer.',
-                        maxLines: 1,
-                        softWrap: false,
-                        style: text.bodySmall?.copyWith(
-                          color: AppColor.white,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
                     if (joinable) ...[
                       const SizedBox(height: 8),
                       JoinOpenMicButton(onJoin),
                     ],
                   ],
                 );
-                return SizedBox(
-                  height: height,
+                // Grows with the text, so nothing is cut at large text sizes.
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 96),
                   child: Stack(
                     children: [
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        width: peopleWidth,
+                        child: Image.asset(
+                          'assets/images/open_mic_people.webp',
+                          fit: BoxFit.fitWidth,
+                          excludeFromSemantics: true,
+                          cacheWidth:
+                              (peopleWidth *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                        ),
+                      ),
                       Positioned(top: 12, right: 12, child: badge),
                       Align(
                         alignment: Alignment.topLeft,
                         child: Padding(
-                          padding: const EdgeInsets.only(
-                            left: 16,
-                            top: 12,
-                            right: 8,
-                          ),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
                           child: ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: width * .5),
+                            constraints: BoxConstraints(maxWidth: width * .48),
                             child: copy,
                           ),
                         ),

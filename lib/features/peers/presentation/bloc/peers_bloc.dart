@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/entities/peer_entity.dart';
 import '../../domain/usecases/follow_user_usecase.dart';
@@ -584,13 +585,23 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     PeerConnectRequested event,
     Emitter<PeersState> emit,
   ) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade(
+      'connection_request.send',
+    )) {
+      return;
+    }
     add(PeerStatusUpdated(peerId: event.peerId, status: 'pending'));
     PeersEventBus.instance.emit(
       PeerConnectionRequestedEvent(peerId: event.peerId),
     );
     try {
       await sendConnectionRequestUseCase(event.peerId);
-    } catch (_) {}
+    } catch (_) {
+      // Every screen that shows this Peer puts the button back.
+      PeersEventBus.instance.emit(
+        PeerConnectionCancelledEvent(peerId: event.peerId),
+      );
+    }
   }
 
   Future<void> _onFollowToggle(
@@ -598,6 +609,10 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     Emitter<PeersState> emit,
   ) async {
     final nextFollowing = !event.isCurrentlyFollowing;
+    if (nextFollowing &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.follow')) {
+      return;
+    }
     final updated = state.allPeers.map((p) {
       if (p.id == event.peerId) {
         return p.copyWith(isFollowing: nextFollowing);
@@ -765,6 +780,10 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     Emitter<PeersState> emit,
   ) async {
     final nextBookmark = !event.isCurrentlyBookmarked;
+    if (nextBookmark &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.bookmark')) {
+      return;
+    }
     final updated = state.allPeers.map((p) {
       if (p.id == event.peerId) {
         return p.copyWith(isBookmarked: nextBookmark);
@@ -822,7 +841,14 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         event.peerId,
         event.isCurrentlyBookmarked,
       );
-    } catch (_) {}
+    } catch (_) {
+      PeersEventBus.instance.emit(
+        PeerBookmarkToggledEvent(
+          peerId: event.peerId,
+          isBookmarked: event.isCurrentlyBookmarked,
+        ),
+      );
+    }
   }
 }
 

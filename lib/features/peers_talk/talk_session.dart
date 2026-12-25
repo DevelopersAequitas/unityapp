@@ -8,6 +8,8 @@ import 'talk_events.dart';
 
 part 'session/invites.dart';
 part 'session/hands.dart';
+part 'session/people.dart';
+part 'session/chat.dart';
 part 'session/connection.dart';
 part 'session/access.dart';
 part 'session/microphone.dart';
@@ -53,9 +55,21 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
   final TalkAudio audio;
   TalkGrant? _grant;
   TalkEvents? _events;
-  Timer? _poll, _heartbeat, _renew, _expiry, _silence, _connectTimeout;
+  Timer? _poll, _heartbeat, _renew, _expiry, _silence, _connectTimeout, _soon;
   int _epoch = 0;
   int _version = 0, chatVersion = 0;
+
+  /// Each message with the time it reached this phone, newest first.
+  List<(Json, DateTime)> _messages = [];
+  final _seenMessages = <String>{};
+  int unreadMessages = 0;
+  bool _loadingChat = false, _chatOpen = false;
+
+  /// Whether the messages said before I came have arrived, and whether some may
+  /// have been missed since.
+  bool _chatLoaded = false, _chatStale = false;
+  Json? _realtime;
+  Timer? _chatPoll;
   bool _recovering = false;
   bool get chatAllowed => room?['allow_chat'] == true;
   bool get handsAllowed => !globalRoom && room?['allow_raised_hands'] != false;
@@ -87,12 +101,19 @@ class TalkSession extends ChangeNotifier with WidgetsBindingObserver {
 
   /// False until the first list of Peers has arrived.
   bool peopleLoaded = false;
-  int page = 1, lastPage = 1;
+  final _people = <int, List<Json>>{};
+  int _lastPage = 1, _turn = 1;
+  bool _loadingMore = false;
   int? speaking;
   String? invitation;
   String get session => _grant?.session ?? '';
   String get role => _grant?.role ?? 'listener';
-  bool get canSpeak => !_publishBlocked && _grant?.publish == true;
+
+  /// Alone in Open Mic: inside, with the audio still off.
+  bool get waiting => _grant?.waiting == true;
+  static const waitingStatus = 'Waiting';
+  bool _audioOpen = false;
+  bool get canSpeak => !waiting && !_publishBlocked && _grant?.publish == true;
   bool get globalRoom =>
       room?['is_global'] == true || room?['id'] == 'room_global';
   bool _manager = false;

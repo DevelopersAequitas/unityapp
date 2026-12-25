@@ -12,11 +12,11 @@ class JoinOpenMicButton extends StatelessWidget {
     style: FilledButton.styleFrom(
       backgroundColor: AppColor.white,
       foregroundColor: AppColor.primaryBlue,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      minimumSize: const Size(136, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      minimumSize: const Size(120, 40),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      textStyle: AppTypography.titleMedium,
+      textStyle: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w500),
     ),
     child: const Text(
       'Join Open Mic',

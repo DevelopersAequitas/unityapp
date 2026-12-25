@@ -27,7 +27,11 @@ class ScheduleP2pMeetingSheet extends StatefulWidget {
     BuildContext context, {
     PeerEntity? initialPeer,
     required VoidCallback onSuccess,
-  }) {
+  }) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade('p2p_request.send') ||
+        !context.mounted) {
+      return;
+    }
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,

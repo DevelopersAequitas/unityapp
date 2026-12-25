@@ -1,11 +1,21 @@
+import '../../domain/entities/roadmap_entities.dart';
 import '../../domain/entities/vision_entities.dart';
 import '../../domain/repositories/planner_vision_repository.dart';
 import '../datasources/planner_vision_remote_datasource.dart';
+import '../models/roadmap_model.dart';
 
 class PlannerVisionRepositoryImpl implements PlannerVisionRepository {
   final PlannerVisionRemoteDataSource remote;
 
   const PlannerVisionRepositoryImpl({required this.remote});
+
+  @override
+  Future<RoadmapEntity> getRoadmap() async =>
+      (await remote.getRoadmap()).toEntity();
+
+  @override
+  Future<RoadmapEntity> updateRoadmap(RoadmapChange change) async =>
+      (await remote.updateRoadmap(RoadmapModel.change(change))).toEntity();
 
   @override
   Future<VisionOverviewEntity> getOverview() async =>

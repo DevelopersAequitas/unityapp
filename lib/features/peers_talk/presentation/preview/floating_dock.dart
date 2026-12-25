@@ -14,14 +14,18 @@ extension _FloatingDock on _SessionState {
         minimum: const EdgeInsets.all(8),
         child: LayoutBuilder(
           builder: (context, box) {
-            final width = math.min(304.0, box.maxWidth);
-            final height = _Dock.heightFor(context, roomName, width);
+            final width = math.min(
+              _Dock.widthFor(context, hasMic: live?.canSpeak == true),
+              box.maxWidth,
+            );
+            final height = _Dock.heightFor(context, roomName);
             final dx = math.max(0.0, box.maxWidth - width);
             final dy = math.max(0.0, box.maxHeight - height);
             return ValueListenableBuilder<Offset?>(
               valueListenable: position,
               builder: (context, value, _) {
-                final x = (value?.dx ?? dx).clamp(0.0, dx).toDouble();
+                // Starts on the left, clear of Create a Post on Home.
+                final x = (value?.dx ?? 0).clamp(0.0, dx).toDouble();
                 final y = (value?.dy ?? dy - 92).clamp(0.0, dy).toDouble();
                 return Stack(
                   children: [

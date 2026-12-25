@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
@@ -67,6 +68,7 @@ class _AskStep1BriefScreenState extends State<AskStep1BriefScreen> {
   @override
   void initState() {
     super.initState();
+    ActivityLimitsService.instance.guardForm(this, 'ask.publish');
     final flowId = widget.flow.id.isNotEmpty ? widget.flow.id : widget.flow.code;
     final typeId = widget.type.id.isNotEmpty ? widget.type.id : widget.type.code;
     final isHelp = widget.flow.code.toLowerCase() == 'help' || widget.flow.code.toLowerCase() == 'advice';

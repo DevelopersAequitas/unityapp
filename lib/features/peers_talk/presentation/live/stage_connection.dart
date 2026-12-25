@@ -26,6 +26,30 @@ extension _StageConnection on _LiveStageState {
     ),
   );
 
+  /// Shown to the only Peer in Open Mic. Nothing is loading, so nothing spins.
+  Widget waitingNotice(BuildContext context) {
+    final muted = DiscussionColors.of(context).muted;
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
+          children: [
+            Icon(Icons.waving_hand_outlined, size: 24, color: muted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'You’re the first one here. The audio starts when another '
+                'Peer joins.',
+                style: AppTypography.bodyMedium.copyWith(color: muted),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Holds the place of the Peers until the first list arrives.
   Widget peoplePlaceholder(BuildContext context) {
     final fill = DiscussionColors.of(context).skeleton;

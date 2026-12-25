@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity_app/features/shorts/domain/entities/intro_video_entity.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/video_cache_service.dart';
 import '../../../../core/services/local_notification_service.dart';
@@ -150,6 +151,10 @@ class ShortsScreenState extends State<ShortsScreen>
 
   Future<void> startUpload() async {
     if (!mounted || _isChoosingVideo || _isUploadActive) return;
+    if (!await ActivityLimitsService.instance.allowOrUpgrade('intro_video.upload') ||
+        !mounted) {
+      return;
+    }
     setState(() {
       _isChoosingVideo = true;
       _uploadMessage = null;

@@ -487,6 +487,7 @@ class ApiEndpoints {
   static const String feedback = '/feedback';
   static const String feedbackCategories = '/feedback/categories';
   static const String support = '/support';
+  static const String helpSupport = '/help-support';
   static const String supportTickets = '/support/tickets';
   static const String mySupportTickets = '/support/my-tickets';
   static String singleSupportTicket(String id) => '/support/tickets/$id';
@@ -547,6 +548,9 @@ class ApiEndpoints {
   static const String plannerCheckIns = '/planner/check-ins';
   // Vision (guided plan)
   static const String plannerVisionOverview = '/planner/vision/overview';
+  static const String plannerVisionRoadmap = '/planner/vision/roadmap';
+  static const String plannerVisionRegrets = '/planner/vision/regrets';
+  static String plannerVisionRegret(String id) => '/planner/vision/regrets/$id';
   static const String plannerVisionBoard = '/planner/vision/board';
   static const String plannerVisionProfile = '/planner/vision/profile';
   static const String plannerVisionTimeline = '/planner/vision/timeline';

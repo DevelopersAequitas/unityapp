@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/p2p_meeting_leaderboard_model.dart';
@@ -231,6 +232,7 @@ class P2pMeetingsRemoteDataSourceImpl implements P2pMeetingsRemoteDataSource {
           return P2pMeetingModel.fromJson(map);
         }
       } catch (e) {
+        if (ActivityLimitsService.isLimitError(e)) rethrow;
         lastError = e;
       }
     }

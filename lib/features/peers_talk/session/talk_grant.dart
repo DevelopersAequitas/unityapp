@@ -16,6 +16,10 @@ class TalkGrant {
   final int uid;
   final DateTime expires, renew;
   final bool publish;
+
+  /// Open Mic sends no token while a Peer is alone in it. The audio starts when
+  /// the next one joins.
+  bool get waiting => token.isEmpty;
   factory TalkGrant.parse(Json data, {String? expected, DateTime? now}) {
     const invalid = TalkError('Your audio timed out. Try again.');
     String field(String name) {
@@ -47,7 +51,7 @@ class TalkGrant {
       field('app_id'),
       field('channel_name'),
       uid,
-      field('token'),
+      data['agora_ready'] == false ? '' : field('token'),
       expires,
       renew,
       role,

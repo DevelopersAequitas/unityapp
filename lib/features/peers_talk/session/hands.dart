@@ -82,13 +82,25 @@ extension TalkHands on TalkSession {
       rows(snapshot['stage']).where((p) => !_inAudience(p)).toList();
   List<Json> get audience {
     final seen = <String>{};
-    return [
+    final all = [
       for (final p in [
         ...rows(snapshot['stage']).where(_inAudience),
         ...listeners,
       ])
         if (_owner(p) == null || seen.add(_owner(p)!))
           {...p, 'role': 'listener'},
+    ];
+    if (!globalRoom) return all;
+    // Me, then open mics, then everyone else in the order they came.
+    final me = snapshot['my_participant'];
+    final myId = me is Json ? me['user_id'] : null;
+    bool isMe(Json p) => myId != null && p['user_id'] == myId;
+    bool isOpen(Json p) => p['is_muted'] == false;
+    return [
+      ...all.where(isMe),
+      if (me is Json && me['user'] is Json && !all.any(isMe)) me,
+      ...all.where((p) => !isMe(p) && isOpen(p)),
+      ...all.where((p) => !isMe(p) && !isOpen(p)),
     ];
   }
 

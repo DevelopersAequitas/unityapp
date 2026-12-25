@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/usecases/follow_user_usecase.dart';
 import '../../domain/usecases/unfollow_user_usecase.dart';
@@ -196,6 +197,10 @@ class ConnectionsBloc extends Bloc<ConnectionsEvent, ConnectionsState> {
     Emitter<ConnectionsState> emit,
   ) async {
     final nextBookmark = !event.isCurrentlyBookmarked;
+    if (nextBookmark &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.bookmark')) {
+      return;
+    }
     final updated = state.connections.map((p) {
       if (p.id == event.peerId) {
         return p.copyWith(isBookmarked: nextBookmark);
@@ -211,7 +216,21 @@ class ConnectionsBloc extends Bloc<ConnectionsEvent, ConnectionsState> {
         event.peerId,
         event.isCurrentlyBookmarked,
       );
-    } catch (_) {}
+    } catch (_) {
+      emit(state.copyWith(
+        connections: state.connections
+            .map((p) => p.id == event.peerId
+                ? p.copyWith(isBookmarked: event.isCurrentlyBookmarked)
+                : p)
+            .toList(),
+      ));
+      PeersEventBus.instance.emit(
+        PeerBookmarkToggledEvent(
+          peerId: event.peerId,
+          isBookmarked: event.isCurrentlyBookmarked,
+        ),
+      );
+    }
   }
 
   Future<void> _onFollow(
@@ -219,6 +238,10 @@ class ConnectionsBloc extends Bloc<ConnectionsEvent, ConnectionsState> {
     Emitter<ConnectionsState> emit,
   ) async {
     final nextFollowing = !event.isCurrentlyFollowing;
+    if (nextFollowing &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.follow')) {
+      return;
+    }
     final updated = state.connections.map((p) {
       if (p.id == event.peerId) {
         return p.copyWith(isFollowing: nextFollowing);

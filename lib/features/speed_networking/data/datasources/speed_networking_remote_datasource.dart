@@ -1,4 +1,5 @@
 ﻿import 'package:dio/dio.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/cache_store.dart';
 import '../../../../core/cache/hive_cache_store.dart';
@@ -1354,6 +1355,7 @@ class SpeedNetworkingRemoteDataSourceImpl
           : <String, dynamic>{'success': true};
       return await _finalizeRegisterResponse(eventId, respMap);
     } on DioException catch (primaryError) {
+      if (ActivityLimitsService.isLimitError(primaryError)) rethrow;
       // If backend returned 409 Conflict / 422 "already registered", check if paid or free
       final status = primaryError.response?.statusCode;
       final errMsg =
@@ -1519,6 +1521,7 @@ class SpeedNetworkingRemoteDataSourceImpl
             options: Options(headers: {'Idempotency-Key': resolvedKey}),
           );
         } on DioException catch (e) {
+          if (ActivityLimitsService.isLimitError(e)) rethrow;
           final status = e.response?.statusCode;
           final errData = e.response?.data;
           if (status == 409 && errData is Map<String, dynamic>) {
@@ -1540,7 +1543,8 @@ class SpeedNetworkingRemoteDataSourceImpl
               data: extendData,
               options: Options(headers: {'Idempotency-Key': resolvedKey}),
             );
-          } catch (_) {
+          } catch (error) {
+            if (ActivityLimitsService.isLimitError(error)) rethrow;
             // Both endpoints failed or backend has single-extend limit.
             // Client allows self-authoritative multi-extend!
             final fallbackExpiry = DateTime.now().toUtc().add(
@@ -1659,7 +1663,8 @@ class SpeedNetworkingRemoteDataSourceImpl
           'server_time': DateTime.now().toUtc().toIso8601String(),
         });
       }
-    } catch (_) {
+    } catch (error) {
+      if (ActivityLimitsService.isLimitError(error)) rethrow;
       // Backend endpoint may not be deployed yet; fallback continues cleanly.
       if (normalizedAction == 'extend') {
         final fallbackExpiry = DateTime.now().toUtc().add(

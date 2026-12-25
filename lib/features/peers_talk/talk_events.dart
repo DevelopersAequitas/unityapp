@@ -2,19 +2,29 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../core/constants/app_environment.dart';
 import '../../core/constants/api_endpoints.dart';
 import 'talk_api.dart';
 
-/// Reverb uses the Pusher wire protocol. Only public connection settings
-/// belong in build defines. Authentication is always sent to the Unity host.
+/// Reverb uses the Pusher wire protocol. The server sends the public connection
+/// settings on joining, and build defines can replace them. Authentication is
+/// always sent to the Unity host.
 class TalkEvents {
-  TalkEvents(this.api, this.session, this.user, this.receive);
+  TalkEvents(this.api, this.session, this.user, this.receive, {Json? realtime})
+    : host = _host.isNotEmpty
+          ? _host
+          : realtime?['host']?.toString() ??
+                Uri.parse(AppEnvironment.baseUrl).host,
+      key = _key.isNotEmpty ? _key : realtime?['key']?.toString() ?? '',
+      port = _key.isNotEmpty ? _port : realtime?['port'] as int? ?? _port;
+  final String host, key;
+  final int port;
   final TalkApi api;
   final String session, user;
   final void Function(String type, Json payload) receive;
-  static const host = String.fromEnvironment('PEERS_TALK_WS_HOST');
-  static const key = String.fromEnvironment('PEERS_TALK_WS_KEY');
-  static const port = int.fromEnvironment(
+  static const _host = String.fromEnvironment('PEERS_TALK_WS_HOST');
+  static const _key = String.fromEnvironment('PEERS_TALK_WS_KEY');
+  static const _port = int.fromEnvironment(
     'PEERS_TALK_WS_PORT',
     defaultValue: 443,
   );

@@ -59,6 +59,10 @@ class _AddBusinessDealViewState extends State<_AddBusinessDealView> {
   @override
   void initState() {
     super.initState();
+    final isBlocked = ActivityLimitsService.instance.guardForm(
+      this,
+      'business_deal.record',
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final args = ModalRoute.of(context)?.settings.arguments;
@@ -95,7 +99,7 @@ class _AddBusinessDealViewState extends State<_AddBusinessDealView> {
         }
         final currentPeer =
             context.read<AddBusinessDealBloc>().state.selectedPeer;
-        if (currentPeer == null) {
+        if (currentPeer == null && !isBlocked) {
           _openPeerSelector(context);
         }
       }

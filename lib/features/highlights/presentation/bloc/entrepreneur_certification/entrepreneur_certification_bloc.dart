@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/services/activity_limits_service.dart';
 import '../../../domain/entities/entrepreneur_certification_result_entity.dart';
 import '../../../domain/usecases/get_entrepreneur_certification_questions_usecase.dart';
 import '../../../domain/usecases/get_entrepreneur_certification_submissions_usecase.dart';
@@ -222,6 +223,11 @@ class EntrepreneurCertificationBloc
     SubmitEntrepreneurCertificationEvent event,
     Emitter<EntrepreneurCertificationState> emit,
   ) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade(
+      'entrepreneur_certificate.issue',
+    )) {
+      return;
+    }
     emit(state.copyWith(status: EntrepreneurCertificationStatus.submitting));
     try {
       final result = await submitCertificationUseCase(

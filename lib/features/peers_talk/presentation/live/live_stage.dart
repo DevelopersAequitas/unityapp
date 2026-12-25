@@ -14,7 +14,7 @@ class _LiveStageState extends State<_LiveStage> {
 
   /// The discussion of the stage opened last.
   static String? openSession;
-  bool busy = false;
+  bool busy = false, _chatShown = false;
   @override
   void initState() {
     super.initState();
@@ -72,13 +72,19 @@ class _LiveStageState extends State<_LiveStage> {
                   bottom: false,
                   child: RefreshIndicator(
                     onRefresh: t.sync,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        ...stageNotices(invite),
-                        ...stagePeople(context, handsState),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, bounds) => ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          ...stageNotices(context, invite),
+                          ...stagePeople(
+                            context,
+                            handsState,
+                            bounds.maxWidth - 32,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

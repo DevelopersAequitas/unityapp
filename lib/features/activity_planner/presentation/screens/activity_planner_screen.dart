@@ -22,6 +22,7 @@ import '../bloc/planner_today_event.dart';
 import '../utils/planner_palette.dart';
 import '../bloc/planner_hub_cubit.dart';
 import '../../domain/services/planner_reminder_scheduler.dart';
+import '../utils/planner_hub_tab.dart';
 import '../utils/planner_launch_target.dart';
 import '../widgets/planner_launch_listener.dart';
 import '../widgets/planner_sync_listener.dart';
@@ -30,12 +31,20 @@ import '../widgets/planner_hub_body.dart';
 import '../widgets/planner_add_button.dart';
 import '../widgets/planner_tab_bar.dart';
 
-/// Peers Activity hub: Today, Tasks, Notes, Milestones, Goals and Calendar. Today opens first.
+/// Peers Activity hub: Goals, Today, Tasks, Calendar, Notes and Milestones.
+/// Goals opens first.
 class ActivityPlannerScreen extends StatelessWidget {
   /// Set when the hub is opened from a reminder.
   final PlannerLaunchTarget? target;
 
-  const ActivityPlannerScreen({super.key, this.target});
+  /// The tab to open on when there is no [target].
+  final PlannerHubTab tab;
+
+  const ActivityPlannerScreen({
+    super.key,
+    this.target,
+    this.tab = PlannerHubTab.goals,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +112,7 @@ class ActivityPlannerScreen extends StatelessWidget {
           )..add(const PlannerCalendarRequested()),
         ),
       ],
-      child: _PlannerHub(target: target),
+      child: _PlannerHub(target: target, tab: tab),
     );
   }
 }
@@ -111,7 +120,9 @@ class ActivityPlannerScreen extends StatelessWidget {
 class _PlannerHub extends StatelessWidget {
   final PlannerLaunchTarget? target;
 
-  const _PlannerHub({this.target});
+  final PlannerHubTab tab;
+
+  const _PlannerHub({required this.target, required this.tab});
 
   String? get _taskId =>
       target?.kind == PlannerReminderKind.task ? target!.id : null;
@@ -122,8 +133,8 @@ class _PlannerHub extends StatelessWidget {
     return BlocProvider(
       create: (_) => PlannerHubCubit(launchTaskId: _taskId),
       child: DefaultTabController(
-        length: 6,
-        initialIndex: target?.tabIndex ?? 0,
+        length: PlannerHubTab.values.length,
+        initialIndex: target?.tabIndex ?? tab.index,
         child: Scaffold(
           backgroundColor: p.background,
           // The app's common bar, like every other screen. The tabs sit in it.

@@ -493,6 +493,8 @@ class HighlightsNavigationHandler {
         break;
       case 'help_support':
       case 'support':
+        Navigator.pushNamed(context, AppRoutes.helpSupport);
+        break;
       case 'submit_ticket':
         Navigator.push(
           context,

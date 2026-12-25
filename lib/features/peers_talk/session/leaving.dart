@@ -18,6 +18,8 @@ extension TalkLeaving on TalkSession {
       _expiry,
       _silence,
       _connectTimeout,
+      _soon,
+      _chatPoll,
     ]) {
       t?.cancel();
     }
@@ -73,8 +75,19 @@ extension TalkLeaving on TalkSession {
     endsAt = null;
     listeners = [];
     peopleLoaded = false;
-    page = 1;
-    lastPage = 1;
+    _people.clear();
+    _messages = [];
+    _seenMessages.clear();
+    _chatLoaded = false;
+    _chatStale = false;
+    _realtime = null;
+    unreadMessages = 0;
+    _loadingChat = false;
+    _chatOpen = false;
+    _lastPage = 1;
+    _turn = 1;
+    _loadingMore = false;
     status = '';
+    _audioOpen = false;
   }
 }

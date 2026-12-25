@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unity_app/features/activity_planner/domain/entities/planner_task_entity.dart';
 import 'package:unity_app/features/activity_planner/domain/services/planner_reminder_plans.dart';
+import 'package:unity_app/features/activity_planner/presentation/utils/planner_hub_tab.dart';
 import 'package:unity_app/features/activity_planner/presentation/utils/planner_launch_target.dart';
 import 'package:unity_app/features/activity_planner/domain/services/planner_reminder_scheduler.dart';
 
@@ -78,7 +79,7 @@ void main() {
     });
     expect(t!.kind, PlannerReminderKind.milestone);
     expect(t.id, 'm9');
-    expect(t.tabIndex, 4);
+    expect(t.tabIndex, PlannerHubTab.milestones.index);
     expect(PlannerLaunchTarget.fromPayload({'type': 'chat'}), isNull);
   });
 }

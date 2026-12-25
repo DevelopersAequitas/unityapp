@@ -36,6 +36,7 @@ class ChatMessageModel {
               ?.toString() ??
           'Peer',
       text: _json['content']?.toString() ?? '',
+      photoUrl: user is Json ? user['profile_photo_url']?.toString() : null,
       isPinned: _json['is_pinned'] == true,
       reactions: _reactions(_json['reactions']),
       myReactions: mine is List ? mine.whereType<String>().toSet() : const {},

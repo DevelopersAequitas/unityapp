@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
 import '../../domain/entities/speed_networking_match_entity.dart';
@@ -1504,7 +1505,15 @@ class SpeedNetworkingBloc
           idempotencyKey:
               '${_eventId}_${cur.match.matchId ?? cur.match.channelId}_extend_${DateTime.now().millisecondsSinceEpoch}',
         );
-      } catch (_) {
+      } catch (error) {
+        // The plan allows no more: the call goes on, but is not made longer.
+        if (ActivityLimitsService.isLimitError(error)) {
+          final now = state;
+          if (now is SpeedNetworkingInCall) {
+            emit(now.copyWith(isExtending: false, canExtend: false));
+          }
+          return;
+        }
         updatedMatch = null;
       }
 

@@ -88,16 +88,17 @@ class RoomCard extends StatelessWidget {
     if (room.isLive) {
       final count = room.peopleCount;
       return Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: 12),
         child: Row(
           children: [
             Icon(Icons.headphones_outlined, size: 20, color: style.color),
             const SizedBox(width: 4),
             Expanded(
-              child: Text(
-                count == 1 ? '1 Peer inside' : '$count Peers inside',
-                style: style,
-              ),
+              child: Text(switch (count) {
+                0 => 'Be the first one in',
+                1 => '1 Peer inside',
+                _ => '$count Peers inside',
+              }, style: style),
             ),
             if (room.can('join'))
               FilledButton(
@@ -140,13 +141,13 @@ class RoomCard extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 8),
-      ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: width * .5),
-        child: RoomStatusBadge(
-          room.isLive ? 'LIVE' : discussionStatusLabel(room.status),
-          live: room.isLive,
-        ),
-      ),
+      if (room.isLive)
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: width * .5),
+          child: const RoomStatusBadge('LIVE', live: true),
+        )
+      else
+        Icon(Icons.chevron_right, size: 24, color: colors.onSurfaceVariant),
     ],
   );
 }

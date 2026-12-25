@@ -66,7 +66,14 @@ class HomeConnectCard extends StatelessWidget {
                 children: [
                   icon,
                   const SizedBox(width: 8),
-                  Expanded(child: Text(feature, style: small)),
+                  // Always one line, so both cards line up.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(feature, style: small),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),

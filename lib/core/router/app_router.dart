@@ -173,6 +173,9 @@ import '../../features/planner_goals/presentation/screens/planner_goal_review_sc
 import '../../features/planner_milestones/domain/entities/planner_milestone_entity.dart';
 import '../../features/planner_milestones/presentation/screens/planner_milestone_detail_screen.dart';
 import '../../features/planner_milestones/presentation/screens/planner_milestone_editor_screen.dart';
+import '../../features/activity_planner/presentation/utils/planner_hub_tab.dart';
+import '../../features/planner_vision/domain/entities/roadmap_entities.dart';
+import '../../features/planner_vision/presentation/screens/roadmap_screen.dart';
 import '../../features/planner_vision/domain/entities/vision_entities.dart';
 import '../../features/planner_vision/presentation/screens/vision_board_screen.dart';
 import '../../features/planner_vision/presentation/screens/vision_entries_screen.dart';
@@ -195,6 +198,8 @@ import '../../features/profile/presentation/screens/edit_professional_journey_sc
 import '../../features/profile/presentation/screens/edit_circle_membership_screen.dart';
 import '../../features/profile/presentation/screens/edit_additional_info_screen.dart';
 import '../../features/menu/presentation/screens/submit_ticket_screen.dart';
+import '../../features/share_target/domain/entities/shared_item_entity.dart';
+import '../../features/support/presentation/screens/help_support_screen.dart';
 import '../../features/menu/presentation/screens/ticket_history_screen.dart';
 
 // Chat Screens
@@ -345,6 +350,7 @@ class AppRoutes {
   static const String scanCardMine = '/scan-card/mine';
   static const String scanCardDetail = '/scan-card/detail';
   static const String activityPlanner = '/activity-planner';
+  static const String activityPlannerRoadmap = '/activity-planner/roadmap';
   static const String plannerSearch = '/activity-planner/search';
   static const String activityPlannerTaskEditor = '/activity-planner/task';
   static const String activityPlannerNoteEditor = '/activity-planner/note';
@@ -1007,6 +1013,7 @@ class AppRouter {
             final arg = settings.arguments;
             return CreatePostScreen(
               editPost: arg is TimelineItemEntity ? arg : null,
+              shared: arg is SharedItemEntity ? arg : null,
             );
           },
           settings: settings,
@@ -2292,6 +2299,9 @@ class AppRouter {
             target: settings.arguments is PlannerLaunchTarget
                 ? settings.arguments as PlannerLaunchTarget
                 : null,
+            tab: settings.arguments is PlannerHubTab
+                ? settings.arguments as PlannerHubTab
+                : PlannerHubTab.goals,
           ),
           settings: settings,
         );
@@ -2359,6 +2369,15 @@ class AppRouter {
         }
         return MaterialPageRoute(
           builder: (_) => PlannerGoalReviewScreen(goal: reviewGoal),
+          settings: settings,
+        );
+      case AppRoutes.activityPlannerRoadmap:
+        return MaterialPageRoute<void>(
+          builder: (_) => RoadmapScreen(
+            start: settings.arguments is RoadmapStep
+                ? settings.arguments as RoadmapStep
+                : null,
+          ),
           settings: settings,
         );
       case AppRoutes.activityPlannerVisionGuide:
@@ -2922,6 +2941,8 @@ class AppRouter {
         String? peerName;
         String? peerAvatar;
         String? initialMessage;
+        String? attachmentPath;
+        String? attachmentType;
         if (settings.arguments is String) {
           final argStr = settings.arguments as String;
           if (argStr.startsWith('chat_') || argStr.length > 30) {
@@ -2966,6 +2987,8 @@ class AppRouter {
                       args['message'] ??
                       args['initial_text'])
                   ?.toString();
+          attachmentPath = args['attachment_path']?.toString();
+          attachmentType = args['attachment_type']?.toString();
         } else if (settings.arguments is PeerEntity) {
           final p = settings.arguments as PeerEntity;
           peerUserId = p.id;
@@ -2979,6 +3002,8 @@ class AppRouter {
             peerName: peerName,
             peerAvatar: peerAvatar,
             initialMessage: initialMessage,
+            attachmentPath: attachmentPath,
+            attachmentType: attachmentType,
           ),
           settings: settings,
         );
@@ -3132,6 +3157,10 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.helpSupport:
+        return MaterialPageRoute(
+          builder: (_) => const HelpSupportScreen(),
+          settings: settings,
+        );
       case AppRoutes.submitTicket:
         String? subject;
         String? description;

@@ -6,8 +6,6 @@ class VisionEntryModel {
 
   const VisionEntryModel(this.json);
 
-  bool get hasId => PlannerJson.str(json['id']).isNotEmpty;
-
   VisionEntryEntity toEntity(VisionEntryKind kind) => VisionEntryEntity(
     id: PlannerJson.str(json['id']),
     kind: kind,

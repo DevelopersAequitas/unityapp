@@ -28,6 +28,10 @@ class DirectChatScreen extends StatefulWidget {
   final String? peerAvatar;
   final String? initialMessage;
 
+  /// A file to send as soon as the chat is open.
+  final String? attachmentPath;
+  final String? attachmentType;
+
   const DirectChatScreen({
     super.key,
     this.chatId,
@@ -35,6 +39,8 @@ class DirectChatScreen extends StatefulWidget {
     this.peerName,
     this.peerAvatar,
     this.initialMessage,
+    this.attachmentPath,
+    this.attachmentType,
   });
 
   @override
@@ -70,6 +76,32 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
         ));
     _scrollController.addListener(_onScroll);
     _inputController.addListener(_onInputChanged);
+    if (widget.attachmentPath != null) _sendWhenOpen();
+  }
+
+  Future<void> _sendWhenOpen() async {
+    await for (final state in _directChatBloc.stream) {
+      if (!mounted || state.status == DirectChatStatus.error) return;
+      if (state.status == DirectChatStatus.success &&
+          (state.chatId ?? '').isNotEmpty) {
+        _sendAttachment(
+          widget.attachmentPath!,
+          widget.attachmentType ?? 'file',
+        );
+        return;
+      }
+    }
+  }
+
+  void _sendAttachment(String path, String type) {
+    setState(() {
+      _pendingAttachmentPath = path;
+      _pendingAttachmentType = type;
+      _pendingUploadStarted = false;
+    });
+    _directChatBloc.add(
+      SendDirectMessageEvent(content: '', filePath: path, fileType: type),
+    );
   }
 
   void _onInputChanged() {
@@ -330,18 +362,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
               ChatInputBar(
                 controller: _inputController,
                 onSend: _handleSend,
-                onSendAttachment: (path, type) {
-                  setState(() {
-                    _pendingAttachmentPath = path;
-                    _pendingAttachmentType = type;
-                    _pendingUploadStarted = false;
-                  });
-                  context.read<DirectChatBloc>().add(SendDirectMessageEvent(
-                        content: '',
-                        filePath: path,
-                        fileType: type,
-                      ));
-                },
+                onSendAttachment: _sendAttachment,
                 // Media sends show progress on the pending attachment itself.
                 isSending: state.isSending && _pendingAttachmentPath == null,
               ),

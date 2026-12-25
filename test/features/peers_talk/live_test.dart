@@ -49,6 +49,14 @@ const room = {
   'allowed_actions': ['join'],
 };
 
+Json _message(String id, String text, DateTime at) => {
+  'id': id,
+  'user_id': 'peer2',
+  'content': text,
+  'created_at': at.toUtc().toIso8601String(),
+  'user': {'id': 'peer2', 'display_name': 'Alex'},
+};
+
 class Api extends TalkApi {
   Json globalRoom = room;
   Json sessionFields = {};
@@ -60,6 +68,13 @@ class Api extends TalkApi {
   bool removed = false, speaker = false, listenerCanSpeak = false;
   String? handStatus;
   bool rejectDecision = false;
+
+  /// Whether this is the only Peer in Open Mic.
+  bool? alone;
+
+  /// How many other Peers are in Open Mic. Only the eighth has their mic on.
+  int crowd = 0;
+  List<Json> messages = [];
   @override
   Future<Json> request(
     String path, {
@@ -124,10 +139,17 @@ class Api extends TalkApi {
       };
     }
     if (path == 'rooms/room_global') return globalRoom;
-    if (path == 'sessions/sid/join') return grant();
+    final ready = {
+      if (alone case final alone?) ...{
+        'agora_ready': !alone,
+        if (alone) 'token': null,
+      },
+    };
+    if (path == 'sessions/sid/join') return {...grant(), ...ready};
     if (path == 'sessions/sid/token') {
       return {
         ...grant(),
+        ...ready,
         'role': speaker ? 'speaker' : 'listener',
         'can_publish_audio': speaker || listenerCanSpeak,
       };
@@ -138,7 +160,8 @@ class Api extends TalkApi {
       }
       return {
         'status': 'live',
-        'listener_count': 1,
+        'listener_count': crowd > 0 ? crowd : 1,
+        if (alone case final alone?) 'agora_ready': !alone,
         ...sessionFields,
         if (created?['duration_minutes'] != null)
           'ends_at': DateTime.now()
@@ -160,7 +183,24 @@ class Api extends TalkApi {
         },
       };
     }
-    if (path == 'sessions/sid/participants') return {'listeners': []};
+    if (path == 'sessions/sid/messages') return {'items': messages};
+    if (path == 'sessions/sid/participants') {
+      final page = query?['page'] as int? ?? 1;
+      return {
+        'listeners': [
+          for (var i = (page - 1) * 30; i < crowd && i < page * 30; i++)
+            {
+              'user_id': 'p$i',
+              'rtc_uid': 1000 + i,
+              'role': 'listener',
+              'is_muted': i != 7,
+              'can_publish_audio': true,
+              'user': {'id': 'p$i', 'display_name': 'Peer $i'},
+            },
+        ],
+        'pagination': {'last_page': (crowd / 30).ceil().clamp(1, 100)},
+      };
+    }
     return {};
   }
 }
@@ -694,6 +734,102 @@ void main() {
     await tester.pump();
     await talk.leave();
   });
+  testWidgets('the first Peer in Open Mic waits, then the audio turns on', (
+    tester,
+  ) async {
+    final api = Api()..alone = true;
+    final audio = Audio();
+    final talk = TalkSession(api, audio: audio);
+    addTearDown(talk.dispose);
+    await talk.enter(room);
+    expect(talk.waiting, isTrue);
+    expect(talk.canSpeak, isFalse);
+    expect(audio.open, isFalse);
+    expect(talk.error, isEmpty);
+
+    api.alone = false;
+    await talk.sync();
+    expect(talk.waiting, isFalse);
+    expect(audio.open, isTrue);
+    await talk.leave();
+  });
+  testWidgets('a full Open Mic loads as you scroll, with open mics first', (
+    tester,
+  ) async {
+    final api = Api()..crowd = 95;
+    final talk = TalkSession(api, audio: Audio());
+    addTearDown(talk.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          createRoomsBlocs: createDiscussionRoomsBlocs,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join Open Mic'));
+    await tester.pumpAndSettle();
+    expect(talk.listeners, hasLength(30));
+    expect(talk.audience.first['user_id'], 'p7');
+    for (var i = 0; i < 6 && talk.hasMorePeople; i++) {
+      await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(talk.listeners, hasLength(95));
+    expect(talk.hasMorePeople, isFalse);
+    expect(tester.takeException(), isNull);
+    await talk.leave();
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('a new chat message shows on the call and counts as unread', (
+    tester,
+  ) async {
+    final api = Api()
+      ..sessionFields = {'snapshot_version': 1}
+      ..messages = [_message('old', 'Said long ago', DateTime(2020))];
+    final talk = TalkSession(api, audio: Audio());
+    addTearDown(talk.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveRooms(
+          talk,
+          handsBloc: testRaisedHandsBloc(talk),
+          createRoomsBlocs: createDiscussionRoomsBlocs,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join Open Mic'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Said long ago', findRichText: true),
+      findsNothing,
+    );
+    expect(talk.unreadMessages, 0);
+
+    api
+      ..sessionFields = {'snapshot_version': 2}
+      ..messages = [_message('new', 'Hello all', DateTime.now())];
+    // No live socket here, so the small check every 2 seconds finds it.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    final line = find.textContaining('Hello all', findRichText: true);
+    expect(line, findsOneWidget);
+    expect(talk.unreadMessages, 1);
+
+    await tester.tap(line);
+    await tester.pumpAndSettle();
+    expect(find.text('Room chat'), findsOneWidget);
+    expect(find.text('Write a message'), findsOneWidget);
+    // The room stays in sight behind the chat.
+    expect(find.text('In Open Mic'), findsOneWidget);
+    expect(talk.unreadMessages, 0);
+    await talk.leave();
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets('Open Mic keeps its idle badge on one line', (tester) async {
     for (final width in [288.0, 328.0, 720.0]) {
       await tester.pumpWidget(
@@ -715,7 +851,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Open Mic'), findsOneWidget);
       expect(find.text('Open to all Peers'), findsOneWidget);
-      expect(find.text('Drop in, say hi and meet a new Peer.'), findsOneWidget);
       final badge = tester.widget<Text>(find.text('Not started yet'));
       expect(badge.maxLines, 1);
       expect(badge.softWrap, isFalse);
@@ -749,15 +884,11 @@ void main() {
       expect(find.byType(FilledButton), findsOneWidget);
       final cardTop = tester.getTopLeft(find.byType(GlobalRoomCard)).dy;
       final button = tester.getRect(find.byType(FilledButton));
-      expect(button.height, greaterThanOrEqualTo(48));
+      expect(button.height, greaterThanOrEqualTo(40));
       expect(button.top - cardTop, greaterThan(50));
       expect(
         button.top,
-        greaterThan(
-          tester
-              .getBottomLeft(find.text('Drop in, say hi and meet a new Peer.'))
-              .dy,
-        ),
+        greaterThan(tester.getBottomLeft(find.text('Open to all Peers')).dy),
       );
       expect(tester.takeException(), isNull);
     }

@@ -81,9 +81,12 @@ extension TalkEventHandling on TalkSession {
       handApproved = false;
       emit();
     }
-    if (type == 'chat_message' ||
-        type == 'message_reaction' ||
-        type == 'sync') {
+    if (type == 'chat_message' && payload['message'] is Json) {
+      receiveMessages([payload['message'] as Json]);
+    }
+    // The socket has just come up, so messages may have been missed until now.
+    if (type == 'sync') _chatStale = true;
+    if (type == 'message_reaction' || type == 'sync') {
       chatVersion++;
       emit();
     }
@@ -108,6 +111,7 @@ extension TalkEventHandling on TalkSession {
       if (payload['can_publish_audio'] == false) unawaited(_blockPublishing());
       refresh();
     }
-    sync();
+    _applyToPeople(type, payload);
+    _syncSoon();
   }
 }

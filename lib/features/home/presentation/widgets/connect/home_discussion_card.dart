@@ -63,7 +63,11 @@ class HomeDiscussionCard extends StatelessWidget {
         builder: (context, state) {
           if (state.isLoading) return const HomeConnectPlaceholder();
           final room = state.highlights?.best(DateTime.now());
-          final isLive = room?.isLive == true;
+          // Open Mic can stay open with nobody in it.
+          final isLive =
+              room != null &&
+              room.isLive &&
+              (!room.isGlobal || room.peopleCount > 0);
           final canJoin = room?.isOpen == true;
           final canRemind =
               room != null &&

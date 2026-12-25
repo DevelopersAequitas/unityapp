@@ -27,7 +27,7 @@ import 'event_gallery_screen.dart';
 import 'feedback_screen.dart';
 import 'invoice_list_screen.dart';
 import 'settings_screen.dart';
-import 'submit_ticket_screen.dart';
+import '../../../support/presentation/screens/help_support_screen.dart';
 import 'tutorials_screen.dart';
 import '../../../profile/presentation/widgets/profile_app_version_tile.dart';
 
@@ -270,7 +270,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       svgAssetName: 'help_support_2d',
                       title: 'Help & Support',
                       iconColor: AppColor.primaryBlue,
-                      onTap: () => _navigateTo(const SubmitTicketScreen()),
+                      onTap: () => _navigateTo(const HelpSupportScreen()),
                     ),
                     MenuItemTile(
                       icon: Icons.logout_rounded,

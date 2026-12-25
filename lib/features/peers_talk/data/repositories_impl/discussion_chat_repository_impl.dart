@@ -13,6 +13,9 @@ class DiscussionChatRepositoryImpl implements DiscussionChatRepository {
       isAvailable: _dataSource.isAvailable,
       canPin: _dataSource.canPin,
       revision: _dataSource.revision,
+      latest: _dataSource.latest
+          .map((message) => message.toEntity())
+          .toList(growable: false),
     ),
   );
 

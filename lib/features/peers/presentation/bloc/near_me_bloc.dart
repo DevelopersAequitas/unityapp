@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/usecases/follow_user_usecase.dart';
 import '../../domain/usecases/send_connection_request_usecase.dart';
@@ -271,6 +272,10 @@ class NearMeBloc extends Bloc<NearMeEvent, NearMeState> {
     Emitter<NearMeState> emit,
   ) async {
     final nextFollowing = !event.isCurrentlyFollowing;
+    if (nextFollowing &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.follow')) {
+      return;
+    }
     final updated = state.nearbyPeers.map((p) {
       if (p.id == event.peerId) {
         return p.copyWith(isFollowing: nextFollowing);
@@ -306,13 +311,23 @@ class NearMeBloc extends Bloc<NearMeEvent, NearMeState> {
     NearMeConnectRequested event,
     Emitter<NearMeState> emit,
   ) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade(
+      'connection_request.send',
+    )) {
+      return;
+    }
     add(NearMeStatusUpdated(peerId: event.peerId, status: 'pending'));
     PeersEventBus.instance.emit(
       PeerConnectionRequestedEvent(peerId: event.peerId),
     );
     try {
       await sendConnectionRequestUseCase?.call(event.peerId);
-    } catch (_) {}
+    } catch (_) {
+      // Every screen that shows this Peer puts the button back.
+      PeersEventBus.instance.emit(
+        PeerConnectionCancelledEvent(peerId: event.peerId),
+      );
+    }
   }
 
   Future<void> _onBookmark(
@@ -320,6 +335,10 @@ class NearMeBloc extends Bloc<NearMeEvent, NearMeState> {
     Emitter<NearMeState> emit,
   ) async {
     final nextBookmark = !event.isCurrentlyBookmarked;
+    if (nextBookmark &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.bookmark')) {
+      return;
+    }
     final updated = state.nearbyPeers.map((p) {
       if (p.id == event.peerId) {
         return p.copyWith(isBookmarked: nextBookmark);
@@ -335,7 +354,14 @@ class NearMeBloc extends Bloc<NearMeEvent, NearMeState> {
         event.peerId,
         event.isCurrentlyBookmarked,
       );
-    } catch (_) {}
+    } catch (_) {
+      PeersEventBus.instance.emit(
+        PeerBookmarkToggledEvent(
+          peerId: event.peerId,
+          isBookmarked: event.isCurrentlyBookmarked,
+        ),
+      );
+    }
   }
 }
 

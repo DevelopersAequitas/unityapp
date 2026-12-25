@@ -4,6 +4,8 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
+import '../../../../core/widgets/app_common_bar.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
 import 'submit_ticket_screen.dart';
 
 class TicketHistoryScreen extends StatefulWidget {
@@ -163,24 +165,13 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.lightScaffoldBg,
-      appBar: AppBar(
-        title: Text(
-          'Support Tickets',
-          style: AppTypography.titleMedium.copyWith(
-            fontWeight: FontWeight.w500,
-            color: AppColor.lightTextPrimary,
-          ),
-        ),
-        backgroundColor: AppColor.lightSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColor.lightTextPrimary),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+      appBar: AppCommonBar(
+        title: 'My tickets',
+        showBack: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.add_rounded, color: AppColor.primaryBlue),
-            tooltip: 'New Ticket',
+            tooltip: 'Raise a ticket',
             onPressed: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SubmitTicketScreen()),
@@ -205,7 +196,7 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
                     controller: _searchController,
                     onChanged: (v) => setState(() => _searchQuery = v.trim()),
                     decoration: InputDecoration(
-                      hintText: 'Search tickets by subject, #ID, or category...',
+                      hintText: 'Search your tickets',
                       hintStyle: AppTypography.bodySmall.copyWith(color: AppColor.lightTextTertiary, fontSize: 13),
                       prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColor.lightTextSecondary),
                       suffixIcon: _searchQuery.isNotEmpty
@@ -218,10 +209,10 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
                             )
                           : null,
                       filled: true,
-                      fillColor: AppColor.lightBackground,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                      fillColor: AppColor.lightSurfaceMuted,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColor.lightBorder)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColor.lightBorder)),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -259,7 +250,7 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColor.primaryBlue : AppColor.lightBackground,
+          color: isSelected ? AppColor.primaryBlue : AppColor.lightSurfaceMuted,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected ? AppColor.primaryBlue : AppColor.lightBorder,
@@ -288,7 +279,7 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
                 '$count',
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: isSelected ? Colors.white : AppColor.lightTextSecondary,
                 ),
               ),
@@ -394,7 +385,7 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
         final subject = (ticket['subject'] ?? ticket['title'] ?? 'Support Request').toString();
         final description = (ticket['description'] ?? ticket['message'] ?? ticket['details'] ?? '').toString();
         final status = (ticket['status'] ?? ticket['state'] ?? 'Pending').toString();
-        final department = (ticket['department'] ?? ticket['category'] ?? (ticket['priority'] != null ? '${ticket['priority']} Priority' : 'Support')).toString();
+        final department = (ticket['department'] ?? ticket['category'] ?? '').toString();
         final createdAt = (ticket['created_at'] ?? ticket['date'] ?? '').toString();
 
         final statusColor = _getStatusColor(status);
@@ -423,22 +414,22 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
                           fontWeight: FontWeight.w500,
                           color: AppColor.lightTextPrimary,
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: statusBg,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: statusColor.withValues(alpha: 0.3)),
                       ),
                       child: Text(
-                        status.toUpperCase(),
+                        _statusLabel(status),
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.w500,
                           color: statusColor,
                         ),
@@ -458,47 +449,20 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
-                const SizedBox(height: 10),
-                Row(
+                const SizedBox(height: 12),
+                // Wraps, so no part of it is ever cut.
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
                   children: [
-                    Flexible(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColor.lightSurfaceSubtle,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                department,
-                                style: const TextStyle(fontSize: 10, color: AppColor.lightTextSecondary),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          if (ticketNumber.isNotEmpty) ...[
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                ticketNumber.startsWith('SUP') ? ticketNumber : '#$ticketNumber',
-                                style: const TextStyle(fontSize: 11, color: AppColor.lightTextTertiary),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (createdAt.isNotEmpty)
+                    for (final part in [
+                      if (ticketNumber.isNotEmpty) _ticketLabel(ticketNumber),
+                      if (department.isNotEmpty) department,
+                      if (createdAt.isNotEmpty) AppDateFormatter.formatDateTime(createdAt),
+                    ])
                       Text(
-                        AppDateFormatter.formatDateTime(createdAt),
-                        style: const TextStyle(fontSize: 10.5, color: AppColor.lightTextTertiary),
+                        part,
+                        style: AppTypography.bodySmall.copyWith(color: AppColor.lightTextSecondary),
                       ),
                   ],
                 ),
@@ -509,6 +473,15 @@ class _TicketHistoryScreenState extends State<TicketHistoryScreen> {
       },
     );
   }
+}
+
+String _ticketLabel(String number) =>
+    number.startsWith('SUP') ? number : '#$number';
+
+/// "in_progress" reads as "In progress".
+String _statusLabel(String status) {
+  final words = status.replaceAll('_', ' ').trim().toLowerCase();
+  return words.isEmpty ? 'Pending' : words[0].toUpperCase() + words.substring(1);
 }
 
 class _TicketDetailsSheetContent extends StatefulWidget {
@@ -610,7 +583,14 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
       }
       widget.onCommentAdded();
     } catch (_) {
-      // Ignored if sent optimistically
+      // Take it back out, and give the words back to send again.
+      if (mounted) {
+        setState(() {
+          _comments.remove(newComment);
+          if (_commentController.text.isEmpty) _commentController.text = text;
+        });
+        AppSnackBar.showError(context, 'Your reply wasn’t sent. Please try again.');
+      }
     }
 
     if (mounted) {
@@ -668,6 +648,8 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
   Widget build(BuildContext context) {
     final ticket = _ticketData;
     final id = (ticket['id'] ?? ticket['ticket_id'] ?? ticket['ticket_number'] ?? '').toString();
+    // The id is a long internal code, so only the short number is shown.
+    final number = (ticket['ticket_number'] ?? '').toString();
     final subject = (ticket['subject'] ?? ticket['title'] ?? 'Support Request').toString();
     final description = (ticket['description'] ?? ticket['message'] ?? ticket['details'] ?? '').toString();
     final status = (ticket['status'] ?? ticket['state'] ?? 'Pending').toString();
@@ -725,7 +707,7 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
                       border: Border.all(color: _getStatusColor(status).withValues(alpha: 0.3)),
                     ),
                     child: Text(
-                      status.toUpperCase(),
+                      _statusLabel(status),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
@@ -735,21 +717,20 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
                   ),
                 ],
               ),
-              if (id.isNotEmpty) ...[
+              if (number.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text('Ticket #$id', style: AppTypography.labelSmall.copyWith(color: AppColor.lightTextTertiary)),
+                Text(_ticketLabel(number), style: AppTypography.labelSmall.copyWith(color: AppColor.lightTextTertiary)),
               ],
               const Divider(height: 20),
               // Meta info
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   _detailChip(Icons.folder_outlined, department),
-                  const SizedBox(width: 8),
-                  _detailChip(Icons.flag_outlined, '$priority Priority'),
-                  if (createdAt.isNotEmpty) ...[
-                    const SizedBox(width: 8),
+                  _detailChip(Icons.flag_outlined, '${_statusLabel(priority)} priority'),
+                  if (createdAt.isNotEmpty)
                     _detailChip(Icons.access_time_rounded, AppDateFormatter.formatDateTime(createdAt)),
-                  ],
                 ],
               ),
               const SizedBox(height: 12),
@@ -757,13 +738,13 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
               Expanded(
                 child: ListView(
                   children: [
-                    Text('Original Request', style: AppTypography.labelSmall.copyWith(fontWeight: FontWeight.w600, color: AppColor.lightTextSecondary)),
+                    Text('Your message', style: AppTypography.labelSmall.copyWith(fontWeight: FontWeight.w500, color: AppColor.lightTextSecondary)),
                     const SizedBox(height: 6),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColor.lightBackground,
+                        color: AppColor.lightSurfaceMuted,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColor.lightBorder),
                       ),
@@ -796,22 +777,22 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
+                          color: AppColor.badgeBlueBg,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                          border: Border.all(color: AppColor.primaryBlue.withValues(alpha: .2)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.support_agent_rounded, size: 16, color: Color(0xFF16A34A)),
+                                const Icon(Icons.support_agent_rounded, size: 16, color: AppColor.primaryBlue),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Support Team Reply / Note',
+                                  'Reply from the team',
                                   style: AppTypography.labelSmall.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF16A34A),
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColor.primaryBlue,
                                   ),
                                 ),
                               ],
@@ -827,7 +808,7 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
                     ],
                     if (_comments.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      Text('Comments & Activity', style: AppTypography.labelSmall.copyWith(fontWeight: FontWeight.w600, color: AppColor.lightTextSecondary)),
+                      Text('Replies', style: AppTypography.labelSmall.copyWith(fontWeight: FontWeight.w500, color: AppColor.lightTextSecondary)),
                       const SizedBox(height: 8),
                       ..._comments.map((c) {
                         final isAdmin = c['is_admin'] == true || c['sender_type'] == 'admin' || c['role'] == 'admin';
@@ -837,9 +818,9 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: isAdmin ? const Color(0xFFF0FDF4) : AppColor.lightBackground,
+                            color: isAdmin ? AppColor.badgeBlueBg : AppColor.lightSurfaceMuted,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isAdmin ? const Color(0xFFBBF7D0) : AppColor.lightBorder),
+                            border: Border.all(color: isAdmin ? AppColor.primaryBlue.withValues(alpha: .2) : AppColor.lightBorder),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -851,8 +832,8 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
                                     isAdmin ? 'Support Team' : 'You',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isAdmin ? const Color(0xFF16A34A) : AppColor.primaryBlue,
+                                      fontWeight: FontWeight.w500,
+                                      color: isAdmin ? AppColor.primaryBlue : AppColor.lightTextSecondary,
                                     ),
                                   ),
                                   if (time.isNotEmpty)
@@ -881,10 +862,10 @@ class _TicketDetailsSheetContentState extends State<_TicketDetailsSheetContent> 
                       controller: _commentController,
                       style: AppTypography.bodySmall,
                       decoration: InputDecoration(
-                        hintText: 'Add a comment or follow-up reply...',
+                        hintText: 'Write a reply',
                         hintStyle: AppTypography.bodySmall.copyWith(color: AppColor.lightTextTertiary, fontSize: 12),
                         filled: true,
-                        fillColor: AppColor.lightBackground,
+                        fillColor: AppColor.lightSurfaceMuted,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: AppColor.lightBorder)),
                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: AppColor.lightBorder)),

@@ -18,7 +18,11 @@ extension TalkAccess on TalkSession {
       if (!valid(epoch)) return;
       final next = TalkGrant.parse(raw, expected: session);
       _grant!.verifyRenewal(next);
-      await audio.rejoin(next);
+      if (next.waiting || waiting) {
+        await _applyAudio(epoch, next);
+      } else {
+        await audio.rejoin(next);
+      }
       if (!valid(epoch)) return;
       _grant = next;
       if (raw['can_manage'] is bool) _manager = raw['can_manage'] == true;
@@ -61,7 +65,7 @@ extension TalkAccess on TalkSession {
       _grant!.verifyRenewal(next);
       if (!next.publish) await _blockPublishing();
       if (!valid(epoch)) return;
-      await audio.applyGrant(next, publish: next.publish);
+      await _applyAudio(epoch, next);
       if (!valid(epoch)) return;
       _grant = next;
       if (raw['can_manage'] is bool) _manager = raw['can_manage'] == true;

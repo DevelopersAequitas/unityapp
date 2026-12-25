@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 /// Free-text records of the guided plan. Each has a few named answers, so one
 /// shape serves the member's profile, timeline, lessons and board ideas.
-enum VisionEntryKind { profile, timeline, lesson, idea }
+enum VisionEntryKind { profile, timeline, lesson, regret, idea }
 
 class VisionEntryEntity extends Equatable {
   final String id;

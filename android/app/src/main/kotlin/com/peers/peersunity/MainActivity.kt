@@ -1,6 +1,7 @@
 package com.peers.peersunity
 
 import android.app.PictureInPictureParams
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -23,6 +24,8 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         PeersTalkService.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        ShareTarget.attach(flutterEngine.dartExecutor.binaryMessenger)
+        ShareTarget.receive(this, intent)
 
         // Lets Home add a Peers widget to the home screen from inside the app.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGETS_CHANNEL)
@@ -185,6 +188,11 @@ class MainActivity : FlutterActivity() {
             }
         }
         return false
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        ShareTarget.receive(this, intent)
     }
 
     override fun onStart() {

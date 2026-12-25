@@ -30,14 +30,5 @@ extension _StageActions on _LiveStageState {
           }
         },
       ),
-    if (t.chatAllowed)
-      IconButton(
-        tooltip: 'GD chat',
-        icon: const Icon(Icons.chat_bubble_outline),
-        onPressed: () => Navigator.push(
-          context,
-          DiscussionChatScreen.route(() => createDiscussionChatBloc(t)),
-        ),
-      ),
   ];
 }

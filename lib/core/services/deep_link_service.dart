@@ -9,6 +9,7 @@ import '../constants/app_environment.dart';
 import '../network/dio_client.dart';
 import '../router/app_router.dart';
 import 'app_navigation_service.dart';
+import '../../features/activity_planner/presentation/utils/planner_hub_tab.dart';
 import '../../features/auth/data/models/referral_validation_model.dart';
 import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/scan_card/domain/utils/card_link.dart';
@@ -1020,6 +1021,9 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'todo':
       case 'todo_list':
       case 'to_do':
+        safePush(AppRoutes.activityPlanner, arguments: PlannerHubTab.today);
+        break;
+
       case 'peers_activity':
       case 'activity_planner':
         safePush(AppRoutes.activityPlanner);

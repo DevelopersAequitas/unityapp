@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../peers/domain/usecases/follow_user_usecase.dart';
 import '../../../peers/domain/usecases/send_connection_request_usecase.dart';
@@ -158,6 +159,10 @@ class FollowersBloc extends Bloc<FollowersEvent, FollowersState> {
 
     final isCurrentlyFollowing = event.isCurrentlyFollowing;
     final nextFollowing = !isCurrentlyFollowing;
+    if (nextFollowing &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.follow')) {
+      return;
+    }
 
     // Optimistic update
     final optimisticList = state.followers.map((f) {
@@ -210,6 +215,10 @@ class FollowersBloc extends Bloc<FollowersEvent, FollowersState> {
     if (peerId.isEmpty) return;
 
     final nextBookmarked = !event.isCurrentlyBookmarked;
+    if (nextBookmarked &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('peer.bookmark')) {
+      return;
+    }
 
     // Optimistic update
     final optimisticList = state.followers.map((f) {
@@ -256,6 +265,12 @@ class FollowersBloc extends Bloc<FollowersEvent, FollowersState> {
   ) async {
     final peerId = event.peerId;
     if (peerId.isEmpty) return;
+
+    if (!await ActivityLimitsService.instance.allowOrUpgrade(
+      'connection_request.send',
+    )) {
+      return;
+    }
 
     // Optimistic update
     final optimisticList = state.followers.map((f) {

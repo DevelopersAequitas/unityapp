@@ -1,3 +1,4 @@
+import '../../../../../core/services/activity_limits_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/circles/domain/entities/user_circle_request_entity.dart';
@@ -100,6 +101,9 @@ class BuildCircleBloc extends Bloc<BuildCircleEvent, BuildCircleState> {
     BuildCircleSubmitRequested event,
     Emitter<BuildCircleState> emit,
   ) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade('circle_request.create')) {
+      return;
+    }
     emit(state.copyWith(
       status: BuildCircleStatus.submitting,
       clearError: true,

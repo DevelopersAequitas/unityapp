@@ -2,9 +2,14 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../activity_planner/data/models/planner_json.dart';
 import '../../domain/entities/vision_entities.dart';
+import '../models/roadmap_model.dart';
 import '../models/vision_models.dart';
 
 abstract class PlannerVisionRemoteDataSource {
+  Future<RoadmapModel> getRoadmap();
+
+  Future<RoadmapModel> updateRoadmap(Map<String, dynamic> body);
+
   Future<VisionOverviewModel> getOverview();
 
   Future<List<VisionEntryModel>> getEntries(VisionEntryKind kind);
@@ -46,6 +51,8 @@ class PlannerVisionRemoteDataSourceImpl
         return ApiEndpoints.plannerVisionTimeline;
       case VisionEntryKind.lesson:
         return ApiEndpoints.plannerVisionLessons;
+      case VisionEntryKind.regret:
+        return ApiEndpoints.plannerVisionRegrets;
       case VisionEntryKind.idea:
         return ApiEndpoints.plannerVisionIdeas;
     }
@@ -57,11 +64,28 @@ class PlannerVisionRemoteDataSourceImpl
         return ApiEndpoints.plannerVisionTimelineEntry(id);
       case VisionEntryKind.lesson:
         return ApiEndpoints.plannerVisionLesson(id);
+      case VisionEntryKind.regret:
+        return ApiEndpoints.plannerVisionRegret(id);
       case VisionEntryKind.idea:
         return ApiEndpoints.plannerVisionIdea(id);
       case VisionEntryKind.profile:
         return ApiEndpoints.plannerVisionProfile;
     }
+  }
+
+  @override
+  Future<RoadmapModel> getRoadmap() async {
+    final r = await dioClient.dio.get(ApiEndpoints.plannerVisionRoadmap);
+    return RoadmapModel(PlannerJson.unwrap(r.data));
+  }
+
+  @override
+  Future<RoadmapModel> updateRoadmap(Map<String, dynamic> body) async {
+    final r = await dioClient.dio.patch(
+      ApiEndpoints.plannerVisionRoadmap,
+      data: body,
+    );
+    return RoadmapModel(PlannerJson.unwrap(r.data));
   }
 
   @override
@@ -76,7 +100,8 @@ class PlannerVisionRemoteDataSourceImpl
     final data = PlannerJson.unwrap(r.data);
     if (kind == VisionEntryKind.profile) {
       final model = VisionEntryModel(data);
-      return model.hasId ? [model] : const [];
+      // The profile is one record for each member and has no id.
+      return data.isNotEmpty ? [model] : const [];
     }
     return PlannerJson.maps(data['items']).map(VisionEntryModel.new).toList();
   }

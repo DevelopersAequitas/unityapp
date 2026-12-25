@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../constants/api_endpoints.dart';
+import '../network/api_exception.dart';
 import '../router/app_router.dart' show AppRoutes;
 import 'deep_link_service.dart';
 
@@ -150,7 +151,7 @@ class ActivityLimitsService with WidgetsBindingObserver {
 
   Dio? _dio;
   bool _observing = false;
-  bool _refreshing = false;
+  Future<void>? _refreshing;
   bool _membershipOpen = false;
   int _configVersion = 0;
 
@@ -188,10 +189,13 @@ class ActivityLimitsService with WidgetsBindingObserver {
     limits.value = const {};
   }
 
-  Future<void> refresh() async {
+  /// Callers that arrive while one is running wait for that one.
+  Future<void> refresh() =>
+      _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
+
+  Future<void> _refresh() async {
     final dio = _dio;
-    if (dio == null || _refreshing) return;
-    _refreshing = true;
+    if (dio == null) return;
     try {
       final res = await dio.get(ApiEndpoints.activityLimits);
       final body = res.data;
@@ -224,8 +228,6 @@ class ActivityLimitsService with WidgetsBindingObserver {
     } catch (e) {
       // Not signed in yet, or offline: keep the last known limits.
       debugPrint('[ActivityLimits] refresh note: $e');
-    } finally {
-      _refreshing = false;
     }
   }
 
@@ -308,7 +310,34 @@ class ActivityLimitsService with WidgetsBindingObserver {
     final limit = limitFor(activityKey);
     if (limit?.allowed != false) return true;
     await _openMembership(limit?.upgrade);
-    return false;
+    // They may have upgraded just now, and then it simply goes on.
+    await refresh();
+    return limitFor(activityKey)?.allowed != false;
+  }
+
+  /// Whether the plan refused what caused [error]. Trying another address for
+  /// the same thing would be wrong then.
+  static bool isLimitError(Object error) {
+    if (error is ActivityLimitException) return true;
+    final body = switch (error) {
+      DioException(:final response) => response?.data,
+      ApiException(:final data) => data,
+      _ => null,
+    };
+    return body is Map &&
+        body['error_code']?.toString().startsWith('ACTIVITY_') == true;
+  }
+
+  /// For a form that only exists to do [activityKey]. When the plan does not
+  /// allow it, shows the Membership screen and closes the form after it.
+  /// Returns whether it looks blocked, so the form does not open pickers.
+  bool guardForm(State form, String activityKey) {
+    if (limitFor(activityKey)?.allowed != false) return false;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final isAllowed = await allowOrUpgrade(activityKey);
+      if (!isAllowed && form.mounted) Navigator.of(form.context).pop();
+    });
+    return true;
   }
 
   Future<void> _openMembership(ActivityUpgradeInfo? upgrade) async {

@@ -31,15 +31,24 @@ class DiscussionChatState extends Equatable {
       status == DiscussionChatStatus.loading;
   bool get hasMore => pages.length < lastPage;
 
-  /// Pages can overlap when new messages arrive between loads.
+  /// Newest first, with pinned ones at the front. Pages can overlap when new
+  /// messages arrive between loads.
   List<ChatMessageEntity> get messages {
+    final latest = {for (final message in access.latest) message.id: message};
     final seen = <String>{};
-    return [
+    final all = [
+      ...access.latest.where((message) => _isNewerThanPages(message)),
       for (final page in pages.values)
-        for (final message in page)
-          if (message.id == null || seen.add(message.id!)) message,
+        for (final message in page) latest[message.id] ?? message,
+    ].where((message) => message.id == null || seen.add(message.id!)).toList();
+    return [
+      ...all.where((message) => message.isPinned),
+      ...all.where((message) => !message.isPinned),
     ];
   }
+
+  bool _isNewerThanPages(ChatMessageEntity message) =>
+      !pages.values.any((page) => page.any((other) => other.id == message.id));
 
   DiscussionChatState copyWith({
     DiscussionChatStatus? status,

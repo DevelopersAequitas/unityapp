@@ -6,6 +6,8 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/app_common_bar.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/offline_prompt_dialog.dart';
 import 'ticket_history_screen.dart';
 
@@ -146,9 +148,10 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
         _showSuccessDialog();
       }
     } catch (_) {
+      // What was written stays in the form, ready to send again.
       if (mounted) {
         setState(() => _isSubmitting = false);
-        _showSuccessDialog();
+        AppSnackBar.showError(context, 'Your ticket wasn’t sent. Please try again.');
       }
     }
   }
@@ -174,12 +177,12 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Ticket Submitted',
+              'Ticket sent',
               style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 8),
             Text(
-              'Your support request has been submitted. Our team will review and respond promptly.',
+              'Our team will read it and reply in My tickets.',
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(color: AppColor.lightTextSecondary),
             ),
@@ -205,7 +208,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
               foregroundColor: Colors.white,
               elevation: 0,
             ),
-            child: const Text('View Ticket History'),
+            child: const Text('My tickets'),
           ),
         ],
       ),
@@ -216,24 +219,13 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.lightScaffoldBg,
-      appBar: AppBar(
-        title: Text(
-          'Help & Support',
-          style: AppTypography.titleMedium.copyWith(
-            fontWeight: FontWeight.w500,
-            color: AppColor.lightTextPrimary,
-          ),
-        ),
-        backgroundColor: AppColor.lightSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColor.lightTextPrimary),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+      appBar: AppCommonBar(
+        title: 'Raise a ticket',
+        showBack: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.history_rounded, color: AppColor.primaryBlue),
-            tooltip: 'Ticket History',
+            tooltip: 'My tickets',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const TicketHistoryScreen()),
             ),
@@ -245,7 +237,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('DEPARTMENT / CATEGORY', style: AppTypography.labelSmall.copyWith(color: AppColor.lightTextSecondary, fontWeight: FontWeight.w500)),
+            Text('WHAT IS IT ABOUT?', style: AppTypography.labelSmall.copyWith(color: AppColor.lightTextSecondary, fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -285,6 +277,9 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
                         ),
                       ),
                       selected: selected,
+                      // The tick left no room for the word.
+                      showCheckmark: false,
+                      padding: EdgeInsets.zero,
                       selectedColor: p == 'Urgent' ? AppColor.error : AppColor.primaryBlue,
                       backgroundColor: AppColor.lightSurface,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -303,7 +298,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
               controller: _subjectController,
               style: AppTypography.bodyMedium,
               decoration: InputDecoration(
-                hintText: 'Brief summary of the issue',
+                hintText: 'What went wrong, in a few words',
                 hintStyle: AppTypography.bodyMedium.copyWith(color: AppColor.lightTextDisabled),
                 filled: true,
                 fillColor: AppColor.lightSurface,
@@ -319,7 +314,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
               maxLines: 4,
               style: AppTypography.bodyMedium,
               decoration: InputDecoration(
-                hintText: 'Please describe the issue or inquiry in detail...',
+                hintText: 'Tell us what happened and what you expected',
                 hintStyle: AppTypography.bodyMedium.copyWith(color: AppColor.lightTextDisabled),
                 filled: true,
                 fillColor: AppColor.lightSurface,
@@ -328,7 +323,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('ATTACHMENT / SCREENSHOT (OPTIONAL)', style: AppTypography.labelSmall.copyWith(color: AppColor.lightTextSecondary, fontWeight: FontWeight.w500)),
+            Text('SCREENSHOT (OPTIONAL)', style: AppTypography.labelSmall.copyWith(color: AppColor.lightTextSecondary, fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
             if (_attachment != null) ...[
               Stack(
@@ -376,7 +371,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
                       const Icon(Icons.add_photo_alternate_outlined, color: AppColor.primaryBlue, size: 28),
                       const SizedBox(height: 6),
                       Text(
-                        'Add Screenshot / Image',
+                        'Add a screenshot',
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColor.primaryBlue,
                           fontWeight: FontWeight.w500,
@@ -401,7 +396,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
                 ),
                 child: _isSubmitting
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : Text('Submit Ticket', style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w500, color: Colors.white)),
+                    : Text('Send ticket', style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w500, color: Colors.white)),
               ),
             ),
           ],

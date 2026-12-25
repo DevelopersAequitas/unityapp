@@ -86,6 +86,10 @@ class _AddP2pMeetingViewState extends State<_AddP2pMeetingView> {
   @override
   void initState() {
     super.initState();
+    final isBlocked = ActivityLimitsService.instance.guardForm(
+      this,
+      'p2p_meeting.log',
+    );
     _selectedDate = widget.initialDate ?? DateTime.now();
     if (widget.initialPlace != null && widget.initialPlace!.isNotEmpty) {
       _placeController.text = widget.initialPlace!;
@@ -107,7 +111,7 @@ class _AddP2pMeetingViewState extends State<_AddP2pMeetingView> {
               .read<AddP2pMeetingBloc>()
               .state
               .selectedPeer;
-          if (currentPeer == null) _openPeerSelector(context);
+          if (currentPeer == null && !isBlocked) _openPeerSelector(context);
         }
         if (widget.initialPlace != null && widget.initialPlace!.isNotEmpty) {
           context.read<AddP2pMeetingBloc>().add(

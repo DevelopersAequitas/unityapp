@@ -63,10 +63,14 @@ class _AddReferralViewState extends State<_AddReferralView> {
   @override
   void initState() {
     super.initState();
+    final isBlocked = ActivityLimitsService.instance.guardForm(
+      this,
+      'referral.give',
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final currentPeer = context.read<AddReferralBloc>().state.selectedPeer;
-        if (currentPeer == null) _openPeerSelector(context);
+        if (currentPeer == null && !isBlocked) _openPeerSelector(context);
       }
     });
   }

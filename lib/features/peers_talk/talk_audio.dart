@@ -89,6 +89,15 @@ class TalkAudio {
       options: _options(false),
     );
   });
+
+  /// Leaves the call but keeps the audio ready for [rejoin].
+  Future<void> pause() => _queue(() async {
+    final engine = _engine;
+    if (engine == null) return;
+    await engine.muteLocalAudioStream(true);
+    await engine.enableLocalAudio(false);
+    await engine.leaveChannel();
+  });
   Future<void> rejoin(TalkGrant grant) => _queue(() async {
     final engine = _engine!;
     await engine.leaveChannel();

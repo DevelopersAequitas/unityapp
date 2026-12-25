@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/router/app_router.dart';
 import '../../domain/services/planner_reminder_scheduler.dart';
+import 'planner_hub_tab.dart';
 
 /// What a planner notification points at. Reminders from the phone and pushes
 /// from the server carry the same fields, so both land here.
@@ -14,11 +15,11 @@ class PlannerLaunchTarget {
   int get tabIndex {
     switch (kind) {
       case PlannerReminderKind.task:
-        return 0;
+        return PlannerHubTab.today.index;
       case PlannerReminderKind.note:
-        return 3;
+        return PlannerHubTab.notes.index;
       case PlannerReminderKind.milestone:
-        return 4;
+        return PlannerHubTab.milestones.index;
     }
   }
 

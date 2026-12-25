@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../share_target/presentation/widgets/share_target_listener.dart';
 import '../../../membership/presentation/widgets/offer_nudge.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -785,7 +786,8 @@ class _HomeScreenState extends State<HomeScreen>
         if (didPop) return;
         _handleBackPress();
       },
-      child: AppGradientBackground(
+      child: ShareTargetListener(
+        child: AppGradientBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
           extendBody: true,
@@ -837,6 +839,7 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
         ),
+      ),
       ),
     );
   }

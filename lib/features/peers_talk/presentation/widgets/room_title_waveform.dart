@@ -5,7 +5,13 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 
 class RoomTitleWaveform extends StatefulWidget {
-  const RoomTitleWaveform({super.key});
+  const RoomTitleWaveform({super.key, this.color, this.isPlaying = true});
+
+  /// White when not given, for dark backgrounds.
+  final Color? color;
+
+  /// Still while nobody is talking.
+  final bool isPlaying;
 
   @override
   State<RoomTitleWaveform> createState() => _RoomTitleWaveformState();
@@ -21,7 +27,17 @@ class _RoomTitleWaveformState extends State<RoomTitleWaveform>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(RoomTitleWaveform old) {
+    super.didUpdateWidget(old);
+    if (old.isPlaying != widget.isPlaying) _sync();
+  }
+
+  void _sync() {
+    if (!widget.isPlaying || MediaQuery.disableAnimationsOf(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();
@@ -52,7 +68,7 @@ class _RoomTitleWaveformState extends State<RoomTitleWaveform>
               width: 4,
               height: height,
               decoration: BoxDecoration(
-                color: AppColor.white.withValues(alpha: .82),
+                color: widget.color ?? AppColor.white.withValues(alpha: .82),
                 borderRadius: BorderRadius.circular(4),
               ),
             );

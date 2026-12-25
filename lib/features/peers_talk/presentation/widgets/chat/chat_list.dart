@@ -54,7 +54,7 @@ class _ChatListState extends State<ChatList> {
           reverse: true,
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
           children: [
             if (state.error.isNotEmpty) ...[
               Text(state.error),
@@ -72,7 +72,7 @@ class _ChatListState extends State<ChatList> {
                       ),
               ),
             for (final message in messages)
-              ChatMessageCard(message, isBusy: state.isSending),
+              ChatMessageCard(message, key: ValueKey(message.id)),
             if (state.hasMore)
               TextButton(
                 onPressed: state.isLoading

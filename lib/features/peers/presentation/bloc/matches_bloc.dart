@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/usecases/get_match_peers_usecase.dart';
 import '../../domain/usecases/send_connection_request_usecase.dart';
@@ -93,6 +94,12 @@ class MatchesBloc extends Bloc<MatchesEvent, MatchesState> {
     MatchConnectRequested event,
     Emitter<MatchesState> emit,
   ) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade(
+      'connection_request.send',
+    )) {
+      return;
+    }
+    final previous = state;
     final updated = state.matches.where((m) => m.id != event.peerId).toList();
     emit(state.copyWith(
       matches: updated,
@@ -104,6 +111,15 @@ class MatchesBloc extends Bloc<MatchesEvent, MatchesState> {
     );
     try {
       await sendConnectionRequestUseCase(event.peerId);
-    } catch (_) {}
+    } catch (_) {
+      emit(state.copyWith(
+        matches: previous.matches,
+        currentIndex: previous.currentIndex,
+      ));
+      // Every screen that shows this Peer puts the button back.
+      PeersEventBus.instance.emit(
+        PeerConnectionCancelledEvent(peerId: event.peerId),
+      );
+    }
   }
 }

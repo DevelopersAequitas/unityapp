@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../domain/entities/circle_category_entity.dart';
 import '../../domain/usecases/get_circle_package_usecase.dart';
 import '../../domain/usecases/submit_circle_join_usecase.dart';
@@ -55,6 +56,9 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
     CircleJoinSubmitted event,
     Emitter<CircleJoinState> emit,
   ) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade('circle.join_request')) {
+      return;
+    }
     emit(state.copyWith(status: CircleJoinStatus.submitting));
     try {
       final cleanCircleId = event.circleId.trim();

@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/services/activity_limits_service.dart';
 import '../../../domain/usecases/get_coin_claim_activities_usecase.dart';
 import '../../../domain/usecases/get_coin_claims_usecase.dart';
 import '../../../domain/usecases/get_coin_wallet_data_usecase.dart';
@@ -95,6 +96,9 @@ class CoinsBloc extends Bloc<CoinsEvent, CoinsState> {
     SubmitCoinClaimEvent event,
     Emitter<CoinsState> emit,
   ) async {
+    if (!await ActivityLimitsService.instance.allowOrUpgrade('coins.redeem')) {
+      return;
+    }
     emit(state.copyWith(
       claimSubmitStatus: CoinsClaimStatus.submitting,
       claimSubmitMessage: null,

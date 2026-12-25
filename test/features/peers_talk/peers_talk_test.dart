@@ -124,10 +124,10 @@ void main() {
     expect(find.text('8 listening'), findsOneWidget);
     expect(tester.getSize(find.byType(Scaffold)), const Size(360, 800));
     final before = tester.getTopLeft(wave);
-    await tester.drag(wave, const Offset(-140, -240));
+    await tester.drag(wave, const Offset(60, -240));
     await tester.pump();
     final after = tester.getTopLeft(wave);
-    expect(after.dx, lessThan(before.dx));
+    expect(after.dx, greaterThan(before.dx));
     expect(after.dy, lessThan(before.dy));
     await tester.drag(wave, const Offset(-500, -900));
     await tester.pump();

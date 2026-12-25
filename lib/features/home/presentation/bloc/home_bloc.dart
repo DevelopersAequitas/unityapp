@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/activity_limits_service.dart';
 import '../../../../core/utils/app_error_handler.dart';
 import '../../domain/entities/brand_partner_entity.dart';
 import '../../domain/entities/timeline_item_entity.dart';
@@ -227,6 +228,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   Future<void> _onPostLikeToggled(HomePostLikeToggled event, Emitter<HomeState> emit) async {
+    if (!event.isCurrentlyLiked &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('post.like_comment_save')) {
+      return;
+    }
     final targetId = event.postId.toString();
     final updated = state.allItems.map((item) {
       if (!_isMatch(item, targetId)) return item;
@@ -239,10 +244,24 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     emit(state.copyWith(allItems: updated));
     try {
       await togglePostLikeUseCase(event.postId, isCurrentlyLiked: event.isCurrentlyLiked);
-    } catch (_) {}
+    } catch (_) {
+      emit(state.copyWith(
+        allItems: state.allItems.map((item) {
+          if (!_isMatch(item, targetId)) return item;
+          return item.copyWith(
+            isLikedByMe: event.isCurrentlyLiked,
+            likesCount: (item.likesCount + (event.isCurrentlyLiked ? 1 : -1)).clamp(0, 9999999),
+          );
+        }).toList(),
+      ));
+    }
   }
 
   Future<void> _onPostSaveToggled(HomePostSaveToggled event, Emitter<HomeState> emit) async {
+    if (!event.isCurrentlySaved &&
+        !await ActivityLimitsService.instance.allowOrUpgrade('post.like_comment_save')) {
+      return;
+    }
     final targetId = event.postId.toString();
     final updated = state.allItems.map((item) {
       if (!_isMatch(item, targetId)) return item;
@@ -255,7 +274,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     emit(state.copyWith(allItems: updated));
     try {
       await togglePostSaveUseCase(event.postId, isCurrentlySaved: event.isCurrentlySaved);
-    } catch (_) {}
+    } catch (_) {
+      emit(state.copyWith(
+        allItems: state.allItems.map((item) {
+          if (!_isMatch(item, targetId)) return item;
+          return item.copyWith(
+            isSaved: event.isCurrentlySaved,
+            savesCount: (item.savesCount + (event.isCurrentlySaved ? 1 : -1)).clamp(0, 9999999),
+          );
+        }).toList(),
+      ));
+    }
   }
 
   Future<void> _onPostDeleted(HomePostDeleted event, Emitter<HomeState> emit) async {

@@ -1,5 +1,7 @@
 import '../../features/planner_vision/data/datasources/planner_vision_remote_datasource.dart';
 import '../../features/planner_vision/data/repositories_impl/planner_vision_repository_impl.dart';
+import '../../features/planner_vision/domain/usecases/get_roadmap_usecase.dart';
+import '../../features/planner_vision/domain/usecases/update_roadmap_usecase.dart';
 import '../../features/planner_vision/domain/usecases/get_vision_overview_usecase.dart';
 import '../../features/planner_vision/domain/usecases/get_vision_entries_usecase.dart';
 import '../../features/planner_vision/domain/usecases/save_vision_entry_usecase.dart';
@@ -12,6 +14,8 @@ import '../../features/planner_vision/domain/usecases/create_next_action_task_us
 import '../network/dio_client.dart';
 
 class PlannerVisionDependencies {
+  final GetRoadmapUseCase getRoadmap;
+  final UpdateRoadmapUseCase updateRoadmap;
   final GetVisionOverviewUseCase getOverview;
   final GetVisionEntriesUseCase getEntries;
   final SaveVisionEntryUseCase saveEntry;
@@ -23,6 +27,8 @@ class PlannerVisionDependencies {
   final CreateNextActionTaskUseCase createNextActionTask;
 
   const PlannerVisionDependencies._({
+    required this.getRoadmap,
+    required this.updateRoadmap,
     required this.getOverview,
     required this.getEntries,
     required this.saveEntry,
@@ -39,6 +45,8 @@ class PlannerVisionDependencies {
       remote: PlannerVisionRemoteDataSourceImpl(dioClient: dioClient),
     );
     return PlannerVisionDependencies._(
+      getRoadmap: GetRoadmapUseCase(repository),
+      updateRoadmap: UpdateRoadmapUseCase(repository),
       getOverview: GetVisionOverviewUseCase(repository),
       getEntries: GetVisionEntriesUseCase(repository),
       saveEntry: SaveVisionEntryUseCase(repository),

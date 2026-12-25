@@ -58,7 +58,7 @@ extension TalkSync on TalkSession {
         if (_events == null) {
           _events = TalkEvents(api, session, uid, (type, payload) {
             if (valid(epoch)) _event(type, payload);
-          });
+          }, realtime: _realtime);
           unawaited(_events!.connect());
         }
         if (me['can_publish_audio'] == false) await _blockPublishing();
@@ -68,7 +68,13 @@ extension TalkSync on TalkSession {
           await setMic(false);
         }
         if (!valid(epoch)) return;
-        if (me['role'] != role || me['can_publish_audio'] != _grant?.publish) {
+        // The server turns the audio on with the second Peer, and off again
+        // when only one is left.
+        final audioChanged =
+            data['agora_ready'] is bool && data['agora_ready'] == waiting;
+        if (audioChanged ||
+            me['role'] != role ||
+            me['can_publish_audio'] != _grant?.publish) {
           await refresh();
         }
       }
@@ -81,10 +87,9 @@ extension TalkSync on TalkSession {
           ? data
           : {...data, 'pending_hands': snapshot['pending_hands']};
       emit();
-      final people = await api.participants(session, page);
+      if (!_chatLoaded || _chatStale) unawaited(_refreshChat(epoch));
+      await _refreshPeople(epoch);
       if (!valid(epoch)) return;
-      listeners = rows(people['listeners']);
-      lastPage = people['pagination']?['last_page'] as int? ?? 1;
       peopleLoaded = true;
       if (error == _refreshError || error == _connectionError) error = '';
     } catch (e) {
