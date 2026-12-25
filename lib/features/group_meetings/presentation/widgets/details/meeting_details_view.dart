@@ -59,17 +59,17 @@ class MeetingDetailsView extends StatelessWidget {
   /// Why there is nothing left to do here.
   String? _closedText() => switch (meeting.status) {
     GroupMeetingStatus.cancelled =>
-      'This group meeting was cancelled by the host.',
+      'The host cancelled this Table.',
     GroupMeetingStatus.expired =>
-      'The offered times passed before this group meeting was confirmed.',
+      'The offered times passed before this Table was confirmed.',
     _ when meeting.myStatus == GroupMeetingGuestStatus.closed =>
-      'The group meeting was confirmed before you replied, so this invitation is closed.',
+      'This Table was confirmed before you replied, so the invitation is closed.',
     _ when meeting.myStatus == GroupMeetingGuestStatus.left =>
-      'You left this group meeting.',
+      'You left this Table.',
     _
         when meeting.myStatus == GroupMeetingGuestStatus.declined &&
             meeting.openSeats == 0 =>
-      'You declined, and this group meeting is now full.',
+      'You declined, and this Table is now full.',
     _ => null,
   };
 }

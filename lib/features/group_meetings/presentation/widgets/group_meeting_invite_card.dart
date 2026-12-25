@@ -4,7 +4,8 @@ import '../../../../core/theme/app_typography.dart';
 
 /// A Group Meeting invitation, as the server writes it into a direct message.
 class GroupMeetingInvite {
-  static const String _prefix = 'Group Meeting • ';
+  static const String _tablePrefix = 'Table • ';
+  static const String _legacyPrefix = 'Group Meeting • ';
 
   /// The first invitations had an extra `table/` in the link.
   static final RegExp _link = RegExp(
@@ -23,10 +24,15 @@ class GroupMeetingInvite {
 
   /// Null when [content] is an ordinary message.
   static GroupMeetingInvite? tryParse(String content) {
-    if (!content.startsWith(_prefix)) return null;
+    final prefix = content.startsWith(_tablePrefix)
+        ? _tablePrefix
+        : content.startsWith(_legacyPrefix)
+        ? _legacyPrefix
+        : null;
+    if (prefix == null) return null;
     final link = _link.firstMatch(content);
     if (link == null) return null;
-    final lines = content.substring(_prefix.length, link.start).split('\n');
+    final lines = content.substring(prefix.length, link.start).split('\n');
     return GroupMeetingInvite(
       meetingId: link.group(1)!,
       title: lines.first,
@@ -57,7 +63,7 @@ class GroupMeetingInviteCard extends StatelessWidget {
             Icon(Icons.groups_outlined, size: 16, color: secondary),
             const SizedBox(width: 6),
             Text(
-              'Group Meeting',
+              'Table',
               style: AppTypography.bodySmall.copyWith(color: secondary),
             ),
           ],
@@ -92,7 +98,7 @@ class GroupMeetingInviteCard extends StatelessWidget {
             side: BorderSide(color: textColor.withValues(alpha: 0.35)),
             visualDensity: VisualDensity.compact,
           ),
-          child: const Text('View group meeting'),
+          child: const Text('View Table'),
         ),
       ],
     );

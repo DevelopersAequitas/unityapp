@@ -80,7 +80,7 @@ class HomeGroupMeetingCard extends StatelessWidget {
                         : GroupMeetingFormat.status(meeting.status).$1,
                     background: AppColor.primaryBlue,
                   ),
-            feature: 'Group Meeting',
+            feature: 'Table',
             title: meeting?.title ?? 'Meet Peers over a meal',
             detail: meeting == null
                 ? 'Invite 2 or more Peers'

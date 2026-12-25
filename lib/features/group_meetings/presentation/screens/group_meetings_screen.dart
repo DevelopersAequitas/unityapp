@@ -61,7 +61,7 @@ class _GroupMeetingsScreenState extends State<GroupMeetingsScreen> {
       child: Scaffold(
         backgroundColor: p.background,
         appBar: AppCommonBar(
-          title: 'Group Meeting',
+          title: 'Tables',
           showBack: Navigator.canPop(context),
           onBackTap: () => Navigator.maybePop(context),
           bottom: TabBar(
@@ -80,7 +80,7 @@ class _GroupMeetingsScreenState extends State<GroupMeetingsScreen> {
           backgroundColor: AppColor.primaryBlue,
           foregroundColor: AppColor.white,
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Create Group Meeting'),
+          label: const Text('Create a Table'),
         ),
         body: SafeArea(
           top: false,
@@ -111,10 +111,10 @@ class _GroupMeetingList extends StatelessWidget {
 
   static String _emptyText(GroupMeetingTab tab) => switch (tab) {
     GroupMeetingTab.invitations =>
-      'When a Peer invites you to a group meeting, it shows here.',
+      'When a Peer invites you to a Table, it will show here.',
     GroupMeetingTab.upcoming =>
-      'Good business starts with a good conversation. Create a group meeting and invite your Peers.',
-    GroupMeetingTab.past => 'Group meetings you have been to will show here.',
+      'Good business starts with a good conversation. Create a Table and invite your Peers.',
+    GroupMeetingTab.past => 'Tables you have attended will show here.',
   };
 
   @override

@@ -183,7 +183,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     MenuItemTile(
                       icon: Icons.table_restaurant_outlined,
-                      title: 'Group Meeting',
+                      title: 'Table',
                       subtitle: 'Meet several Peers together',
                       iconColor: AppColor.primaryBlue,
                       onTap: () => _navigateTo(const GroupMeetingsScreen()),

@@ -55,7 +55,7 @@ class _CreateTitleFieldState extends State<CreateTitleField> {
           onChanged: widget.onChanged,
           decoration: groupMeetingInputDecoration(
             context,
-            'Name your group meeting',
+            'Name your Table',
           ),
         ),
         if (type != null && widget.title.trim().isEmpty) ...[

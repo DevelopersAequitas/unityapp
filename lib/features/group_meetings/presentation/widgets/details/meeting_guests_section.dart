@@ -95,7 +95,7 @@ class _GuestRow extends StatelessWidget {
       context,
       title: 'Remove ${guest.peer.name}?',
       message:
-          'They are taken off the guest list and can no longer see this group meeting.',
+          'They are off the guest list and can no longer see this Table.',
       action: 'Remove',
     );
     if (confirmed) cubit.removeGuest(guest.peer.id);

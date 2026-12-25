@@ -32,7 +32,7 @@ class _CreateView extends StatelessWidget {
     if (created != null) {
       AppSnackBar.showSuccess(
         context,
-        "Your group meeting is set. We'll tell you when Peers reply.",
+        "Your Table is set. We'll let you know when Peers reply.",
       );
       Navigator.pushReplacementNamed(
         context,
@@ -82,7 +82,7 @@ class _CreateView extends StatelessWidget {
         child: Scaffold(
           backgroundColor: PlannerPalette.of(context).background,
           appBar: AppCommonBar(
-            title: 'Create Group Meeting',
+            title: 'Create a Table',
             showBack: true,
             onBackTap: () => Navigator.maybePop(context),
           ),

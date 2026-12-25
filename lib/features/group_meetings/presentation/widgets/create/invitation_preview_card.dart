@@ -36,7 +36,7 @@ class InvitationPreviewCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                type?.label ?? 'Group Meeting',
+                type?.label ?? 'Table',
                 style: AppTypography.bodySmall.copyWith(color: p.textPrimary),
               ),
             ],

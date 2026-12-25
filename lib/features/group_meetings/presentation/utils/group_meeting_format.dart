@@ -95,7 +95,7 @@ class GroupMeetingFormat {
   };
 
   static String billingHint(GroupMeetingBilling billing) => switch (billing) {
-    GroupMeetingBilling.host => 'You pay for everyone at the group meeting.',
+    GroupMeetingBilling.host => 'You pay for everyone at the Table.',
     GroupMeetingBilling.split => 'Everyone pays an equal share at the venue.',
     GroupMeetingBilling.members =>
       'The guests you choose share the bill, if they agree.',

@@ -88,12 +88,12 @@ class GroupMeetingCubit extends Cubit<GroupMeetingState> {
 
   Future<void> leave() => _run(
     (meeting) => _meetings.leave(meeting.id),
-    'You left the group meeting.',
+    'You left the Table.',
   );
 
   Future<void> confirm(String timeId) => _run(
     (meeting) => _meetings.confirm(meeting, timeId),
-    "It's confirmed. See you at the group meeting.",
+    "It's confirmed. See you at the Table.",
   );
 
   Future<void> invite(List<String> peerIds) => _run(
@@ -108,15 +108,15 @@ class GroupMeetingCubit extends Cubit<GroupMeetingState> {
 
   Future<void> change(GroupMeetingChanges changes) => _run(
     (meeting) => _meetings.update(meeting, changes),
-    'Group meeting updated. Your guests will be told.',
+    'Table updated. Your guests will be told.',
   );
 
   Future<void> cancel() =>
-      _run((meeting) => _meetings.cancel(meeting), 'Group meeting cancelled.');
+      _run((meeting) => _meetings.cancel(meeting), 'Table cancelled.');
 
   Future<void> complete(GroupMeetingOutcome outcome) => _run(
     (meeting) => _meetings.complete(meeting, outcome),
-    'Glad you met. Your group meeting is saved.',
+    'Glad you met. Your Table is saved.',
   );
 
   Future<void> _run(

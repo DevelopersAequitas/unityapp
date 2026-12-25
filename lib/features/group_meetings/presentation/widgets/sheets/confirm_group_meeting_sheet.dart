@@ -44,7 +44,7 @@ class _ConfirmGroupMeetingSheetState extends State<ConfirmGroupMeetingSheet> {
         .length;
     final hint = AppTypography.bodySmall.copyWith(color: p.textSecondary);
     return GroupMeetingSheet(
-      title: 'Confirm the group meeting',
+      title: 'Confirm the Table',
       children: [
         for (final time in widget.meeting.upcomingTimes)
           GroupMeetingOption(
@@ -71,7 +71,7 @@ class _ConfirmGroupMeetingSheetState extends State<ConfirmGroupMeetingSheet> {
           ),
         const SizedBox(height: 16),
         PrimaryPillButton(
-          label: 'Confirm group meeting',
+          label: 'Confirm Table',
           showArrow: false,
           onPressed: () => Navigator.pop(context, _time.id),
         ),

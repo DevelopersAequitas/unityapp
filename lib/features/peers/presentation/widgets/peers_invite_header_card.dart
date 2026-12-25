@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/router/app_router.dart';
 import 'package:flutter/services.dart';
@@ -147,9 +148,6 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryText = isDark
-        ? AppColor.darkTextPrimary
-        : AppColor.lightTextPrimary;
 
     return BlocBuilder<ProfileBloc, ProfileState>(
       builder: (context, profileState) {
@@ -161,290 +159,218 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
           fallbackId: profile?.id,
         );
 
-        final cardBg = isDark ? const Color(0xFF141417) : Colors.white;
-        final borderColor = isDark
-            ? const Color(0xFF26262B)
-            : const Color(0xFFE5E7EB);
-        final pillBg = isDark
-            ? const Color(0xFF1E1E23)
-            : const Color(0xFFF3F4F6);
-
+        final colors = Theme.of(context).colorScheme;
+        final purple = AppColor.creativeHeadlineGradient.colors[1];
         return Container(
-          margin: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderColor, width: 0.8),
+            gradient: LinearGradient(
+              colors: [AppColor.primaryBlue, purple, AppColor.primaryPink],
+              stops: const [0, 0.68, 1],
+              begin: Alignment.bottomLeft,
+              end: Alignment.topRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
+                color: AppColor.black.withValues(alpha: 0.06),
                 blurRadius: 8,
-                offset: const Offset(0, 2),
+                offset: const Offset(0, 4),
               ),
             ],
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Row 1: Coin Icon + Incentive Text + Send Invite Chip
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFB800).withValues(alpha: 0.16),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Image.asset(
-                        'assets/images/coin.png',
-                        width: 14,
-                        height: 14,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.monetization_on_rounded,
-                          color: Color(0xFFFFB800),
-                          size: 13,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Invite & earn 1,000 coins',
-                      style: AppTypography.titleSmall.copyWith(
-                        color: primaryText,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (_showSendInviteButton)
-                    InkWell(
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const InviteContactsScreen(),
-                          ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3.5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: AppColor.brandGradient,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColor.primaryBlue.withValues(
-                                alpha: 0.25,
-                              ),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.send_rounded,
-                              size: 10,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 3.5),
-                            Text(
-                              'Send Invite',
-                              style: AppTypography.labelSmall.copyWith(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Row 2: Compact Code Capsule + Action Buttons
-              Row(
-                children: [
-                  // Compact Code Pill with Gradient Text
-                  Expanded(
-                    child: Container(
-                      height: 34,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: pillBg,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF2C2C33)
-                              : const Color(0xFFE2E8F0),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: ShaderMask(
-                              shaderCallback: (bounds) =>
-                                  AppColor.brandGradient.createShader(
-                                    Rect.fromLTWH(
-                                      0,
-                                      0,
-                                      bounds.width,
-                                      bounds.height,
-                                    ),
-                                  ),
-                              blendMode: BlendMode.srcIn,
-                              child: Text(
-                                code.isNotEmpty ? code : '------',
-                                style: AppTypography.titleSmall.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                          Text(
+                            'Share the Opportunity',
+                            style: AppTypography.titleMedium.copyWith(
+                              color: AppColor.white,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          InkWell(
-                            onTap: () => _copyCode(context, code),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF2C2C33)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.06),
-                                    blurRadius: 2,
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.copy_rounded,
-                                    size: 14,
-                                    color: isDark
-                                        ? Colors.white70
-                                        : Colors.black87,
-                                  ),
-                                ],
-                              ),
+                          Text(
+                            'Invite a friend to join Peers Global',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColor.white,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // 1. WhatsApp Button (shares QR card + invite message)
-                  _buildCircleButton(
-                    context: context,
-                    isDark: isDark,
-                    backgroundColor: const Color(0xFF25D366),
-                    isLoading: _isSharing,
-                    customIcon: Image.asset(
-                      'assets/images/whatsapp.png',
-                      width: 17,
-                      height: 17,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        color: Colors.white,
-                        size: 15,
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: code.isEmpty
+                          ? 'Invite friends'
+                          : 'Copy invite code $code',
+                      child: IconButton(
+                        onPressed: code.isEmpty
+                            ? null
+                            : () => _copyCode(context, code),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 44,
+                          height: 44,
+                        ),
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(
+                          Icons.people_alt_rounded,
+                          color: AppColor.white,
+                          size: 36,
+                        ),
                       ),
                     ),
-                    tooltip: 'Share QR on WhatsApp',
-                    onTap: () => _shareOnWhatsApp(
-                      code: code.isNotEmpty ? code : 'PEERS',
-                      link: link,
-                      displayName: displayName,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-
-                  // 2. Share Button (shares QR card + invite message)
-                  _buildCircleButton(
-                    context: context,
-                    isDark: isDark,
-                    backgroundColor: isDark
-                        ? const Color(0xFF24242A)
-                        : const Color(0xFFF1F3F5),
-                    icon: Icons.share_outlined,
-                    iconSize: 15,
-                    iconColor: isDark ? Colors.white : Colors.black87,
-                    tooltip: 'Share Invite & QR',
-                    onTap: () => _shareGeneral(
-                      code: code.isNotEmpty ? code : 'PEERS',
-                      link: link,
-                      displayName: displayName,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-
-                  // 3. Link Button
-                  _buildCircleButton(
-                    context: context,
-                    isDark: isDark,
-                    backgroundColor: isDark
-                        ? const Color(0xFF24242A)
-                        : const Color(0xFFF1F3F5),
-                    icon: Icons.link_rounded,
-                    iconSize: 16,
-                    iconColor: isDark ? Colors.white : Colors.black87,
-                    tooltip: 'Copy Invite Link',
-                    onTap: () => _copyLink(context, link),
-                  ),
-                  const SizedBox(width: 5),
-
-                  // 4. QR Code Button
-                  _buildCircleButton(
-                    context: context,
-                    isDark: isDark,
-                    backgroundColor: isDark
-                        ? const Color(0xFF24242A)
-                        : const Color(0xFFF1F3F5),
-                    icon: Icons.qr_code_2_rounded,
-                    iconSize: 16,
-                    iconColor: isDark ? Colors.white : Colors.black87,
-                    tooltip: 'Open QR Screen',
-                    onTap: () {
-                      // Opens My cards, where the Peers Global card is first.
-                      Navigator.of(
-                        context,
-                      ).pushNamed(AppRoutes.qrCode, arguments: 1);
+                  ],
+                ),
+              ),
+              Material(
+                color: isDark ? AppColor.darkSurface : AppColor.white,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final scale =
+                          MediaQuery.textScalerOf(context).scale(11) / 11;
+                      final stacked = constraints.maxWidth < 268 * scale;
+                      final compact = constraints.maxWidth < 336 * scale;
+                      final invite = Material(
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias,
+                        child: Ink(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [AppColor.primaryBlue, purple],
+                            ),
+                          ),
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const InviteContactsScreen(),
+                              ),
+                            ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      compact && !stacked
+                                          ? 'Invite'
+                                          : 'Invite a friend',
+                                      style: AppTypography.labelMedium.copyWith(
+                                        color: AppColor.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 16,
+                                    color: AppColor.white,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                      final actions = Row(
+                        children: [
+                          _action(
+                            'WhatsApp',
+                            const FaIcon(
+                              FontAwesomeIcons.whatsapp,
+                              size: 20,
+                              color: AppColor.success,
+                            ),
+                            () => _shareOnWhatsApp(
+                              code: code.isEmpty ? 'PEERS' : code,
+                              link: link,
+                              displayName: displayName,
+                            ),
+                          ),
+                          _divider(),
+                          _action(
+                            'Share',
+                            _isSharing
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.share_rounded,
+                                    size: 20,
+                                    color: isDark ? colors.primary : purple,
+                                  ),
+                            () => _shareGeneral(
+                              code: code.isEmpty ? 'PEERS' : code,
+                              link: link,
+                              displayName: displayName,
+                            ),
+                          ),
+                          _divider(),
+                          _action(
+                            'Copy link',
+                            Icon(
+                              Icons.copy_rounded,
+                              size: 20,
+                              color: isDark
+                                  ? colors.primary
+                                  : AppColor.primaryBlue,
+                            ),
+                            () => _copyLink(context, link),
+                          ),
+                          _divider(),
+                          _action(
+                            'QR code',
+                            Icon(
+                              Icons.qr_code_rounded,
+                              size: 20,
+                              color: colors.onSurface,
+                            ),
+                            () => Navigator.of(
+                              context,
+                            ).pushNamed(AppRoutes.qrCode, arguments: 1),
+                          ),
+                        ],
+                      );
+                      if (!_showSendInviteButton) return actions;
+                      if (stacked) {
+                        return Column(
+                          children: [
+                            invite,
+                            const SizedBox(height: 4),
+                            actions,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(flex: compact ? 22 : 35, child: invite),
+                          const SizedBox(width: 4),
+                          _divider(),
+                          Expanded(flex: compact ? 78 : 65, child: actions),
+                        ],
+                      );
                     },
                   ),
-                ],
+                ),
               ),
             ],
           ),
@@ -453,63 +379,32 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
     );
   }
 
-  Widget _buildCircleButton({
-    required BuildContext context,
-    required bool isDark,
-    Color? backgroundColor,
-    IconData? icon,
-    double iconSize = 16,
-    Widget? customIcon,
-    Color? iconColor,
-    bool isLoading = false,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    final borderColor = isDark
-        ? const Color(0xFF33333C)
-        : const Color(0xFFE2E8F0);
+  Widget _divider() =>
+      const SizedBox(height: 28, child: VerticalDivider(width: 1));
 
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isLoading ? null : onTap,
-          borderRadius: BorderRadius.circular(17),
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              shape: BoxShape.circle,
-              border: backgroundColor != const Color(0xFF25D366)
-                  ? Border.all(color: borderColor, width: 0.8)
-                  : null,
+  Widget _action(String label, Widget icon, VoidCallback onTap) => Expanded(
+    flex: label == 'WhatsApp'
+        ? 13
+        : label == 'Share'
+        ? 8
+        : 10,
+    child: InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            icon,
+            const SizedBox(height: 4),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: AppTypography.labelSmall.copyWith(letterSpacing: 0),
             ),
-            child: Center(
-              child: isLoading
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : (customIcon ??
-                        (icon != null
-                            ? Icon(
-                                icon,
-                                size: iconSize,
-                                color:
-                                    iconColor ??
-                                    (isDark ? Colors.white : Colors.black87),
-                              )
-                            : const SizedBox.shrink())),
-            ),
-          ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

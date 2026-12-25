@@ -47,9 +47,9 @@ class MeetingActionBar extends StatelessWidget {
     final cubit = context.read<GroupMeetingCubit>();
     final confirmed = await confirmGroupMeetingStep(
       context,
-      title: 'Cancel this group meeting?',
+      title: 'Cancel this Table?',
       message: 'Your guests will be told. This cannot be undone.',
-      action: 'Cancel group meeting',
+      action: 'Cancel Table',
     );
     if (confirmed) cubit.cancel();
   }
@@ -58,9 +58,9 @@ class MeetingActionBar extends StatelessWidget {
     final cubit = context.read<GroupMeetingCubit>();
     final confirmed = await confirmGroupMeetingStep(
       context,
-      title: 'Leave this group meeting?',
+      title: 'Leave this Table?',
       message: 'The host will be told and can invite someone else.',
-      action: 'Leave group meeting',
+      action: 'Leave Table',
     );
     if (confirmed) cubit.leave();
   }
@@ -82,7 +82,7 @@ class MeetingActionBar extends StatelessWidget {
             style: AppTypography.bodySmall.copyWith(color: p.textSecondary),
           ),
         PrimaryPillButton(
-          label: 'Confirm group meeting',
+          label: 'Confirm Table',
           showArrow: false,
           isLoading: isBusy,
           onPressed: meeting.blockers.isEmpty ? () => _confirm(context) : null,
@@ -115,13 +115,13 @@ class MeetingActionBar extends StatelessWidget {
         TextButton(
           onPressed: isBusy ? null : () => _leave(context),
           style: TextButton.styleFrom(foregroundColor: p.danger),
-          child: const Text('Leave group meeting'),
+          child: const Text('Leave Table'),
         ),
       if (meeting.isHost && meeting.status.isActive)
         TextButton(
           onPressed: isBusy ? null : () => _cancel(context),
           style: TextButton.styleFrom(foregroundColor: p.danger),
-          child: const Text('Cancel group meeting'),
+          child: const Text('Cancel Table'),
         ),
     ];
     if (buttons.isEmpty) return const SizedBox.shrink();

@@ -102,7 +102,7 @@ class GroupMeetingModel {
             count: _int(count['count']),
           ),
       ],
-      title: _text(json['title']) ?? 'Group Meeting',
+      title: _text(json['title']) ?? 'Table',
       note: _text(json['note']),
       status:
           GroupMeetingStatus.values.asNameMap()[json['status']] ??

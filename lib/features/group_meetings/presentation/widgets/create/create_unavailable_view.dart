@@ -39,7 +39,7 @@ class CreateUnavailableView extends StatelessWidget {
     final message =
         upgrade?.message ??
         config.createMessage ??
-        'You cannot create a group meeting right now.';
+        'You cannot create a Table right now.';
     final p = PlannerPalette.of(context);
     return Center(
       child: Padding(

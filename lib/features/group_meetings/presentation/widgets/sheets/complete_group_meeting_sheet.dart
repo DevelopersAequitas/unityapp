@@ -49,7 +49,7 @@ class _CompleteGroupMeetingSheetState extends State<CompleteGroupMeetingSheet> {
   Widget build(BuildContext context) {
     final p = PlannerPalette.of(context);
     return GroupMeetingSheet(
-      title: 'Who came to the group meeting?',
+      title: 'Who joined your Table?',
       children: [
         for (final guest in widget.meeting.accepted)
           GroupMeetingOption(

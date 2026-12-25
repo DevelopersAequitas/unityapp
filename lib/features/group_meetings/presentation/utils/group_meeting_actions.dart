@@ -29,7 +29,7 @@ class GroupMeetingActions {
       maxSelection: limit,
       requirePro: !canInviteFreePeers,
       customRestrictionMessage:
-          'Free Peers cannot be invited to this group meeting. Choose a Pro Peer.',
+          'Free Peers cannot be invited to this Table. Choose a Pro Peer.',
       excludedIds: {...excludedIds, ?myId},
       selectedPeers: [
         for (final peer in selected)
@@ -125,7 +125,7 @@ class GroupMeetingActions {
           meeting.place?.name,
           meeting.place?.address,
         ].nonNulls.toSet().join(', '),
-        description: 'Group Meeting on Peers Unity',
+        description: 'Table on Peers Global',
       );
     } catch (_) {
       if (context.mounted) {

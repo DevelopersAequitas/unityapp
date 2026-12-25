@@ -32,7 +32,7 @@ class GroupMeetingScreen extends StatelessWidget {
         return Scaffold(
           backgroundColor: PlannerPalette.of(context).background,
           appBar: AppCommonBar(
-            title: 'Group Meeting',
+            title: 'Table',
             showBack: true,
             onBackTap: () => Navigator.maybePop(context),
           ),

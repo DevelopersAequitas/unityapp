@@ -52,7 +52,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
       ),
       HighlightSectionModel(
         id: 'group_meeting',
-        title: 'Group Meeting',
+        title: 'Table',
         category: 'Highlights',
         icon: Icons.table_restaurant_rounded,
         accentColor: Color(0xFFE11D48),

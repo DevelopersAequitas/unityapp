@@ -73,9 +73,9 @@ class GroupMeetingDraft extends Equatable {
 
   String? _occasionProblem(GroupMeetingConfig config) {
     if (type == null && config.types.isNotEmpty) {
-      return 'Choose the type of group meeting';
+      return 'Choose what kind of Table you are planning';
     }
-    if (title.trim().length < 3) return 'Give your group meeting a title';
+    if (title.trim().length < 3) return 'Give your Table a title';
     return null;
   }
 
